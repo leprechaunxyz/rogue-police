@@ -42,7 +42,7 @@ export class CoinGeckoClient {
   constructor(options: CoinGeckoClientOptions) {
     if (!options.apiKey.trim()) throw new Error("CoinGecko API key is required.");
     this.apiKey = options.apiKey;
-    this.fetchImpl = options.fetchImpl ?? fetch;
+    this.fetchImpl = options.fetchImpl ?? ((input, init) => globalThis.fetch(input, init));
     this.baseUrl = (options.baseUrl ?? "https://pro-api.coingecko.com/api/v3").replace(/\/$/, "");
   }
 
