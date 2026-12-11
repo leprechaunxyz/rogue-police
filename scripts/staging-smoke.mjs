@@ -1,4 +1,4 @@
-const smokeVersion = "2026-12-11.23";
+const smokeVersion = "2026-12-11.24";
 const webOrigin = (process.env.RP_STAGING_WEB_ORIGIN ?? "https://rogue-police-web-staging.leprechaunxyz.workers.dev").replace(/\/$/, "");
 const tokenMint = "So11111111111111111111111111111111111111112";
 const observedWallet = "BfZJDayNmQVrKn6uB8djVrTdhofUeSeNj9x4XCBsxg55";
@@ -157,16 +157,33 @@ if (
 ) {
   throw new Error("Atomic audit event did not retain the persisted subject entity reference.");
 }
+const tradeSamplingMode = token.provider?.tradeSamplingMode;
+const tradeSampleWindowCount = Number(token.provider?.tradeSampleWindowCount ?? 0);
+const tradeSampleSpanSeconds = token.provider?.tradeSampleSpanSeconds;
+const expectedTradeWindowVerified =
+  tradeSamplingMode === "time_stratified_range" &&
+  tradeSampleWindowCount === 10 &&
+  token.provider?.tradePaginationComplete === true &&
+  token.provider?.tradePayloadSizeLimitReached !== true &&
+  typeof tradeSampleSpanSeconds === "number" &&
+  tradeSampleSpanSeconds >= 29 * 24 * 60 * 60;
+if (
+  !["time_stratified_range", "legacy_cursor"].includes(tradeSamplingMode) ||
+  token.provider?.tradeWindowVerified !== expectedTradeWindowVerified ||
+  (tradeSamplingMode === "time_stratified_range" && tradeSampleWindowCount !== 10)
+) {
+  throw new Error("Token trade sample verification does not match its range, pagination, and observed timestamp coverage.");
+}
 if (
   tokenTraderEvidence.length > 0 &&
-  (token.provider?.tradeWindowVerified !== false ||
-    tokenTraderEvidence.some((item) =>
-      item.detail?.includes("retrieved 30-day sample") ||
-      !item.detail?.includes("A 30-day activity window was requested") ||
-      !item.detail?.includes("not verified")
-    ))
+  tokenTraderEvidence.some((item) =>
+    item.detail?.includes("retrieved 30-day sample") ||
+    (expectedTradeWindowVerified
+      ? !item.detail?.includes("all windows are complete")
+      : !item.detail?.includes("not verified"))
+  )
 ) {
-  throw new Error("Token trader graph evidence overstates the requested but unverified 30-day trade window.");
+  throw new Error("Token trader graph evidence overstates the sampled 30-day trade range.");
 }
 
 const isolatedHistory = await apiRequest("/api/v2/history", secondCookie);
@@ -197,12 +214,17 @@ const summary = {
     holderHistoryComplete: token?.provider?.holderHistoryComplete ?? null,
     tradePages: token?.provider?.tradePages ?? 0,
     tradeRecords: token?.provider?.tradeRecords ?? 0,
+    tradeSamplingMode: token?.provider?.tradeSamplingMode ?? "unknown",
+    tradeSampleWindowCount: token?.provider?.tradeSampleWindowCount ?? 0,
+    tradeSampleWindowDays: token?.provider?.tradeSampleWindowDays ?? 0,
+    tradeSampleWindowsWithMore: token?.provider?.tradeSampleWindowsWithMore ?? 0,
     tradePaginationComplete: token?.provider?.tradePaginationComplete ?? null,
     tradeRecordsTruncated: token?.provider?.tradeRecordsTruncated ?? null,
     tradeSampleSpanSeconds: token?.provider?.tradeSampleSpanSeconds ?? null,
     tradePayloadBytes: token?.provider?.tradePayloadBytes ?? 0,
     tradePayloadSizeLimitReached: token?.provider?.tradePayloadSizeLimitReached ?? false,
     tradeWindowVerified: token?.provider?.tradeWindowVerified ?? null,
+    incompleteEndpointDetails: token?.provider?.incompleteEndpoints ?? [],
     traderEvidenceCount: tokenTraderEvidence.length,
     auditSubjectReferenceMatches: tokenAuditEvent?.payload?.subjectEntityId === tokenSubjectEntityId,
     ohlcvPoints: token?.provider?.ohlcvPoints ?? 0,
