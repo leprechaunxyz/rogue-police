@@ -1129,7 +1129,7 @@ export default function InvestigationConsole() {
             </div>
             <p className="muted">Transaction senders are not verified beneficial owners. Concentration alone does not establish common control, coordination, manipulation or intent.</p>
             <div className="metric-grid two">
-              <article className="metric-card"><p className="micro-label">LARGEST OBSERVED SELL</p><strong>{money(result.activity.largestSellUsd)}</strong><p>Largest priced sell in the retrieved 30-day sample.</p></article>
+              <article className="metric-card"><p className="micro-label">LARGEST OBSERVED SELL</p><strong>{money(result.activity.largestSellUsd)}</strong><p>Largest priced sell in the returned trade sample; the requested 30-day window is unverified.</p></article>
               <article className="metric-card"><p className="micro-label">PROVIDER-FLAGGED ANOMALIES</p><strong>{result.activity.providerFlaggedAnomalousTrades}</strong><p>CoinGecko anomaly flags; not independent proof of manipulation.</p></article>
             </div>
             <p className="muted">Trade aggregates are descriptive. They do not establish price impact, manipulation, wash trading, intent or common ownership. Cursor coverage: {result.activity.paginationComplete ? "pagination exhausted for the returned response" : result.activity.recordsTruncated ? "bounded page limit reached; more trades remain" : "partial or unavailable"}. The {result.activity.requestedWindowDays}-day lookback is requested, not verified; CoinGecko Analyst-or-higher entitlement is required for extended lookback and cursor pagination.</p>
