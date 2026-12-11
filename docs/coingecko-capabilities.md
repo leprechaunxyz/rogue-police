@@ -55,3 +55,22 @@ Do not enable an investigation method until its source fields and coverage are v
 - CoinGecko wallet API overview: https://www.coingecko.com/en/api/wallet
 - CoinGecko Solana wallet support notice (December 9, 2026): https://status.coingecko.com/info_notices/416086
 - CoinGecko wallet PnL methodology: https://support.coingecko.com/articles/5738866888-methodology-for-wallet-pnl
+
+
+## Staging runtime verification — December 11, 2026
+
+The staging Worker has now completed real requests using the provisioned staging `COINGECKO_API_KEY`. A persisted staging investigation produced successful response payloads for all five configured token resources:
+
+| Endpoint family | Staging result | Completeness interpretation |
+|---|---|---|
+| Token market data | Successful response | Complete |
+| Token info / metadata | Successful response | Complete |
+| Token pools | Successful response | Partial: first page only; page exhaustion not established |
+| Top holders | Successful response | Partial: bounded top-holder sample; full holder universe is not claimed |
+| Token trades | Successful response | Partial: one cursor page returned a continuation cursor; 30-day effective window remains unverified |
+
+The returned trade records included transaction senders, pool addresses, trade kinds, timestamps, USD price/volume fields and CoinGecko anomaly flags. The collector records the requested 30-day period separately from the unverified effective lookback and does not treat provider anomaly flags as proof of manipulation.
+
+This confirms that the staging credential is accepted for these token endpoint calls. It does **not** establish production-key entitlement, full cursor/page coverage, historical depth, or wallet endpoint entitlement. The four wallet endpoint families below still require their own live staging tests before wallet completeness can be claimed.
+
+The successful requests followed a code correction to bind the Worker global `fetch` receiver correctly. The pre-fix failed case remains in staging as diagnostic history; later successful cases are separately persisted. No production Worker or production D1 data was changed.
