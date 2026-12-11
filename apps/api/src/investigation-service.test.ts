@@ -158,20 +158,51 @@ describe("investigateToken", () => {
   it("caps token trade cursor pagination and reports truncated coverage", async () => {
     const { db } = fakeDatabase();
     const client = healthyClient();
-    const getTokenTrades = vi.fn(async (_address: string, _options?: { cursor?: string }) => ({
-      data: [{ attributes: { kind: "sell", volume_in_usd: "10", tx_from_address: "Trader-A", pool_address: "POOL-1" } }],
-      meta: { next_cursor: "next-page" },
-    }));
+    let responsePage = 0;
+    const getTokenTrades = vi.fn(async (_address: string, _options?: { cursor?: string }) => {
+      responsePage += 1;
+      return {
+        data: [{ attributes: { kind: "sell", volume_in_usd: "10", tx_from_address: "22222222222222222222222222222222", pool_address: "POOL-1" } }],
+        meta: { next_cursor: `next-page-${responsePage}` },
+      };
+    });
     client.getTokenTrades = getTokenTrades;
     const result = await investigateToken(db, client, MINT);
 
     expect(getTokenTrades).toHaveBeenCalledTimes(5);
-    expect(getTokenTrades.mock.calls[4]?.[1]?.cursor).toBe("next-page");
+    expect(getTokenTrades.mock.calls[4]?.[1]?.cursor).toBe("next-page-4");
     expect(result.activity.tradeCount).toBe(5);
     expect(result.activity.paginationComplete).toBe(false);
     expect(result.activity.recordsTruncated).toBe(true);
     expect(result.provider.tradePaginationComplete).toBe(false);
     expect(result.provider.tradeRecordsTruncated).toBe(true);
+    expect(result.provider.incompleteEndpoints.some((item) => item.endpoint.includes("/trades"))).toBe(true);
+  });
+
+  it("stops repeated trade cursors and marks the sample incomplete", async () => {
+    const { db } = fakeDatabase();
+    const client = healthyClient();
+    const getTokenTrades = vi.fn(async () => ({
+      data: [{ attributes: { kind: "sell", volume_in_usd: "10", tx_from_address: "22222222222222222222222222222222", pool_address: "POOL-1" } }],
+      meta: { next_cursor: "repeated-cursor" },
+    }));
+    client.getTokenTrades = getTokenTrades;
+    const result = await investigateToken(db, client, MINT);
+
+    expect(getTokenTrades).toHaveBeenCalledTimes(2);
+    expect(result.activity.tradeCount).toBe(2);
+    expect(result.activity.paginationComplete).toBe(false);
+    expect(result.activity.recordsTruncated).toBe(true);
+    expect(result.provider.tradeCursorCycleDetected).toBe(true);
+  });
+
+  it("does not mark malformed trade responses as complete", async () => {
+    const { db } = fakeDatabase();
+    const client = healthyClient();
+    client.getTokenTrades = vi.fn(async () => ({ data: [] }));
+    const result = await investigateToken(db, client, MINT);
+
+    expect(result.activity.paginationComplete).toBe(false);
     expect(result.provider.incompleteEndpoints.some((item) => item.endpoint.includes("/trades"))).toBe(true);
   });
 
