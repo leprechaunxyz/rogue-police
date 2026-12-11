@@ -93,6 +93,20 @@ describe("CoinGeckoClient", () => {
     expect(urls[2].searchParams.get("per_page")).toBe("300");
   });
 
+  it("paginates wallet balances with bounded page and per-page parameters", async () => {
+    const fetchImpl = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
+      new Response(JSON.stringify({ data: { attributes: { total_holdings: 1, balances: [] } } }), { status: 200 }),
+    );
+    const client = new CoinGeckoClient({ apiKey: "test", fetchImpl });
+    await client.getWalletBalances("wallet-address", { page: 3, perPage: 25 });
+    const [url] = fetchImpl.mock.calls[0];
+    const parsed = new URL(String(url));
+    expect(parsed.pathname).toContain("/wallets/wallet-address/balances");
+    expect(parsed.searchParams.get("networks")).toBe("solana");
+    expect(parsed.searchParams.get("page")).toBe("3");
+    expect(parsed.searchParams.get("per_page")).toBe("25");
+  });
+
   it("rejects one-sided wallet activity ranges before making a request", async () => {
     const fetchImpl = vi.fn();
     const client = new CoinGeckoClient({ apiKey: "test", fetchImpl });
