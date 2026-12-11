@@ -193,3 +193,14 @@ For each substantive work session, record:
 - Runtime verification is still blocked in this session: the container could not resolve the staging Worker hostname (DNS resolution failure), and the web retrieval tool reported the Worker URL inaccessible. No authenticated CoinGecko request was successfully exercised, so provider connectivity, endpoint entitlement, response fields, pagination, historical coverage, and rate limits remain unverified. Do not interpret this as an invalid key.
 - Next validation: perform an HTTP smoke test against `/api/v2/health`, then a controlled staging-only token investigation against `/api/v2/investigations/token` using a valid Solana mint. Capture endpoint-level CoinGecko outcomes and coverage metadata. This will write only to `rogue-police-staging-db`; do not run against production.
 - No production Worker, production D1, or frontend Worker configuration was changed.
+
+## 2026-12-11 — Staging CoinGecko runtime failure isolated and fixed
+
+- Cloudflare Workers Observability telemetry was used after the public staging hostname could not be reached from the assistant's outbound network. The retained telemetry independently confirms requests reached `rogue-police-api-staging`: `GET /api/v2/health` returned HTTP 200 and `POST /api/v2/investigations/token` returned HTTP 200 (Worker execution outcome `ok`).
+- A read-only inspection of `rogue-police-staging-db` showed that the HTTP 200 investigation response was not a successful forensic run: the persisted case was `failed`, with zero evidence and five unavailable provider observations.
+- All five CoinGecko observations carried the same runtime error: `Illegal invocation: function called with incorrect this reference`. The cause was `options.fetchImpl ?? fetch` storing the Worker global `fetch` function and later invoking it as `this.fetchImpl(...)`, which supplied the client instance as the receiver. Workers' native fetch requires the global receiver.
+- Fixed `apps/api/src/coingecko.ts` to invoke the default implementation as `globalThis.fetch(input, init)`, while preserving injected `fetchImpl` support for tests.
+- Added a regression test in `apps/api/src/coingecko.test.ts` that asserts the default Worker fetch is invoked with `globalThis` as its receiver.
+- Commits: `9f42c7f250cf3b1c0f8fb43bdc53bd4bdbccf3ff` (implementation); `d7384d2d449c120646d22a9596a5b648d024d1a7` (regression test).
+- The fix is committed to `main`; CI and a fresh staging deployment are pending. The earlier failed investigation is retained as evidence of the defect. No production Worker or production D1 database was changed.
+- Next verification: CI, staging API build/deploy, then a fresh staging-only health and token investigation. A new successful run must show successful CoinGecko observations and persisted non-failed investigation status before provider access is declared validated.
