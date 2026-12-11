@@ -492,3 +492,12 @@ For each substantive work session, record:
 - Triggered staging API build `5c0286f2-0f84-41f3-972e-fee9980f5ff2` for the latest main commit; build/deployment verification pending.
 - Staging frontend build `1c3483ed-b67f-45b4-8817-0f3151baed39` succeeded and deployed version `6a166187-27fb-4047-93fc-6611c880ce2b`. API version `03ce56de-0e71-455f-9c4c-b39600c4d3a4` is active until the queued API build completes.
 - Production Worker/D1 and Vercel remain untouched.
+
+
+### Final OHLCV source-cost correction deployed and smoke-verified — 2026-12-11
+
+- Active staging API version `a16de8e0-bbe1-49c2-a6c2-a588081b96c0` and frontend version `f0dc64f9-0a78-4c38-86d8-5dd6596be899`, both at 100% traffic.
+- Staging smoke run `48885986478` (run 21, commit `10de0af48af091bd4a20a361ea9af3c41a936486`) passed, including the assertion that partial token-level OHLCV does not trigger an unnecessary pool request.
+- The live result remains 3 daily candles; no earlier candles were returned by the provider. The observation is partial and is not promoted to a 30-day series. The fallback is retained only for token-endpoint errors or empty/invalid responses.
+- CI run `48885986339` (run 429, same commit) passed unit tests, lint, typecheck and frontend build.
+- The latest staging token verdict remains `INSUFFICIENT DATA`; missing or incomplete source coverage is not treated as evidence of safety. Production Worker/D1 and Vercel remain untouched.
