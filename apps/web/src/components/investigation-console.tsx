@@ -788,9 +788,11 @@ export default function InvestigationConsole() {
     let active = true;
     request("/api/v2/session", { method: "POST" })
       .then(() => { if (active) setSessionReady(true); })
-      .catch(() => {
+      .catch((error: unknown) => {
         if (active) {
-          setSessionError("A secure browser session could not be established. Refresh the page or try again later.");
+          setSessionError(error instanceof Error && error.message
+            ? error.message
+            : "A secure browser session could not be established. Refresh the page or try again later.");
           setHistoryLoading(false);
         }
       });
