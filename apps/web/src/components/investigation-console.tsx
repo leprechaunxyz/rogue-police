@@ -53,6 +53,25 @@ type WalletInvestigation = {
     unrealizedPnlUsd: number | null;
     pnlTokenCount: number | null;
   };
+  behavior: {
+    buyCount: number;
+    sellCount: number;
+    buyVolumeUsd: number;
+    sellVolumeUsd: number;
+    netSellVolumeUsd: number;
+    sellToBuyVolumeRatio: number | null;
+    largestSellUsd: number | null;
+    averageTradeUsd: number | null;
+    activeTradeDays: number;
+    uniquePools: number;
+    uniqueTradedTokens: number;
+    incomingTransferCount: number;
+    outgoingTransferCount: number;
+    uniqueTransferCounterparties: number;
+    uniqueTransferTokens: number;
+    profitablePnlTokenCount: number;
+    losingPnlTokenCount: number;
+  };
   assessment: { verdict: string; confidence: string; coverage: number };
   provider: {
     successfulEndpoints: string[];
