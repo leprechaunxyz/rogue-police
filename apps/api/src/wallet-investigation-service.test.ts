@@ -212,13 +212,13 @@ describe("independent wallet investigations", () => {
     const pnlPages = vi.fn(async (_address: string, options?: { page: number; perPage: number }) =>
       options?.page === 2
         ? { data: { attributes: {
-            total_tokens: 301,
+            total_tokens: 51,
             total_realized_pnl_usd: "250.00",
             total_unrealized_pnl_usd: "30.00",
             token_stats: [{ address: "token-50" }],
           } } }
         : { data: { attributes: {
-            total_tokens: 301,
+            total_tokens: 51,
             total_realized_pnl_usd: "250.00",
             total_unrealized_pnl_usd: "30.00",
             token_stats: firstPage,
@@ -234,7 +234,7 @@ describe("independent wallet investigations", () => {
     expect(result.wallet.realizedPnlUsd).toBe(250);
     expect(result.wallet.unrealizedPnlUsd).toBe(30);
     expect(result.provider.pnlPages).toBe(2);
-    expect(result.provider.pnlRecords).toBe(301);
+    expect(result.provider.pnlRecords).toBe(51);
     expect(result.provider.pnlPaginationComplete).toBe(true);
     expect(result.assessment.verdict).toBe("INSUFFICIENT DATA");
   });
