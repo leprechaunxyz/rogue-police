@@ -408,7 +408,7 @@ async function captureTokenTrades(
       pageSize: 75,
       pageLimit: 5,
       requestedWindowDays: 30,
-      returnedRecordCount: pages.reduce((total, payload) => total + array(record(payload).data).length, 0),
+      returnedRecordCount: pages.reduce<number>((total, payload) => total + array(record(payload).data).length, 0),
       complete,
       hasMore: !complete && Boolean(cursor),
       cursorCycleDetected,

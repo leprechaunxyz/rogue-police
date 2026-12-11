@@ -356,7 +356,7 @@ describe("investigateToken", () => {
     const { db } = fakeDatabase();
     const client = healthyClient();
     let responsePage = 0;
-    const getTokenTrades = vi.fn(async (_address: string, _options?: { cursor?: string }) => {
+    const getTokenTrades = vi.fn(async (_address: string, _options?: { perPage?: number; cursor?: string; tradingPeriod?: "30d"; includeAnomalous?: boolean }) => {
       responsePage += 1;
       return {
         data: [{ attributes: { kind: "sell", volume_in_usd: "10", tx_from_address: "22222222222222222222222222222222", pool_address: "POOL-1" } }],
