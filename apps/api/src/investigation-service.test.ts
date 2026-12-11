@@ -27,6 +27,20 @@ function fakeDatabase() {
   return { db, batch };
 }
 
+function holderChartPayload(points = 30, startCount = 5000, dailyChange = 5) {
+  const start = Date.UTC(2026, 10, 12);
+  return {
+    data: {
+      attributes: {
+        token_holders_list: Array.from({ length: points }, (_, index) => [
+          new Date(start + index * 86_400_000).toISOString(),
+          startCount + index * dailyChange,
+        ]),
+      },
+    },
+  };
+}
+
 function healthyClient(): CoinGeckoTokenSource {
   return {
     getToken: vi.fn(async () => ({
@@ -74,6 +88,7 @@ function healthyClient(): CoinGeckoTokenSource {
         },
       },
     })),
+    getHoldersChart: vi.fn(async () => holderChartPayload()),
     getTokenTrades: vi.fn(async () => ({
       data: [
         { attributes: { kind: "buy", volume_in_usd: "120", tx_from_address: "22222222222222222222222222222222", pool_address: "POOL-1", is_anomalous: false } },
@@ -95,7 +110,7 @@ describe("investigateToken", () => {
     expect(result.token.liquidityUsd).toBe(20000);
     expect(result.assessment.verdict).toBe("INSUFFICIENT DATA");
     expect(result.assessment.coverage).toBeLessThan(0.75);
-    expect(result.provider.coverage).toBe(0.8);
+    expect(result.provider.coverage).toBe(0.833);
     expect(result.activity.tradeCount).toBe(2);
     expect(result.activity.requestedWindowDays).toBe(30);
     expect(result.activity.windowVerified).toBe(false);
@@ -116,7 +131,14 @@ describe("investigateToken", () => {
     expect(result.relatedWallets).toBe(3);
     expect(result.evidence).toHaveLength(8);
     expect(result.evidence.find((item) => item.relatedEntityAddress === HOLDER)?.polarity).toBe("neutral");
-    expect(result.provider.successfulEndpoints).toHaveLength(4);
+    expect(result.provider.successfulEndpoints).toHaveLength(5);
+    expect(result.holderTrend.points).toBe(30);
+    expect(result.holderTrend.firstCount).toBe(5000);
+    expect(result.holderTrend.lastCount).toBe(5145);
+    expect(result.holderTrend.change).toBe(145);
+    expect(result.holderTrend.changePct).toBe(2.9);
+    expect(result.holderTrend.complete).toBe(true);
+    expect(client.getHoldersChart).toHaveBeenCalledWith(MINT, 30);
     expect(batch).toHaveBeenCalledOnce();
     expect(client.getTopHolders).toHaveBeenCalledWith(MINT, 40, false);
     expect(result.provider.holderSampleCount).toBe(1);
@@ -164,6 +186,23 @@ describe("investigateToken", () => {
     expect(result.provider.incompleteEndpoints.some((item) => item.endpoint.includes("/pools"))).toBe(true);
   });
 
+  it("keeps a short holder chart partial and reports its observed change", async () => {
+    const { db } = fakeDatabase();
+    const client = healthyClient();
+    client.getHoldersChart = vi.fn(async () => holderChartPayload(7, 1000, -10));
+
+    const result = await investigateToken(db, client, MINT);
+
+    expect(result.holderTrend.points).toBe(7);
+    expect(result.holderTrend.firstCount).toBe(1000);
+    expect(result.holderTrend.lastCount).toBe(940);
+    expect(result.holderTrend.change).toBe(-60);
+    expect(result.holderTrend.changePct).toBe(-6);
+    expect(result.holderTrend.complete).toBe(false);
+    expect(result.provider.holderHistoryComplete).toBe(false);
+    expect(result.provider.incompleteEndpoints.some((item) => item.endpoint.includes("/holders_chart"))).toBe(true);
+  });
+
   it("treats the CoinGecko no-authority sentinel as revoked", async () => {
     const { db } = fakeDatabase();
     const client = healthyClient();
@@ -209,6 +248,7 @@ describe("investigateToken", () => {
       getTokenInfo: vi.fn(async () => ({ data: { attributes: { name: "Unknown", symbol: "UNK" } } })),
       getPools: vi.fn(async () => ({ data: [] })),
       getTopHolders: vi.fn(async () => ({ data: { attributes: { holders: [] } } })),
+      getHoldersChart: vi.fn(async () => holderChartPayload()),
       getTokenTrades: vi.fn(async () => ({ data: [], meta: { next_cursor: null } })),
     };
     const result = await investigateToken(db, client, MINT);

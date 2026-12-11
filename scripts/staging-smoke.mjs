@@ -1,4 +1,4 @@
-const smokeVersion = "2026-12-11.8";
+const smokeVersion = "2026-12-11.9";
 const webOrigin = (process.env.RP_STAGING_WEB_ORIGIN ?? "https://rogue-police-web-staging.leprechaunxyz.workers.dev").replace(/\/$/, "");
 const tokenMint = "So11111111111111111111111111111111111111112";
 const observedWallet = "BfZJDayNmQVrKn6uB8djVrTdhofUeSeNj9x4XCBsxg55";
@@ -121,6 +121,9 @@ const summary = {
     holderSampleCount: token?.provider?.holderSampleCount ?? 0,
     holderTotalCount: token?.provider?.holderTotalCount ?? null,
     holderSampleComplete: token?.provider?.holderSampleComplete ?? null,
+    holderHistoryPoints: token?.provider?.holderHistoryPoints ?? 0,
+    holderHistoryComplete: token?.provider?.holderHistoryComplete ?? null,
+    holderTrendChange: token?.holderTrend?.change ?? null,
     persistedObservations: token?.investigationId ? (casePayload?.result?.observations?.length ?? 0) : 0,
     tokenHistoryEntries: tokenHistoryPayload?.result?.entryCount ?? 0,
     graphConnections: graphPayload?.result?.connectionCount ?? 0,
@@ -161,19 +164,26 @@ if (
   typeof token.provider.poolPaginationComplete !== "boolean" ||
   !Number.isInteger(token.provider.holderSampleCount) ||
   typeof token.provider.holderSampleComplete !== "boolean" ||
-  !(token.provider.holderTotalCount === null || Number.isInteger(token.provider.holderTotalCount))
+  !(token.provider.holderTotalCount === null || Number.isInteger(token.provider.holderTotalCount)) ||
+  !Number.isInteger(token.provider.holderHistoryPoints) ||
+  typeof token.provider.holderHistoryComplete !== "boolean" ||
+  token.holderTrend?.requestedDays !== 30
 ) {
   throw new Error("Token pool pagination or top-holder sample metadata is missing or malformed.");
 }
 const poolObservation = casePayload?.result?.observations?.find((item) => item.endpoint?.includes("/pools"));
 const holderObservation = casePayload?.result?.observations?.find((item) => item.endpoint?.includes("/top_holders"));
+const holderChartObservation = casePayload?.result?.observations?.find((item) => item.endpoint?.includes("/holders_chart"));
 const poolPagination = poolObservation?.pagination ?? {};
 const holderPagination = holderObservation?.pagination ?? {};
+const holderChartPagination = holderChartObservation?.pagination ?? {};
 if (
   poolPagination.pageCount !== token.provider.poolPages ||
   poolPagination.returnedRecordCount !== token.provider.poolRecords ||
   holderPagination.sampledHolders !== token.provider.holderSampleCount ||
-  holderPagination.sampleComplete !== token.provider.holderSampleComplete
+  holderPagination.sampleComplete !== token.provider.holderSampleComplete ||
+  holderChartPagination.returnedPoints !== token.provider.holderHistoryPoints ||
+  holderChartPagination.complete !== token.provider.holderHistoryComplete
 ) {
   throw new Error("Token pagination/sample metadata differs between the live response and persisted case observations.");
 }

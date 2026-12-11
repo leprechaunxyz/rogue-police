@@ -11,6 +11,17 @@ type WalletFinding = {
   summary: string;
   evidence: Array<{ token_address: string; symbol: string; realized_pnl_usd: number; drawdown_pct: number }>;
 };
+type HolderTrend = {
+  requestedDays: number;
+  points: number;
+  firstDate: string | null;
+  lastDate: string | null;
+  firstCount: number | null;
+  lastCount: number | null;
+  change: number | null;
+  changePct: number | null;
+  complete: boolean;
+};
 type TokenActivity = {
   tradeCount: number;
   requestedWindowDays: number;
@@ -38,6 +49,7 @@ type TokenActivity = {
 type Investigation = {
   token: { address: string; name: string; symbol: string; price_usd: number | null; liquidity_usd: number | null; market_cap_usd: number | null; fdv_usd: number | null; top10_holder_concentration_pct?: number | null; top_holders_sampled?: number };
   activity?: TokenActivity;
+  holderTrend?: HolderTrend;
   verdict: string;
   verdict_reason: string;
   composite_risk_score: number | null;
@@ -219,6 +231,7 @@ type V2TokenResult = {
   investigationId: string;
   status: string;
   token: { address: string; name: string | null; symbol: string | null; priceUsd: number | null; marketCapUsd: number | null; fdvUsd: number | null; liquidityUsd: number | null; top10HolderConcentrationPct: number | null; topHoldersSampled: number };
+  holderTrend: HolderTrend;
   assessment: V2Assessment;
   provider: {
     successfulEndpoints: string[];
@@ -263,7 +276,7 @@ function asString(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value.trim() : null;
 }
 function v2Display(result: V2TokenResult): Investigation {
-  const { token, assessment, provider, activity } = result;
+  const { token, assessment, provider, activity, holderTrend } = result;
   const issues = [...provider.unavailableEndpoints, ...provider.incompleteEndpoints].map((item) =>
     `${item.endpoint}: ${item.reason} (HTTP ${item.status || "unavailable"})`,
   );
@@ -273,8 +286,12 @@ function v2Display(result: V2TokenResult): Investigation {
   if (provider.holderSampleCount > 0 || provider.holderTotalCount !== null) {
     issues.push(`Top-holder sample: ${provider.holderSampleCount} of ${provider.holderTotalCount ?? "unknown"} total holders; Solana top-holder results are capped at 40 and are not a full holder ledger unless the total is 40 or fewer.`);
   }
+  if (holderTrend.points > 0 && !holderTrend.complete) {
+    issues.push(`Holder-count trend: ${holderTrend.points} valid points returned for the requested ${holderTrend.requestedDays}-day chart; full history is not verified.`);
+  }
   return {
     activity,
+    holderTrend,
     provider,
     token: {
       address: token.address,
@@ -354,6 +371,18 @@ function v2CaseDisplay(data: V2Case): Investigation {
   const report = asRecord(snapshotPayload.report);
   const tokenReport = asRecord(report.token);
   const activityRecord = asRecord(report.activity);
+  const holderTrendRecord = asRecord(report.holderTrend);
+  const holderTrend: HolderTrend = {
+    requestedDays: asNumber(holderTrendRecord.requestedDays) ?? 30,
+    points: asNumber(holderTrendRecord.points) ?? 0,
+    firstDate: asString(holderTrendRecord.firstDate),
+    lastDate: asString(holderTrendRecord.lastDate),
+    firstCount: asNumber(holderTrendRecord.firstCount),
+    lastCount: asNumber(holderTrendRecord.lastCount),
+    change: asNumber(holderTrendRecord.change),
+    changePct: asNumber(holderTrendRecord.changePct),
+    complete: holderTrendRecord.complete === true,
+  };
   const activity: TokenActivity | undefined = Object.keys(activityRecord).length ? {
     tradeCount: asNumber(activityRecord.tradeCount) ?? 0,
     requestedWindowDays: asNumber(activityRecord.requestedWindowDays) ?? 30,
@@ -408,6 +437,9 @@ function v2CaseDisplay(data: V2Case): Investigation {
     holderSampleCount: asNumber(reportProvider.holderSampleCount) ?? asNumber(holderPagination.sampledHolders) ?? asNumber(tokenReport.topHoldersSampled) ?? 0,
     holderTotalCount: asNumber(reportProvider.holderTotalCount) ?? asNumber(holderPagination.totalHolderCount),
     holderSampleComplete: reportProvider.holderSampleComplete === true || holderPagination.sampleComplete === true,
+    holderHistoryPoints: asNumber(reportProvider.holderHistoryPoints) ?? asNumber(asRecord(data.observations.find((item) => item.endpoint.includes("/holders_chart"))?.pagination).returnedPoints) ?? 0,
+    holderHistoryComplete: reportProvider.holderHistoryComplete === true || asRecord(data.observations.find((item) => item.endpoint.includes("/holders_chart"))?.pagination).complete === true,
+    holderHistoryDaysRequested: asNumber(reportProvider.holderHistoryDaysRequested) ?? asNumber(asRecord(data.observations.find((item) => item.endpoint.includes("/holders_chart"))?.pagination).requestedDays) ?? 30,
   };
   return v2Display({
     investigationId: String(data.investigation.id ?? ""),
@@ -425,6 +457,7 @@ function v2CaseDisplay(data: V2Case): Investigation {
     },
     assessment,
     provider,
+    holderTrend,
     relatedWallets,
     activity,
     evidence: data.evidence.map((item) => {
@@ -1022,6 +1055,7 @@ export default function InvestigationConsole() {
             <div className="detail-row"><span>Top ten individual holder share</span><b>{result.token.top10_holder_concentration_pct == null ? "Unavailable" : `${result.token.top10_holder_concentration_pct.toFixed(2)}% · ${result.token.top_holders_sampled ?? 0} holders sampled`}</b></div>
             <div className="detail-row"><span>Holder sample coverage</span><b>{result.provider?.holderSampleCount ?? result.token.top_holders_sampled ?? 0} / {result.provider?.holderTotalCount ?? "unknown"} total holders · {result.provider?.holderSampleComplete ? "full holder set" : "bounded top-holder sample"}</b></div>
             <div className="detail-row"><span>Pool coverage</span><b>{result.provider?.poolRecords ?? 0} pools across {result.provider?.poolPages ?? 0} pages · {result.provider?.poolPaginationComplete ? "complete" : "partial / bounded"}</b></div>
+            <div className="detail-row"><span>30-day holder-count trend</span><b>{result.holderTrend?.change == null ? "Change unavailable" : `${result.holderTrend.change > 0 ? "+" : ""}${result.holderTrend.change} holders (${result.holderTrend.changePct == null ? "—" : `${result.holderTrend.changePct > 0 ? "+" : ""}${result.holderTrend.changePct.toFixed(2)}%`})`} · ${result.holderTrend?.points ?? 0}/30 daily points · {result.holderTrend?.complete ? "complete" : "partial / unverified"}</b></div>
           </div>
         )}
         <div className="detail-grid">

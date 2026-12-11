@@ -14,6 +14,7 @@ export interface CoinGeckoTokenSource {
   getTokenInfo(address: string): Promise<unknown>;
   getPools(address: string, page?: number): Promise<unknown>;
   getTopHolders(address: string, holders?: number, includePnlDetails?: boolean): Promise<unknown>;
+  getHoldersChart(address: string, days?: number): Promise<unknown>;
   getTokenTrades(address: string, options?: {
     perPage?: number;
     cursor?: string;
@@ -23,7 +24,7 @@ export interface CoinGeckoTokenSource {
 }
 
 interface ProviderCall {
-  key: "token" | "info" | "pools" | "top_holders" | "trades";
+  key: "token" | "info" | "pools" | "top_holders" | "holders_chart" | "trades";
   endpoint: string;
   ok: boolean;
   payload: unknown;
@@ -48,6 +49,17 @@ export interface TokenInvestigationResult {
     top10HolderConcentrationPct: number | null;
     topHoldersSampled: number;
   };
+  holderTrend: {
+    requestedDays: number;
+    points: number;
+    firstDate: string | null;
+    lastDate: string | null;
+    firstCount: number | null;
+    lastCount: number | null;
+    change: number | null;
+    changePct: number | null;
+    complete: boolean;
+  };
   assessment: ReturnType<typeof assessFindings>;
   provider: {
     successfulEndpoints: string[];
@@ -68,6 +80,9 @@ export interface TokenInvestigationResult {
     holderSampleCount: number;
     holderTotalCount: number | null;
     holderSampleComplete: boolean;
+    holderHistoryPoints: number;
+    holderHistoryComplete: boolean;
+    holderHistoryDaysRequested: number;
   };
   activity: {
     tradeCount: number;
@@ -147,6 +162,7 @@ const METHODOLOGY_CONFIGURATION = {
     "A negative provider honeypot flag is not proof of safety.",
     "Missing fields and unavailable endpoints never count as reassuring evidence.",
     "CoinGecko Analyst plan or above is required for 30-day token-trade lookback and cursor pagination; effective lookback is unverified until account entitlement is confirmed.",
+    "Historical holder chart data is beta; holder-count change is descriptive and does not independently establish manipulation, ownership or risk.",
   ],
 };
 
@@ -275,6 +291,63 @@ async function captureTokenPools(
   };
 }
 
+type HolderChartPoint = { date: string; count: number; timestamp: number };
+
+function extractHolderChartPoints(payload: unknown): HolderChartPoint[] {
+  const raw = attributes(payload).token_holders_list;
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((value) => {
+    if (!Array.isArray(value) || value.length < 2) return [];
+    const date = text(value[0]);
+    const count = numeric(value[1]);
+    const timestamp = date ? Date.parse(date) : Number.NaN;
+    return date && Number.isFinite(timestamp) && count !== null
+      ? [{ date, count, timestamp }]
+      : [];
+  }).sort((a, b) => a.timestamp - b.timestamp);
+}
+
+async function captureHoldersChart(
+  address: string,
+  client: CoinGeckoTokenSource,
+): Promise<ProviderCall> {
+  const endpoint = `/onchain/networks/solana/tokens/${address}/holders_chart?days=30`;
+  try {
+    const payload = await client.getHoldersChart(address, 30);
+    const attrs = attributes(payload);
+    if (!Array.isArray(attrs.token_holders_list)) {
+      throw new Error("CoinGecko holder-chart response is missing token_holders_list.");
+    }
+    const points = extractHolderChartPoints(payload);
+    const complete = points.length >= 30;
+    return {
+      key: "holders_chart",
+      endpoint,
+      ok: true,
+      payload,
+      pagination: {
+        requestedDays: 30,
+        returnedPoints: points.length,
+        complete,
+        hasMore: false,
+        startDate: points[0]?.date ?? null,
+        endDate: points[points.length - 1]?.date ?? null,
+      },
+      completeness: points.length === 0 ? "unknown" : complete ? "complete" : "partial",
+    };
+  } catch (error) {
+    return {
+      key: "holders_chart",
+      endpoint,
+      ok: false,
+      payload: null,
+      errorStatus: error instanceof CoinGeckoError ? error.status : 0,
+      errorMessage: error instanceof Error ? error.message : "Holder chart request failed.",
+      completeness: "unavailable",
+    };
+  }
+}
+
 async function captureTokenTrades(
   address: string,
   client: CoinGeckoTokenSource,
@@ -374,6 +447,7 @@ export async function investigateToken(
     capture("info", `/onchain/networks/solana/tokens/${mint}/info`, () => client.getTokenInfo(mint)),
     captureTokenPools(mint, client),
     capture("top_holders", `/onchain/networks/solana/tokens/${mint}/top_holders?holders=40&include_pnl_details=false`, () => client.getTopHolders(mint, 40, false)),
+    captureHoldersChart(mint, client),
     captureTokenTrades(mint, client),
   ];
   const calls = await Promise.all(endpoints);
@@ -406,6 +480,27 @@ export async function investigateToken(
       ? holderSampleComplete ? "complete" : "partial"
       : "unavailable";
   }
+  const holderChartCall = byKey.get("holders_chart");
+  const holderChartPoints = extractHolderChartPoints(holderChartCall?.payload);
+  const firstHolderPoint = holderChartPoints[0] ?? null;
+  const lastHolderPoint = holderChartPoints[holderChartPoints.length - 1] ?? null;
+  const holderCountChange = firstHolderPoint && lastHolderPoint && holderChartPoints.length >= 2
+    ? lastHolderPoint.count - firstHolderPoint.count
+    : null;
+  const holderCountChangePct = firstHolderPoint && holderCountChange !== null && firstHolderPoint.count > 0
+    ? Number(((holderCountChange / firstHolderPoint.count) * 100).toFixed(3))
+    : null;
+  const holderTrend = {
+    requestedDays: 30,
+    points: holderChartPoints.length,
+    firstDate: firstHolderPoint?.date ?? null,
+    lastDate: lastHolderPoint?.date ?? null,
+    firstCount: firstHolderPoint?.count ?? null,
+    lastCount: lastHolderPoint?.count ?? null,
+    change: holderCountChange,
+    changePct: holderCountChangePct,
+    complete: holderChartCall?.completeness === "complete",
+  };
   const topTenHolders = holders.slice(0, 10);
   const top10HolderConcentrationPct = topTenHolders.length === 10 &&
     topTenHolders.every((holder) => numeric(holder.percentage) !== null)
@@ -779,7 +874,9 @@ export async function investigateToken(
         ? `Retrieved ${poolRecords} pools across ${poolPagesCount} pages; ${poolRecordsTruncated ? "the ten-page collection limit was reached" : "the provider response remains incomplete"}.`
         : call.key === "top_holders"
           ? `Retrieved ${holderSampleCount} top-holder records out of ${holderTotalCount ?? "an unknown"} total holders; the Solana endpoint is capped at 40 and this is not a full holder ledger.`
-          : "Endpoint returned incomplete or bounded data.",
+          : call.key === "holders_chart"
+            ? `Returned ${holderTrend.points} valid daily holder-count points for a 30-day request; the full requested history is not verified.`
+            : "Endpoint returned incomplete or bounded data.",
     }));
   const successfulEndpoints = calls
     .filter((call, index) => call.ok && observations[index].completeness === "complete")
@@ -831,6 +928,9 @@ export async function investigateToken(
         holderSampleCount,
         holderTotalCount,
         holderSampleComplete,
+        holderHistoryPoints: holderTrend.points,
+        holderHistoryComplete: holderTrend.complete,
+        holderHistoryDaysRequested: holderTrend.requestedDays,
         tradePages: tradePages.length,
         tradeRecords,
         tradePaginationComplete,
@@ -885,6 +985,9 @@ export async function investigateToken(
       holderSampleCount,
       holderTotalCount,
       holderSampleComplete,
+      holderHistoryPoints: holderTrend.points,
+      holderHistoryComplete: holderTrend.complete,
+      holderHistoryDaysRequested: holderTrend.requestedDays,
     },
     activity,
     relatedWallets: new Set(evidence
