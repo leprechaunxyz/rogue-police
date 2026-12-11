@@ -159,6 +159,39 @@ describe("investigateToken", () => {
     expect(result.activity.sellVolumeCoverage).toBe(1);
   });
 
+  it("calculates top-ten holder concentration only from ten complete percentage records", async () => {
+    const { db } = fakeDatabase();
+    const client = healthyClient();
+    client.getTopHolders = vi.fn(async () => ({
+      data: {
+        attributes: {
+          holders: Array.from({ length: 10 }, (_, index) => ({
+            rank: index + 1,
+            address: `1111111111111111111111111111111${index + 1}`,
+            percentage: "5.5",
+          })),
+        },
+      },
+    }));
+    const result = await investigateToken(db, client, MINT);
+    expect(result.report.token.top10HolderConcentrationPct).toBe(55);
+    expect(result.report.token.topHoldersSampled).toBe(10);
+
+    client.getTopHolders = vi.fn(async () => ({
+      data: {
+        attributes: {
+          holders: Array.from({ length: 9 }, (_, index) => ({
+            rank: index + 1,
+            address: `1111111111111111111111111111111${index + 1}`,
+            percentage: "5.5",
+          })),
+        },
+      },
+    }));
+    const incomplete = await investigateToken(db, client, MINT);
+    expect(incomplete.report.token.top10HolderConcentrationPct).toBeNull();
+  });
+
   it("caps token trade cursor pagination and reports truncated coverage", async () => {
     const { db } = fakeDatabase();
     const client = healthyClient();
