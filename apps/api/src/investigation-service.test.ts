@@ -91,7 +91,7 @@ describe("investigateToken", () => {
     expect(result.relatedWallets).toBe(1);
     expect(result.provider.successfulEndpoints).toHaveLength(4);
     expect(batch).toHaveBeenCalledOnce();
-    expect(client.getTopHolders).toHaveBeenCalledWith(MINT, 40, true);
+    expect(client.getTopHolders).toHaveBeenCalledWith(MINT, 40, false);
   });
 
   it("does not infer safety when provider data contains no scorable signals", async () => {
