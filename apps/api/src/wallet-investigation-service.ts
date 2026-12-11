@@ -26,7 +26,8 @@ export interface CoinGeckoWalletSource {
 
 type EndpointKey = "balances" | "trades" | "transfers" | "pnl";
 const ADDRESS_PATTERN = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
-const PAGE_SIZE = 100;
+const PAGE_SIZE = 25;
+const PNL_PAGE_SIZE = 50;
 const MAX_PAGES = 5;
 const DEFAULT_ACTIVITY_WINDOW_DAYS = 30;
 
@@ -220,7 +221,7 @@ async function capturePnl(
   for (let page = 1; page <= MAX_PAGES; page += 1) {
     let payload: unknown;
     try {
-      payload = await runPage({ page, perPage: 300 });
+      payload = await runPage({ page, perPage: PNL_PAGE_SIZE });
     } catch (error) {
       failure = errorDetails(error);
       break;
@@ -238,7 +239,7 @@ async function capturePnl(
       complete = true;
       break;
     }
-    if (stats.length < 300) {
+    if (stats.length < PNL_PAGE_SIZE) {
       complete = totalRecords !== null && returnedRecordCount >= totalRecords;
       break;
     }
@@ -250,7 +251,7 @@ async function capturePnl(
     hasMore: !complete && (totalRecords === null || returnedRecordCount < totalRecords),
     complete: complete && !failure,
     nextCursor: null,
-    pageSize: 300,
+    pageSize: PNL_PAGE_SIZE,
     pageLimit: MAX_PAGES,
     windowDays: 0,
     mode: "page",
@@ -289,7 +290,7 @@ export async function investigateWallet(
     captureSingle("balances", `/onchain/wallets/${address}/balances?networks=solana`, () => client.getWalletBalances(address)),
     capturePaged("trades", `/onchain/networks/solana/wallets/${address}/trades?from=${activityWindow.from}&to=${activityWindow.to}&per_page=${PAGE_SIZE}`, activityWindow, (options) => client.getWalletTrades(address, options)),
     capturePaged("transfers", `/onchain/networks/solana/wallets/${address}/transfers?from=${activityWindow.from}&to=${activityWindow.to}&per_page=${PAGE_SIZE}`, activityWindow, (options) => client.getWalletTransfers(address, options)),
-    capturePnl(`/onchain/wallets/${address}/pnl?networks=solana&per_page=300`, (options) => client.getWalletPnl(address, options)),
+    capturePnl(`/onchain/wallets/${address}/pnl?networks=solana&per_page=${PNL_PAGE_SIZE}`, (options) => client.getWalletPnl(address, options)),
   ]);
 
   const observations: ObservationInput[] = calls.map((call) => ({
