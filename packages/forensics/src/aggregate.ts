@@ -109,7 +109,7 @@ export function assessFindings(
   if (hasStandardEvidence && totalCoverage >= 0.4 && riskScore !== null) {
     if (criticalFindings.length > 0 || riskScore >= 65) verdict = "HIGH RISK";
     else if (riskScore >= 25 || (riskRows.length > 0 && !hasReassuringEvidence)) verdict = "CAUTION";
-    else if (totalCoverage >= 0.75 && hasReassuringEvidence) verdict = "HEALTHY";
+    else if (totalCoverage >= 0.75 && hasReassuringEvidence && scorableDomains >= 3) verdict = "HEALTHY";
     else verdict = "INSUFFICIENT DATA";
   }
 
@@ -125,6 +125,7 @@ export function assessFindings(
   const limitations: string[] = [];
   if (!hasStandardEvidence) limitations.push("No supported observed or derived evidence is available for a standard assessment.");
   if (!hasReassuringEvidence) limitations.push("No affirmative reassuring evidence is available; a low risk score alone does not establish safety.");
+  if (hasReassuringEvidence && scorableDomains < 3) limitations.push("A healthy verdict requires affirmative evidence across at least three independent domains.");
   if (totalCoverage < 0.75) limitations.push("Evidence coverage is incomplete; absence of a signal must not be interpreted as safety.");
   if (findings.some((item) => item.status === "unresolved")) limitations.push("One or more evidence items remain unresolved.");
   if (findings.some((item) => item.status === "contradicted")) limitations.push("Contradictory evidence is present and must be reviewed in the case record.");
