@@ -77,9 +77,15 @@ type WalletInvestigation = {
   behavior: {
     buyCount: number;
     sellCount: number;
-    buyVolumeUsd: number;
-    sellVolumeUsd: number;
-    netSellVolumeUsd: number;
+    buyVolumeUsd: number | null;
+    sellVolumeUsd: number | null;
+    buyVolumePricedCount: number;
+    sellVolumePricedCount: number;
+    buyVolumeCoverage: number;
+    sellVolumeCoverage: number;
+    pricedTradeCount: number;
+    pricedTradeCoverage: number;
+    netSellVolumeUsd: number | null;
     sellToBuyVolumeRatio: number | null;
     largestSellUsd: number | null;
     averageTradeUsd: number | null;
@@ -92,6 +98,19 @@ type WalletInvestigation = {
     uniqueTransferTokens: number;
     profitablePnlTokenCount: number;
     losingPnlTokenCount: number;
+  };
+  behavioralDna: {
+    activityStyle: string;
+    tradeIntensityPerActiveDay: number | null;
+    sellVolumeShare: number | null;
+    largestSellShare: number | null;
+    poolDiversity: number | null;
+    tokenBreadth: number;
+    transferCounterpartyDiversity: number | null;
+    pnlWinRate: number | null;
+    pricedTradeCoverage: number;
+    sample: { tradeCount: number; transferCount: number; activeTradeDays: number; requestedWindowDays: number; paginationComplete: boolean };
+    interpretation: string;
   };
   assessment: { verdict: string; confidence: string; coverage: number };
   provider: {
@@ -725,9 +744,9 @@ export default function InvestigationConsole() {
         </div>
         <div className="section-heading"><span>30-DAY OBSERVED BEHAVIOUR</span><span>DESCRIPTIVE ONLY</span></div>
         <div className="metric-grid">
-          <article className="metric-card"><p className="micro-label">BUY VOLUME</p><strong>{money(walletResult.behavior.buyVolumeUsd)}</strong><p>{walletResult.behavior.buyCount} observed buys.</p></article>
-          <article className="metric-card"><p className="micro-label">SELL VOLUME</p><strong>{money(walletResult.behavior.sellVolumeUsd)}</strong><p>{walletResult.behavior.sellCount} observed sells.</p></article>
-          <article className="metric-card"><p className="micro-label">NET SELL FLOW</p><strong>{money(walletResult.behavior.netSellVolumeUsd)}</strong><p>Sell volume minus buy volume; not market impact.</p></article>
+          <article className="metric-card"><p className="micro-label">PRICED BUY VOLUME</p><strong>{money(walletResult.behavior.buyVolumeUsd)}</strong><p>{walletResult.behavior.buyVolumePricedCount}/{walletResult.behavior.buyCount} buys priced · {Math.round(walletResult.behavior.buyVolumeCoverage * 100)}% coverage.</p></article>
+          <article className="metric-card"><p className="micro-label">PRICED SELL VOLUME</p><strong>{money(walletResult.behavior.sellVolumeUsd)}</strong><p>{walletResult.behavior.sellVolumePricedCount}/{walletResult.behavior.sellCount} sells priced · {Math.round(walletResult.behavior.sellVolumeCoverage * 100)}% coverage.</p></article>
+          <article className="metric-card"><p className="micro-label">NET SELL FLOW</p><strong>{money(walletResult.behavior.netSellVolumeUsd)}</strong><p>Available only when all observed buy/sell volumes are priced; not market impact.</p></article>
           <article className="metric-card"><p className="micro-label">SELL / BUY RATIO</p><strong>{walletResult.behavior.sellToBuyVolumeRatio == null ? "—" : walletResult.behavior.sellToBuyVolumeRatio.toFixed(2) + "×"}</strong><p>Unavailable when no buy volume was observed.</p></article>
         </div>
         <div className="metric-grid two">
@@ -736,6 +755,19 @@ export default function InvestigationConsole() {
           <article className="metric-card"><p className="micro-label">TRANSFER COUNTERPARTIES</p><strong>{walletResult.behavior.uniqueTransferCounterparties}</strong><p>Distinct addresses observed on incoming/outgoing transfers; not ownership links.</p></article>
           <article className="metric-card"><p className="micro-label">TRADED TOKENS / POOLS</p><strong>{walletResult.behavior.uniqueTradedTokens} / {walletResult.behavior.uniquePools}</strong><p>Distinct target tokens and pools in returned trades.</p></article>
         </div>
+        <div className="section-heading"><span>WALLET BEHAVIOURAL DNA</span><span>DESCRIPTIVE FEATURE VECTOR · NOT A RISK SCORE</span></div>
+        <div className="metric-grid">
+          <article className="metric-card"><p className="micro-label">ACTIVITY STYLE</p><strong>{walletResult.behavioralDna.activityStyle}</strong><p>Based on observed buy/sell counts.</p></article>
+          <article className="metric-card"><p className="micro-label">TRADES / ACTIVE DAY</p><strong>{walletResult.behavioralDna.tradeIntensityPerActiveDay ?? "—"}</strong><p>{walletResult.behavioralDna.sample.activeTradeDays} active UTC days.</p></article>
+          <article className="metric-card"><p className="micro-label">SELL VOLUME SHARE</p><strong>{walletResult.behavioralDna.sellVolumeShare == null ? "—" : Math.round(walletResult.behavioralDna.sellVolumeShare * 100) + "%"}</strong><p>Share of priced directional trade volume.</p></article>
+          <article className="metric-card"><p className="micro-label">LARGEST SELL SHARE</p><strong>{walletResult.behavioralDna.largestSellShare == null ? "—" : Math.round(walletResult.behavioralDna.largestSellShare * 100) + "%"}</strong><p>Largest priced sell / priced sell volume.</p></article>
+          <article className="metric-card"><p className="micro-label">POOL DIVERSITY</p><strong>{walletResult.behavioralDna.poolDiversity == null ? "—" : Math.round(walletResult.behavioralDna.poolDiversity * 100) + "%"}</strong><p>Unique pools relative to observed trades.</p></article>
+          <article className="metric-card"><p className="micro-label">TOKEN BREADTH</p><strong>{walletResult.behavioralDna.tokenBreadth}</strong><p>Distinct traded token addresses.</p></article>
+          <article className="metric-card"><p className="micro-label">TRANSFER COUNTERPARTY DIVERSITY</p><strong>{walletResult.behavioralDna.transferCounterpartyDiversity == null ? "—" : Math.round(walletResult.behavioralDna.transferCounterpartyDiversity * 100) + "%"}</strong><p>Distinct counterparties / observed transfers.</p></article>
+          <article className="metric-card"><p className="micro-label">PNL WIN RATE</p><strong>{walletResult.behavioralDna.pnlWinRate == null ? "—" : Math.round(walletResult.behavioralDna.pnlWinRate * 100) + "%"}</strong><p>Profitable PnL tokens / priced PnL tokens.</p></article>
+          <article className="metric-card"><p className="micro-label">PRICED TRADE COVERAGE</p><strong>{Math.round(walletResult.behavioralDna.pricedTradeCoverage * 100)}%</strong><p>{walletResult.behavioralDna.pricedTradeCoverage === 1 ? "All observed directional trades priced." : "Some trade USD values are missing."}</p></article>
+        </div>
+        <p className="muted">{walletResult.behavioralDna.interpretation} Sample: {walletResult.behavioralDna.sample.tradeCount} trades, {walletResult.behavioralDna.sample.transferCount} transfers, {walletResult.behavioralDna.sample.requestedWindowDays}-day requested window; pagination {walletResult.behavioralDna.sample.paginationComplete ? "complete for returned responses" : "partial or unknown"}.</p>
         <p className="muted">These are descriptive aggregates from CoinGecko-observed activity. They do not establish intent, common ownership, manipulation, causation or price impact.</p>
         <div className="metric-grid two">
           <article className="metric-card"><p className="micro-label">REALISED PnL (PROVIDER)</p><strong>{money(walletResult.wallet.realizedPnlUsd)}</strong><p>Provider-reported PnL across supported DEX tokens; native SOL and gas are excluded.</p></article>
