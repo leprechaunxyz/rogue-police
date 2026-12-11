@@ -806,6 +806,10 @@ export async function investigateToken(
   const senderCoverage = tradeRows.length ? Number((tradesWithSender / tradeRows.length).toFixed(3)) : 0;
   const tradePagination = record(byKey.get("trades")?.pagination);
   const tradePaginationComplete = tradePagination.complete === true;
+  const tradeSampleSpanSeconds = numeric(tradePagination.sampleSpanSeconds);
+  const tradeWindowContext = tradeSampleSpanSeconds === null
+    ? "A 30-day activity window was requested, but the returned sample's time span is unavailable and the 30-day window is not verified."
+    : `A 30-day activity window was requested; the returned sample spans ${tradeSampleSpanSeconds} seconds, so the 30-day window is not verified.`;
   const activity = {
     tradeCount: tradeRows.length,
     requestedWindowDays: 30,
@@ -941,7 +945,7 @@ export async function investigateToken(
       const direction = stats.buyCount > 0 && stats.sellCount > 0
         ? "bidirectional"
         : stats.buyCount > 0 ? "inbound" : "outbound";
-      const detail = `CoinGecko returned this address as a transaction sender in ${stats.tradeCount} trades in the retrieved 30-day sample (${stats.buyCount} buys, ${stats.sellCount} sells; ${stats.pools.size} pools). Priced volume coverage: ${stats.pricedBuyCount}/${stats.buyCount} buys and ${stats.pricedSellCount}/${stats.sellCount} sells. Provider anomaly flags: ${stats.anomalousCount}. This is a transaction-participation link only; it does not establish beneficial ownership, control, coordination or wrongdoing.`;
+      const detail = `CoinGecko returned this address as a transaction sender in ${stats.tradeCount} observed trades (${stats.buyCount} buys, ${stats.sellCount} sells; ${stats.pools.size} pools). ${tradeWindowContext} Priced volume coverage: ${stats.pricedBuyCount}/${stats.buyCount} buys and ${stats.pricedSellCount}/${stats.sellCount} sells. Provider anomaly flags: ${stats.anomalousCount}. This is a transaction-participation link only; it does not establish beneficial ownership, control, coordination or wrongdoing.`;
       evidence.push({
         entity: {
           type: "wallet",
@@ -956,7 +960,9 @@ export async function investigateToken(
             tokenSellVolumePricedCount: stats.pricedSellCount,
             tokenPoolCount: stats.pools.size,
             tokenProviderAnomalyFlags: stats.anomalousCount,
-            activityWindowDays: 30,
+            requestedActivityWindowDays: 30,
+            activityWindowVerified: false,
+            observedTradeSampleSpanSeconds: tradeSampleSpanSeconds,
           },
         },
         observationIndex: tradeObservationIndex,
