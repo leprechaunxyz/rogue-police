@@ -1,0 +1,72 @@
+import { describe, expect, it } from "vitest";
+import { assessFindings } from "./aggregate";
+import type { Finding } from "./types";
+
+const finding = (overrides: Partial<Finding> = {}): Finding => ({
+  id: "f-1",
+  domain: "wallet",
+  dependencyKey: "wallet-1-sell-pattern",
+  severity: 80,
+  confidence: 0.95,
+  coverage: 0.9,
+  recency: 1,
+  polarity: "risk",
+  status: "supported",
+  evidenceClass: "derived",
+  ...overrides,
+});
+
+describe("assessFindings", () => {
+  it("returns insufficient data when no evidence exists", () => {
+    const result = assessFindings([]);
+    expect(result.verdict).toBe("INSUFFICIENT DATA");
+    expect(result.riskScore).toBeNull();
+  });
+
+  it("does not treat missing coverage as healthy", () => {
+    const result = assessFindings([finding({ coverage: 0.2, severity: 0 })]);
+    expect(result.verdict).toBe("INSUFFICIENT DATA");
+    expect(result.riskScore).toBeNull();
+  });
+
+  it("deduplicates dependent signals instead of summing them", () => {
+    const one = assessFindings([finding()]);
+    const two = assessFindings([
+      finding({ id: "f-1" }),
+      finding({ id: "f-2", severity: 70 }),
+      finding({ id: "f-3", severity: 60 }),
+    ]);
+    expect(two.riskScore).toBe(one.riskScore);
+    expect(two.domains[0].effectiveEvidenceCount).toBe(1);
+    expect(two.domains[0].evidenceCount).toBe(3);
+  });
+
+  it("allows a sufficiently supported critical finding to override reassuring evidence", () => {
+    const result = assessFindings([
+      finding({ id: "critical", critical: true }),
+      finding({
+        id: "reassuring",
+        dependencyKey: "liquidity-depth",
+        domain: "liquidity",
+        severity: 90,
+        polarity: "reassuring",
+      }),
+    ]);
+    expect(result.verdict).toBe("HIGH RISK");
+    expect(result.criticalFindings).toContain("critical");
+  });
+
+  it("keeps annotations out of the standard verdict", () => {
+    const result = assessFindings([
+      finding({ id: "note", evidenceClass: "annotation", severity: 100 }),
+    ]);
+    expect(result.verdict).toBe("INSUFFICIENT DATA");
+  });
+
+  it("does not let hypotheses alone create a high-risk verdict", () => {
+    const result = assessFindings([
+      finding({ evidenceClass: "hypothesis", severity: 100, critical: true }),
+    ]);
+    expect(result.verdict).not.toBe("HIGH RISK");
+  });
+});
