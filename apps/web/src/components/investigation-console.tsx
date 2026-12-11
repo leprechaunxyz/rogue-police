@@ -60,6 +60,10 @@ type WalletInvestigation = {
     coverage: number;
     historyCompleteness: string;
     paginationComplete: boolean;
+    activityWindowDays: number;
+    tradePages: number;
+    transferPages: number;
+    activityRecordsTruncated: boolean;
   };
 };
 
@@ -388,13 +392,14 @@ export default function InvestigationConsole() {
           </div>
           <div className="form-foot"><span>CoinGecko-exclusive data</span><span>No wallet connection required</span><span>Read-only investigation</span></div>
         </form>
-        {v2Available && coinGeckoReady && <form className="search-panel wallet-search-panel" onSubmit={investigateWallet}>
+        {v2Available && <form className="search-panel wallet-search-panel" onSubmit={investigateWallet}>
           <label htmlFor="wallet-address">INDEPENDENT SOLANA WALLET INVESTIGATION</label>
           <div className="search-row">
             <input id="wallet-address" autoComplete="off" spellCheck={false} value={walletAddress} onChange={(event) => setWalletAddress(event.target.value)} placeholder="Paste any Solana wallet address…" />
-            <button type="submit" disabled={walletLoading}>{walletLoading ? "INVESTIGATING…" : "TRACE WALLET ↗"}</button>
+            <button type="submit" disabled={walletLoading || !coinGeckoReady}>{walletLoading ? "INVESTIGATING…" : "TRACE WALLET ↗"}</button>
           </div>
           <div className="form-foot"><span>Balances · trades · transfers · PnL</span><span>CoinGecko-exclusive</span><span>Independent of token sampling</span></div>
+          {!coinGeckoReady && <p className="muted">Wallet collection is waiting for a CoinGecko Analyst-or-higher key in this Cloudflare environment.</p>}
         </form>}
         {walletError && <div className="error-banner" role="alert">{walletError}</div>}
         {walletLoading && <div className="loading-line"><span /> Capturing CoinGecko wallet observations…</div>}
@@ -410,8 +415,8 @@ export default function InvestigationConsole() {
         </article>
         <div className="metric-grid">
           <article className="metric-card"><p className="micro-label">TOKEN BALANCES</p><strong>{walletResult.wallet.balanceAssetCount}</strong><p>Assets returned in the current response.</p></article>
-          <article className="metric-card"><p className="micro-label">OBSERVED TRADES</p><strong>{walletResult.wallet.observedTradeCount}</strong><p>Returned trade records; cursor pagination not yet traversed.</p></article>
-          <article className="metric-card"><p className="micro-label">OBSERVED TRANSFERS</p><strong>{walletResult.wallet.observedTransferCount}</strong><p>Returned transfer records; not a complete lifetime history.</p></article>
+          <article className="metric-card"><p className="micro-label">OBSERVED TRADES</p><strong>{walletResult.wallet.observedTradeCount}</strong><p>Returned trades from the provider's {walletResult.provider.activityWindowDays}-day default window.</p></article>
+          <article className="metric-card"><p className="micro-label">OBSERVED TRANSFERS</p><strong>{walletResult.wallet.observedTransferCount}</strong><p>Returned transfers from the provider's {walletResult.provider.activityWindowDays}-day default window.</p></article>
         </div>
         <div className="metric-grid two">
           <article className="metric-card"><p className="micro-label">REALISED PnL (PROVIDER)</p><strong>{money(walletResult.wallet.realizedPnlUsd)}</strong><p>Descriptive CoinGecko metric; not proof of trading skill or manipulation.</p></article>
@@ -419,8 +424,10 @@ export default function InvestigationConsole() {
         </div>
         <article className="panel evidence-panel">
           <div className="panel-heading"><h3>Source coverage and limitations</h3><span>{walletResult.provider.successfulEndpoints.length}/4 endpoints responded</span></div>
-          <div className="detail-row"><span>History completeness</span><b>Unknown</b></div>
-          <div className="detail-row"><span>Cursor pagination</span><b>Not yet traversed</b></div>
+          <div className="detail-row"><span>Activity window</span><b>Default {walletResult.provider.activityWindowDays}-day window; not lifetime history</b></div>
+          <div className="detail-row"><span>History completeness</span><b>{walletResult.provider.historyCompleteness.replaceAll("_", " ")}</b></div>
+          <div className="detail-row"><span>Cursor pagination</span><b>{walletResult.provider.paginationComplete ? "Complete within the default window" : walletResult.provider.activityRecordsTruncated ? "Page limit reached; more records remain" : "Incomplete or unverified"}</b></div>
+          <div className="detail-row"><span>Pages retrieved</span><b>{walletResult.provider.tradePages} trades · {walletResult.provider.transferPages} transfers</b></div>
           <div className="detail-row"><span>Verdict</span><b>INSUFFICIENT DATA — behavioural analysis is not yet calibrated</b></div>
           {walletResult.provider.unavailableEndpoints.map((item, index) => <div className="detail-row" key={index}><span>{shorten(item.endpoint)}</span><b>HTTP {item.status}: {item.reason}</b></div>)}
           <div className="limitations"><p className="micro-label">INTERPRETATION RULE</p><p>Wallet PnL, activity counts and transfers are observations, not proof of manipulation. Shared counterparties or timing patterns require corroboration before any coordination claim.</p></div>
