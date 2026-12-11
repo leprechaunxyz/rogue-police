@@ -204,3 +204,6 @@ For each substantive work session, record:
 - Commits: `9f42c7f250cf3b1c0f8fb43bdc53bd4bdbccf3ff` (implementation); `d7384d2d449c120646d22a9596a5b648d024d1a7` (regression test).
 - The fix is committed to `main`; CI and a fresh staging deployment are pending. The earlier failed investigation is retained as evidence of the defect. No production Worker or production D1 database was changed.
 - Next verification: CI, staging API build/deploy, then a fresh staging-only health and token investigation. A new successful run must show successful CoinGecko observations and persisted non-failed investigation status before provider access is declared validated.
+
+- Follow-up validation: GitHub Actions CI run `48863757951` (run 289, commit `d7384d2d449c120646d22a9596a5b648d024d1a7`) completed successfully. Unit tests, typecheck, staging API Worker bundle, lint and frontend build all passed; optional deployable-bundle publication steps were skipped by workflow conditions.
+- Cloudflare Workers Builds automatically queued both staging builds for the same commit: API build `28fad5d8-5aae-48cf-be8b-5a9b0ed22614`; frontend build `7520f236-ee5b-487b-997d-8ad9fd7c17f5`. At the latest check both remained queued, so no deployment is claimed yet.
