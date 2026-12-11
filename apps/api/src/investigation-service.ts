@@ -78,6 +78,11 @@ export interface TokenInvestigationResult {
     uniqueTraders: number;
     uniquePools: number;
     providerFlaggedAnomalousTrades: number;
+    topSellerShare: number | null;
+    topFiveSellerShare: number | null;
+    topFiveBuyerShare: number | null;
+    senderCoverage: number;
+    senderConcentrationSampleComplete: boolean;
     paginationComplete: boolean;
     recordsTruncated: boolean;
   };
