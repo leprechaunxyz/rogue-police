@@ -150,6 +150,32 @@ describe("Worker API v2", () => {
     expect((await response.json() as { error: { code: string } }).error.code).toBe("RATE_LIMITED");
   });
 
+  it("applies the same quota gate to independent wallet investigations", async () => {
+    const limitedDb = {
+      prepare: () => ({
+        bind() { return this; },
+        first: async () => null,
+        all: async () => ({ success: true, results: [] }),
+        run: async () => ({ success: true }),
+      }),
+      batch: async () => [],
+    } as unknown as D1Database;
+    const response = await worker.fetch(
+      new Request("https://api.example.test/api/v2/investigations/wallet", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-RP-Client": "12345678-1234-1234-1234-123456789abc",
+          "CF-Connecting-IP": "203.0.113.10",
+        },
+        body: JSON.stringify({ address: "11111111111111111111111111111111" }),
+      }),
+      { DB: limitedDb, COINGECKO_API_KEY: "test" },
+    );
+    expect(response.status).toBe(429);
+    expect((await response.json() as { error: { code: string } }).error.code).toBe("RATE_LIMITED");
+  });
+
   it("fails closed when the rate-limit database check errors", async () => {
     const brokenDb = {
       prepare: () => ({
