@@ -112,6 +112,36 @@ type WalletInvestigation = {
 };
 
 
+type WalletGraph = {
+  walletAddress: string;
+  connectionCount: number;
+  interpretation: string;
+  connections: Array<{
+    investigationId: string;
+    subjectType: string;
+    subjectAddress: string;
+    subjectName: string | null;
+    subjectSymbol: string | null;
+    verdict: string | null;
+    confidence: string | null;
+    coverage: number | null;
+    createdAt: string;
+    relationships: Array<{
+      evidenceId: string;
+      relationshipType: string;
+      direction: string;
+      relationshipConfidence: number;
+      observedAt: string | null;
+      evidenceTitle: string;
+      evidenceDetail: string;
+      evidenceClass: string;
+      polarity: string;
+      evidenceConfidence: number;
+      sourceEndpoint: string | null;
+      retrievedAt: string | null;
+    }>;
+  }>;
+};
 type V2Assessment = {
   verdict: string;
   riskScore: number | null;
@@ -405,6 +435,7 @@ export default function InvestigationConsole() {
   const [walletLoading, setWalletLoading] = useState(false);
   const [walletError, setWalletError] = useState("");
   const [walletResult, setWalletResult] = useState<WalletInvestigation | null>(null);
+  const [walletGraph, setWalletGraph] = useState<WalletGraph | null>(null);
   const [v2Available, setV2Available] = useState(false);
   const [coinGeckoReady, setCoinGeckoReady] = useState(false);
 
@@ -463,6 +494,7 @@ export default function InvestigationConsole() {
     setError("");
     setResult(null);
     setWalletResult(null);
+    setWalletGraph(null);
     if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint.trim())) {
       setError("Enter a valid Solana mint address (32–44 base58 characters).");
       return;
@@ -487,6 +519,7 @@ export default function InvestigationConsole() {
     event.preventDefault();
     setWalletError("");
     setWalletResult(null);
+    setWalletGraph(null);
     setResult(null);
     const address = walletAddress.trim();
     if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(address)) {
@@ -500,6 +533,14 @@ export default function InvestigationConsole() {
         body: JSON.stringify({ address }),
       });
       setWalletResult(data.result);
+      if (v2Available) {
+        try {
+          const graph = await request(`/api/v2/graph/wallet/${encodeURIComponent(address)}`);
+          setWalletGraph(graph.result as WalletGraph);
+        } catch {
+          setWalletGraph(null);
+        }
+      }
     } catch (cause) {
       setWalletError(cause instanceof Error ? cause.message : "Wallet investigation failed.");
     } finally {
@@ -519,16 +560,24 @@ export default function InvestigationConsole() {
           setWalletResult(mapped);
           setWalletAddress(mapped.wallet.address);
           setResult(null);
+          try {
+            const graph = await request(`/api/v2/graph/wallet/${encodeURIComponent(mapped.wallet.address)}`);
+            setWalletGraph(graph.result as WalletGraph);
+          } catch {
+            setWalletGraph(null);
+          }
         } else {
           const mapped = v2CaseDisplay(caseFile);
           setResult(mapped);
           setMint(mapped.token.address);
           setWalletResult(null);
+          setWalletGraph(null);
         }
       } else {
         const data = await request("/api/scan/" + encodeURIComponent(id));
         setResult(data.result);
         setWalletResult(null);
+        setWalletGraph(null);
         setMint(data.result.token.address);
       }
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -621,6 +670,29 @@ export default function InvestigationConsole() {
           <div className="detail-row"><span>Verdict</span><b>INSUFFICIENT DATA — behavioural analysis is not yet calibrated</b></div>
           {walletResult.provider.unavailableEndpoints.map((item, index) => <div className="detail-row" key={index}><span>{shorten(item.endpoint)}</span><b>HTTP {item.status}: {item.reason}</b></div>)}
           <div className="limitations"><p className="micro-label">INTERPRETATION RULE</p><p>Wallet PnL, activity counts and transfers are observations, not proof of manipulation. Shared counterparties or timing patterns require corroboration before any coordination claim.</p></div>
+        </article>
+      </section>}
+      {walletResult && walletGraph && <section className="results" aria-live="polite">
+        <article className="panel evidence-panel">
+          <div className="panel-heading"><h3>Cross-token wallet exposure</h3><span>{walletGraph.connectionCount} saved case connections</span></div>
+          <p className="muted">{walletGraph.interpretation}</p>
+          {walletGraph.connections.length ? walletGraph.connections.map((connection) => (
+            <div className="wallet-item" key={connection.investigationId}>
+              <div className="wallet-title">
+                <b>{connection.subjectName ?? connection.subjectSymbol ?? connection.subjectType} {connection.subjectSymbol ? `· ${connection.subjectSymbol}` : ""}</b>
+                <span>{connection.verdict ?? "NO VERDICT"}</span>
+              </div>
+              <code>{connection.subjectAddress}</code>
+              <p>{connection.relationships.length} observed relationship records · {connection.confidence ?? "unknown"} confidence · {Math.round((connection.coverage ?? 0) * 100)}% coverage</p>
+              {connection.relationships.map((relationship) => (
+                <div className="detail-row" key={relationship.evidenceId}>
+                  <span>{relationship.relationshipType.replaceAll("_", " ")} · {relationship.evidenceTitle}</span>
+                  <b>{relationship.evidenceClass} · {relationship.polarity}</b>
+                </div>
+              ))}
+              <button type="button" className="refresh-button" onClick={() => void openHistory(connection.investigationId)}>OPEN TOKEN CASE ↗</button>
+            </div>
+          )) : <p className="muted">No prior saved token connections for this wallet in the current browser session.</p>}
         </article>
       </section>}
       {result && <section className="results" aria-live="polite">
