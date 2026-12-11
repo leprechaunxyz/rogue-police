@@ -152,3 +152,12 @@ Staging smoke run 13 passed after the API deployment. The token case remained `I
 Official references:
 - [Historical Token Holders Chart by Token Address](https://docs.coingecko.com/reference/token-holders-chart-token-address)
 - [CoinGecko holder-data guide](https://www.coingecko.com/learn/get-token-holders)
+
+
+## Token-trade sample window and payload budget — December 11, 2026
+
+Rogue Police requests the CoinGecko 30-day token-trades period but now distinguishes that request from the actual retrieved sample window. The collector requests 75 records per page, up to 10 pages, and stops before a raw observation exceeds a 900,000-byte budget. A page that would breach the budget is not persisted; the cursor remains available and the observation stays partial.
+
+The live Wrapped SOL smoke retrieved 750 records across 10 pages, spanning only 5 seconds. The persisted observation measured 783,842 bytes, below the 900,000-byte budget and D1's 1 MiB observation guard. The cursor remained, so this is a recent high-activity sample, not verified 30-day coverage. The UI exposes the actual sampled span and does not label it a full 30-day history.
+
+CI run 395 passed 72 API tests and all build/type/lint checks. Staging smoke run 16 passed on its second attempt after deployment. Production remains untouched.
