@@ -606,18 +606,21 @@ export default function InvestigationConsole() {
           } catch {
             setWalletGraph(null);
           }
+          setTokenHistory(null);
         } else {
           const mapped = v2CaseDisplay(caseFile);
           setResult(mapped);
           setMint(mapped.token.address);
           setWalletResult(null);
           setWalletGraph(null);
+          await loadTokenHistory(mapped.token.address);
         }
       } else {
         const data = await request("/api/scan/" + encodeURIComponent(id));
         setResult(data.result);
         setWalletResult(null);
         setWalletGraph(null);
+        setTokenHistory(null);
         setMint(data.result.token.address);
       }
       window.scrollTo({ top: 0, behavior: "smooth" });
