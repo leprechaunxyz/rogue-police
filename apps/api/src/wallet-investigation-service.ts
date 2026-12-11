@@ -17,8 +17,13 @@ export interface WalletPnlPageOptions {
   perPage: number;
 }
 
+export interface WalletBalancePageOptions {
+  page: number;
+  perPage: number;
+}
+
 export interface CoinGeckoWalletSource {
-  getWalletBalances(address: string): Promise<unknown>;
+  getWalletBalances(address: string, options?: WalletBalancePageOptions): Promise<unknown>;
   getWalletTrades(address: string, options?: WalletPageOptions): Promise<unknown>;
   getWalletTransfers(address: string, options?: WalletPageOptions): Promise<unknown>;
   getWalletPnl(address: string, options?: WalletPnlPageOptions): Promise<unknown>;
@@ -27,6 +32,7 @@ export interface CoinGeckoWalletSource {
 type EndpointKey = "balances" | "trades" | "transfers" | "pnl";
 const ADDRESS_PATTERN = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const PAGE_SIZE = 25;
+const BALANCE_PAGE_SIZE = 25;
 const PNL_PAGE_SIZE = 50;
 const MAX_PAGES = 5;
 const DEFAULT_ACTIVITY_WINDOW_DAYS = 30;
@@ -136,6 +142,64 @@ async function captureSingle(
       ...details,
     };
   }
+}
+
+async function captureBalances(
+  endpoint: string,
+  runPage: (options: WalletBalancePageOptions) => Promise<unknown>,
+): Promise<WalletCall> {
+  const pages: unknown[] = [];
+  let totalRecords: number | null = null;
+  let returnedRecordCount = 0;
+  let complete = false;
+  let failure: ReturnType<typeof errorDetails> | undefined;
+
+  for (let page = 1; page <= MAX_PAGES; page += 1) {
+    let payload: unknown;
+    try {
+      payload = await runPage({ page, perPage: BALANCE_PAGE_SIZE });
+    } catch (error) {
+      failure = errorDetails(error);
+      break;
+    }
+
+    pages.push(payload);
+    const attrs = attributes(payload);
+    const balances = Array.isArray(attrs.balances) ? attrs.balances : null;
+    const declaredTotal = number(attrs.total_holdings);
+    if (totalRecords === null && declaredTotal !== null) totalRecords = declaredTotal;
+    if (!balances) break;
+    returnedRecordCount += balances.length;
+
+    if (totalRecords !== null && returnedRecordCount >= totalRecords) {
+      complete = true;
+      break;
+    }
+    if (balances.length < BALANCE_PAGE_SIZE) break;
+  }
+
+  const pagination: PaginationSummary = {
+    pageCount: pages.length,
+    returnedRecordCount,
+    hasMore: !complete && (totalRecords === null || returnedRecordCount < totalRecords),
+    complete: complete && !failure,
+    nextCursor: null,
+    pageSize: BALANCE_PAGE_SIZE,
+    pageLimit: MAX_PAGES,
+    windowDays: 0,
+    mode: "page",
+    totalRecords,
+  };
+  const ok = pages.length > 0;
+  return {
+    key: "balances",
+    endpoint,
+    ok,
+    payload: ok ? { pages } : { error: failure ?? { reason: "No balance page was returned." } },
+    pagination,
+    completeness: !ok ? "unavailable" : pagination.complete ? "complete" : "partial",
+    ...(failure ?? {}),
+  };
 }
 
 async function capturePaged(
@@ -287,7 +351,10 @@ export async function investigateWallet(
   const windowStart = windowEnd - DEFAULT_ACTIVITY_WINDOW_DAYS * 24 * 60 * 60;
   const activityWindow = { from: String(windowStart), to: String(windowEnd) };
   const calls = await Promise.all([
-    captureSingle("balances", `/onchain/wallets/${address}/balances?networks=solana`, () => client.getWalletBalances(address)),
+    captureBalances(
+      `/onchain/wallets/${address}/balances?networks=solana&page=1&per_page=${BALANCE_PAGE_SIZE}`,
+      (options) => client.getWalletBalances(address, options),
+    ),
     capturePaged("trades", `/onchain/networks/solana/wallets/${address}/trades?from=${activityWindow.from}&to=${activityWindow.to}&per_page=${PAGE_SIZE}`, activityWindow, (options) => client.getWalletTrades(address, options)),
     capturePaged("transfers", `/onchain/networks/solana/wallets/${address}/transfers?from=${activityWindow.from}&to=${activityWindow.to}&per_page=${PAGE_SIZE}`, activityWindow, (options) => client.getWalletTransfers(address, options)),
     capturePnl(`/onchain/wallets/${address}/pnl?networks=solana&per_page=${PNL_PAGE_SIZE}`, (options) => client.getWalletPnl(address, options)),
@@ -422,8 +489,13 @@ export async function investigateWallet(
     },
     interpretation: "A descriptive multi-dimensional activity fingerprint from CoinGecko observations. Similarity is not identity, common ownership, control, intent, coordination or wrongdoing.",
   };
+  const balancePagination = calls.find((call) => call.key === "balances")?.pagination as Partial<PaginationSummary>;
   const pnlPagination = calls.find((call) => call.key === "pnl")?.pagination as Partial<PaginationSummary>;
   const provider = {
+    balancePages: balancePagination.pageCount ?? 0,
+    balanceRecords: balancePagination.returnedRecordCount ?? 0,
+    balancePaginationComplete: balancePagination.complete === true,
+    balanceRecordsTruncated: balancePagination.hasMore === true,
     successfulEndpoints: successful.map((call) => call.endpoint),
     unavailableEndpoints: calls.filter((call) => !call.ok).map((call) => ({
       endpoint: call.endpoint,
