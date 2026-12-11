@@ -39,6 +39,8 @@ export interface EvidenceInput {
   entity?: EntityInput;
   observationIndex?: number;
   observationId?: string;
+  relationshipType?: string;
+  direction?: "outbound" | "inbound" | "bidirectional";
   finding: Finding;
   title: string;
   detail: string;
@@ -145,6 +147,13 @@ export async function persistInvestigationCase(
   for (const evidence of input.evidence) {
     assertText(evidence.title, "evidence title");
     assertText(evidence.detail, "evidence detail", 8_192);
+    if (evidence.relationshipType) assertText(evidence.relationshipType, "relationship type", 128);
+    if (!Number.isFinite(evidence.finding.severity) || evidence.finding.severity < 0 || evidence.finding.severity > 100 ||
+        !Number.isFinite(evidence.finding.confidence) || evidence.finding.confidence < 0 || evidence.finding.confidence > 1 ||
+        !Number.isFinite(evidence.finding.coverage) || evidence.finding.coverage < 0 || evidence.finding.coverage > 1 ||
+        !Number.isFinite(evidence.finding.recency) || evidence.finding.recency < 0 || evidence.finding.recency > 1) {
+      throw new Error("Evidence metrics are outside their allowed ranges.");
+    }
     if (evidence.observationIndex !== undefined &&
         (!Number.isInteger(evidence.observationIndex) ||
          evidence.observationIndex < 0 ||
@@ -220,7 +229,7 @@ export async function persistInvestigationCase(
   });
 
   input.evidence.forEach((item, index) => {
-    const relatedEntityId = item.entity ? entityIds.get(entityKey(item.entity)) ?? null : subjectEntityId;
+    const relatedEntityId = item.entity ? entityIds.get(entityKey(item.entity)) ?? null : null;
     const observationId = item.observationIndex === undefined
       ? item.observationId ?? null
       : observationIds[item.observationIndex];
@@ -231,7 +240,7 @@ export async function persistInvestigationCase(
     ).bind(
       evidenceIds[index],
       investigationId,
-      relatedEntityId,
+      subjectEntityId,
       observationId,
       item.finding.evidenceClass,
       item.finding.polarity,
@@ -248,6 +257,30 @@ export async function persistInvestigationCase(
       input.methodologyVersion,
       timestamp,
     ));
+    if (relatedEntityId && relatedEntityId !== subjectEntityId) {
+      const observedAt = item.observationIndex === undefined
+        ? null
+        : input.observations[item.observationIndex].eventAt ?? null;
+      statements.push(db.prepare(
+        `INSERT INTO evidence_links
+          (id, evidence_id, related_entity_id, relationship_type, direction, confidence, provenance_json, observed_at, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ).bind(
+        id(),
+        evidenceIds[index],
+        relatedEntityId,
+        item.relationshipType ?? "investigation_subject_to_related_entity",
+        item.direction ?? "outbound",
+        item.finding.confidence,
+        json({
+          findingId: item.finding.id,
+          observationId,
+          methodologyVersion: input.methodologyVersion,
+        }),
+        observedAt,
+        timestamp,
+      ));
+    }
   });
 
   input.findings.forEach((finding) => {
