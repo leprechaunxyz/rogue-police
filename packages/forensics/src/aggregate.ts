@@ -53,12 +53,13 @@ export function assessFindings(
     const scorable = supported.some(
       (item) =>
         (item.evidenceClass === "observed" || item.evidenceClass === "derived") &&
-        (item.polarity === "risk" || item.polarity === "reassuring"),
+        (item.polarity === "risk" || item.polarity === "reassuring") &&
+        strength(item) > 0,
     );
     return {
       domain: group[0].domain,
       risk: Math.max(0, strongestRisk - strongestReassuring * 0.5),
-      hasRisk: risk.some((item) => item.evidenceClass === "observed" || item.evidenceClass === "derived"),
+      hasRisk: risk.some((item) => (item.evidenceClass === "observed" || item.evidenceClass === "derived") && strength(item) > 0),
       hasReassuring: reassuring.some(
         (item) =>
           (item.evidenceClass === "observed" || item.evidenceClass === "derived") &&
