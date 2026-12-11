@@ -50,9 +50,9 @@ describe("independent wallet investigations", () => {
     expect(result.provider.coverage).toBe(1);
     expect(batch).toHaveBeenCalledOnce();
     expect(client.getWalletBalances).toHaveBeenCalledWith(WALLET);
-    expect(client.getWalletTrades).toHaveBeenCalledWith(WALLET);
-    expect(client.getWalletTransfers).toHaveBeenCalledWith(WALLET);
-    expect(client.getWalletPnl).toHaveBeenCalledWith(WALLET);
+    expect(client.getWalletTrades).toHaveBeenCalledWith(WALLET, { perPage: 100 });
+    expect(client.getWalletTransfers).toHaveBeenCalledWith(WALLET, { perPage: 100 });
+    expect(client.getWalletPnl).toHaveBeenCalledWith(WALLET, { page: 1, perPage: 300 });
   });
 
   it("records unavailable wallet endpoints as partial coverage", async () => {
