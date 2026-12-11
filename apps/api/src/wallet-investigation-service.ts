@@ -311,14 +311,18 @@ export async function investigateWallet(
   const tradeAttributes = tradeRows.map(rowAttributes);
   const buyTrades = tradeAttributes.filter((item) => item.kind === "buy");
   const sellTrades = tradeAttributes.filter((item) => item.kind === "sell");
-  const buyVolumeUsd = buyTrades.reduce((sum, item) => sum + (number(item.volume_in_usd) ?? 0), 0);
-  const sellVolumeUsd = sellTrades.reduce((sum, item) => sum + (number(item.volume_in_usd) ?? 0), 0);
-  const totalTradeVolumeUsd = buyVolumeUsd + sellVolumeUsd;
-  const pricedTradeCount = tradeAttributes.filter((item) =>
-    (item.kind === "buy" || item.kind === "sell") && number(item.volume_in_usd) !== null,
-  ).length;
+  const buyVolumeValues = buyTrades.map((item) => number(item.volume_in_usd))
+    .filter((value): value is number => value !== null);
   const sellVolumeValues = sellTrades.map((item) => number(item.volume_in_usd))
     .filter((value): value is number => value !== null);
+  const buyVolumeUsd = buyVolumeValues.reduce((sum, value) => sum + value, 0);
+  const sellVolumeUsd = sellVolumeValues.reduce((sum, value) => sum + value, 0);
+  const totalTradeVolumeUsd = buyVolumeUsd + sellVolumeUsd;
+  const pricedTradeCount = buyVolumeValues.length + sellVolumeValues.length;
+  const totalDirectionalTrades = buyTrades.length + sellTrades.length;
+  const buyVolumeCoverage = buyTrades.length ? buyVolumeValues.length / buyTrades.length : 0;
+  const sellVolumeCoverage = sellTrades.length ? sellVolumeValues.length / sellTrades.length : 0;
+  const pricedTradeCoverage = totalDirectionalTrades ? pricedTradeCount / totalDirectionalTrades : 0;
   const activeTradeDays = uniqueStrings(tradeAttributes.map((item) => {
     const timestamp = typeof item.block_timestamp === "string" ? Date.parse(item.block_timestamp) : NaN;
     return Number.isFinite(timestamp) ? new Date(timestamp).toISOString().slice(0, 10) : "";
@@ -356,14 +360,27 @@ export async function investigateWallet(
     unrealizedPnlUsd: number(pnlAttrs.total_unrealized_pnl_usd),
     pnlTokenCount: number(pnlAttrs.total_tokens),
   };
+  const profitablePnlTokenCount = pnlTokenValues.filter((value) => value > 0).length;
+  const losingPnlTokenCount = pnlTokenValues.filter((value) => value < 0).length;
+  const largestSellUsd = sellVolumeValues.length ? Math.max(...sellVolumeValues) : null;
+  const buyVolumeComplete = buyTrades.length === 0 || buyVolumeValues.length === buyTrades.length;
+  const sellVolumeComplete = sellTrades.length === 0 || sellVolumeValues.length === sellTrades.length;
   const behavior = {
     buyCount: buyTrades.length,
     sellCount: sellTrades.length,
-    buyVolumeUsd: rounded(buyVolumeUsd) ?? 0,
-    sellVolumeUsd: rounded(sellVolumeUsd) ?? 0,
-    netSellVolumeUsd: rounded(sellVolumeUsd - buyVolumeUsd) ?? 0,
-    sellToBuyVolumeRatio: buyVolumeUsd > 0 ? rounded(sellVolumeUsd / buyVolumeUsd) : null,
-    largestSellUsd: sellVolumeValues.length ? rounded(Math.max(...sellVolumeValues)) : null,
+    buyVolumeUsd: buyTrades.length === 0 || buyVolumeValues.length > 0 ? rounded(buyVolumeUsd) : null,
+    sellVolumeUsd: sellTrades.length === 0 || sellVolumeValues.length > 0 ? rounded(sellVolumeUsd) : null,
+    buyVolumePricedCount: buyVolumeValues.length,
+    sellVolumePricedCount: sellVolumeValues.length,
+    buyVolumeCoverage: rounded(buyVolumeCoverage),
+    sellVolumeCoverage: rounded(sellVolumeCoverage),
+    pricedTradeCount,
+    pricedTradeCoverage: rounded(pricedTradeCoverage),
+    netSellVolumeUsd: buyVolumeComplete && sellVolumeComplete ? rounded(sellVolumeUsd - buyVolumeUsd) : null,
+    sellToBuyVolumeRatio: buyVolumeUsd > 0 && buyVolumeValues.length > 0 && sellVolumeValues.length > 0
+      ? rounded(sellVolumeUsd / buyVolumeUsd)
+      : null,
+    largestSellUsd: largestSellUsd === null ? null : rounded(largestSellUsd),
     averageTradeUsd: pricedTradeCount ? rounded(totalTradeVolumeUsd / pricedTradeCount) : null,
     activeTradeDays: activeTradeDays.size,
     uniquePools: uniquePools.size,
@@ -372,8 +389,37 @@ export async function investigateWallet(
     outgoingTransferCount: outgoingTransfers.length,
     uniqueTransferCounterparties: transferCounterparties.size,
     uniqueTransferTokens: uniqueTransferTokens.size,
-    profitablePnlTokenCount: pnlTokenValues.filter((value) => value > 0).length,
-    losingPnlTokenCount: pnlTokenValues.filter((value) => value < 0).length,
+    profitablePnlTokenCount,
+    losingPnlTokenCount,
+  };
+  const behavioralDna = {
+    activityStyle: totalDirectionalTrades === 0
+      ? "unknown"
+      : buyTrades.length > sellTrades.length
+        ? "buy-dominant"
+        : sellTrades.length > buyTrades.length ? "sell-dominant" : "two-sided",
+    tradeIntensityPerActiveDay: activeTradeDays.size
+      ? rounded(tradeRows.length / activeTradeDays.size)
+      : null,
+    sellVolumeShare: totalTradeVolumeUsd > 0 ? rounded(sellVolumeUsd / totalTradeVolumeUsd) : null,
+    largestSellShare: sellVolumeUsd > 0 && largestSellUsd !== null
+      ? rounded(largestSellUsd / sellVolumeUsd)
+      : null,
+    poolDiversity: tradeRows.length ? rounded(uniquePools.size / tradeRows.length) : null,
+    tokenBreadth: uniqueTradedTokens.size,
+    transferCounterpartyDiversity: transferRows.length
+      ? rounded(transferCounterparties.size / transferRows.length)
+      : null,
+    pnlWinRate: pnlTokenValues.length ? rounded(profitablePnlTokenCount / pnlTokenValues.length) : null,
+    pricedTradeCoverage: rounded(pricedTradeCoverage),
+    sample: {
+      tradeCount: tradeRows.length,
+      transferCount: transferRows.length,
+      activeTradeDays: activeTradeDays.size,
+      requestedWindowDays: DEFAULT_ACTIVITY_WINDOW_DAYS,
+      paginationComplete,
+    },
+    interpretation: "A descriptive multi-dimensional activity fingerprint from CoinGecko observations. Similarity is not identity, common ownership, control, intent, coordination or wrongdoing.",
   };
   const pnlPagination = calls.find((call) => call.key === "pnl")?.pagination as Partial<PaginationSummary>;
   const provider = {
@@ -401,10 +447,10 @@ export async function investigateWallet(
     subject: { type: "wallet", address },
     status: successful.length === 0 ? "failed" : "partial",
     assessment,
-    methodologyVersion: "rp-wallet-observation-v4",
-    methodologyDescription: "Independent Solana wallet source capture with bounded CoinGecko cursor pagination. Descriptive metrics only; no behavioural risk conclusion until source fields, full historical coverage and inference methods are validated.",
+    methodologyVersion: "rp-wallet-observation-v5",
+    methodologyDescription: "Independent Solana wallet source capture with bounded CoinGecko cursor pagination and a descriptive multi-dimensional behavioural fingerprint. No identity, intent or behavioural risk conclusion is inferred.",
     methodologyConfiguration: {
-      version: "rp-wallet-observation-v4",
+      version: "rp-wallet-observation-v5",
       provider: "CoinGecko",
       network: "solana",
       pageSize: PAGE_SIZE,
@@ -419,10 +465,12 @@ export async function investigateWallet(
         "CoinGecko PnL coverage is limited to tokens traded on supported GeckoTerminal DEXs; native SOL is not covered and gas fees are excluded.",
         "Provider PnL current token balances can differ from onchain balances, particularly where tokens were transferred into the wallet.",
         "Wallet similarity or shared counterparties do not establish common ownership.",
+        "Behavioural DNA is a descriptive feature vector, not a unique identity signature or evidence of intent, control, coordination or wrongdoing.",
+        "Trade volume aggregates expose priced-record coverage; missing USD values remain unknown and are not treated as zero.",
       ],
     },
     observations,
-    report: { wallet: walletSummary, behavior, provider },
+    report: { wallet: walletSummary, behavior, behavioralDna, provider },
     evidence: [],
     findings: [],
     actorId,
@@ -433,6 +481,7 @@ export async function investigateWallet(
     status: successful.length === 0 ? "failed" as const : "partial" as const,
     wallet: walletSummary,
     behavior,
+    behavioralDna,
     assessment,
     provider,
   };
