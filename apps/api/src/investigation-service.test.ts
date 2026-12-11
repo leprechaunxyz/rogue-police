@@ -167,7 +167,7 @@ describe("investigateToken", () => {
         attributes: {
           holders: Array.from({ length: 10 }, (_, index) => ({
             rank: index + 1,
-            address: `1111111111111111111111111111111${index + 1}`,
+            address: `1111111111111111111111111111111${"123456789A"[index]}`,
             percentage: "5.5",
           })),
         },
@@ -182,7 +182,7 @@ describe("investigateToken", () => {
         attributes: {
           holders: Array.from({ length: 9 }, (_, index) => ({
             rank: index + 1,
-            address: `1111111111111111111111111111111${index + 1}`,
+            address: `1111111111111111111111111111111${"123456789A"[index]}`,
             percentage: "5.5",
           })),
         },
