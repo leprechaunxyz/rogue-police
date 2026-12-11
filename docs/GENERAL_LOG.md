@@ -107,6 +107,12 @@ This is the version-controlled companion to the **Rogue Police — Project HQ** 
 - Regression test commits: `2dda496bb454d6f2ec7de588843258c1e6eceb77` and `75d44273c7c59d85cc2be1cd7466d6965dbf6e90`.
 - CI and Cloudflare staging builds for this aggregator change are pending; no deployment claimed.
 
+### Cloudflare API build failed on stale pre-lint-fix commit — 2026-12-11
+
+- Cloudflare API build `d4057f9a-b593-48bc-a273-0540ac3e512e` stopped with `build_outcome: fail` for commit `15b324280f4131d2d8ce73db76f8ef105de6e8b0`.
+- The 61 API/forensics tests passed, but the API Workers Builds command runs workspace-wide web lint and failed on the same stale apostrophe at `investigation-console.tsx:895` because this build was triggered before lint fix commit `a65503447fcb590c2959cf352ab44c307ceb4be8`.
+- This is a stale-build ordering issue, not a failure in the storage regression. A later frontend build for the lint fix is running; newer forensics commits should trigger a fresh API build against current `main`. No deployment from the failed build.
+
 ## Entry template
 
 For each substantive work session, record:
