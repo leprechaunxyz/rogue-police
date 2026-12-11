@@ -50,12 +50,13 @@ export function assessFindings(
     const strongestRisk = Math.max(0, ...risk.map(strength));
     const strongestReassuring = Math.max(0, ...reassuring.map(strength));
     const candidate = risk.sort((a, b) => strength(b) - strength(a))[0];
-    const scorable = supported.some(
+    const scorableItems = supported.filter(
       (item) =>
         (item.evidenceClass === "observed" || item.evidenceClass === "derived") &&
         (item.polarity === "risk" || item.polarity === "reassuring") &&
         strength(item) > 0,
     );
+    const scorable = scorableItems.length > 0;
     return {
       domain: group[0].domain,
       risk: Math.max(0, strongestRisk - strongestReassuring * 0.5),
@@ -66,7 +67,7 @@ export function assessFindings(
           strength(item) > 0,
       ),
       scorable,
-      coverage: Math.max(...group.map((item) => clamp(item.coverage))),
+      coverage: Math.max(0, ...scorableItems.map((item) => clamp(item.coverage))),
       critical: Boolean(candidate?.critical && strongestRisk >= 55),
       criticalId: candidate?.id,
       count: group.length,
