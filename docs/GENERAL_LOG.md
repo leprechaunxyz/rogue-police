@@ -757,3 +757,12 @@ For each substantive work session, record:
 - Added tests for exact range URL/query, range boundaries, time-stratified sampling, incomplete windows, full-window verification, payload budget, and plan-restricted fallback.
 - Initial CI runs 506–511 repeated one new client-test failure (88/89 passed): `getTokenTradesRange` threw synchronously for invalid boundaries while the test expected the Promise contract. Made the method `async` so validation errors reject the returned Promise. Fix commit `a9b89aa6841a35b80efef53ca1f8228bfc707f42`; run 514 pending.
 - Staging smoke has not yet been updated or run against this API build. The currently deployed API still uses the prior sequential sample until green CI and a new staging deployment complete.
+
+
+### Time-stratified token trade sampler UI and CI green — 2026-12-11
+
+- GitHub Actions CI run `48892021394` (run 516, commit `fd0cd5e98874c95a6cf980e0615b78a162664bfc`) passed all stages: unit tests, typecheck, staging Worker bundle, lint, and frontend production build.
+- API tests cover exact range request construction, ten contiguous non-overlapping 3-day windows, 29-day minimum span for verification, cursor-bearing windows, payload budget stop, and plan-restricted legacy fallback.
+- Updated the investigation UI to display time-stratified window count/size, observed span, windows with more records, and true 30-day verification state. The largest-sell card now uses the actual verification flag instead of hardcoded unverified wording.
+- Cloudflare API staging build `24d3d9e5-c29d-483c-b092-2469e8f4c559` queued; web build `2c0dec9a-1dc2-4038-b513-c2e26f1e260f` running; follow-up UI build `d1206721-cc79-401b-8f4e-a442ebd25696` queued.
+- Live staging smoke pending both Worker deployments. Production untouched.
