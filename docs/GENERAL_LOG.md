@@ -53,6 +53,14 @@ This is the version-controlled companion to the **Rogue Police — Project HQ** 
 
 - Cloudflare API build `aeacbca7-417b-4dd5-8eae-7082a460ce1e` transitioned from `queued` to `running` after the frontend deployment completed. It is initializing/installing dependencies for commit `a96eeb13859bc23eeabd43480cece3a17ea0f3f2`; no build outcome or deployment version is available yet.
 
+### API staging deployment succeeded — 2026-12-11
+
+- Cloudflare API build `aeacbca7-417b-4dd5-8eae-7082a460ce1e` completed with `build_outcome: success` for commit `a96eeb13859bc23eeabd43480cece3a17ea0f3f2`.
+- Verified validation in Cloudflare build logs: forensics tests 11/11; API tests 59/59; web lint; all workspace TypeScript checks; Wrangler staging dry-run; API Worker deploy.
+- Cloudflare confirmed deployment of `rogue-police-api-staging` at `https://rogue-police-api-staging.leprechaunxyz.workers.dev`.
+- Active API Worker version: `892a7a42-92ca-4157-8d41-1c77bc4af996`. Binding shown in deployment logs: `DB` points to `rogue-police-staging-db` only. No CoinGecko secret was present in the logged bindings; authenticated provider calls remain unconfigured.
+- Frontend and API staging Workers are now both deployed from the same source commit. This does not yet prove live HTTP end-to-end behaviour; smoke testing remains open.
+
 ## Entry template
 
 For each substantive work session, record:
