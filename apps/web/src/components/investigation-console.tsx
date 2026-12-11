@@ -151,7 +151,9 @@ type WalletInvestigation = {
     balanceRecordsTruncated: boolean;
     pnlPages: number;
     pnlRecords: number;
+    pnlTotalRecords: number | null;
     pnlPaginationComplete: boolean;
+    pnlRecordsTruncated: boolean;
   };
 };
 
@@ -620,7 +622,9 @@ function v2WalletCaseDisplay(data: V2Case): WalletInvestigation {
       balanceRecordsTruncated: provider.balanceRecordsTruncated === true,
       pnlPages: asNumber(provider.pnlPages) ?? 0,
       pnlRecords: asNumber(provider.pnlRecords) ?? 0,
+      pnlTotalRecords: asNumber(provider.pnlTotalRecords),
       pnlPaginationComplete: provider.pnlPaginationComplete === true,
+      pnlRecordsTruncated: provider.pnlRecordsTruncated === true,
     },
   };
 }
@@ -971,7 +975,7 @@ export default function InvestigationConsole() {
           <div className="detail-row"><span>History completeness</span><b>{walletResult.provider.historyCompleteness.replaceAll("_", " ")}</b></div>
           <div className="detail-row"><span>Cursor pagination</span><b>{walletResult.provider.paginationComplete ? "Complete within the 30-day range" : walletResult.provider.activityRecordsTruncated ? "Page limit reached; more records remain" : "Incomplete or unverified"}</b></div>
           <div className="detail-row"><span>Pages retrieved</span><b>{walletResult.provider.tradePages} trades · {walletResult.provider.transferPages} transfers</b></div>
-          <div className="detail-row"><span>PnL token statistics</span><b>{walletResult.provider.pnlRecords} records across {walletResult.provider.pnlPages} pages · {walletResult.provider.pnlPaginationComplete ? "complete" : "partial or unknown"}</b></div>
+          <div className="detail-row"><span>PnL token statistics</span><b>{walletResult.provider.pnlRecords} of {walletResult.provider.pnlTotalRecords ?? "unknown"} provider rows across {walletResult.provider.pnlPages} pages · {walletResult.provider.pnlRecordsTruncated ? "bounded sample; more remain" : walletResult.provider.pnlPaginationComplete ? "complete" : "partial / unknown"}</b></div>
           <div className="detail-row"><span>Positive / negative PnL tokens</span><b>{walletResult.behavior.profitablePnlTokenCount} / {walletResult.behavior.losingPnlTokenCount} returned token records</b></div>
           <div className="detail-row"><span>Verdict</span><b>INSUFFICIENT DATA — behavioural analysis is not yet calibrated</b></div>
           {walletResult.provider.unavailableEndpoints.map((item, index) => <div className="detail-row" key={index}><span>{shorten(item.endpoint)}</span><b>HTTP {item.status}: {item.reason}</b></div>)}
