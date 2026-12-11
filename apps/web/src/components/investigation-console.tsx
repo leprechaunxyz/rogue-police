@@ -29,6 +29,8 @@ type Investigation = {
   api_version?: "v2";
   provider_coverage?: number;
   related_wallets?: number;
+  evidence_coverage?: number;
+  independent_domains?: number;
 };
 type HistoryItem = {
   id: string;
@@ -146,6 +148,8 @@ function v2Display(result: V2TokenResult): Investigation {
     api_version: "v2",
     provider_coverage: provider.coverage,
     related_wallets: result.relatedWallets,
+    evidence_coverage: assessment.coverage,
+    independent_domains: assessment.domains.filter((domain) => domain.scorableEvidenceCount > 0).length,
   };
 }
 function normalizeHistory(payload: unknown, useV2: boolean): HistoryItem[] {
@@ -434,8 +438,8 @@ export default function InvestigationConsole() {
         </div>
         {result.api_version === "v2" ? (
           <div className="metric-grid two">
-            <article className="metric-card"><p className="micro-label">EVIDENCE COVERAGE</p><strong>{Math.round((result.provider_coverage ?? 0) * 100)}%</strong><p>Complete CoinGecko endpoint observations out of the requested set.</p></article>
-            <article className="metric-card"><p className="micro-label">INDEPENDENT DOMAINS</p><strong>{result.token_signals.length}</strong><p>Domains are shown separately; neutral graph edges do not affect scoring.</p></article>
+            <article className="metric-card"><p className="micro-label">EVIDENCE COVERAGE</p><strong>{Math.round((result.evidence_coverage ?? 0) * 100)}%</strong><p>Coverage of eligible, independent evidence groups.</p></article>
+            <article className="metric-card"><p className="micro-label">INDEPENDENT DOMAINS</p><strong>{result.independent_domains ?? 0}</strong><p>Domains with eligible observed or derived evidence; neutral graph edges are excluded.</p></article>
           </div>
         ) : (
           <div className="metric-grid two">
