@@ -51,6 +51,7 @@ export async function proxyWorker(
         "X-Content-Type-Options": "nosniff",
         ...(upstream.headers.get("Set-Cookie") ? { "Set-Cookie": upstream.headers.get("Set-Cookie") as string } : {}),
         ...(upstream.headers.get("Retry-After") ? { "Retry-After": upstream.headers.get("Retry-After") as string } : {}),
+        ...(upstream.headers.get("Retry-After") ? { "Retry-After": upstream.headers.get("Retry-After") as string } : {}),
       },
     });
   } catch {
