@@ -74,6 +74,13 @@ function healthyClient(): CoinGeckoTokenSource {
         },
       },
     })),
+    getTokenTrades: vi.fn(async () => ({
+      data: [
+        { attributes: { kind: "buy", volume_in_usd: "120", tx_from_address: "Trader-A", pool_address: "POOL-1", is_anomalous: false } },
+        { attributes: { kind: "sell", volume_in_usd: "250", tx_from_address: "Trader-B", pool_address: "POOL-2", is_anomalous: true } },
+      ],
+      meta: { next_cursor: null },
+    })),
   };
 }
 
@@ -88,11 +95,24 @@ describe("investigateToken", () => {
     expect(result.token.liquidityUsd).toBe(20000);
     expect(result.assessment.verdict).toBe("INSUFFICIENT DATA");
     expect(result.assessment.coverage).toBeLessThan(0.75);
-    expect(result.provider.coverage).toBe(0.5);
+    expect(result.provider.coverage).toBe(0.6);
+    expect(result.activity.tradeCount).toBe(2);
+    expect(result.activity.buyCount).toBe(1);
+    expect(result.activity.sellCount).toBe(1);
+    expect(result.activity.buyVolumeUsd).toBe(120);
+    expect(result.activity.sellVolumeUsd).toBe(250);
+    expect(result.activity.largestSellUsd).toBe(250);
+    expect(result.activity.uniqueTraders).toBe(2);
+    expect(result.activity.uniquePools).toBe(2);
+    expect(result.activity.providerFlaggedAnomalousTrades).toBe(1);
+    expect(result.activity.paginationComplete).toBe(true);
+    expect(result.provider.tradePages).toBe(1);
+    expect(result.provider.tradeRecords).toBe(2);
+    expect(result.provider.tradePaginationComplete).toBe(true);
     expect(result.relatedWallets).toBe(1);
     expect(result.evidence).toHaveLength(6);
     expect(result.evidence.find((item) => item.relatedEntityAddress === HOLDER)?.polarity).toBe("neutral");
-    expect(result.provider.successfulEndpoints).toHaveLength(2);
+    expect(result.provider.successfulEndpoints).toHaveLength(3);
     expect(batch).toHaveBeenCalledOnce();
     expect(client.getTopHolders).toHaveBeenCalledWith(MINT, 40, false);
   });
@@ -104,6 +124,7 @@ describe("investigateToken", () => {
       getTokenInfo: vi.fn(async () => ({ data: { attributes: { name: "Unknown", symbol: "UNK" } } })),
       getPools: vi.fn(async () => ({ data: [] })),
       getTopHolders: vi.fn(async () => ({ data: { attributes: { holders: [] } } })),
+      getTokenTrades: vi.fn(async () => ({ data: [], meta: { next_cursor: null } })),
     };
     const result = await investigateToken(db, client, MINT);
 
@@ -111,6 +132,26 @@ describe("investigateToken", () => {
     expect(result.assessment.verdict).toBe("INSUFFICIENT DATA");
     expect(result.assessment.riskScore).toBeNull();
     expect(result.assessment.coverage).toBe(0);
+  });
+
+  it("caps token trade cursor pagination and reports truncated coverage", async () => {
+    const { db } = fakeDatabase();
+    const client = healthyClient();
+    const getTokenTrades = vi.fn(async () => ({
+      data: [{ attributes: { kind: "sell", volume_in_usd: "10", tx_from_address: "Trader-A", pool_address: "POOL-1" } }],
+      meta: { next_cursor: "next-page" },
+    }));
+    client.getTokenTrades = getTokenTrades;
+    const result = await investigateToken(db, client, MINT);
+
+    expect(getTokenTrades).toHaveBeenCalledTimes(5);
+    expect(getTokenTrades.mock.calls[4]?.[1]?.cursor).toBe("next-page");
+    expect(result.activity.tradeCount).toBe(5);
+    expect(result.activity.paginationComplete).toBe(false);
+    expect(result.activity.recordsTruncated).toBe(true);
+    expect(result.provider.tradePaginationComplete).toBe(false);
+    expect(result.provider.tradeRecordsTruncated).toBe(true);
+    expect(result.provider.incompleteEndpoints.some((item) => item.endpoint.includes("/trades"))).toBe(true);
   });
 
   it("marks plan-restricted top-holder data unavailable without inventing wallets", async () => {
