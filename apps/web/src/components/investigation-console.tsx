@@ -28,6 +28,27 @@ type Investigation = {
   scanned_at: string;
 };
 type HistoryItem = { id: string; token_address: string; token_name: string; token_symbol: string; verdict: string; created_at: string };
+type WalletInvestigation = {
+  investigationId: string;
+  status: "partial" | "failed";
+  wallet: {
+    address: string;
+    balanceAssetCount: number;
+    observedTradeCount: number;
+    observedTransferCount: number;
+    realizedPnlUsd: number | null;
+    unrealizedPnlUsd: number | null;
+    pnlTokenCount: number | null;
+  };
+  assessment: { verdict: string; confidence: string; coverage: number };
+  provider: {
+    successfulEndpoints: string[];
+    unavailableEndpoints: Array<{ endpoint: string; status: number; reason: string }>;
+    coverage: number;
+    historyCompleteness: string;
+    paginationComplete: boolean;
+  };
+};
 
 function money(value: number | null | undefined) {
   if (value == null || !Number.isFinite(value)) return "Unavailable";
@@ -42,6 +63,10 @@ export default function InvestigationConsole() {
   const [result, setResult] = useState<Investigation | null>(null);
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [historyLoading, setHistoryLoading] = useState(true);
+  const [walletAddress, setWalletAddress] = useState("");
+  const [walletLoading, setWalletLoading] = useState(false);
+  const [walletError, setWalletError] = useState("");
+  const [walletResult, setWalletResult] = useState<WalletInvestigation | null>(null);
 
   const request = useCallback(async (path: string, init: RequestInit = {}) => {
     let clientId = window.localStorage.getItem("rp_client");
@@ -95,6 +120,29 @@ export default function InvestigationConsole() {
     } finally { setLoading(false); }
   }
 
+  async function investigateWallet(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setWalletError("");
+    setWalletResult(null);
+    const address = walletAddress.trim();
+    if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(address)) {
+      setWalletError("Enter a valid Solana wallet address (32–44 base58 characters).");
+      return;
+    }
+    setWalletLoading(true);
+    try {
+      const data = await request("/api/wallet-investigation", {
+        method: "POST",
+        body: JSON.stringify({ address }),
+      });
+      setWalletResult(data.result);
+    } catch (cause) {
+      setWalletError(cause instanceof Error ? cause.message : "Wallet investigation failed.");
+    } finally {
+      setWalletLoading(false);
+    }
+  }
+
   async function openHistory(id: string) {
     setError("");
     setLoading(true);
@@ -135,10 +183,44 @@ export default function InvestigationConsole() {
           </div>
           <div className="form-foot"><span>CoinGecko-exclusive data</span><span>No wallet connection required</span><span>Read-only investigation</span></div>
         </form>
+        <form className="search-panel wallet-search-panel" onSubmit={investigateWallet}>
+          <label htmlFor="wallet-address">INDEPENDENT SOLANA WALLET INVESTIGATION</label>
+          <div className="search-row">
+            <input id="wallet-address" autoComplete="off" spellCheck={false} value={walletAddress} onChange={(event) => setWalletAddress(event.target.value)} placeholder="Paste any Solana wallet address…" />
+            <button type="submit" disabled={walletLoading}>{walletLoading ? "INVESTIGATING…" : "TRACE WALLET ↗"}</button>
+          </div>
+          <div className="form-foot"><span>Balances · trades · transfers · PnL</span><span>CoinGecko-exclusive</span><span>Independent of token sampling</span></div>
+        </form>
+        {walletError && <div className="error-banner" role="alert">{walletError}</div>}
+        {walletLoading && <div className="loading-line"><span /> Capturing CoinGecko wallet observations…</div>}
         {error && <div className="error-banner" role="alert">{error}</div>}
         {loading && <div className="loading-line"><span /> Collecting available CoinGecko evidence and examining wallet history…</div>}
       </section>
 
+      {walletResult && <section className="results" aria-live="polite">
+        <div className="section-heading"><div><p className="eyebrow">INDEPENDENT WALLET CASE / {walletResult.investigationId}</p><h2>Wallet intelligence profile</h2></div><span className="coverage-tag">{Math.round(walletResult.provider.coverage * 100)}% endpoint response coverage</span></div>
+        <article className="asset-card">
+          <div><p className="micro-label">WALLET UNDER INVESTIGATION</p><h3>Solana wallet</h3><p className="address">{walletResult.wallet.address}</p></div>
+          <div className="asset-price"><strong>{walletResult.assessment.verdict}</strong><span>No safety verdict inferred</span></div>
+        </article>
+        <div className="metric-grid">
+          <article className="metric-card"><p className="micro-label">TOKEN BALANCES</p><strong>{walletResult.wallet.balanceAssetCount}</strong><p>Assets returned in the current response.</p></article>
+          <article className="metric-card"><p className="micro-label">OBSERVED TRADES</p><strong>{walletResult.wallet.observedTradeCount}</strong><p>Returned trade records; cursor pagination not yet traversed.</p></article>
+          <article className="metric-card"><p className="micro-label">OBSERVED TRANSFERS</p><strong>{walletResult.wallet.observedTransferCount}</strong><p>Returned transfer records; not a complete lifetime history.</p></article>
+        </div>
+        <div className="metric-grid two">
+          <article className="metric-card"><p className="micro-label">REALISED PnL (PROVIDER)</p><strong>{money(walletResult.wallet.realizedPnlUsd)}</strong><p>Descriptive CoinGecko metric; not proof of trading skill or manipulation.</p></article>
+          <article className="metric-card"><p className="micro-label">UNREALISED PnL (PROVIDER)</p><strong>{money(walletResult.wallet.unrealizedPnlUsd)}</strong><p>Current provider-reported estimate for returned Solana wallet data.</p></article>
+        </div>
+        <article className="panel evidence-panel">
+          <div className="panel-heading"><h3>Source coverage and limitations</h3><span>{walletResult.provider.successfulEndpoints.length}/4 endpoints responded</span></div>
+          <div className="detail-row"><span>History completeness</span><b>Unknown</b></div>
+          <div className="detail-row"><span>Cursor pagination</span><b>Not yet traversed</b></div>
+          <div className="detail-row"><span>Verdict</span><b>INSUFFICIENT DATA — behavioural analysis is not yet calibrated</b></div>
+          {walletResult.provider.unavailableEndpoints.map((item, index) => <div className="detail-row" key={index}><span>{shorten(item.endpoint)}</span><b>HTTP {item.status}: {item.reason}</b></div>)}
+          <div className="limitations"><p className="micro-label">INTERPRETATION RULE</p><p>Wallet PnL, activity counts and transfers are observations, not proof of manipulation. Shared counterparties or timing patterns require corroboration before any coordination claim.</p></div>
+        </article>
+      </section>}
       {result && <section className="results" aria-live="polite">
         <div className="section-heading"><div><p className="eyebrow">CASE FILE / {new Date(result.scanned_at).toLocaleString()}</p><h2>Investigation results</h2></div><span className="coverage-tag">{result.confidence} confidence</span></div>
         <div className="asset-card">
