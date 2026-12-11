@@ -97,6 +97,10 @@ describe("investigateToken", () => {
     expect(result.assessment.coverage).toBeLessThan(0.75);
     expect(result.provider.coverage).toBe(0.6);
     expect(result.activity.tradeCount).toBe(2);
+    expect(result.activity.requestedWindowDays).toBe(30);
+    expect(result.activity.windowVerified).toBe(false);
+    expect(result.provider.tradeWindowDaysRequested).toBe(30);
+    expect(result.provider.tradeWindowVerified).toBe(false);
     expect(result.activity.buyCount).toBe(1);
     expect(result.activity.sellCount).toBe(1);
     expect(result.activity.buyVolumeUsd).toBe(120);
