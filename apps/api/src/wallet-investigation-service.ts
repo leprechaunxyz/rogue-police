@@ -5,24 +5,45 @@ import {
   type ObservationInput,
 } from "./storage";
 
+export interface WalletPageOptions {
+  perPage: number;
+  cursor?: string;
+}
+
 export interface CoinGeckoWalletSource {
   getWalletBalances(address: string): Promise<unknown>;
-  getWalletTrades(address: string): Promise<unknown>;
-  getWalletTransfers(address: string): Promise<unknown>;
+  getWalletTrades(address: string, options?: WalletPageOptions): Promise<unknown>;
+  getWalletTransfers(address: string, options?: WalletPageOptions): Promise<unknown>;
   getWalletPnl(address: string): Promise<unknown>;
 }
 
 type EndpointKey = "balances" | "trades" | "transfers" | "pnl";
+const ADDRESS_PATTERN = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+const PAGE_SIZE = 100;
+const MAX_PAGES = 5;
+const DEFAULT_ACTIVITY_WINDOW_DAYS = 7;
+
+interface PaginationSummary {
+  pageCount: number;
+  returnedRecordCount: number;
+  hasMore: boolean;
+  complete: boolean;
+  nextCursor: string | null;
+  pageSize: number;
+  pageLimit: number;
+  windowDays: number;
+}
+
 interface WalletCall {
   key: EndpointKey;
   endpoint: string;
   ok: boolean;
   payload: unknown;
+  pagination: PaginationSummary | Record<string, never>;
+  completeness: "complete" | "partial" | "unknown" | "unavailable";
   reason?: string;
   status?: number;
 }
-
-const ADDRESS_PATTERN = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
 function record(value: unknown): Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value)
@@ -41,6 +62,9 @@ function number(value: unknown): number | null {
 
 function rows(payload: unknown, keys: string[]): unknown[] {
   const root = record(payload);
+  if (Array.isArray(root.pages)) {
+    return root.pages.flatMap((page) => rows(page, keys));
+  }
   if (Array.isArray(root.data)) return root.data;
   const attrs = record(record(root.data).attributes);
   for (const key of keys) if (Array.isArray(attrs[key])) return attrs[key] as unknown[];
@@ -52,32 +76,114 @@ function attributes(payload: unknown): Record<string, unknown> {
   return record(data.attributes);
 }
 
-async function capture(
-  key: EndpointKey,
+function errorDetails(error: unknown) {
+  const status = typeof error === "object" && error !== null && "status" in error
+    ? Number((error as { status: unknown }).status) || 0
+    : 0;
+  return {
+    status,
+    reason: error instanceof Error ? error.message : "CoinGecko request failed.",
+  };
+}
+
+async function captureSingle(
+  key: "balances" | "pnl",
   endpoint: string,
   run: () => Promise<unknown>,
 ): Promise<WalletCall> {
   try {
-    return { key, endpoint, ok: true, payload: await run() };
+    return {
+      key,
+      endpoint,
+      ok: true,
+      payload: await run(),
+      pagination: {},
+      completeness: "unknown",
+    };
   } catch (error) {
-    const status = typeof error === "object" && error !== null && "status" in error
-      ? Number((error as { status: unknown }).status) || 0
-      : 0;
+    const details = errorDetails(error);
     return {
       key,
       endpoint,
       ok: false,
-      payload: null,
-      status,
-      reason: error instanceof Error ? error.message : "CoinGecko request failed.",
+      payload: { error: details },
+      pagination: {},
+      completeness: "unavailable",
+      ...details,
     };
   }
 }
 
+async function capturePaged(
+  key: "trades" | "transfers",
+  endpoint: string,
+  runPage: (options: WalletPageOptions) => Promise<unknown>,
+): Promise<WalletCall> {
+  const pages: unknown[] = [];
+  let cursor: string | undefined;
+  let nextCursor: string | null = null;
+  let hasMore = false;
+  let complete = false;
+  let returnedRecordCount = 0;
+  let failure: ReturnType<typeof errorDetails> | undefined;
+
+  for (let pageNumber = 1; pageNumber <= MAX_PAGES; pageNumber += 1) {
+    let payload: unknown;
+    try {
+      payload = await runPage({ perPage: PAGE_SIZE, ...(cursor ? { cursor } : {}) });
+    } catch (error) {
+      failure = errorDetails(error);
+      break;
+    }
+
+    pages.push(payload);
+    const root = record(payload);
+    if (!Array.isArray(root.data)) break;
+    returnedRecordCount += root.data.length;
+
+    const meta = record(root.meta);
+    const candidate = typeof meta.next_cursor === "string" && meta.next_cursor.trim()
+      ? meta.next_cursor
+      : null;
+
+    if (!candidate) {
+      complete = Object.prototype.hasOwnProperty.call(meta, "next_cursor");
+      nextCursor = null;
+      hasMore = false;
+      break;
+    }
+
+    nextCursor = candidate;
+    hasMore = true;
+    cursor = candidate;
+  }
+
+  const pagination: PaginationSummary = {
+    pageCount: pages.length,
+    returnedRecordCount,
+    hasMore,
+    complete: complete && !failure,
+    nextCursor,
+    pageSize: PAGE_SIZE,
+    pageLimit: MAX_PAGES,
+    windowDays: DEFAULT_ACTIVITY_WINDOW_DAYS,
+  };
+  const ok = pages.length > 0;
+  return {
+    key,
+    endpoint,
+    ok,
+    payload: ok ? { pages } : { error: failure ?? { reason: "No page was returned." } },
+    pagination,
+    completeness: !ok ? "unavailable" : pagination.complete ? "complete" : "partial",
+    ...(failure ?? {}),
+  };
+}
+
 /**
- * Independent wallet profile. This first version stores source observations and
- * descriptive provider metrics only. It deliberately emits no safety verdict:
- * endpoint pagination and historical coverage have not yet been fully audited.
+ * Independent wallet profile. Trade and transfer cursors are followed within
+ * a bounded five-page / 7-day window. This service still emits no behavioural
+ * safety verdict until evidence semantics and historical coverage are audited.
  */
 export async function investigateWallet(
   db: D1Database,
@@ -88,19 +194,19 @@ export async function investigateWallet(
   if (!ADDRESS_PATTERN.test(address)) throw new Error("Invalid Solana wallet address.");
 
   const calls = await Promise.all([
-    capture("balances", `/onchain/wallets/${address}/balances?networks=solana`, () => client.getWalletBalances(address)),
-    capture("trades", `/onchain/networks/solana/wallets/${address}/trades`, () => client.getWalletTrades(address)),
-    capture("transfers", `/onchain/networks/solana/wallets/${address}/transfers`, () => client.getWalletTransfers(address)),
-    capture("pnl", `/onchain/wallets/${address}/pnl?networks=solana`, () => client.getWalletPnl(address)),
+    captureSingle("balances", `/onchain/wallets/${address}/balances?networks=solana`, () => client.getWalletBalances(address)),
+    capturePaged("trades", `/onchain/networks/solana/wallets/${address}/trades?per_page=${PAGE_SIZE}`, (options) => client.getWalletTrades(address, options)),
+    capturePaged("transfers", `/onchain/networks/solana/wallets/${address}/transfers?per_page=${PAGE_SIZE}`, (options) => client.getWalletTransfers(address, options)),
+    captureSingle("pnl", `/onchain/wallets/${address}/pnl?networks=solana`, () => client.getWalletPnl(address)),
   ]);
 
   const observations: ObservationInput[] = calls.map((call) => ({
     entity: { type: "wallet", address },
     endpoint: call.endpoint,
     retrievedAt: new Date().toISOString(),
-    payload: call.ok ? call.payload : { error: { status: call.status ?? 0, reason: call.reason ?? "Unavailable" } },
-    pagination: {},
-    completeness: call.ok ? "unknown" : "unavailable",
+    payload: call.payload,
+    pagination: call.pagination,
+    completeness: call.completeness,
   }));
 
   const balanceRows = rows(calls.find((call) => call.key === "balances")?.payload, ["token_balances", "balances"]);
@@ -108,22 +214,29 @@ export async function investigateWallet(
   const transferRows = rows(calls.find((call) => call.key === "transfers")?.payload, ["transfers"]);
   const pnlAttrs = attributes(calls.find((call) => call.key === "pnl")?.payload);
   const successful = calls.filter((call) => call.ok);
+  const tradesPagination = calls.find((call) => call.key === "trades")?.pagination as Partial<PaginationSummary>;
+  const transfersPagination = calls.find((call) => call.key === "transfers")?.pagination as Partial<PaginationSummary>;
+  const paginationComplete = tradesPagination.complete === true && transfersPagination.complete === true;
   const assessment = assessFindings([]);
 
   const persisted = await persistInvestigationCase(db, {
     subject: { type: "wallet", address },
     status: successful.length === 0 ? "failed" : "partial",
     assessment,
-    methodologyVersion: "rp-wallet-observation-v1",
-    methodologyDescription: "Independent Solana wallet source capture. Descriptive metrics only; no behavioural risk conclusion until pagination, history depth and field semantics are validated.",
+    methodologyVersion: "rp-wallet-observation-v2",
+    methodologyDescription: "Independent Solana wallet source capture with bounded CoinGecko cursor pagination. Descriptive metrics only; no behavioural risk conclusion until source fields, full historical coverage and inference methods are validated.",
     methodologyConfiguration: {
-      version: "rp-wallet-observation-v1",
+      version: "rp-wallet-observation-v2",
       provider: "CoinGecko",
       network: "solana",
+      pageSize: PAGE_SIZE,
+      maxPagesPerActivityEndpoint: MAX_PAGES,
+      defaultActivityWindowDays: DEFAULT_ACTIVITY_WINDOW_DAYS,
       verdictPolicy: "INSUFFICIENT DATA until behavioural evidence and source coverage are validated",
       limitations: [
-        "Successful endpoint responses are not proof of complete history.",
-        "Trade and transfer cursor pagination is not yet traversed.",
+        "Trades and transfers use the provider's default seven-day activity window.",
+        "Cursor pagination is bounded to five pages per activity endpoint; a remaining cursor means the response is partial.",
+        "Balances and PnL are current provider snapshots, not a historical balance ledger.",
         "PnL is descriptive and is not, by itself, evidence of manipulation.",
         "Wallet similarity or shared counterparties do not establish common ownership.",
       ],
@@ -136,7 +249,7 @@ export async function investigateWallet(
 
   return {
     investigationId: persisted.investigationId,
-    status: successful.length === 4 ? "partial" as const : successful.length > 0 ? "partial" as const : "failed" as const,
+    status: successful.length === 0 ? "failed" as const : "partial" as const,
     wallet: {
       address,
       balanceAssetCount: balanceRows.length,
@@ -155,8 +268,12 @@ export async function investigateWallet(
         reason: call.reason ?? "Unavailable",
       })),
       coverage: Number((successful.length / calls.length).toFixed(3)),
-      historyCompleteness: "unknown",
-      paginationComplete: false,
+      activityWindowDays: DEFAULT_ACTIVITY_WINDOW_DAYS,
+      historyCompleteness: paginationComplete ? "complete_for_default_7_day_window" : "partial_or_unknown_default_7_day_window",
+      paginationComplete,
+      tradePages: tradesPagination.pageCount ?? 0,
+      transferPages: transfersPagination.pageCount ?? 0,
+      activityRecordsTruncated: tradesPagination.hasMore === true || transfersPagination.hasMore === true,
     },
   };
 }
