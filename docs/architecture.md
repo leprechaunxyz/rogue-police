@@ -55,3 +55,6 @@ No production Worker deployment or production D1 migration until code is committ
 ## Staging deployment boundary
 
 The v2 Worker bundle is built from the tested TypeScript source and may be released to the isolated `rogue-police-api-staging` Worker. The staging Worker is bound only to `rogue-police-staging-db` and deliberately has no CoinGecko secret until the owner provisions it. Production Worker and production D1 remain unchanged during staging validation.
+
+
+Staging bundle publication is automated after the full CI suite passes; the generated bundle is stored as a public release asset and a reproducible repository snapshot.
