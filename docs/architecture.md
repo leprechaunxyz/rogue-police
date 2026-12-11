@@ -67,3 +67,5 @@ Staging bundle publication is automated after the full CI suite passes; the gene
 
 
 Staging v2 API validation now includes independent wallet source capture, atomic request quotas, and scheduled quota retention cleanup.
+
+The staging release target includes the v2 token and independent wallet investigation routes, evidence-led verdict logic, actor-scoped case history, atomic request quotas and hourly retention cleanup.
