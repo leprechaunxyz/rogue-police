@@ -42,6 +42,7 @@ export interface TokenInvestigationResult {
   provider: {
     successfulEndpoints: string[];
     unavailableEndpoints: Array<{ endpoint: string; status: number; reason: string }>;
+    incompleteEndpoints: Array<{ endpoint: string; status: number; reason: string }>;
     coverage: number;
   };
   relatedWallets: number;
@@ -422,12 +423,19 @@ export async function investigateToken(
   });
 
   const unavailableEndpoints = calls
+    .filter((call) => !call.ok)
+    .map((call) => ({
+      endpoint: call.endpoint,
+      status: call.errorStatus ?? 0,
+      reason: call.errorMessage ?? "Unavailable",
+    }));
+  const incompleteEndpoints = calls
     .map((call, index) => ({ call, observation: observations[index] }))
-    .filter(({ call, observation }) => !call.ok || observation.completeness !== "complete")
+    .filter(({ call, observation }) => call.ok && observation.completeness !== "complete")
     .map(({ call, observation }) => ({
       endpoint: call.endpoint,
-      status: call.errorStatus ?? (observation.completeness === "partial" ? 200 : 0),
-      reason: call.errorMessage ?? (observation.completeness === "partial" ? "Endpoint returned incomplete data." : "Unavailable"),
+      status: 200,
+      reason: "Endpoint returned incomplete or bounded data.",
     }));
   const successfulEndpoints = calls
     .filter((call, index) => call.ok && observations[index].completeness === "complete")
@@ -450,6 +458,7 @@ export async function investigateToken(
     provider: {
       successfulEndpoints,
       unavailableEndpoints,
+      incompleteEndpoints,
       coverage: Number((completeObservationCount / calls.length).toFixed(3)),
     },
     relatedWallets: evidence.filter((item) => item.entity?.type === "wallet").length,
