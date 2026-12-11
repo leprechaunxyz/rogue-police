@@ -161,3 +161,11 @@ Rogue Police requests the CoinGecko 30-day token-trades period but now distingui
 The live Wrapped SOL smoke retrieved 750 records across 10 pages, spanning only 5 seconds. The persisted observation measured 783,842 bytes, below the 900,000-byte budget and D1's 1 MiB observation guard. The cursor remained, so this is a recent high-activity sample, not verified 30-day coverage. The UI exposes the actual sampled span and does not label it a full 30-day history.
 
 CI run 395 passed 72 API tests and all build/type/lint checks. Staging smoke run 16 passed on its second attempt after deployment. Production remains untouched.
+
+
+## Wallet PnL pagination and source semantics — December 11, 2026
+
+- CoinGecko's wallet PnL endpoint returns per-token realized/unrealized PnL and a provider total token count. The current implementation requests the documented maximum of 300 token rows per page, bounded to five pages (1,500 rows); it preserves the provider-declared total and labels any remaining sample as partial.
+- CoinGecko's PnL methodology says coverage is limited to tokens traded on supported GeckoTerminal DEXs; native SOL is not covered, gas fees are excluded, and provider current token balances can differ from actual onchain balances, particularly for transferred-in tokens.
+- Wallet trades/transfers are explicitly bounded to a 30-day window and ten cursor pages per endpoint. A remaining cursor is a partial sample, not a complete history.
+- References: [CoinGecko PnL methodology](https://support.coingecko.com/articles/5738866888-methodology-for-wallet-pnl) (updated December 7, 2026); [wallet PnL pagination reference](https://skmtc.dev/coingecko/apis/coingecko-api/docs/onchain/wallets/%3Aaddress/pnl/get) (per_page 1–300); [CoinGecko wallet endpoint availability notice](https://status.coingecko.com/info_notices/401614).
