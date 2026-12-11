@@ -22,7 +22,7 @@ describe("CoinGeckoClient", () => {
   });
 
   it("requests up to 40 Solana top holders with optional PnL detail", async () => {
-    const fetchImpl = vi.fn(async () =>
+    const fetchImpl = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
       new Response(JSON.stringify({ data: { attributes: { holders: [] } } }), { status: 200 }),
     );
     const client = new CoinGeckoClient({ apiKey: "test", fetchImpl });
