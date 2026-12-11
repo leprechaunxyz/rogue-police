@@ -593,3 +593,11 @@ For each substantive work session, record:
 
 - The first post-deployment smoke run reached the new evidence checks and failed because the harness selected every `wallet_graph` evidence item, which includes top-holder relationships as well as token trader relationships. The actual trader records were correctly worded; the assertion was overbroad.
 - Narrowed the smoke filter to titles beginning `Observed token trader #`, retaining the checks for requested/unverified trade windows. Corrected smoke harness commit: `c8e155a404056f984ad12fdf59532f1275584f5b`. Rerun pending.
+
+
+### Post-security deployment runtime smoke passed — 2026-12-11
+
+- Runtime smoke run `48889270573` (run 25, harness `2026-12-11.20`, commit `c8e155a404056f984ad12fdf59532f1275584f5b`) passed against API Worker `51dd30dd-ae00-456c-8cee-3f09cf2264b3` and frontend Worker `5e54d23a-4029-423c-824f-0c13d2db0e05`.
+- Session bootstrap and isolation passed; token/wallet investigations and history/graph endpoints passed. The new token evidence check confirms 20 trader links explicitly say the 30-day window was requested but is not verified; observed sample span was 7 seconds. The audit event's `subjectEntityId` matches the investigation subject entity.
+- The runtime still correctly reports token verdict INSUFFICIENT DATA with 2 successful and 5 incomplete endpoints; 200 pools/10 pages and 750 trades/10 pages are bounded; 40 of 3,921,981 holders sampled; 27 holder-history points; 3 OHLCV candles. Wallet sample still reports 250 trades, 250 transfers, and 1,500 of 6,895 PnL rows; four provenance-linked annotations remain neutral/non-scoring.
+- Latest CI run `48889270505` (run 465) had unit tests and typecheck passed; bundle/lint/frontend build were still running at log time.
