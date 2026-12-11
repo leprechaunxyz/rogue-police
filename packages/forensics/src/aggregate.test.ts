@@ -56,6 +56,65 @@ describe("assessFindings", () => {
     expect(result.criticalFindings).toContain("critical");
   });
 
+  it("does not call a token healthy when no affirmative reassuring evidence exists", () => {
+    const result = assessFindings([
+      finding({ severity: 0, coverage: 0.95, confidence: 1, recency: 1 }),
+    ]);
+    expect(result.verdict).toBe("CAUTION");
+    expect(result.riskScore).toBe(0);
+    expect(result.limitations).toContain("No affirmative reassuring evidence is available; absence of risk findings is not evidence of safety.");
+  });
+
+  it("does not let unrelated reassuring domains dilute a serious risk signal", () => {
+    const result = assessFindings([
+      finding({ id: "serious-risk", severity: 90, coverage: 0.95 }),
+      ...Array.from({ length: 8 }, (_, index) =>
+        finding({
+          id: "reassuring-" + index,
+          domain: "domain-" + index,
+          dependencyKey: "positive-" + index,
+          polarity: "reassuring",
+          severity: 90,
+          coverage: 0.95,
+        }),
+      ),
+    ]);
+    expect(result.verdict).toBe("HIGH RISK");
+    expect(result.riskScore).toBe(86);
+  });
+
+  it("requires supported reassuring evidence before returning healthy", () => {
+    const result = assessFindings([
+      finding({
+        id: "healthy-signal",
+        domain: "liquidity",
+        dependencyKey: "adequate-depth",
+        polarity: "reassuring",
+        severity: 90,
+        coverage: 0.95,
+      }),
+      finding({
+        id: "healthy-signal-2",
+        domain: "distribution",
+        dependencyKey: "broad-distribution",
+        polarity: "reassuring",
+        severity: 85,
+        coverage: 0.95,
+      }),
+      finding({
+        id: "healthy-signal-3",
+        domain: "activity",
+        dependencyKey: "organic-activity",
+        polarity: "reassuring",
+        severity: 80,
+        coverage: 0.95,
+      }),
+    ]);
+    expect(result.verdict).toBe("HEALTHY");
+    expect(result.riskScore).toBe(0);
+    expect(result.confidence).toBe("medium");
+  });
+
   it("keeps annotations out of the standard verdict", () => {
     const result = assessFindings([
       finding({ id: "note", evidenceClass: "annotation", severity: 100 }),
