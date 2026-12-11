@@ -1305,7 +1305,7 @@ export async function investigateToken(
             ? `Returned ${holderTrend.points} valid daily holder-count points for a 30-day request; the full requested history is not verified.`
             : call.key === "trades"
               ? tradeSamplingMode === "time_stratified_range"
-                ? `Retrieved ${tradeRecords} trades across ${tradeSampleWindowCount} time-stratified ${tradeSampleWindowDays}-day windows; ${tradeSampleWindowsWithMore} windows have additional cursor pages; observed span ${tradeSampleSpanSeconds ?? "unknown"} seconds; full 30-day coverage is not verified.`
+                ? `Retrieved ${tradeRecords} trades across ${tradeSampleWindowCount} time-stratified ${tradeSampleWindowDays}-day windows; ${tradeSampleWindowsWithMore} ${tradeSampleWindowsWithMore === 1 ? "window has" : "windows have"} additional cursor pages; observed span ${tradeSampleSpanSeconds ?? "unknown"} seconds; full 30-day coverage is not verified.`
                 : `Retrieved ${tradeRecords} trades across ${tradePages.length} legacy cursor pages; full 30-day coverage is not verified.`
               : call.key === "ohlcv"
                 ? `Returned ${ohlcvPoints.length} OHLCV candles for a 30-day request; full 30-day price history is not verified.`
