@@ -91,6 +91,14 @@ This is the version-controlled companion to the **Rogue Police — Project HQ** 
 - The two final artifact publication/snapshot steps were skipped by the workflow for this run; no additional deployable bundle snapshot is claimed from GitHub Actions.
 - Cloudflare API and frontend staging rebuilds remain queued as of the latest check. Existing deployed versions remain active until those builds finish.
 
+## 2026-12-11 — API identity/security review finding
+
+- Review of `apps/api/src/index.ts` confirmed that investigation ownership and history scoping currently rely on the caller-supplied `X-RP-Client` header. The value is format-checked but is not authenticated or cryptographically bound to a server-issued session. Therefore, it must not be treated as a secure user identity or authorization credential; a caller can choose/spoof a syntactically valid client ID.
+- Impact: current actor scoping is useful for accidental browser-session separation but does not provide a production-grade tenant security boundary. A guessed/leaked client ID could permit access to that actor's saved investigation records.
+- Status: OPEN, HIGH PRIORITY before production or handling sensitive customer investigations. No production data changes made.
+- Recommended remediation: server-issued opaque session token backed by a high-entropy signing secret (or a proper external identity provider), HttpOnly/Secure/SameSite cookie or equivalent secure transport, rotation/expiry/revocation strategy, and authorization checks using only verified server-side identity. Do not accept `X-RP-Client` as proof of identity.
+- Staging currently has no CoinGecko secret and no session-signing secret. User intervention will be required to provision secrets securely once the code path is ready; do not request secret values in chat.
+
 ## Entry template
 
 For each substantive work session, record:
