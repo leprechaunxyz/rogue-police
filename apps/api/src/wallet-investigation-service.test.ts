@@ -140,6 +140,21 @@ describe("independent wallet investigations", () => {
     expect(result.provider.balanceRecordsTruncated).toBe(false);
   });
 
+  it("continues balance pagination when a short page has not reached the declared total", async () => {
+    const { db } = fakeDatabase();
+    const client = walletClient();
+    const balances = vi.fn(async (_address: string, options?: { page: number; perPage: number }) =>
+      options?.page === 1
+        ? { data: { attributes: { total_holdings: 26, balances: Array.from({ length: 20 }, (_, index) => ({ address: `token-${index}` })) } } }
+        : { data: { attributes: { total_holdings: 26, balances: Array.from({ length: 6 }, (_, index) => ({ address: `token-${index + 20}` })) } } },
+    );
+    client.getWalletBalances = balances;
+    const result = await investigateWallet(db, client, WALLET);
+    expect(balances).toHaveBeenCalledTimes(2);
+    expect(result.provider.balanceRecords).toBe(26);
+    expect(result.provider.balancePaginationComplete).toBe(true);
+  });
+
   it("preserves missing trade USD values as unknown in wallet behaviour", async () => {
     const { db } = fakeDatabase();
     const client = walletClient();
