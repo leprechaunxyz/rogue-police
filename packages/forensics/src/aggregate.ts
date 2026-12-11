@@ -77,6 +77,12 @@ export function assessFindings(
   const totalCoverage = effective.length
     ? effective.reduce((sum, item) => sum + item.coverage, 0) / effective.length
     : 0;
+  const hasStandardEvidence = findings.some(
+    (item) =>
+      item.status === "supported" &&
+      item.evidenceClass !== "hypothesis" &&
+      item.evidenceClass !== "annotation",
+  );
   const riskScore = effective.length
     ? Math.round(Math.min(100, effective.reduce((sum, item) => sum + item.risk, 0) / effective.length))
     : null;
@@ -85,7 +91,7 @@ export function assessFindings(
     .map((item) => item.criticalId as string);
 
   let verdict: Verdict = "INSUFFICIENT DATA";
-  if (effective.length > 0 && totalCoverage >= 0.4) {
+  if (effective.length > 0 && hasStandardEvidence && totalCoverage >= 0.4) {
     if (criticalFindings.length > 0 || (riskScore ?? 0) >= 65) verdict = "HIGH RISK";
     else if ((riskScore ?? 0) >= 25) verdict = "CAUTION";
     else if (totalCoverage >= 0.75 && (riskScore ?? 0) < 25) verdict = "HEALTHY";
@@ -93,7 +99,7 @@ export function assessFindings(
   }
 
   const confidence =
-    effective.length === 0 || totalCoverage < 0.4
+    effective.length === 0 || !hasStandardEvidence || totalCoverage < 0.4
       ? "insufficient"
       : totalCoverage >= 0.85 && effective.length >= 5
         ? "high"
@@ -102,7 +108,7 @@ export function assessFindings(
           : "low";
 
   const limitations: string[] = [];
-  if (effective.length === 0) limitations.push("No eligible evidence supports a standard assessment.");
+  if (effective.length === 0 || !hasStandardEvidence) limitations.push("No supported observed or derived evidence is available for a standard assessment.");
   if (totalCoverage < 0.75) limitations.push("Evidence coverage is incomplete; absence of a signal must not be interpreted as safety.");
   if (findings.some((item) => item.status === "unresolved")) limitations.push("One or more evidence items remain unresolved.");
   if (findings.some((item) => item.status === "contradicted")) limitations.push("Contradictory evidence is present and must be reviewed in the case record.");
