@@ -1,0 +1,396 @@
+import { assessFindings } from "@rogue-police/forensics";
+import type { Finding } from "@rogue-police/forensics";
+import { CoinGeckoError } from "./coingecko";
+import {
+  persistInvestigationCase,
+  type D1Database,
+  type EvidenceInput,
+  type FindingInput,
+  type ObservationInput,
+} from "./storage";
+
+export interface CoinGeckoTokenSource {
+  getToken(address: string): Promise<unknown>;
+  getTokenInfo(address: string): Promise<unknown>;
+  getPools(address: string, page?: number): Promise<unknown>;
+  getTopHolders(address: string, holders?: number, includePnlDetails?: boolean): Promise<unknown>;
+}
+
+interface ProviderCall {
+  key: "token" | "info" | "pools" | "top_holders";
+  endpoint: string;
+  ok: boolean;
+  payload: unknown;
+  errorStatus?: number;
+  errorMessage?: string;
+}
+
+export interface TokenInvestigationResult {
+  investigationId: string;
+  status: "complete" | "partial" | "failed";
+  token: {
+    address: string;
+    name: string | null;
+    symbol: string | null;
+    priceUsd: number | null;
+    marketCapUsd: number | null;
+    fdvUsd: number | null;
+    liquidityUsd: number | null;
+    volume24hUsd: number | null;
+  };
+  assessment: ReturnType<typeof assessFindings>;
+  provider: {
+    successfulEndpoints: string[];
+    unavailableEndpoints: Array<{ endpoint: string; status: number; reason: string }>;
+    coverage: number;
+  };
+  relatedWallets: number;
+}
+
+const MINT_PATTERN = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+
+function record(value: unknown): Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : {};
+}
+
+function array(value: unknown): unknown[] {
+  return Array.isArray(value) ? value : [];
+}
+
+function attributes(payload: unknown): Record<string, unknown> {
+  const root = record(payload);
+  const data = record(root.data);
+  const attrs = record(data.attributes);
+  return Object.keys(attrs).length ? attrs : data;
+}
+
+function numeric(value: unknown): number | null {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && value.trim() !== "") {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+  return null;
+}
+
+function text(value: unknown): string | null {
+  return typeof value === "string" && value.trim() ? value.trim() : null;
+}
+
+function hasOwn(value: Record<string, unknown>, key: string): boolean {
+  return Object.prototype.hasOwnProperty.call(value, key);
+}
+
+function walletAddress(value: unknown): string | null {
+  const candidate = text(value);
+  return candidate && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(candidate) ? candidate : null;
+}
+
+function extractTopHolders(payload: unknown): Array<Record<string, unknown>> {
+  const root = record(payload);
+  const data = record(root.data);
+  const attrs = record(data.attributes);
+  return array(attrs.holders ?? data.holders).map(record);
+}
+
+function finding(
+  id: string,
+  domain: string,
+  dependencyKey: string,
+  severity: number,
+  confidence: number,
+  coverage: number,
+  polarity: "risk" | "reassuring" | "neutral",
+  evidenceClass: "observed" | "derived" = "derived",
+): Finding {
+  return {
+    id,
+    domain,
+    dependencyKey,
+    severity,
+    confidence,
+    coverage,
+    recency: 1,
+    polarity,
+    status: "supported",
+    evidenceClass,
+  };
+}
+
+async function capture(
+  key: ProviderCall["key"],
+  endpoint: string,
+  run: () => Promise<unknown>,
+): Promise<ProviderCall> {
+  try {
+    return { key, endpoint, ok: true, payload: await run() };
+  } catch (error) {
+    return {
+      key,
+      endpoint,
+      ok: false,
+      payload: null,
+      errorStatus: error instanceof CoinGeckoError ? error.status : 0,
+      errorMessage: error instanceof Error ? error.message : "Provider request failed.",
+    };
+  }
+}
+
+export async function investigateToken(
+  db: D1Database,
+  client: CoinGeckoTokenSource,
+  mint: string,
+  actorId?: string | null,
+): Promise<TokenInvestigationResult> {
+  if (!MINT_PATTERN.test(mint)) throw new Error("Invalid Solana mint address.");
+
+  const endpoints = [
+    capture("token", `/onchain/networks/solana/tokens/${mint}`, () => client.getToken(mint)),
+    capture("info", `/onchain/networks/solana/tokens/${mint}/info`, () => client.getTokenInfo(mint)),
+    capture("pools", `/onchain/networks/solana/tokens/${mint}/pools?page=1`, () => client.getPools(mint, 1)),
+    capture("top_holders", `/onchain/networks/solana/tokens/${mint}/top_holders?holders=40&include_pnl_details=true`, () => client.getTopHolders(mint, 40, true)),
+  ];
+  const calls = await Promise.all(endpoints);
+  const byKey = new Map(calls.map((call) => [call.key, call]));
+  const tokenAttrs = attributes(byKey.get("token")?.payload);
+  const infoAttrs = attributes(byKey.get("info")?.payload);
+  const poolPayload = byKey.get("pools")?.payload;
+  const poolRows = array(record(poolPayload).data);
+  const poolAttrs = poolRows.map((item) => record(record(item).attributes));
+  const holdersPayload = byKey.get("top_holders")?.payload;
+  const holders = extractTopHolders(holdersPayload);
+
+  const observations: ObservationInput[] = calls.map((call) => ({
+    entity: { type: "token", address: mint },
+    endpoint: call.endpoint,
+    retrievedAt: new Date().toISOString(),
+    payload: call.ok ? call.payload : { error: { status: call.errorStatus ?? 0, message: call.errorMessage ?? "Unavailable" } },
+    pagination: call.key === "pools" ? { page: 1 } : call.key === "top_holders" ? { holders: 40 } : {},
+    completeness: !call.ok ? "unavailable" : call.key === "pools" && poolRows.length === 0 ? "partial" : "complete",
+  }));
+  const observationIndex = new Map(calls.map((call, index) => [call.key, index]));
+
+  const evidence: EvidenceInput[] = [];
+  const findings: FindingInput[] = [];
+  const addEvidence = (
+    item: Finding,
+    title: string,
+    detail: string,
+    sourceKey: ProviderCall["key"],
+  ) => {
+    const index = evidence.length;
+    evidence.push({
+      finding: item,
+      title,
+      detail,
+      observationIndex: observationIndex.get(sourceKey),
+    });
+    findings.push({
+      domain: item.domain,
+      title,
+      status: "supported",
+      summary: detail,
+      evidenceIndexes: [index],
+      counterEvidenceIndexes: [],
+    });
+  };
+
+  // Holder concentration is a distribution signal, not proof of coordination.
+  const holders = record(infoAttrs.holders);
+  const distribution = record(holders.distribution_percentage);
+  const top10 = numeric(distribution.top_10);
+  if (top10 !== null) {
+    if (top10 >= 60) {
+      addEvidence(
+        finding("holder-top10-concentration", "distribution", "top10-holder-concentration", 70, 0.68, 0.72, "risk"),
+        "High top-holder concentration",
+        `CoinGecko reports the top 10% of holders control ${top10.toFixed(2)}% of supply. Holder data is beta and includes exchange and treasury wallets; this is concentration evidence, not proof of collusion.`,
+        "info",
+      );
+    } else if (top10 <= 20) {
+      addEvidence(
+        finding("holder-top10-distribution", "distribution", "top10-holder-concentration", 60, 0.68, 0.72, "reassuring"),
+        "Broad top-holder distribution",
+        `CoinGecko reports the top 10% of holders control ${top10.toFixed(2)}% of supply. Holder data is beta and does not establish beneficial ownership.`,
+        "info",
+      );
+    }
+  }
+
+  // Mint and freeze authorities are independent controls; null is affirmative revocation.
+  for (const [field, domain, label, severity] of [
+    ["mint_authority", "mint_authority", "Mint authority", 65],
+    ["freeze_authority", "freeze_authority", "Freeze authority", 70],
+  ] as const) {
+    if (!hasOwn(infoAttrs, field)) continue;
+    const value = infoAttrs[field];
+    if (value === null) {
+      addEvidence(
+        finding(`${domain}-revoked`, "authority", domain, 60, 0.92, 0.95, "reassuring", "observed"),
+        `${label} revoked`,
+        `CoinGecko reports that the ${label.toLowerCase()} is null (revoked) in the returned token metadata.`,
+        "info",
+      );
+    } else if (typeof value === "string" && value.trim() && value.toLowerCase() !== "unknown") {
+      addEvidence(
+        finding(`${domain}-active`, "authority", domain, severity, 0.9, 0.95, "risk", "observed"),
+        `${label} remains active`,
+        `CoinGecko reports an active ${label.toLowerCase()} address. This is an administrative control risk, not evidence of abuse.`,
+        "info",
+      );
+    }
+  }
+
+  const honeypot = infoAttrs.is_honeypot;
+  if (honeypot === true || (typeof honeypot === "string" && honeypot.toLowerCase() === "true")) {
+    addEvidence(
+      finding("coingecko-honeypot-flag", "token_security", "honeypot-flag", 90, 0.8, 0.8, "risk", "observed"),
+      "CoinGecko honeypot flag",
+      "CoinGecko's returned security metadata marks this token as a honeypot. Preserve this as a provider flag and independently validate before any final conclusion.",
+      "info",
+    );
+  } else if (honeypot === false || (typeof honeypot === "string" && honeypot.toLowerCase() === "false")) {
+    addEvidence(
+      finding("coingecko-no-honeypot-flag", "token_security", "honeypot-flag", 55, 0.7, 0.75, "reassuring", "observed"),
+      "No CoinGecko honeypot flag",
+      "CoinGecko's returned security metadata does not flag this token as a honeypot. This does not prove the token is safe or sellable.",
+      "info",
+    );
+  }
+
+  const marketCap = numeric(tokenAttrs.market_cap_usd);
+  const tokenLiquidity = numeric(tokenAttrs.total_reserve_in_usd ?? tokenAttrs.reserve_in_usd);
+  const poolLiquidity = poolAttrs.reduce((sum, attrs) => sum + (numeric(attrs.reserve_in_usd) ?? 0), 0);
+  const liquidity = tokenLiquidity ?? (poolLiquidity > 0 ? poolLiquidity : null);
+  if (marketCap !== null && marketCap > 0 && liquidity !== null) {
+    const ratio = liquidity / marketCap;
+    if (ratio < 0.01) {
+      addEvidence(
+        finding("liquidity-depth-low", "liquidity", "liquidity-to-marketcap", 65, 0.78, 0.85, "risk"),
+        "Thin liquidity relative to market value",
+        `Observed pool reserves are ${(ratio * 100).toFixed(2)}% of market capitalisation. This is a depth/exit-risk indicator, not a guarantee of sell failure.`,
+        tokenLiquidity !== null ? "token" : "pools",
+      );
+    } else if (ratio >= 0.1) {
+      addEvidence(
+        finding("liquidity-depth-strong", "liquidity", "liquidity-to-marketcap", 60, 0.78, 0.85, "reassuring"),
+        "Liquidity is substantial relative to market value",
+        `Observed pool reserves are ${(ratio * 100).toFixed(2)}% of market capitalisation. Actual exit slippage still depends on trade size and pool state.`,
+        tokenLiquidity !== null ? "token" : "pools",
+      );
+    }
+  }
+
+  // Top-holder addresses are factual graph edges; they do not contribute to the verdict.
+  const holderObservationIndex = observationIndex.get("top_holders");
+  if (byKey.get("top_holders")?.ok && holderObservationIndex !== undefined) {
+    holders.forEach((holder, index) => {
+      const address = walletAddress(holder.address ?? holder.wallet_address);
+      if (!address) return;
+      const rank = numeric(holder.rank) ?? index + 1;
+      const percentage = numeric(holder.percentage);
+      const label = text(holder.label);
+      const detail = `CoinGecko returned this address as top holder rank ${rank}${percentage === null ? "" : ` with ${percentage.toFixed(4)}% of supply`}${label ? ` (label: ${label})` : ""}. This is an observed holder relationship, not proof of common ownership or wrongdoing.`;
+      const evidenceIndex = evidence.length;
+      evidence.push({
+        entity: {
+          type: "wallet",
+          address,
+          metadata: {
+            topHolderRank: rank,
+            percentage,
+            amount: holder.amount ?? null,
+            value: holder.value ?? null,
+            label,
+          },
+        },
+        observationIndex: holderObservationIndex,
+        relationshipType: "top_holder",
+        direction: "outbound",
+        finding: finding(
+          `top-holder-${rank}`,
+          "wallet_graph",
+          `top-holder-${rank}`,
+          0,
+          0.95,
+          0,
+          "neutral",
+          "observed",
+        ),
+        title: `Top holder #${rank}`,
+        detail,
+      });
+      findings.push({
+        domain: "wallet_graph",
+        title: `Top holder #${rank}`,
+        status: "supported",
+        summary: detail,
+        evidenceIndexes: [evidenceIndex],
+        counterEvidenceIndexes: [],
+      });
+    });
+  }
+
+  const assessment = assessFindings(evidence.map((item) => item.finding));
+  const successful = calls.filter((call) => call.ok);
+  const status = successful.length === calls.length
+    ? "complete"
+    : successful.length > 0
+      ? "partial"
+      : "failed";
+
+  const persisted = await persistInvestigationCase(db, {
+    subject: {
+      type: "token",
+      address: mint,
+      metadata: {
+        name: text(tokenAttrs.name),
+        symbol: text(tokenAttrs.symbol),
+      },
+    },
+    status,
+    assessment,
+    methodologyVersion: assessment.methodologyVersion,
+    observations,
+    evidence,
+    findings,
+    actorId,
+  });
+
+  const unavailableEndpoints = calls
+    .filter((call) => !call.ok)
+    .map((call) => ({
+      endpoint: call.endpoint,
+      status: call.errorStatus ?? 0,
+      reason: call.errorMessage ?? "Unavailable",
+    }));
+  const successfulEndpoints = successful.map((call) => call.endpoint);
+
+  return {
+    investigationId: persisted.investigationId,
+    status,
+    token: {
+      address: mint,
+      name: text(tokenAttrs.name) ?? text(infoAttrs.name),
+      symbol: text(tokenAttrs.symbol) ?? text(infoAttrs.symbol),
+      priceUsd: numeric(tokenAttrs.price_usd),
+      marketCapUsd: marketCap,
+      fdvUsd: numeric(tokenAttrs.fdv_usd),
+      liquidityUsd: liquidity,
+      volume24hUsd: numeric(record(tokenAttrs.volume_usd).h24),
+    },
+    assessment,
+    provider: {
+      successfulEndpoints,
+      unavailableEndpoints,
+      coverage: Number((successful.length / calls.length).toFixed(3)),
+    },
+    relatedWallets: evidence.filter((item) => item.entity?.type === "wallet").length,
+  };
+}
+
+export function isValidSolanaMint(value: string): boolean {
+  return MINT_PATTERN.test(value);
+}
