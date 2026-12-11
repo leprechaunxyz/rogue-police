@@ -319,3 +319,14 @@ For each substantive work session, record:
 - Expanded smoke run `48874983893` (run 7, commit `951573080cf9b5e7fae2cbf6db92bab70438c2c0`) correctly failed its new balance-pagination assertion: staging API still returned the pre-pagination wallet result (no `balancePages`, `balanceRecords`, or `balancePaginationComplete`). All prior health, token, wallet endpoint, history, graph and session-isolation checks passed. This is a stale API deployment, not a provider outage.
 - Cloudflare API build for the API code commit `87879dd4f02b45efc6c838f3650da0e709c6f765` remained queued longer than the frontend build. A manual build was also queued as `6bb81442-0c98-496b-9006-042417a12d90`; the original push build is `ead57fa3-bc8d-4a6a-95ee-2a754d62001f`. Neither is claimed deployed yet.
 - Next: wait for one API build to complete, verify the active Worker version, rerun smoke v7, and inspect persisted balance pages/counts/completeness. Production Worker/D1 and Vercel remain untouched.
+
+
+### Wallet balance pagination deployed and end-to-end verified — 2026-12-11
+
+- API staging build `ead57fa3-bc8d-4a6a-95ee-2a754d62001f` completed successfully for commit `87879dd4f02b45efc6c838f3650da0e709c6f765`: 68 API tests passed, lint/typecheck passed, and the Worker dry-run showed `env.DB` bound to `rogue-police-staging-db`. Deploy command succeeded.
+- Active staging API Worker version: `516a84d9-bfd5-41b5-a128-605c0fcf8684` (100% traffic). Active staging frontend version: `1ce3ffc3-559d-4a19-96e7-8f9540e44c0c` (100% traffic).
+- Reran staging smoke run `48874983893` (run 7, attempt 2, commit `951573080cf9b5e7fae2cbf6db92bab70438c2c0`): success. Web and health HTTP 200; D1 reachable; CoinGecko configured; token and wallet investigations persisted; session isolation passed; token history and wallet graph routes responded.
+- Live wallet response now includes balance pagination metadata: one page, one returned holding, provider-declared total one, `balancePaginationComplete=true`, and no truncation. Read-only D1 confirms the balance observation is marked `complete` and the wallet case remains `INSUFFICIENT DATA` (no calibrated wallet risk verdict). This verifies the live first-page and declared-total path; the two-page path is covered by automated regression tests, not by this particular wallet's live data.
+- Token smoke case remains `partial` / `INSUFFICIENT DATA` despite 0.783 evidence coverage because the available observations do not support a defensible score. No false healthy verdict is emitted.
+- The previous smoke failure was caused by the API staging Worker lagging behind the frontend deployment. That mismatch is resolved and the rerun passed. Production Worker/D1 and Vercel remain untouched.
+- Next: inspect token holder/pool/trade pagination completeness in more depth, improve wallet PnL sample coverage and its UI wording, and continue end-to-end evidence/verdict validation before considering production readiness.
