@@ -31,6 +31,23 @@ describe("CoinGeckoClient", () => {
     expect(String(url)).toContain("/top_holders?holders=40&include_pnl_details=true");
   });
 
+  it("uses bounded CoinGecko trade, OHLCV and holder-history endpoints", async () => {
+    const fetchImpl = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
+      new Response(JSON.stringify({ data: [] }), { status: 200 }),
+    );
+    const client = new CoinGeckoClient({ apiKey: "test", fetchImpl });
+    await client.getTokenTrades("mint-address");
+    await client.getTokenOhlcv("mint-address", "hour", 5, 2000);
+    await client.getPoolTrades("pool-address");
+    await client.getHoldersChart("mint-address", 500);
+    const urls = fetchImpl.mock.calls.map(([url]) => new URL(String(url)));
+    expect(urls[0].pathname).toContain("/tokens/mint-address/trades");
+    expect(urls[1].searchParams.get("aggregate")).toBe("5");
+    expect(urls[1].searchParams.get("limit")).toBe("1000");
+    expect(urls[2].pathname).toContain("/pools/pool-address/trades");
+    expect(urls[3].searchParams.get("days")).toBe("365");
+  });
+
   it("returns a structured rate-limit error without leaking provider response bodies", async () => {
     const fetchImpl = vi.fn(async () =>
       new Response("private provider detail", {
