@@ -135,10 +135,10 @@ describe("investigateToken", () => {
       } },
     }));
     const result = await investigateToken(db, client, MINT);
-    const authorityFindings = result.findings.filter((item) => item.domain === "authority");
+    const authorityFindings = result.evidence.filter((item) => item.domain === "authority");
     expect(authorityFindings).toHaveLength(2);
     expect(authorityFindings.every((item) => item.title.endsWith("revoked"))).toBe(true);
-    expect(result.findings.some((item) => item.title.includes("remains active"))).toBe(false);
+    expect(result.evidence.some((item) => item.title.includes("remains active"))).toBe(false);
   });
 
   it("continues to flag concrete active authority addresses", async () => {
