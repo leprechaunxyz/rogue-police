@@ -642,3 +642,11 @@ For each substantive work session, record:
 - Cloudflare build-minute availability check reported `has_reached_build_minutes_limit=false`; the Vercel failure status previously observed is a separate check and is not blocking the Cloudflare build path.
 - Cloudflare's existing main-branch triggers started from the corrected commit: API staging build `63c909cf-7806-488a-acc4-e6d2d1d2ffaa` queued; web staging build `fa254d7a-fb8a-4861-a545-432c6093a598` running.
 - Web build logs confirm 85 tests, lint, workspace typechecks, Next.js compilation and static generation passed; OpenNext bundle generation was still in progress at log time. Deploy and staging smoke verification pending. Production untouched.
+
+
+### Frontend staging deployed; API build running — 2026-12-11
+
+- Cloudflare frontend build `fa254d7a-fb8a-4861-a545-432c6093a598` succeeded for commit `f51c2f7a8efc04775c0f3cf9975570f3c11ed41c`. It passed 85 tests, lint, workspace typechecks, Next.js production compilation/static generation, OpenNext bundle generation, and deployment.
+- Frontend staging Worker `rogue-police-web-staging` is deployed at `https://rogue-police-web-staging.leprechaunxyz.workers.dev`, version `536ae1c6-037d-4ebc-9c32-cf3bfb7a05ca`.
+- Matching API staging build `63c909cf-7806-488a-acc4-e6d2d1d2ffaa` initialized and is running; dependency installation was still in progress at log time.
+- API deployment, frontend/API runtime smoke, and production remain pending/untouched.
