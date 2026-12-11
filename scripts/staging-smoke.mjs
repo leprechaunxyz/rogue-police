@@ -1,4 +1,4 @@
-const smokeVersion = "2026-12-11.15";
+const smokeVersion = "2026-12-11.16";
 const webOrigin = (process.env.RP_STAGING_WEB_ORIGIN ?? "https://rogue-police-web-staging.leprechaunxyz.workers.dev").replace(/\/$/, "");
 const tokenMint = "So11111111111111111111111111111111111111112";
 const observedWallet = "BfZJDayNmQVrKn6uB8djVrTdhofUeSeNj9x4XCBsxg55";
@@ -130,6 +130,11 @@ const summary = {
     tradeSampleSpanSeconds: token?.provider?.tradeSampleSpanSeconds ?? null,
     tradePayloadBytes: token?.provider?.tradePayloadBytes ?? 0,
     tradePayloadSizeLimitReached: token?.provider?.tradePayloadSizeLimitReached ?? false,
+    ohlcvPoints: token?.provider?.ohlcvPoints ?? 0,
+    ohlcvComplete: token?.provider?.ohlcvComplete ?? false,
+    ohlcvSource: token?.provider?.ohlcvSource ?? "unavailable",
+    ohlcvTotalVolumeUsd: token?.provider?.ohlcvTotalVolumeUsd ?? null,
+    ohlcvPriceChangePct: token?.provider?.ohlcvPriceChangePct ?? null,
     holderTrendChange: token?.holderTrend?.change ?? null,
     holderTrendChangePct: token?.holderTrend?.changePct ?? null,
     holderTrendLatestMatchesInfo: token?.holderTrend?.latestCountMatchesCurrentInfo ?? null,
@@ -186,6 +191,8 @@ const poolObservation = casePayload?.result?.observations?.find((item) => item.e
 const holderObservation = casePayload?.result?.observations?.find((item) => item.endpoint?.includes("/top_holders"));
 const holderChartObservation = casePayload?.result?.observations?.find((item) => item.endpoint?.includes("/holders_chart"));
 const tradeObservation = casePayload?.result?.observations?.find((item) => item.endpoint?.includes("/trades"));
+const ohlcvObservation = casePayload?.result?.observations?.find((item) => item.endpoint?.includes("/ohlcv/"));
+const ohlcvPagination = ohlcvObservation?.pagination ?? {};
 const poolPagination = poolObservation?.pagination ?? {};
 const holderPagination = holderObservation?.pagination ?? {};
 const holderChartPagination = holderChartObservation?.pagination ?? {};
@@ -204,7 +211,10 @@ if (
   (tradePagination.complete ?? false) !== token.provider.tradePaginationComplete ||
   (tradePagination.sampleSpanSeconds ?? null) !== token.provider.tradeSampleSpanSeconds ||
   (tradePagination.payloadBytes ?? 0) !== token.provider.tradePayloadBytes ||
-  (tradePagination.sizeLimitReached ?? false) !== token.provider.tradePayloadSizeLimitReached
+  (tradePagination.sizeLimitReached ?? false) !== token.provider.tradePayloadSizeLimitReached ||
+  (ohlcvPagination.returnedPoints ?? 0) !== token.provider.ohlcvPoints ||
+  (ohlcvPagination.complete ?? false) !== token.provider.ohlcvComplete ||
+  (ohlcvPagination.source ?? "unavailable") !== token.provider.ohlcvSource
 ) {
   throw new Error("Token pagination/sample metadata differs between the live response and persisted case observations.");
 }

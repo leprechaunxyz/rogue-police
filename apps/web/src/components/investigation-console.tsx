@@ -11,6 +11,22 @@ type WalletFinding = {
   summary: string;
   evidence: Array<{ token_address: string; symbol: string; realized_pnl_usd: number; drawdown_pct: number }>;
 };
+type MarketHistory = {
+  requestedDays: number;
+  points: number;
+  source: "token_ohlcv" | "pool_fallback" | "unavailable";
+  startDate: string | null;
+  endDate: string | null;
+  spanDays: number | null;
+  totalVolumeUsd: number | null;
+  averageDailyVolumeUsd: number | null;
+  maxDailyVolumeUsd: number | null;
+  zeroVolumeDays: number;
+  firstCloseUsd: number | null;
+  lastCloseUsd: number | null;
+  priceChangePct: number | null;
+  complete: boolean;
+};
 type HolderTrend = {
   requestedDays: number;
   points: number;
@@ -52,6 +68,7 @@ type Investigation = {
   token: { address: string; name: string; symbol: string; price_usd: number | null; liquidity_usd: number | null; market_cap_usd: number | null; fdv_usd: number | null; top10_holder_concentration_pct?: number | null; top_holders_sampled?: number };
   activity?: TokenActivity;
   holderTrend?: HolderTrend;
+  marketHistory?: MarketHistory;
   verdict: string;
   verdict_reason: string;
   composite_risk_score: number | null;
@@ -236,6 +253,7 @@ type V2TokenResult = {
   status: string;
   token: { address: string; name: string | null; symbol: string | null; priceUsd: number | null; marketCapUsd: number | null; fdvUsd: number | null; liquidityUsd: number | null; top10HolderConcentrationPct: number | null; topHoldersSampled: number };
   holderTrend: HolderTrend;
+  marketHistory: MarketHistory;
   assessment: V2Assessment;
   provider: {
     successfulEndpoints: string[];
@@ -264,6 +282,13 @@ type V2TokenResult = {
     tradeSampleSpanSeconds: number | null;
     tradePayloadBytes: number;
     tradePayloadSizeLimitReached: boolean;
+    ohlcvPoints: number;
+    ohlcvComplete: boolean;
+    ohlcvSource: "token_ohlcv" | "pool_fallback" | "unavailable";
+    ohlcvSpanDays: number | null;
+    ohlcvTotalVolumeUsd: number | null;
+    ohlcvPriceChangePct: number | null;
+    ohlcvZeroVolumeDays: number;
   };
   relatedWallets: number;
   evidence: Array<{ id: string; domain: string; title: string; detail: string; polarity: string; severity: number; confidence: number; evidenceClass: string; relatedEntityAddress: string | null }>;
@@ -295,7 +320,7 @@ function asString(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value.trim() : null;
 }
 function v2Display(result: V2TokenResult): Investigation {
-  const { token, assessment, provider, activity, holderTrend } = result;
+  const { token, assessment, provider, activity, holderTrend, marketHistory } = result;
   const issues = [...provider.unavailableEndpoints, ...provider.incompleteEndpoints].map((item) =>
     `${item.endpoint}: ${item.reason} (HTTP ${item.status || "unavailable"})`,
   );
@@ -316,9 +341,13 @@ function v2Display(result: V2TokenResult): Investigation {
   if (provider.tradePages > 0) {
     issues.push(`Token trade sample: ${provider.tradeRecords} records across ${provider.tradePages} pages, spanning ${provider.tradeSampleSpanSeconds ?? "an unknown number of"} seconds; ${provider.tradePaginationComplete ? "cursor pagination complete" : "cursor remains or page/byte cap reached"}. The requested 30-day window remains unverified.`);
   }
+  if (marketHistory.points > 0 && !marketHistory.complete) {
+    issues.push(`Reference-pool OHLCV: ${marketHistory.points}/${marketHistory.requestedDays} daily candles from ${marketHistory.source}; full 30-day history is not verified.`);
+  }
   return {
     activity,
     holderTrend,
+    marketHistory,
     provider,
     token: {
       address: token.address,
@@ -483,6 +512,13 @@ function v2CaseDisplay(data: V2Case): Investigation {
     tradeSampleSpanSeconds: asNumber(reportProvider.tradeSampleSpanSeconds),
     tradePayloadBytes: asNumber(reportProvider.tradePayloadBytes) ?? 0,
     tradePayloadSizeLimitReached: reportProvider.tradePayloadSizeLimitReached === true,
+    ohlcvPoints: asNumber(reportProvider.ohlcvPoints) ?? 0,
+    ohlcvComplete: reportProvider.ohlcvComplete === true,
+    ohlcvSource: reportProvider.ohlcvSource === "token_ohlcv" || reportProvider.ohlcvSource === "pool_fallback" ? reportProvider.ohlcvSource : "unavailable",
+    ohlcvSpanDays: asNumber(reportProvider.ohlcvSpanDays),
+    ohlcvTotalVolumeUsd: asNumber(reportProvider.ohlcvTotalVolumeUsd),
+    ohlcvPriceChangePct: asNumber(reportProvider.ohlcvPriceChangePct),
+    ohlcvZeroVolumeDays: asNumber(reportProvider.ohlcvZeroVolumeDays) ?? 0,
   };
   return v2Display({
     investigationId: String(data.investigation.id ?? ""),
@@ -501,6 +537,7 @@ function v2CaseDisplay(data: V2Case): Investigation {
     assessment,
     provider,
     holderTrend,
+    marketHistory,
     relatedWallets,
     activity,
     evidence: data.evidence.map((item) => {
@@ -1102,6 +1139,7 @@ export default function InvestigationConsole() {
             <div className="detail-row"><span>Pool coverage</span><b>{result.provider?.poolRecords ?? 0} pools across {result.provider?.poolPages ?? 0} pages · {result.provider?.poolPaginationComplete ? "complete" : "partial / bounded"}</b></div>
             <div className="detail-row"><span>30-day holder-count trend (beta; not scored)</span><b>{result.holderTrend?.change == null ? "Change unavailable" : `${result.holderTrend.change > 0 ? "+" : ""}${result.holderTrend.change} holders (${result.holderTrend.changePct == null ? "—" : `${result.holderTrend.changePct > 0 ? "+" : ""}${result.holderTrend.changePct.toFixed(2)}%`})`} · ${result.holderTrend?.points ?? 0}/30 daily points · {result.holderTrend?.latestCountMatchesCurrentInfo === true ? "latest point matches current count" : result.holderTrend?.latestCountMatchesCurrentInfo === false ? "latest point differs from current count" : "current count not comparable"} · {result.holderTrend?.complete ? "complete" : "partial / unverified"}</b></div>
             <div className="detail-row"><span>Token trade sample</span><b>{result.provider?.tradeRecords ?? 0} records across {result.provider?.tradePages ?? 0} pages · {result.provider?.tradeSampleSpanSeconds ?? "unknown"}s sampled span · {result.provider?.tradePayloadSizeLimitReached ? "storage budget reached" : result.provider?.tradePaginationComplete ? "complete" : "partial / cursor remains"} · 30-day window unverified</b></div>
+            <div className="detail-row"><span>30-day reference-pool OHLCV</span><b>{result.marketHistory?.totalVolumeUsd == null ? "Volume unavailable" : `${result.marketHistory.totalVolumeUsd.toLocaleString()}`} volume · {result.marketHistory?.priceChangePct == null ? "price change unavailable" : `${result.marketHistory.priceChangePct > 0 ? "+" : ""}${result.marketHistory.priceChangePct.toFixed(2)}%`} · {result.marketHistory?.points ?? 0}/30 candles · {result.marketHistory?.source === "pool_fallback" ? "top-pool fallback" : result.marketHistory?.source === "token_ohlcv" ? "most-liquid token pool" : "unavailable"} · {result.marketHistory?.complete ? "complete" : "partial / unverified"}</b></div>
           </div>
         )}
         <div className="detail-grid">

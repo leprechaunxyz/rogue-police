@@ -41,6 +41,21 @@ function holderChartPayload(points = 30, startCount = 5000, dailyChange = 5) {
   };
 }
 
+function ohlcvPayload(points = 30) {
+  const start = Date.UTC(2026, 10, 12);
+  return {
+    data: {
+      attributes: {
+        ohlcv_list: Array.from({ length: points }, (_, index) => {
+          const timestamp = Math.floor((start + index * 86_400_000) / 1000);
+          const close = 1 + index * 0.01;
+          return [timestamp, close - 0.01, close + 0.02, close - 0.02, close, 1000 + index];
+        }),
+      },
+    },
+  };
+}
+
 function healthyClient(): CoinGeckoTokenSource {
   return {
     getToken: vi.fn(async () => ({
@@ -72,7 +87,7 @@ function healthyClient(): CoinGeckoTokenSource {
       },
     })),
     getPools: vi.fn(async () => ({
-      data: [{ attributes: { reserve_in_usd: "20000" } }],
+      data: [{ attributes: { address: "POOL-1", reserve_in_usd: "20000" } }],
     })),
     getTopHolders: vi.fn(async () => ({
       data: {
@@ -89,6 +104,8 @@ function healthyClient(): CoinGeckoTokenSource {
       },
     })),
     getHoldersChart: vi.fn(async () => holderChartPayload()),
+    getTokenOhlcv: vi.fn(async () => ohlcvPayload()),
+    getPoolOhlcv: vi.fn(async () => ohlcvPayload()),
     getTokenTrades: vi.fn(async () => ({
       data: [
         { attributes: { kind: "buy", volume_in_usd: "120", tx_from_address: "22222222222222222222222222222222", pool_address: "POOL-1", is_anomalous: false } },
@@ -188,6 +205,22 @@ describe("investigateToken", () => {
     expect(result.provider.incompleteEndpoints.some((item) => item.endpoint.includes("/pools"))).toBe(true);
   });
 
+  it("falls back to top-pool daily OHLCV when token-level OHLCV is restricted", async () => {
+    const { db } = fakeDatabase();
+    const client = healthyClient();
+    client.getTokenOhlcv = vi.fn(async () => {
+      throw new CoinGeckoError(403, "Token OHLCV requires a higher CoinGecko plan.");
+    });
+    client.getPoolOhlcv = vi.fn(async () => ohlcvPayload());
+
+    const result = await investigateToken(db, client, MINT);
+
+    expect(client.getPoolOhlcv).toHaveBeenCalledWith("POOL-1", "day", 1, 30, true);
+    expect(result.marketHistory.source).toBe("pool_fallback");
+    expect(result.marketHistory.complete).toBe(true);
+    expect(result.provider.ohlcvSource).toBe("pool_fallback");
+  });
+
   it("keeps a short holder chart partial and reports its observed change", async () => {
     const { db } = fakeDatabase();
     const client = healthyClient();
@@ -252,6 +285,8 @@ describe("investigateToken", () => {
       getPools: vi.fn(async () => ({ data: [] })),
       getTopHolders: vi.fn(async () => ({ data: { attributes: { holders: [] } } })),
       getHoldersChart: vi.fn(async () => holderChartPayload()),
+      getTokenOhlcv: vi.fn(async () => ohlcvPayload()),
+      getPoolOhlcv: vi.fn(async () => ohlcvPayload()),
       getTokenTrades: vi.fn(async () => ({ data: [], meta: { next_cursor: null } })),
     };
     const result = await investigateToken(db, client, MINT);

@@ -112,12 +112,14 @@ export class CoinGeckoClient {
     timeframe: "minute" | "hour" | "day" = "hour",
     aggregate = 1,
     limit = 100,
+    includeEmptyIntervals = false,
   ) {
     const query = new URLSearchParams({
       aggregate: String(Math.max(1, Math.floor(aggregate))),
       limit: String(Math.min(1000, Math.max(1, Math.floor(limit)))),
       currency: "usd",
     });
+    if (includeEmptyIntervals) query.set("include_empty_intervals", "true");
     return this.get<unknown>(`/onchain/networks/solana/tokens/${encodeURIComponent(address)}/ohlcv/${timeframe}?${query}`);
   }
 
@@ -130,12 +132,14 @@ export class CoinGeckoClient {
     timeframe: "minute" | "hour" | "day" = "hour",
     aggregate = 1,
     limit = 100,
+    includeEmptyIntervals = false,
   ) {
     const query = new URLSearchParams({
       aggregate: String(Math.max(1, Math.floor(aggregate))),
       limit: String(Math.min(1000, Math.max(1, Math.floor(limit)))),
       currency: "usd",
     });
+    if (includeEmptyIntervals) query.set("include_empty_intervals", "true");
     return this.get<unknown>(`/onchain/networks/solana/pools/${encodeURIComponent(poolAddress)}/ohlcv/${timeframe}?${query}`);
   }
 
