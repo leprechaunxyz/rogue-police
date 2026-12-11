@@ -77,7 +77,7 @@ describe("persistInvestigationCase", () => {
     expect(result.observationIds).toHaveLength(1);
     expect(result.evidenceIds).toHaveLength(1);
     expect(batch).toHaveBeenCalledOnce();
-    expect(batch.mock.calls[0][0]).toHaveLength(5);
+    expect(batch.mock.calls[0][0]).toHaveLength(6);
     expect(statement.first).toHaveBeenCalledOnce();
   });
 
