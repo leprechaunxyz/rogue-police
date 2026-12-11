@@ -46,6 +46,38 @@ describe("CoinGeckoClient", () => {
     expect(String(url)).toContain("/top_holders?holders=40&include_pnl_details=true");
   });
 
+  it("requests token trades for an inclusive exact time range", async () => {
+    const fetchImpl = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
+      new Response(JSON.stringify({ data: [], meta: { next_cursor: "range-cursor" } }), { status: 200 }),
+    );
+    const client = new CoinGeckoClient({ apiKey: "test", fetchImpl });
+    await client.getTokenTradesRange("mint-address", {
+      from: "1798675200",
+      to: "1798934399",
+      perPage: 75,
+      cursor: "range-cursor-in",
+      includeAnomalous: true,
+      tradeVolumeInUsdGreaterThan: 125,
+    });
+
+    const [url] = fetchImpl.mock.calls[0];
+    const parsed = new URL(String(url));
+    expect(parsed.pathname).toContain("/onchain/networks/solana/tokens/mint-address/trades/range");
+    expect(parsed.searchParams.get("from")).toBe("1798675200");
+    expect(parsed.searchParams.get("to")).toBe("1798934399");
+    expect(parsed.searchParams.get("per_page")).toBe("75");
+    expect(parsed.searchParams.get("cursor")).toBe("range-cursor-in");
+    expect(parsed.searchParams.get("include_anomalous")).toBe("true");
+    expect(parsed.searchParams.get("trade_volume_in_usd_greater_than")).toBe("125");
+  });
+
+  it("rejects token trade range requests without both boundaries", async () => {
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ data: [] }), { status: 200 }));
+    const client = new CoinGeckoClient({ apiKey: "test", fetchImpl });
+    await expect(client.getTokenTradesRange("mint-address", { from: "", to: "1798934399" })).rejects.toThrow("requires both from and to");
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
   it("uses bounded CoinGecko trade, OHLCV and holder-history endpoints", async () => {
     const fetchImpl = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
       new Response(JSON.stringify({ data: [] }), { status: 200 }),
