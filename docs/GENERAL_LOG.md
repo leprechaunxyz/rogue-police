@@ -421,3 +421,15 @@ For each substantive work session, record:
 - The wallet smoke case has four successful sources and a complete one-page balance snapshot, but still returns `INSUFFICIENT DATA` because wallet risk methodology is not calibrated.
 - Production Worker/D1 and Vercel remain untouched.
 - Next: inspect CoinGecko's daily pool OHLCV capability for a true 30-day aggregate time series; continue wallet PnL sample coverage and evidence calibration.
+
+
+### Wallet evidence pagination expansion and timestamp normalization — 2026-12-11
+
+- Increased the bounded wallet trades/transfers cursor walk from five to ten pages per endpoint (25 records/page; up to 250 per endpoint) while preserving the explicit 30-day window and partial status when a cursor remains.
+- Increased CoinGecko wallet PnL page size to 300 (documented provider maximum) and retained a five-page cap (up to 1,500 token-stat rows). The provider-declared `total_tokens` is surfaced as `pnlTotalRecords`; sampled rows and truncation are separately exposed in API/UI so a 6,895-token provider result is not presented as complete when only 1,500 rows are sampled.
+- Fixed PnL pagination to continue when a provider page contains fewer than the requested page size but the declared total has not yet been reached. Empty pages still stop safely; page cap still marks the sample partial.
+- Added Unix-seconds / Unix-milliseconds / ISO timestamp normalization for active trade-day calculations; regression test covers numeric timestamps.
+- Bumped wallet methodology version to `rp-wallet-observation-v6`, documented page bounds and PnL coverage limitations, and updated the wallet coverage UI to show sampled vs provider-declared PnL rows.
+- CI run `48881460761` (run 401, commit `43e34aa80ba1272850a898017751498645f83dba`) passed all tests, lint, typecheck, and frontend build.
+- Cloudflare staging API and frontend builds were queued for commit `43e34aa80ba1272850a898017751498645f83dba`; deployment verification is pending. Production Worker/D1 and Vercel remain untouched.
+- Official CoinGecko wallet PnL method note: PnL covers supported GeckoTerminal DEX tokens; native SOL is excluded and provider current token balances can differ from onchain balances. API pagination reference reports `per_page` valid values 1–300. References: https://support.coingecko.com/articles/5738866888-methodology-for-wallet-pnl and https://skmtc.dev/coingecko/apis/coingecko-api/docs/onchain/wallets/%3Aaddress/pnl/get
