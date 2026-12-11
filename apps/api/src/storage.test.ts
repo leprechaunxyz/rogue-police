@@ -90,6 +90,7 @@ describe("persistInvestigationCase", () => {
     expect(result.subjectEntityId).toBe("entity-token");
     expect(statement.first).toHaveBeenCalledTimes(2);
     expect(batch).toHaveBeenCalledOnce();
+    expect(batch.mock.calls[0][0]).toHaveLength(7);
   });
 
   it("rejects invalid observation references before any D1 writes", async () => {
