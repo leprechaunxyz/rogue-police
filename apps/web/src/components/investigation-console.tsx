@@ -278,7 +278,7 @@ export default function InvestigationConsole() {
     let active = true;
     request("/api/v2/health")
       .then((data) => {
-        if (active) setV2Available(data.databaseReachable === true && data.coinGeckoConfigured === true);
+        if (active) setV2Available(data.databaseReachable === true);
       })
       .catch(() => { if (active) setV2Available(false); });
     return () => { active = false; };
