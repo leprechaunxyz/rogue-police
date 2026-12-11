@@ -109,7 +109,7 @@ describe("independent wallet investigations", () => {
     expect(result.provider.balancePaginationComplete).toBe(true);
     expect(client.getWalletTrades).toHaveBeenCalledWith(WALLET, expect.objectContaining({ perPage: 25, from: expect.any(String), to: expect.any(String) }));
     expect(client.getWalletTransfers).toHaveBeenCalledWith(WALLET, expect.objectContaining({ perPage: 25, from: expect.any(String), to: expect.any(String) }));
-    expect(client.getWalletPnl).toHaveBeenCalledWith(WALLET, { page: 1, perPage: 50 });
+    expect(client.getWalletPnl).toHaveBeenCalledWith(WALLET, { page: 1, perPage: 300 });
   });
 
   it("paginates wallet balances until the provider-declared holding total is reached", async () => {
@@ -233,8 +233,8 @@ describe("independent wallet investigations", () => {
 
     const result = await investigateWallet(db, client, WALLET);
 
-    expect(tradePages).toHaveBeenCalledTimes(5);
-    expect(result.provider.tradePages).toBe(5);
+    expect(tradePages).toHaveBeenCalledTimes(10);
+    expect(result.provider.tradePages).toBe(10);
     expect(result.provider.paginationComplete).toBe(false);
     expect(result.provider.activityRecordsTruncated).toBe(true);
     expect(result.assessment.verdict).toBe("INSUFFICIENT DATA");
@@ -264,7 +264,7 @@ describe("independent wallet investigations", () => {
     const result = await investigateWallet(db, client, WALLET);
 
     expect(pnlPages).toHaveBeenCalledTimes(2);
-    expect(pnlPages.mock.calls[1]?.[1]?.page).toBe(2);
+    expect(pnlPages.mock.calls[1]?.[1]).toEqual({ page: 2, perPage: 300 });
     expect(result.wallet.pnlTokenCount).toBe(51);
     expect(result.wallet.realizedPnlUsd).toBe(250);
     expect(result.wallet.unrealizedPnlUsd).toBe(30);
@@ -272,6 +272,39 @@ describe("independent wallet investigations", () => {
     expect(result.provider.pnlRecords).toBe(51);
     expect(result.provider.pnlPaginationComplete).toBe(true);
     expect(result.assessment.verdict).toBe("INSUFFICIENT DATA");
+  });
+
+  it("records numeric Unix timestamps in the active-day fingerprint", async () => {
+    const { db } = fakeDatabase();
+    const client = walletClient();
+    client.getWalletTrades = vi.fn(async () => ({
+      data: [{ attributes: { kind: "buy", volume_in_usd: "10", block_timestamp: Math.floor(Date.now() / 1000) } }],
+      meta: { next_cursor: null },
+    }));
+    const result = await investigateWallet(db, client, WALLET);
+    expect(result.behavior.activeTradeDays).toBe(1);
+    expect(result.behavioralDna.tradeIntensityPerActiveDay).toBe(1);
+  });
+
+  it("retains provider PnL totals when the bounded 1,500-row sample is incomplete", async () => {
+    const { db } = fakeDatabase();
+    const client = walletClient();
+    const pnlPages = vi.fn(async (_address: string, _options?: { page: number; perPage: number }) => ({
+      data: { attributes: {
+        total_tokens: 6895,
+        total_realized_pnl_usd: "100",
+        total_unrealized_pnl_usd: "20",
+        token_stats: Array.from({ length: 300 }, (_, index) => ({ address: `token-${index}`, realized_pnl_usd: "1" })),
+      } },
+    }));
+    client.getWalletPnl = pnlPages;
+    const result = await investigateWallet(db, client, WALLET);
+    expect(pnlPages).toHaveBeenCalledTimes(5);
+    expect(pnlPages.mock.calls[0]?.[1]).toEqual({ page: 1, perPage: 300 });
+    expect(result.provider.pnlRecords).toBe(1500);
+    expect(result.provider.pnlTotalRecords).toBe(6895);
+    expect(result.provider.pnlPaginationComplete).toBe(false);
+    expect(result.provider.pnlRecordsTruncated).toBe(true);
   });
 
   it("rejects invalid wallet addresses before any provider request", async () => {
