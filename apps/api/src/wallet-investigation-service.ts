@@ -617,7 +617,7 @@ export async function investigateWallet(
       transfersPagination.complete === true ? 1 : 0.5,
     );
   }
-  if (pnlStats.length > 0 || pnlPagination.totalRecords !== null) {
+  if (pnlStats.length > 0 || pnlPagination.totalRecords != null) {
     const pnlCoverage = pnlPagination.totalRecords && pnlPagination.totalRecords > 0
       ? Math.min(1, pnlStats.length / pnlPagination.totalRecords)
       : 0;
