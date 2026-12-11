@@ -86,8 +86,11 @@ const worker = {
       }
     }
 
-    const investigationMatch = url.pathname.match(/^\\/api\\/v2\\/investigations\\/([a-zA-Z0-9-]{1,80})$/);
-    if (investigationMatch && request.method === "GET") {
+    const investigationPrefix = "/api/v2/investigations/";
+    const investigationId = url.pathname.startsWith(investigationPrefix)
+      ? url.pathname.slice(investigationPrefix.length)
+      : "";
+    if (investigationId && /^[a-zA-Z0-9-]{1,80}$/.test(investigationId) && request.method === "GET") {
       if (!env.DB) {
         return json({ error: { code: "DATABASE_UNAVAILABLE", message: "Investigation storage is not configured." } }, 503, cors);
       }
@@ -96,7 +99,7 @@ const worker = {
         return json({ error: { code: "INVALID_CLIENT", message: "Client session missing or invalid." } }, 400, cors);
       }
       try {
-        const result = await getInvestigationCase(env.DB, investigationMatch[1]);
+        const result = await getInvestigationCase(env.DB, investigationId);
         const owned = result?.auditEvents.some((event) => event.actor_id === clientId) ?? false;
         if (!result || !owned) {
           return json({ error: { code: "NOT_FOUND", message: "Investigation not found." } }, 404, cors);
