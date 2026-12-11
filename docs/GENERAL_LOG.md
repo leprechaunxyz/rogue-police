@@ -674,3 +674,10 @@ For each substantive work session, record:
 - The smoke now creates one session, immediately performs four more allowed session bootstraps from the same ingress IP, then asserts the sixth total request is rejected with HTTP 429, `Retry-After`, and `SESSION_RATE_LIMITED`. The first two distinct session cookies are retained for the existing isolation check. This exercises the frontend Worker proxy's trusted-IP forwarding path against the live API.
 - GitHub Actions Staging runtime smoke run `48890472318` (run 27) started from the push; CI run `48890472278` (run 484) also started. At log time the smoke job had completed checkout and was setting up Node.js; the actual HTTP exercise had not started yet.
 - The deployed staging targets remain API version `e715bf0d-bd5c-4f57-a73d-0cb518128b79` and web version `536ae1c6-037d-4ebc-9c32-cf3bfb7a05ca`, both 100%. No deployment was triggered by this script-only commit.
+
+
+### Forward Retry-After through the frontend proxy — 2026-12-11
+
+- The first live test of the five-per-minute session bootstrap quota reached the configured limit, but the smoke check failed because the Next.js proxy forwarded the API's HTTP 429 and error body while dropping the `Retry-After` response header.
+- Corrected the proxy to preserve `Retry-After` and added a regression test proving the 429 status, header, and stable error code survive the proxy. The quota itself behaved as configured; the missing response header was the defect.
+- Commits: `1e16cc5982372301fa69382528514b0c13c1989c`, `b665a08fa92aec08e0c2e84830644875cb8a7c37`. CI and staging redeploy pending.
