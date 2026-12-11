@@ -24,13 +24,16 @@ function strength(finding: Finding): number {
 }
 
 /**
- * Evidence-led aggregation. Findings sharing a dependencyKey are treated as
- * dependent and contribute only their strongest supported signal.
- * Hypotheses are discounted and annotations never affect the standard verdict.
+ * Evidence-led aggregation.
+ * - Dependency keys prevent correlated findings from being counted repeatedly.
+ * - Risk is averaged only across risk-bearing dependencies; unrelated reassuring
+ *   signals cannot numerically dilute a serious risk finding.
+ * - Reassuring evidence is a prerequisite for HEALTHY, never inferred from silence.
+ * - Hypotheses and annotations cannot establish the standard verdict.
  */
 export function assessFindings(
   input: readonly Finding[],
-  methodologyVersion = "rp-evidence-v1",
+  methodologyVersion = "rp-evidence-v2",
 ): Assessment {
   const findings = input.filter(validFinding);
   const grouped = new Map<string, Finding[]>();
@@ -47,9 +50,19 @@ export function assessFindings(
     const strongestRisk = Math.max(0, ...risk.map(strength));
     const strongestReassuring = Math.max(0, ...reassuring.map(strength));
     const candidate = risk.sort((a, b) => strength(b) - strength(a))[0];
+    const scorable = supported.some(
+      (item) => item.evidenceClass === "observed" || item.evidenceClass === "derived",
+    );
     return {
       domain: group[0].domain,
       risk: Math.max(0, strongestRisk - strongestReassuring * 0.5),
+      hasRisk: risk.some((item) => item.evidenceClass === "observed" || item.evidenceClass === "derived"),
+      hasReassuring: reassuring.some(
+        (item) =>
+          (item.evidenceClass === "observed" || item.evidenceClass === "derived") &&
+          strength(item) > 0,
+      ),
+      scorable,
       coverage: Math.max(...group.map((item) => clamp(item.coverage))),
       critical: Boolean(candidate?.critical && strongestRisk >= 55),
       criticalId: candidate?.id,
@@ -60,16 +73,17 @@ export function assessFindings(
   const domainNames = [...new Set(effective.map((item) => item.domain))].sort();
   const domains: DomainAssessment[] = domainNames.map((domain) => {
     const rows = effective.filter((item) => item.domain === domain);
-    const maxRisk = Math.max(0, ...rows.map((item) => item.risk));
-    const supporting = rows.filter((item) => item.risk > 0);
-    const score = supporting.length
-      ? Math.min(100, maxRisk * 0.7 + supporting.reduce((sum, item) => sum + item.risk, 0) / supporting.length * 0.3)
-      : 0;
+    const scorableRows = rows.filter((item) => item.scorable);
+    const riskRows = scorableRows.filter((item) => item.hasRisk);
+    const riskScore = riskRows.length
+      ? Math.round(Math.min(100, riskRows.reduce((sum, item) => sum + item.risk, 0) / riskRows.length))
+      : null;
     return {
       domain,
-      riskScore: Math.round(score),
+      riskScore,
       evidenceCount: rows.reduce((sum, item) => sum + item.count, 0),
       effectiveEvidenceCount: rows.length,
+      scorableEvidenceCount: scorableRows.length,
       coverage: rows.length ? rows.reduce((sum, item) => sum + item.coverage, 0) / rows.length : 0,
     };
   });
@@ -77,38 +91,40 @@ export function assessFindings(
   const totalCoverage = effective.length
     ? effective.reduce((sum, item) => sum + item.coverage, 0) / effective.length
     : 0;
-  const hasStandardEvidence = findings.some(
-    (item) =>
-      item.status === "supported" &&
-      item.evidenceClass !== "hypothesis" &&
-      item.evidenceClass !== "annotation",
-  );
-  const riskScore = effective.length
-    ? Math.round(Math.min(100, effective.reduce((sum, item) => sum + item.risk, 0) / effective.length))
-    : null;
+  const scorable = effective.filter((item) => item.scorable);
+  const riskRows = scorable.filter((item) => item.hasRisk);
+  const hasReassuringEvidence = scorable.some((item) => item.hasReassuring);
+  const hasStandardEvidence = scorable.length > 0;
+  const riskScore = riskRows.length
+    ? Math.round(Math.min(100, riskRows.reduce((sum, item) => sum + item.risk, 0) / riskRows.length))
+    : hasReassuringEvidence
+      ? 0
+      : null;
   const criticalFindings = effective
     .filter((item) => item.critical && item.criticalId)
     .map((item) => item.criticalId as string);
+  const scorableDomains = new Set(scorable.map((item) => item.domain)).size;
 
   let verdict: Verdict = "INSUFFICIENT DATA";
-  if (effective.length > 0 && hasStandardEvidence && totalCoverage >= 0.4) {
-    if (criticalFindings.length > 0 || (riskScore ?? 0) >= 65) verdict = "HIGH RISK";
-    else if ((riskScore ?? 0) >= 25) verdict = "CAUTION";
-    else if (totalCoverage >= 0.75 && (riskScore ?? 0) < 25) verdict = "HEALTHY";
+  if (hasStandardEvidence && totalCoverage >= 0.4 && riskScore !== null) {
+    if (criticalFindings.length > 0 || riskScore >= 65) verdict = "HIGH RISK";
+    else if (riskScore >= 25 || (riskRows.length > 0 && !hasReassuringEvidence)) verdict = "CAUTION";
+    else if (totalCoverage >= 0.75 && hasReassuringEvidence) verdict = "HEALTHY";
     else verdict = "INSUFFICIENT DATA";
   }
 
   const confidence =
-    effective.length === 0 || !hasStandardEvidence || totalCoverage < 0.4
+    !hasStandardEvidence || totalCoverage < 0.4
       ? "insufficient"
-      : totalCoverage >= 0.85 && effective.length >= 5
+      : totalCoverage >= 0.85 && scorable.length >= 5 && scorableDomains >= 3
         ? "high"
-        : totalCoverage >= 0.65 && effective.length >= 3
+        : totalCoverage >= 0.65 && scorable.length >= 3 && scorableDomains >= 2
           ? "medium"
           : "low";
 
   const limitations: string[] = [];
-  if (effective.length === 0 || !hasStandardEvidence) limitations.push("No supported observed or derived evidence is available for a standard assessment.");
+  if (!hasStandardEvidence) limitations.push("No supported observed or derived evidence is available for a standard assessment.");
+  if (riskRows.length === 0 && !hasReassuringEvidence) limitations.push("No affirmative reassuring evidence is available; absence of risk findings is not evidence of safety.");
   if (totalCoverage < 0.75) limitations.push("Evidence coverage is incomplete; absence of a signal must not be interpreted as safety.");
   if (findings.some((item) => item.status === "unresolved")) limitations.push("One or more evidence items remain unresolved.");
   if (findings.some((item) => item.status === "contradicted")) limitations.push("Contradictory evidence is present and must be reviewed in the case record.");
