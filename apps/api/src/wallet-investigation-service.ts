@@ -1,7 +1,8 @@
-import { assessFindings } from "@rogue-police/forensics";
+import { assessFindings, type Finding } from "@rogue-police/forensics";
 import {
   persistInvestigationCase,
   type D1Database,
+  type FindingInput,
   type ObservationInput,
 } from "./storage";
 
@@ -20,6 +21,13 @@ export interface WalletPnlPageOptions {
 export interface WalletBalancePageOptions {
   page: number;
   perPage: number;
+}
+
+export interface WalletAnnotation {
+  id: string;
+  title: string;
+  detail: string;
+  sourceKey: "balances" | "trades" | "transfers" | "pnl";
 }
 
 export interface CoinGeckoWalletSource {
@@ -442,7 +450,6 @@ export async function investigateWallet(
   const tradesPagination = calls.find((call) => call.key === "trades")?.pagination as Partial<PaginationSummary>;
   const transfersPagination = calls.find((call) => call.key === "transfers")?.pagination as Partial<PaginationSummary>;
   const paginationComplete = tradesPagination.complete === true && transfersPagination.complete === true;
-  const assessment = assessFindings([]);
   const walletSummary = {
     address,
     balanceAssetCount: balanceRows.length,
@@ -542,6 +549,88 @@ export async function investigateWallet(
     pnlRecordsTruncated: pnlPagination.hasMore === true,
   };
 
+  const observationIndexes = new Map(calls.map((call, index) => [call.key, index]));
+  const annotations: WalletAnnotation[] = [];
+  const evidence: Array<{ finding: Finding; title: string; detail: string; observationIndex?: number }> = [];
+  const findings: FindingInput[] = [];
+  const addAnnotation = (
+    id: string,
+    title: string,
+    detail: string,
+    sourceKey: WalletAnnotation["sourceKey"],
+    coverage = 1,
+  ) => {
+    const evidenceIndex = evidence.length;
+    const finding: Finding = {
+      id,
+      domain: "wallet_observation",
+      dependencyKey: id,
+      severity: 0,
+      confidence: 1,
+      coverage,
+      recency: 1,
+      polarity: "neutral",
+      status: "supported",
+      evidenceClass: "annotation",
+    };
+    evidence.push({
+      finding,
+      title,
+      detail,
+      observationIndex: observationIndexes.get(sourceKey),
+    });
+    findings.push({
+      domain: "wallet_observation",
+      title,
+      status: "supported",
+      summary: detail,
+      evidenceIndexes: [evidenceIndex],
+      counterEvidenceIndexes: [],
+    });
+    annotations.push({ id, title, detail, sourceKey });
+  };
+
+  if (balanceRows.length > 0) {
+    addAnnotation(
+      "wallet-balance-snapshot",
+      "Current balance snapshot",
+      `CoinGecko returned ${balanceRows.length} balance rows across ${provider.balancePages} page(s). Balance pagination is ${provider.balancePaginationComplete ? "complete for the provider response" : "partial or unknown"}. This is a current provider snapshot, not a historical balance ledger; token coverage and transferred-in assets may differ from on-chain holdings.`,
+      "balances",
+      provider.balancePaginationComplete ? 1 : 0.5,
+    );
+  }
+  if (tradeRows.length > 0) {
+    addAnnotation(
+      "wallet-trade-sample",
+      "Observed trade sample",
+      `CoinGecko returned ${tradeRows.length} trades in the requested ${DEFAULT_ACTIVITY_WINDOW_DAYS}-day window: ${buyTrades.length} buys and ${sellTrades.length} sells across ${uniquePools.size} pools and ${activeTradeDays.size} active UTC days. USD pricing coverage is ${pricedTradeCount}/${tradeRows.length} records. Cursor pagination is ${tradesPagination.complete === true ? "complete for the returned response" : "partial or unknown"}; this sample does not establish intent, ownership, coordination or future sell pressure.`,
+      "trades",
+      rounded(pricedTradeCoverage) ?? 0,
+    );
+  }
+  if (transferRows.length > 0) {
+    addAnnotation(
+      "wallet-transfer-sample",
+      "Observed transfer sample",
+      `CoinGecko returned ${transferRows.length} transfers: ${incomingTransfers.length} incoming and ${outgoingTransfers.length} outgoing, involving ${transferCounterparties.size} distinct observed counterparties and ${uniqueTransferTokens.size} token contracts. Cursor pagination is ${transfersPagination.complete === true ? "complete for the returned response" : "partial or unknown"}. Counterparty addresses are not identity or common-ownership links.`,
+      "transfers",
+      transfersPagination.complete === true ? 1 : 0.5,
+    );
+  }
+  if (pnlStats.length > 0 || pnlPagination.totalRecords !== null) {
+    const pnlCoverage = pnlPagination.totalRecords && pnlPagination.totalRecords > 0
+      ? Math.min(1, pnlStats.length / pnlPagination.totalRecords)
+      : 0;
+    addAnnotation(
+      "wallet-pnl-sample",
+      "Provider PnL sample coverage",
+      `Per-token PnL detail contains ${pnlStats.length} sampled rows of ${pnlPagination.totalRecords ?? "an unknown provider total"} across ${pnlPagination.pageCount ?? 0} page(s). ${pnlPagination.hasMore === true ? "More provider rows remain beyond the bounded sample." : pnlPagination.complete === true ? "The provider-declared total was reached." : "Completeness is not verified."} PnL win-rate and positive/negative row counts are sample-level, not lifetime-complete; CoinGecko PnL excludes native SOL and gas fees and covers supported GeckoTerminal DEX tokens only.`,
+      "pnl",
+      pnlCoverage,
+    );
+  }
+  const assessment = assessFindings(evidence.map((item) => item.finding));
+
   const persisted = await persistInvestigationCase(db, {
     subject: { type: "wallet", address },
     status: successful.length === 0 ? "failed" : "partial",
@@ -572,9 +661,9 @@ export async function investigateWallet(
       ],
     },
     observations,
-    report: { wallet: walletSummary, behavior, behavioralDna, provider },
-    evidence: [],
-    findings: [],
+    report: { wallet: walletSummary, behavior, behavioralDna, provider, annotations },
+    evidence,
+    findings,
     actorId,
   });
 
@@ -584,6 +673,7 @@ export async function investigateWallet(
     wallet: walletSummary,
     behavior,
     behavioralDna,
+    annotations,
     assessment,
     provider,
   };
