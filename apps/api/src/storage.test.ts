@@ -197,11 +197,11 @@ describe("persistInvestigationCase", () => {
 
   it("rejects oversized observation payloads before resolving entities", async () => {
     const input = sampleCase();
-    input.observations[0].payload = { blob: "x".repeat(270_000) };
+    input.observations[0].payload = { blob: "x".repeat(1_100_000) };
     const { db, batch, statement } = fakeDatabase();
 
     await expect(persistInvestigationCase(db, input)).rejects.toThrow(
-      "Observation payload exceeds the 262144-byte storage limit.",
+      "Observation payload exceeds the 1048576-byte storage limit.",
     );
     expect(statement.first).not.toHaveBeenCalled();
     expect(batch).not.toHaveBeenCalled();
