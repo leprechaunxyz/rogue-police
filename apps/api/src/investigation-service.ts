@@ -57,6 +57,8 @@ export interface TokenInvestigationResult {
     tradePaginationComplete: boolean;
     tradeRecordsTruncated: boolean;
     tradeCursorCycleDetected: boolean;
+    tradeWindowDaysRequested: number;
+    tradeWindowVerified: boolean;
   };
   activity: {
     tradeCount: number;
@@ -128,6 +130,7 @@ const METHODOLOGY_CONFIGURATION = {
     "Liquidity ratio is not a sellability guarantee.",
     "A negative provider honeypot flag is not proof of safety.",
     "Missing fields and unavailable endpoints never count as reassuring evidence.",
+    "CoinGecko Analyst plan or above is required for 30-day token-trade lookback and cursor pagination; effective lookback is unverified until account entitlement is confirmed.",
   ],
 };
 
@@ -258,7 +261,7 @@ async function captureTokenTrades(
       pageCount: pages.length,
       pageSize: 100,
       pageLimit: 5,
-      windowDays: 30,
+      requestedWindowDays: 30,
       complete,
       hasMore: !complete && Boolean(cursor),
       cursorCycleDetected,
@@ -328,6 +331,8 @@ export async function investigateToken(
   const tradePaginationComplete = tradePagination.complete === true;
   const activity = {
     tradeCount: tradeRows.length,
+    requestedWindowDays: 30,
+    windowVerified: false,
     buyCount: buyTrades.length,
     sellCount: sellTrades.length,
     buyVolumeUsd: buyVolumeValues.length ? Number(buyVolumeUsd.toFixed(2)) : null,
@@ -703,6 +708,8 @@ export async function investigateToken(
       tradePaginationComplete,
       tradeRecordsTruncated: tradePagination.hasMore === true,
       tradeCursorCycleDetected: tradePagination.cursorCycleDetected === true,
+      tradeWindowDaysRequested: 30,
+      tradeWindowVerified: false,
     },
     activity,
     relatedWallets: new Set(evidence
