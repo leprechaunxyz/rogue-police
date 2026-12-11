@@ -801,3 +801,11 @@ For each substantive work session, record:
 - Proposed neutral `recurring_seller` role: same transaction-sender address has at least three observed sells in at least three distinct time-stratified windows. Evidence will state the number of windows and sample limits, and explicitly avoid beneficial-ownership, coordination, intent, wrongdoing, or price-impact claims.
 - Do not assign the role in legacy cursor fallback mode because cursor pages are not independent time windows. It remains neutral and does not affect token verdict/risk scoring.
 - Add evidence metadata and wallet graph title/detail plus tests for recurring and legacy cases. This is descriptive wallet-graph capability, not a sell-impact score; sell-impact remains gated on historical price/liquidity coverage.
+
+
+### Recurring seller role implemented — CI pending — 2026-12-11
+
+- Added per-trade sample-window tracking and a neutral `recurring_seller` role in token trader graph evidence. Qualification: at least three observed sells across at least three distinct 3-day time-stratified windows.
+- Evidence title adds `— recurring seller (sample)` when qualified. Wallet metadata records observed sell-window count, sampling mode, sample span/window limits, and role flag. Evidence explicitly disclaims beneficial ownership, control, coordination, intent, wrongdoing, and price impact.
+- Legacy cursor fallback never receives a recurrence role because cursor pages are not independent time windows. The role is neutral and does not affect token verdict or risk scoring.
+- Added tests for positive recurrence and no role under legacy fallback. API commit `e6da9bc485a9f8045f9c305ee3a4ff3d3450619b`; tests commit `77edb75d579bec768f312bbfd9cf700824860b3f`. CI and staging deployment pending.
