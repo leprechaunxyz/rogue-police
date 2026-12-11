@@ -166,7 +166,8 @@ if (
   typeof token.provider.holderSampleComplete !== "boolean" ||
   !(token.provider.holderTotalCount === null || Number.isInteger(token.provider.holderTotalCount)) ||
   !Number.isInteger(token.provider.holderHistoryPoints) ||
-  typeof token.provider.holderHistoryComplete !== "boolean" ||
+  !(typeof token.provider.holderHistoryComplete === "boolean" ||
+    (token.provider.holderHistoryComplete === null && token.provider.holderHistoryPoints === 0)) ||
   token.holderTrend?.requestedDays !== 30
 ) {
   throw new Error("Token pool pagination or top-holder sample metadata is missing or malformed.");
@@ -183,7 +184,9 @@ if (
   holderPagination.sampledHolders !== token.provider.holderSampleCount ||
   holderPagination.sampleComplete !== token.provider.holderSampleComplete ||
   (holderChartPagination.returnedPoints ?? 0) !== token.provider.holderHistoryPoints ||
-  (holderChartPagination.complete ?? false) !== token.provider.holderHistoryComplete
+  (typeof token.provider.holderHistoryComplete === "boolean" &&
+    (holderChartPagination.complete ?? false) !== token.provider.holderHistoryComplete) ||
+  (token.provider.holderHistoryComplete === null && holderChartObservation?.completeness !== "unavailable")
 ) {
   throw new Error("Token pagination/sample metadata differs between the live response and persisted case observations.");
 }
