@@ -169,6 +169,9 @@ const summary = {
     pnlTotalRecords: wallet?.provider?.pnlTotalRecords ?? null,
     pnlPaginationComplete: wallet?.provider?.pnlPaginationComplete ?? null,
     pnlRecordsTruncated: wallet?.provider?.pnlRecordsTruncated ?? null,
+    annotationCount: wallet?.annotations?.length ?? 0,
+    persistedAnnotationCount: persistedWalletAnnotations.length,
+    annotationEvidenceCount: walletAnnotationEvidence.length,
   },
   sessionIsolation: "passed",
 };
@@ -189,6 +192,22 @@ if (!token || !["complete", "partial"].includes(token.status)) {
 }
 
 const walletObservations = walletCasePayload?.result?.observations ?? [];
+const walletSnapshot = walletCasePayload?.result?.snapshots?.at(-1);
+const walletSnapshotPayload = walletSnapshot?.payload ?? {};
+const persistedWalletAnnotations = Array.isArray(walletSnapshotPayload.report?.annotations)
+  ? walletSnapshotPayload.report.annotations
+  : [];
+const walletAnnotationEvidence = (walletCasePayload?.result?.evidence ?? [])
+  .filter((item) => item.evidence_class === "annotation");
+if (
+  !Array.isArray(wallet.annotations) ||
+  wallet.annotations.length === 0 ||
+  persistedWalletAnnotations.length !== wallet.annotations.length ||
+  walletAnnotationEvidence.length !== wallet.annotations.length ||
+  walletAnnotationEvidence.some((item) => Number(item.severity) !== 0 || item.polarity !== "neutral")
+) {
+  throw new Error("Wallet sample annotations are not consistently returned, persisted, and represented as neutral non-scoring evidence.");
+}
 const walletTradeObservation = walletObservations.find((item) => item.endpoint?.includes("/trades"));
 const walletTransferObservation = walletObservations.find((item) => item.endpoint?.includes("/transfers"));
 const walletPnlObservation = walletObservations.find((item) => item.endpoint?.includes("/pnl"));
