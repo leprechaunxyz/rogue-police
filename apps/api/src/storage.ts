@@ -49,8 +49,8 @@ export interface FindingInput {
   title: string;
   status: "supported" | "contradicted" | "unresolved";
   summary: string;
-  evidenceIds: string[];
-  counterEvidenceIds: string[];
+  evidenceIndexes: number[];
+  counterEvidenceIndexes: number[];
 }
 
 export interface InvestigationCaseInput {
@@ -147,6 +147,13 @@ export async function persistInvestigationCase(
          evidence.observationIndex < 0 ||
          evidence.observationIndex >= input.observations.length)) {
       throw new Error("Evidence references an invalid observation index.");
+    }
+  }
+  for (const finding of input.findings) {
+    for (const index of [...finding.evidenceIndexes, ...finding.counterEvidenceIndexes]) {
+      if (!Number.isInteger(index) || index < 0 || index >= input.evidence.length) {
+        throw new Error("Finding references an invalid evidence index.");
+      }
     }
   }
 
@@ -252,8 +259,8 @@ export async function persistInvestigationCase(
       finding.title,
       finding.status,
       finding.summary,
-      json(finding.evidenceIds),
-      json(finding.counterEvidenceIds),
+      json(finding.evidenceIndexes.map((index) => evidenceIds[index])),
+      json(finding.counterEvidenceIndexes.map((index) => evidenceIds[index])),
       timestamp,
     ));
   });
