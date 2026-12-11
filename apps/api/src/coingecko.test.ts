@@ -1,0 +1,42 @@
+import { describe, expect, it, vi } from "vitest";
+import { CoinGeckoClient, CoinGeckoError } from "./coingecko";
+
+describe("CoinGeckoClient", () => {
+  it("uses only the CoinGecko Pro host and server-side API key header", async () => {
+    const fetchImpl = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
+      new Response(JSON.stringify({ data: [] }), { status: 200 }),
+    );
+    const client = new CoinGeckoClient({ apiKey: "secret-test-key", fetchImpl });
+    await client.getToken("mint-address");
+    const [url, init] = fetchImpl.mock.calls[0];
+    expect(String(url)).toContain("https://pro-api.coingecko.com/api/v3/onchain/");
+    expect(new Headers(init?.headers).get("x-cg-pro-api-key")).toBe("secret-test-key");
+    expect(String(url)).not.toContain("secret-test-key");
+  });
+
+  it("rejects paths outside the approved Onchain API family", async () => {
+    const fetchImpl = vi.fn();
+    const client = new CoinGeckoClient({ apiKey: "test", fetchImpl });
+    await expect(client["get"]("/coins/list")).rejects.toThrow("Only approved CoinGecko Onchain endpoints");
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("returns a structured rate-limit error without leaking provider response bodies", async () => {
+    const fetchImpl = vi.fn(async () =>
+      new Response("private provider detail", {
+        status: 429,
+        headers: { "retry-after": "30" },
+      }),
+    );
+    const client = new CoinGeckoClient({ apiKey: "test", fetchImpl });
+    try {
+      await client.getToken("mint");
+      throw new Error("Expected request to fail");
+    } catch (error) {
+      expect(error).toBeInstanceOf(CoinGeckoError);
+      expect((error as CoinGeckoError).status).toBe(429);
+      expect((error as CoinGeckoError).retryAfterSeconds).toBe(30);
+      expect((error as Error).message).not.toContain("private provider detail");
+    }
+  });
+});
