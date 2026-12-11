@@ -127,7 +127,7 @@ describe("investigateToken", () => {
     expect(result.token.liquidityUsd).toBe(20000);
     expect(result.assessment.verdict).toBe("INSUFFICIENT DATA");
     expect(result.assessment.coverage).toBeLessThan(0.75);
-    expect(result.provider.coverage).toBe(0.833);
+    expect(result.provider.coverage).toBe(0.857);
     expect(result.activity.tradeCount).toBe(2);
     expect(result.activity.requestedWindowDays).toBe(30);
     expect(result.activity.windowVerified).toBe(false);
@@ -148,7 +148,7 @@ describe("investigateToken", () => {
     expect(result.relatedWallets).toBe(3);
     expect(result.evidence).toHaveLength(8);
     expect(result.evidence.find((item) => item.relatedEntityAddress === HOLDER)?.polarity).toBe("neutral");
-    expect(result.provider.successfulEndpoints).toHaveLength(5);
+    expect(result.provider.successfulEndpoints).toHaveLength(6);
     expect(result.holderTrend.points).toBe(30);
     expect(result.holderTrend.firstCount).toBe(5000);
     expect(result.holderTrend.lastCount).toBe(5145);
