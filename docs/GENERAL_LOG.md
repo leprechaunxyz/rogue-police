@@ -163,3 +163,12 @@ For each substantive work session, record:
 - Cloudflare confirmed both previous staging deployments remain active at 100% traffic: API version `892a7a42-92ca-4157-8d41-1c77bc4af996`; web version `4a4ba293-158e-4fd5-b056-8ac7ee55b5ad`. The failed builds did not replace either active deployment.
 - New CI and Cloudflare builds triggered by the correction are pending verification. No new deployment is claimed.
 - Secret configuration clarification: `COINGECKO_API_KEY` belongs on the backend API Worker `rogue-police-api-staging` only. The Next.js frontend Worker `rogue-police-web-staging` must not receive the CoinGecko secret; browser-facing code must call the backend API, which holds the provider credential server-side. A separate session-signing secret may be required on the API Worker when secure session authentication is implemented.
+
+
+### Corrected aggregator validation and frontend staging deployment — 2026-12-11
+
+- GitHub Actions run `48861318179` (run 283) completed with conclusion `success` for commit `77d3da920137f4f0f1504bec9bd3a5bf889301d0`.
+- Cloudflare web build `1fd90eec-87d9-4f5a-ab81-1b5a372c7ac3` completed with `build_outcome: success` for the same commit. Verified forensics tests 14/14 and API tests 61/61 passed; the workspace lint/typecheck and Next.js OpenNext build completed, followed by successful deployment.
+- Frontend Worker `rogue-police-web-staging` deployed successfully at `https://rogue-police-web-staging.leprechaunxyz.workers.dev`; active version `480b035e-a264-4646-a348-9b4e24d1447d`, 100% traffic (deployment `00cd2a82-bb63-4d1d-97e4-9ce4fa98c31e`).
+- API Cloudflare build `759ce74c-d4d0-457c-bf79-379e95d08210` for the same commit has started; it remains in progress. API deployment is not yet confirmed.
+- No production Worker or production D1 changes were made. Runtime end-to-end HTTP checks remain separate from build/deployment validation.
