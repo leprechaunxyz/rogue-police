@@ -45,6 +45,12 @@ async function databaseHealth(db?: D1Database): Promise<boolean> {
 }
 
 const worker = {
+  async scheduled(_controller: unknown, env: WorkerEnv): Promise<void> {
+    if (!env.DB) return;
+    const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    await env.DB.prepare("DELETE FROM api_rate_limits WHERE window_start < ?").bind(cutoff).run();
+  },
+
   async fetch(request: Request, env: WorkerEnv): Promise<Response> {
     const url = new URL(request.url);
     const cors = corsHeaders(request, env);
