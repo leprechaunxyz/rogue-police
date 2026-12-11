@@ -67,6 +67,7 @@ export default function InvestigationConsole() {
   const [walletLoading, setWalletLoading] = useState(false);
   const [walletError, setWalletError] = useState("");
   const [walletResult, setWalletResult] = useState<WalletInvestigation | null>(null);
+  const [v2Available, setV2Available] = useState(false);
 
   const request = useCallback(async (path: string, init: RequestInit = {}) => {
     let clientId = window.localStorage.getItem("rp_client");
@@ -80,7 +81,10 @@ export default function InvestigationConsole() {
       cache: "no-store",
     });
     const payload = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(payload.error ?? "The investigation request failed.");
+    if (!response.ok) {
+      const message = typeof payload.error === "string" ? payload.error : payload.error?.message;
+      throw new Error(message ?? "The investigation request failed.");
+    }
     return payload;
   }, []);
 
@@ -91,6 +95,16 @@ export default function InvestigationConsole() {
       setHistory(data.items ?? []);
     } catch { setHistory([]); }
     finally { setHistoryLoading(false); }
+  }, [request]);
+
+  useEffect(() => {
+    let active = true;
+    request("/api/v2/health")
+      .then((data) => {
+        if (active) setV2Available(data.databaseReachable === true && data.coinGeckoConfigured === true);
+      })
+      .catch(() => { if (active) setV2Available(false); });
+    return () => { active = false; };
   }, [request]);
 
   useEffect(() => {
@@ -183,14 +197,14 @@ export default function InvestigationConsole() {
           </div>
           <div className="form-foot"><span>CoinGecko-exclusive data</span><span>No wallet connection required</span><span>Read-only investigation</span></div>
         </form>
-        <form className="search-panel wallet-search-panel" onSubmit={investigateWallet}>
+        {v2Available && <form className="search-panel wallet-search-panel" onSubmit={investigateWallet}>
           <label htmlFor="wallet-address">INDEPENDENT SOLANA WALLET INVESTIGATION</label>
           <div className="search-row">
             <input id="wallet-address" autoComplete="off" spellCheck={false} value={walletAddress} onChange={(event) => setWalletAddress(event.target.value)} placeholder="Paste any Solana wallet address…" />
             <button type="submit" disabled={walletLoading}>{walletLoading ? "INVESTIGATING…" : "TRACE WALLET ↗"}</button>
           </div>
           <div className="form-foot"><span>Balances · trades · transfers · PnL</span><span>CoinGecko-exclusive</span><span>Independent of token sampling</span></div>
-        </form>
+        </form>}
         {walletError && <div className="error-banner" role="alert">{walletError}</div>}
         {walletLoading && <div className="loading-line"><span /> Capturing CoinGecko wallet observations…</div>}
         {error && <div className="error-banner" role="alert">{error}</div>}
