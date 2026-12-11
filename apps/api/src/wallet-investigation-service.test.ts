@@ -90,6 +90,7 @@ describe("independent wallet investigations", () => {
     expect(result.provider.tradePages).toBe(2);
     expect(result.provider.transferPages).toBe(2);
     expect(result.provider.activityWindowDays).toBe(30);
+    expect(Number(result.provider.activityWindowEnd) - Number(result.provider.activityWindowStart)).toBe(30 * 24 * 60 * 60);
     expect(result.provider.paginationComplete).toBe(true);
     expect(result.provider.historyCompleteness).toBe("complete_for_30_day_window");
     expect(tradePages).toHaveBeenCalledTimes(2);
