@@ -1,5 +1,5 @@
 export type Verdict = "HEALTHY" | "CAUTION" | "HIGH RISK" | "INSUFFICIENT DATA";
-export type EvidencePolarity = "risk" | "reassuring";
+export type EvidencePolarity = "risk" | "reassuring" | "neutral";
 export type EvidenceStatus = "supported" | "contradicted" | "unresolved";
 export type EvidenceClass = "observed" | "derived" | "hypothesis" | "annotation";
 
