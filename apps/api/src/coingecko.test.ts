@@ -2,6 +2,21 @@ import { describe, expect, it, vi } from "vitest";
 import { CoinGeckoClient, CoinGeckoError } from "./coingecko";
 
 describe("CoinGeckoClient", () => {
+  it("invokes the Worker global fetch with the correct receiver", async () => {
+    const fetchImpl = vi.fn(function (this: unknown, _input: RequestInfo | URL, _init?: RequestInit) {
+      expect(this).toBe(globalThis);
+      return Promise.resolve(new Response(JSON.stringify({ data: [] }), { status: 200 }));
+    });
+    vi.stubGlobal("fetch", fetchImpl);
+    try {
+      const client = new CoinGeckoClient({ apiKey: "test" });
+      await client.getToken("mint-address");
+      expect(fetchImpl).toHaveBeenCalledOnce();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("uses only the CoinGecko Pro host and server-side API key header", async () => {
     const fetchImpl = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
       new Response(JSON.stringify({ data: [] }), { status: 200 }),
