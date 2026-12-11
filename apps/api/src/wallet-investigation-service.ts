@@ -314,7 +314,7 @@ export async function investigateWallet(
       network: "solana",
       pageSize: PAGE_SIZE,
       maxPagesPerActivityEndpoint: MAX_PAGES,
-      defaultActivityWindowDays: DEFAULT_ACTIVITY_WINDOW_DAYS,
+      activityWindowDays: DEFAULT_ACTIVITY_WINDOW_DAYS,
       verdictPolicy: "INSUFFICIENT DATA until behavioural evidence and source coverage are validated",
       limitations: [
         "Trades and transfers use the provider's explicit 30-day activity window.",
