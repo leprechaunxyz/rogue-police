@@ -326,6 +326,7 @@ describe("getTokenHistory", () => {
         snapshot_payload_json: JSON.stringify({ report: {
           token: { priceUsd: 2, marketCapUsd: 200, liquidityUsd: 100, volume24hUsd: 50 },
           activity: { tradeCount: 20, uniqueTraders: 10, uniquePools: 3, providerFlaggedAnomalousTrades: 1 },
+          relatedWallets: 5,
         } }),
       },
       {
@@ -344,6 +345,7 @@ describe("getTokenHistory", () => {
         snapshot_payload_json: JSON.stringify({ report: {
           token: { priceUsd: 1, marketCapUsd: 150, liquidityUsd: 80, volume24hUsd: 40 },
           activity: { tradeCount: 12, uniqueTraders: 8, uniquePools: 2, providerFlaggedAnomalousTrades: 0 },
+          relatedWallets: 2,
         } }),
       },
     ];
@@ -386,6 +388,7 @@ describe("getTokenHistory", () => {
     expect(result.change.metrics.uniqueTradersDelta).toBe(2);
     expect(result.change.metrics.uniquePoolsDelta).toBe(1);
     expect(result.change.metrics.anomalyFlagDelta).toBe(1);
+    expect(result.change.metrics.relatedWalletsDelta).toBe(3);
     expect(result.interpretation).toContain("not a prediction");
   });
 });
