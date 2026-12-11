@@ -422,11 +422,11 @@ export default function InvestigationConsole() {
         <div className="metric-grid">
           <article className="metric-card"><p className="micro-label">TOKEN BALANCES</p><strong>{walletResult.wallet.balanceAssetCount}</strong><p>Assets returned in the current response.</p></article>
           <article className="metric-card"><p className="micro-label">OBSERVED TRADES</p><strong>{walletResult.wallet.observedTradeCount}</strong><p>Returned trades from the provider&apos;s {walletResult.provider.activityWindowDays}-day default window.</p></article>
-          <article className="metric-card"><p className="micro-label">OBSERVED TRANSFERS</p><strong>{walletResult.wallet.observedTransferCount}</strong><p>Returned transfers from the provider's {walletResult.provider.activityWindowDays}-day default window.</p></article>
+          <article className="metric-card"><p className="micro-label">OBSERVED TRANSFERS</p><strong>{walletResult.wallet.observedTransferCount}</strong><p>Returned transfers from the provider&apos;s {walletResult.provider.activityWindowDays}-day default window.</p></article>
         </div>
         <div className="metric-grid two">
           <article className="metric-card"><p className="micro-label">REALISED PnL (PROVIDER)</p><strong>{money(walletResult.wallet.realizedPnlUsd)}</strong><p>Provider-reported PnL across supported DEX tokens; native SOL and gas are excluded.</p></article>
-          <article className="metric-card"><p className="micro-label">UNREALISED PnL (PROVIDER)</p><strong>{money(walletResult.wallet.unrealizedPnlUsd)}</strong><p>Unrealised value for the provider's supported Solana token set; not a full balance ledger.</p></article>
+          <article className="metric-card"><p className="micro-label">UNREALISED PnL (PROVIDER)</p><strong>{money(walletResult.wallet.unrealizedPnlUsd)}</strong><p>Unrealised value for the provider&apos;s supported Solana token set; not a full balance ledger.</p></article>
         </div>
         <article className="panel evidence-panel">
           <div className="panel-heading"><h3>Source coverage and limitations</h3><span>{walletResult.provider.successfulEndpoints.length}/4 endpoints responded</span></div>
