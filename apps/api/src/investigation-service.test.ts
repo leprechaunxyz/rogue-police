@@ -174,8 +174,8 @@ describe("investigateToken", () => {
       },
     }));
     const result = await investigateToken(db, client, MINT);
-    expect(result.report.token.top10HolderConcentrationPct).toBe(55);
-    expect(result.report.token.topHoldersSampled).toBe(10);
+    expect(result.token.top10HolderConcentrationPct).toBe(55);
+    expect(result.token.topHoldersSampled).toBe(10);
 
     client.getTopHolders = vi.fn(async () => ({
       data: {
@@ -189,7 +189,7 @@ describe("investigateToken", () => {
       },
     }));
     const incomplete = await investigateToken(db, client, MINT);
-    expect(incomplete.report.token.top10HolderConcentrationPct).toBeNull();
+    expect(incomplete.token.top10HolderConcentrationPct).toBeNull();
   });
 
   it("caps token trade cursor pagination and reports truncated coverage", async () => {
