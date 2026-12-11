@@ -1,4 +1,4 @@
-const smokeVersion = "2026-12-11.11";
+const smokeVersion = "2026-12-11.12";
 const webOrigin = (process.env.RP_STAGING_WEB_ORIGIN ?? "https://rogue-police-web-staging.leprechaunxyz.workers.dev").replace(/\/$/, "");
 const tokenMint = "So11111111111111111111111111111111111111112";
 const observedWallet = "BfZJDayNmQVrKn6uB8djVrTdhofUeSeNj9x4XCBsxg55";
@@ -170,7 +170,8 @@ if (
   !Number.isInteger(token.provider.holderHistoryPoints) ||
   !(typeof token.provider.holderHistoryComplete === "boolean" ||
     (token.provider.holderHistoryComplete === null && token.provider.holderHistoryPoints === 0)) ||
-  token.holderTrend?.requestedDays !== 30
+  token.holderTrend?.requestedDays !== 30 ||
+  !(token.holderTrend?.latestCountMatchesCurrentInfo === null || typeof token.holderTrend?.latestCountMatchesCurrentInfo === "boolean")
 ) {
   throw new Error("Token pool pagination or top-holder sample metadata is missing or malformed.");
 }
