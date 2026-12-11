@@ -544,3 +544,12 @@ For each substantive work session, record:
 - Wallet sample: 4 successful sources; 250 trades, 250 transfers, and 1,500 of 6,895 PnL rows; PnL truncation remains explicit. The 4 sample annotations are provenance-linked and non-scoring.
 - Smoke harness now checks the annotation contract in `scripts/staging-smoke.mjs` (commit `88a0485f68bc03d14b34a52a69a50203b80363e3`), preventing silent loss between live response, snapshot report and evidence ledger.
 - Production Worker/D1 and Vercel remain untouched.
+
+
+### Anonymous session bootstrap abuse control — 2026-12-11
+
+- Security review found that anonymous browser sessions were server-issued, opaque, HttpOnly/Secure/SameSite cookies backed by hashed tokens in D1, but the unauthenticated bootstrap endpoint had no per-IP creation quota. A bot could create unnecessary session rows until the daily cleanup ran.
+- Added atomic minute/hour reservations using the existing rate-limit table and a one-way SHA-256 digest of Cloudflare's `CF-Connecting-IP`; raw IPs are not persisted. New session creation is capped at 5 per minute and 30 per hour per IP. Existing valid sessions are returned before the quota check, so normal refreshes do not consume bootstrap quota. Missing IP in local/test contexts remains fail-open.
+- On quota exhaustion the endpoint returns HTTP 429 with `Retry-After`; added unit coverage for successful hashed reservations, minute/hour exhaustion, and missing-IP behavior.
+- Commits: `930a7f87a82b217a66683b7064669dc7e5f60e22`, `e66dbbaa9ee23fe5cf0d2d3ca7fde1bab44e5016`, `c13672117ecf5b1f9ab5b45a54c04329692ce340`. CI and staging deployment pending.
+- This is an abuse-control layer, not a substitute for full user authentication or a guarantee against distributed IP rotation.
