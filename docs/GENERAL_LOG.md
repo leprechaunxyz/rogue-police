@@ -49,6 +49,10 @@ This is the version-controlled companion to the **Rogue Police — Project HQ** 
 - The deployment log confirmed the `ROGUE_POLICE_API_URL` environment variable points to the isolated staging API hostname. This confirms configuration only, not a successful end-to-end HTTP request.
 - API build `aeacbca7-417b-4dd5-8eae-7082a460ce1e` was still queued at the latest status check; API deployment remains pending.
 
+### API staging build resumed — 2026-12-11
+
+- Cloudflare API build `aeacbca7-417b-4dd5-8eae-7082a460ce1e` transitioned from `queued` to `running` after the frontend deployment completed. It is initializing/installing dependencies for commit `a96eeb13859bc23eeabd43480cece3a17ea0f3f2`; no build outcome or deployment version is available yet.
+
 ## Entry template
 
 For each substantive work session, record:
