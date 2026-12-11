@@ -106,3 +106,10 @@ The API reports 4/4 successful endpoint calls, but this is endpoint availability
 The wallet collector now requests the balances endpoint with explicit page/per-page parameters and follows the provider-declared `total_holdings` count within a bounded five-page collection (25 holdings per page). The response's `data.attributes.balances[]` records are aggregated across retrieved pages. The case persists page count, returned record count, declared total and completeness/truncation metadata.
 
 This is a bounded snapshot collector, not historical balance reconstruction. If the provider-declared total is not reached before the page ceiling, the case remains partial. The collector must not present the first page as the wallet's full portfolio. A live page-2 request and persistence check remain pending after CI and staging deployment.
+
+
+## Live verification after balance-pagination deployment — December 11, 2026
+
+The updated API and Next.js frontend are both deployed to staging. The expanded end-to-end smoke passed after the API deployment. The live wallet test returned one balance page containing one holding against a provider-declared total of one; the persisted observation is marked complete, with one page, one record and no truncation. The wallet case itself remains `INSUFFICIENT DATA` because behavioural-risk rules are not calibrated.
+
+The collector's two-page behaviour (including a 26-holding response split across pages) is verified by automated tests. The specific live wallet sampled in this smoke had only one provider-reported holding, so a live page-2 request was not exercised. Do not claim live multi-page balance retrieval until a wallet with more than 25 holdings is tested.
