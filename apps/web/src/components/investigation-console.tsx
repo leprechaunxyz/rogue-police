@@ -117,7 +117,7 @@ type TokenHistory = {
   tokenAddress: string;
   entryCount: number;
   interpretation: string;
-  change: { verdictChanged: boolean | null; riskScoreDelta: number | null; coverageDelta: number | null };
+  change: { methodologyComparable: boolean | null; verdictChanged: boolean | null; riskScoreDelta: number | null; coverageDelta: number | null };
   entries: Array<{
     investigationId: string;
     verdict: string | null;
@@ -782,6 +782,7 @@ export default function InvestigationConsole() {
             {tokenHistory ? (
               <>
                 <p className="muted">{tokenHistory.interpretation}</p>
+                {tokenHistory.entries.length > 1 && <p className="micro-label">COMPARISON BASIS: {tokenHistory.change.methodologyComparable === null ? "INSUFFICIENT HISTORY" : tokenHistory.change.methodologyComparable ? "MATCHING METHODOLOGY" : "METHODOLOGY CHANGED · NUMERIC DELTAS WITHHELD"}</p>}
                 {tokenHistory.entries.length > 1 && (
                   <div className="metric-grid three">
                     <article className="metric-card"><p className="micro-label">VERDICT CHANGED</p><strong>{tokenHistory.change.verdictChanged === null ? "—" : tokenHistory.change.verdictChanged ? "YES" : "NO"}</strong><p>Latest case versus previous saved case.</p></article>
