@@ -517,3 +517,13 @@ For each substantive work session, record:
 - Wallet investigations now persist neutral, provenance-linked sample annotations (balance snapshot, observed trade/transfer samples, and bounded PnL sample) without contributing to risk scoring. The frontend's current live wallet response renders these notes.
 - A historical-case adapter initially omitted the new `annotations` property, causing the CI TypeScript check to fail at `apps/web/src/components/investigation-console.tsx:608`. Corrected the adapter to parse stored report annotations with strict source-key validation and default to an empty list for older snapshots.
 - Fix commit: `b4a519f0190619b6b5f55c22460c550458c38918`. CI run `48886697139` queued at log time; verification pending.
+
+
+### Atomic entity and case persistence — 2026-12-11
+
+- Addressed the known storage atomicity gap: subject, observation, and related-wallet entity upserts now execute as the opening statements of the same D1 transactional batch as methodology, investigation, observations, evidence, findings, snapshot, and audit records. Case foreign keys resolve the just-upserted entities inside that batch; the subject ID is read only after successful commit.
+- This removes the prior pre-batch entity writes that could leave orphaned entity mutations if the later investigation batch failed.
+- Added regression assertions that entity upserts are included in the batch, multiple entity identities are included when related-wallet evidence is present, and a failed batch does not proceed to post-commit subject resolution.
+- Implementation commit: `78db0b5eebf917b6923cd60b67e5c47f5c43cd3f`; follow-up cleanup `a47b18757231e88b84ce467cd005df6f4795bcba`; tests `1acb3c76177b94f01698bc23a9abece8f2fd817f`, `4320bc56e678fe631f7bd638c955bcf4ec8bd245`. CI run `48887016303` queued at log time; verification pending.
+- Also corrected wallet annotation rendering for historical cases; source-key type narrowing fix is commit `8404d0fb23ee2aa29357e99ac7d4104e1509fddf`. CI run `48886958179` was in progress at log time.
+- Not yet deployed to staging; deployment will follow green CI and staging bundle verification.
