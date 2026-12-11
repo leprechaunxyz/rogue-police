@@ -4,8 +4,6 @@ compatibility_date = "2026-12-11"
 compatibility_flags = ["nodejs_compat"]
 workers_dev = true
 
-[vars]
-APP_ORIGIN = "https://rogue-police.vercel.app"
 
 [[d1_databases]]
 binding = "DB"
