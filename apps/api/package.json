@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy:staging": "wrangler deploy",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "bundle:staging": "wrangler deploy --dry-run --outdir dist"
   },
   "dependencies": {
     "@rogue-police/forensics": "file:../../packages/forensics"
