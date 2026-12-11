@@ -560,3 +560,9 @@ For each substantive work session, record:
 - Audit of persisted token findings exposed a provenance-language defect: trader graph evidence described trades as being in a "retrieved 30-day sample" even though the service correctly sets `tradeWindowVerified=false`. This could overstate the provider's verified historical coverage.
 - Corrected each trader evidence detail to say that a 30-day window was requested but not verified, and to disclose the actual observed sample span in seconds when available (or explicitly say the span is unavailable). Related entity metadata now records `requestedActivityWindowDays`, `activityWindowVerified:false`, and `observedTradeSampleSpanSeconds`, rather than implying a verified 30-day interval.
 - Added a regression assertion preventing the former wording. Commits: `69b67b182664cef22ea9895342304e6742b994d7`, `c42ca4db0278bd6e236c538265406c11e23209f2`. CI and staging deployment pending.
+
+
+### Frontend trade-sample wording consistency — 2026-12-11
+
+- Updated the token largest-sell metric caption to describe the returned trade sample and explicitly state that the requested 30-day window is unverified. This removes the last frontend reference that presented the unverified token trade window as a retrieved 30-day sample.
+- UI commit: `7fa5622cf6495d3c60fa904262ddc6fe106e8143`. CI and frontend staging deployment pending.
