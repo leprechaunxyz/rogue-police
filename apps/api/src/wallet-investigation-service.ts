@@ -317,14 +317,15 @@ async function capturePnl(
     if (!stats) break;
     returnedRecordCount += stats.length;
 
-    if (totalRecords !== null && returnedRecordCount >= totalRecords) {
-      complete = true;
-      break;
+    if (totalRecords !== null) {
+      if (returnedRecordCount >= totalRecords) {
+        complete = true;
+        break;
+      }
+      if (stats.length === 0) break;
+      continue;
     }
-    if (stats.length < PNL_PAGE_SIZE) {
-      complete = totalRecords !== null && returnedRecordCount >= totalRecords;
-      break;
-    }
+    if (stats.length < PNL_PAGE_SIZE) break;
   }
 
   const pagination: PaginationSummary = {
