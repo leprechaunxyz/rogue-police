@@ -1,0 +1,36 @@
+# Rogue Police — General Engineering Log
+
+This is the version-controlled companion to the **Rogue Police — Project HQ** general engineering log in Notion.
+
+## Standing operating rules
+
+- Keep a chronological general log of product and architecture decisions, implementation changes, commits, CI/test results, Cloudflare builds and deployments, runtime verification, defects, blockers, root causes, resolutions, and remaining risks.
+- Maintain the log in **both Notion and this dedicated GitHub repository** as work progresses, not only at milestones.
+- Notion Project HQ is the readable project record; this file is the version-controlled engineering record.
+- Cross-reference exact commit SHAs in Notion and, where practical, link Notion updates from this file.
+- Clearly distinguish verified facts from proposals, assumptions, queued work, and unverified runtime behaviour.
+- Never claim a write, test, build, deployment, or runtime check unless its result has been verified.
+- **Cloudflare + GitHub only. No Vercel** for builds, previews, staging, or deployments.
+- Preserve the locked architecture: Solana only; CoinGecko as the exclusive external data provider; Cloudflare Workers + D1 backend; Next.js + React frontend.
+
+## 2026-12-11 — General log policy established
+
+- User confirmed that Rogue Police work should continue and explicitly required progress, issues, resolutions, and related engineering activity to be logged continuously in both Notion and GitHub.
+- This file and the Notion Project HQ section `General engineering log — standing operating rule` establish the dual-write process.
+- Repository baseline inspected: latest commit at inspection was `a9ab702ab5659fa2b37a8fdef68a3848b75c7b7d` (`test(api): assert holder concentration on returned token summary`).
+- Initial storage integrity review: `persistInvestigationCase` resolves/upserts entity rows before the D1 batch that writes the investigation case. If that later batch fails, entity upserts may remain without a corresponding investigation. This is a verified design limitation, not yet fixed. Next review: assess an atomic persistence strategy compatible with D1 and current foreign-key constraints.
+- Current work remains in progress. This entry does not claim any new tests, deployments, or runtime verification.
+
+## Entry template
+
+For each substantive work session, record:
+
+- **Date / area**
+- **Change or decision** — what changed and why
+- **Files / schema / API surface** — exact affected areas
+- **Validation** — commands or checks and actual results
+- **GitHub** — commit SHA(s), workflow run(s)
+- **Cloudflare** — build ID, deployment/version ID, Worker and environment, if applicable
+- **Issues** — observed failure, impact, and root cause (if established)
+- **Resolution** — exact fix and verification (or state that it remains open)
+- **Remaining risks / next action**
