@@ -2,6 +2,10 @@
 
 **Policy:** CoinGecko is the only external data provider. These are documented capabilities, not confirmation that the production API key can access every endpoint. Live entitlement, Solana coverage, returned fields and historical completeness must be tested with the deployed key before enabling an analysis.
 
+## Token holder endpoint constraints
+
+CoinGecko's Solana top-holder endpoint accepts a `holders` query parameter up to 40 (the default is 10) and an optional `include_pnl_details=true` flag. Top-holder data is described as beta; PnL fields can be null. The client caps requests at 40 and does not treat missing holder or PnL values as zero-risk evidence.
+
 ## Documented wallet endpoints
 
 The CoinGecko wallet API documents these four endpoint families:
