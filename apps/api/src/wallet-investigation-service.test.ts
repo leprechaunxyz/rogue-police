@@ -50,8 +50,8 @@ describe("independent wallet investigations", () => {
     expect(result.provider.coverage).toBe(1);
     expect(batch).toHaveBeenCalledOnce();
     expect(client.getWalletBalances).toHaveBeenCalledWith(WALLET);
-    expect(client.getWalletTrades).toHaveBeenCalledWith(WALLET, { perPage: 100 });
-    expect(client.getWalletTransfers).toHaveBeenCalledWith(WALLET, { perPage: 100 });
+    expect(client.getWalletTrades).toHaveBeenCalledWith(WALLET, expect.objectContaining({ perPage: 100, from: expect.any(String), to: expect.any(String) }));
+    expect(client.getWalletTransfers).toHaveBeenCalledWith(WALLET, expect.objectContaining({ perPage: 100, from: expect.any(String), to: expect.any(String) }));
     expect(client.getWalletPnl).toHaveBeenCalledWith(WALLET, { page: 1, perPage: 300 });
   });
 
@@ -67,15 +67,15 @@ describe("independent wallet investigations", () => {
     expect(result.assessment.verdict).toBe("INSUFFICIENT DATA");
   });
 
-  it("follows trade and transfer cursors and reports a complete seven-day window", async () => {
+  it("follows trade and transfer cursors and reports a complete 30-day window", async () => {
     const { db } = fakeDatabase();
     const client = walletClient();
-    const tradePages = vi.fn(async (_address: string, options?: { perPage: number; cursor?: string }) =>
+    const tradePages = vi.fn(async (_address: string, options?: { perPage: number; cursor?: string; from?: string; to?: string }) =>
       options?.cursor
         ? { data: [{ id: "trade-2" }], meta: { next_cursor: null } }
         : { data: [{ id: "trade-1" }], meta: { next_cursor: "trade-cursor-2" } },
     );
-    const transferPages = vi.fn(async (_address: string, options?: { perPage: number; cursor?: string }) =>
+    const transferPages = vi.fn(async (_address: string, options?: { perPage: number; cursor?: string; from?: string; to?: string }) =>
       options?.cursor
         ? { data: [{ id: "transfer-2" }], meta: { next_cursor: null } }
         : { data: [{ id: "transfer-1" }], meta: { next_cursor: "transfer-cursor-2" } },
@@ -89,9 +89,9 @@ describe("independent wallet investigations", () => {
     expect(result.wallet.observedTransferCount).toBe(2);
     expect(result.provider.tradePages).toBe(2);
     expect(result.provider.transferPages).toBe(2);
-    expect(result.provider.activityWindowDays).toBe(7);
+    expect(result.provider.activityWindowDays).toBe(30);
     expect(result.provider.paginationComplete).toBe(true);
-    expect(result.provider.historyCompleteness).toBe("complete_for_default_7_day_window");
+    expect(result.provider.historyCompleteness).toBe("complete_for_30_day_window");
     expect(tradePages).toHaveBeenCalledTimes(2);
     expect(transferPages).toHaveBeenCalledTimes(2);
     expect(tradePages.mock.calls[1]?.[1]?.cursor).toBe("trade-cursor-2");
