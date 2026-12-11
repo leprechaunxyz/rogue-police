@@ -385,3 +385,13 @@ For each substantive work session, record:
 - Wallet case returned all four source families successfully; first balance page covered the provider-declared single holding and was complete. Wallet verdict remains `INSUFFICIENT DATA`; no wallet behavioural risk rules are enabled.
 - Follow-up smoke run `48877752544` attempt 1 raced the API deployment: its requests began before the API deployment completed, so it observed the prior response shape and failed the holder-history assertion. Cloudflare now reports API staging version `7ef6007e-79c3-495d-88d7-4c67f7104baf` at 100% traffic. Attempt 2 has been queued and is pending; no result claimed yet.
 - CI for commit `a6ec5ac51e5c44ff045441594c5c31b2784a887a` passed. No production resources or Vercel were touched.
+
+
+### Staging smoke v11 passed after deployment-race rerun — 2026-12-11
+
+- Staging smoke run `48877752544` (run 11, attempt 2) passed. CI run `48877806498` also passed for the concurrent documentation update.
+- Live output confirms web/health HTTP 200, D1 reachable, CoinGecko configured, token and wallet cases persisted, six token observations, token history, wallet graph endpoint response shape, and session isolation.
+- Token evidence remains deliberately conservative: partial / `INSUFFICIENT DATA`, 0.333 coverage, 2 successful and 4 incomplete source families. Pool capture hit 10 pages / 200 records and remains truncated; top holders are 40 of 3,921,601; holder history is 27/30 points and partial. None of these incomplete datasets supports a healthy verdict.
+- Wallet capture succeeded across four endpoint families; the tested wallet had one fully covered balance holding. Wallet verdict remains `INSUFFICIENT DATA` pending calibrated behavioural findings. Graph endpoint returned a valid response but zero connections for the selected test wallet; this smoke assertion verifies endpoint shape, not a non-empty relationship traversal.
+- The earlier failed attempts were timing/assertion issues: run 10 attempt 1 used an overly strict null-holder-chart assertion; run 11 attempt 1 began before the API deployment completed. The corrected assertion and post-deployment reruns now pass.
+- Current staging API version remains `7ef6007e-79c3-495d-88d7-4c67f7104baf` at 100% traffic. Production Worker/D1 and Vercel remain untouched.
