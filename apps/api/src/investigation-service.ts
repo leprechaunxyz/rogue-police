@@ -45,6 +45,8 @@ export interface TokenInvestigationResult {
     fdvUsd: number | null;
     liquidityUsd: number | null;
     volume24hUsd: number | null;
+    top10HolderConcentrationPct: number | null;
+    topHoldersSampled: number;
   };
   assessment: ReturnType<typeof assessFindings>;
   provider: {
