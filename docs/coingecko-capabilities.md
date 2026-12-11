@@ -86,3 +86,16 @@ High-activity Solana assets can return raw trade and transfer pages large enough
 - Raw observation payload guard: 1 MiB per observation. The guard fails closed rather than silently truncating source evidence.
 
 These are collection ceilings, not claims of complete history. Cursor exhaustion, returned record counts, effective time windows and endpoint completeness remain explicitly recorded. A bounded sample must not be presented as the full token or wallet history.
+
+
+## Live staging wallet endpoint audit — December 11, 2026
+
+The deployed Next.js-to-Worker smoke now confirms that all four CoinGecko Solana wallet endpoint families return successfully for a real staging investigation: balances, trades, transfers and PnL. This verifies staging credential acceptance and basic response/persistence integration, not full history entitlement or completeness.
+
+The persisted sample demonstrates why the wallet case remains `INSUFFICIENT DATA`:
+- Trade collection reached the configured five-page ceiling (125 records) with a continuation cursor still present.
+- Transfer collection reached the five-page ceiling (125 records) with a continuation cursor still present.
+- PnL collection reached the five-page ceiling (250 records) against a provider-declared total of 6,895 token records.
+- Balance response completeness is currently recorded as unknown; its payload schema and coverage semantics need a dedicated audit.
+
+The API reports 4/4 successful endpoint calls, but this is endpoint availability, not complete data coverage. The investigation remains partial and no wallet behavioural-risk verdict is inferred from the descriptive metrics alone. Next: validate the balances response shape, pagination behaviour and timestamp variants from sanitized persisted payloads; then determine whether the account plan and API permit larger or more efficient page sizes without exceeding the 1 MiB observation limit. Do not silently raise page sizes or claim full 30-day history until verified.
