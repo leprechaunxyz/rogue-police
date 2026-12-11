@@ -184,18 +184,19 @@ function normalizeHistory(payload: unknown, useV2: boolean): HistoryItem[] {
   const items = Array.isArray(asRecord(payload).items) ? asRecord(payload).items as unknown[] : [];
   if (!useV2) return items as HistoryItem[];
   return items
-    .filter((value) => asRecord(value).subject_type === "token")
+    .filter((value) => ["token", "wallet"].includes(String(asRecord(value).subject_type)))
     .map((value) => {
       const item = asRecord(value);
       const metadata = asRecord(item.subjectMetadata);
+      const subjectType = String(item.subject_type);
       return {
         id: String(item.id ?? ""),
         token_address: String(item.subject_address ?? ""),
-        token_name: asString(metadata.name) ?? "",
-        token_symbol: asString(metadata.symbol) ?? "",
+        token_name: subjectType === "wallet" ? "Solana wallet" : asString(metadata.name) ?? "",
+        token_symbol: subjectType === "wallet" ? "WALLET" : asString(metadata.symbol) ?? "",
         verdict: String(item.verdict ?? item.status ?? "INSUFFICIENT DATA"),
         created_at: String(item.created_at ?? ""),
-        subject_type: "token",
+        subject_type: subjectType,
       };
     });
 }
@@ -259,6 +260,82 @@ function v2CaseDisplay(data: V2Case): Investigation {
       };
     }),
   });
+}
+
+function v2WalletCaseDisplay(data: V2Case): WalletInvestigation {
+  const investigation = asRecord(data.investigation);
+  const subject = asRecord(data.subject);
+  const snapshot = data.snapshots[data.snapshots.length - 1];
+  const snapshotPayload = asRecord(snapshot?.payload);
+  const assessment = asRecord(snapshotPayload.assessment ?? snapshotPayload);
+  const report = asRecord(snapshotPayload.report);
+  const wallet = asRecord(report.wallet);
+  const behavior = asRecord(report.behavior);
+  const provider = asRecord(report.provider);
+  const unavailableEndpoints = Array.isArray(provider.unavailableEndpoints)
+    ? provider.unavailableEndpoints.map((item) => {
+        const endpoint = asRecord(item);
+        return {
+          endpoint: String(endpoint.endpoint ?? ""),
+          status: asNumber(endpoint.status) ?? 0,
+          reason: String(endpoint.reason ?? "Unavailable"),
+        };
+      })
+    : [];
+
+  return {
+    investigationId: String(investigation.id ?? ""),
+    status: investigation.status === "failed" ? "failed" : "partial",
+    wallet: {
+      address: String(wallet.address ?? subject.address ?? ""),
+      balanceAssetCount: asNumber(wallet.balanceAssetCount) ?? 0,
+      observedTradeCount: asNumber(wallet.observedTradeCount) ?? 0,
+      observedTransferCount: asNumber(wallet.observedTransferCount) ?? 0,
+      realizedPnlUsd: asNumber(wallet.realizedPnlUsd),
+      unrealizedPnlUsd: asNumber(wallet.unrealizedPnlUsd),
+      pnlTokenCount: asNumber(wallet.pnlTokenCount),
+    },
+    behavior: {
+      buyCount: asNumber(behavior.buyCount) ?? 0,
+      sellCount: asNumber(behavior.sellCount) ?? 0,
+      buyVolumeUsd: asNumber(behavior.buyVolumeUsd) ?? 0,
+      sellVolumeUsd: asNumber(behavior.sellVolumeUsd) ?? 0,
+      netSellVolumeUsd: asNumber(behavior.netSellVolumeUsd) ?? 0,
+      sellToBuyVolumeRatio: asNumber(behavior.sellToBuyVolumeRatio),
+      largestSellUsd: asNumber(behavior.largestSellUsd),
+      averageTradeUsd: asNumber(behavior.averageTradeUsd),
+      activeTradeDays: asNumber(behavior.activeTradeDays) ?? 0,
+      uniquePools: asNumber(behavior.uniquePools) ?? 0,
+      uniqueTradedTokens: asNumber(behavior.uniqueTradedTokens) ?? 0,
+      incomingTransferCount: asNumber(behavior.incomingTransferCount) ?? 0,
+      outgoingTransferCount: asNumber(behavior.outgoingTransferCount) ?? 0,
+      uniqueTransferCounterparties: asNumber(behavior.uniqueTransferCounterparties) ?? 0,
+      uniqueTransferTokens: asNumber(behavior.uniqueTransferTokens) ?? 0,
+      profitablePnlTokenCount: asNumber(behavior.profitablePnlTokenCount) ?? 0,
+      losingPnlTokenCount: asNumber(behavior.losingPnlTokenCount) ?? 0,
+    },
+    assessment: {
+      verdict: String(assessment.verdict ?? "INSUFFICIENT DATA"),
+      confidence: String(assessment.confidence ?? "insufficient"),
+      coverage: asNumber(assessment.coverage) ?? 0,
+    },
+    provider: {
+      successfulEndpoints: Array.isArray(provider.successfulEndpoints) ? provider.successfulEndpoints.map(String) : [],
+      unavailableEndpoints,
+      coverage: asNumber(provider.coverage) ?? 0,
+      historyCompleteness: String(provider.historyCompleteness ?? "unknown"),
+      paginationComplete: provider.paginationComplete === true,
+      activityWindowDays: asNumber(provider.activityWindowDays) ?? 0,
+      activityWindowStart: String(provider.activityWindowStart ?? ""),
+      activityWindowEnd: String(provider.activityWindowEnd ?? ""),
+      tradePages: asNumber(provider.tradePages) ?? 0,
+      transferPages: asNumber(provider.transferPages) ?? 0,
+      activityRecordsTruncated: provider.activityRecordsTruncated === true,
+      pnlPages: asNumber(provider.pnlPages) ?? 0,
+      pnlRecords: asNumber(provider.pnlRecords) ?? 0,
+      pnlPaginationComplete: provider.pnlPaginationComplete === true,
+    },
+  };
 }
 
 function money(value: number | null | undefined) {
@@ -384,9 +461,18 @@ export default function InvestigationConsole() {
     try {
       if (v2Available) {
         const data = await request("/api/v2/investigations/" + encodeURIComponent(id));
-        const mapped = v2CaseDisplay(data.result as V2Case);
-        setResult(mapped);
-        setMint(mapped.token.address);
+        const caseFile = data.result as V2Case;
+        if (caseFile.subject.entity_type === "wallet") {
+          const mapped = v2WalletCaseDisplay(caseFile);
+          setWalletResult(mapped);
+          setWalletAddress(mapped.wallet.address);
+          setResult(null);
+        } else {
+          const mapped = v2CaseDisplay(caseFile);
+          setResult(mapped);
+          setMint(mapped.token.address);
+          setWalletResult(null);
+        }
       } else {
         const data = await request("/api/scan/" + encodeURIComponent(id));
         setResult(data.result);
