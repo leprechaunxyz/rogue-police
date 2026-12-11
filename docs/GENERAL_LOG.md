@@ -689,3 +689,11 @@ For each substantive work session, record:
 - Added a proxy regression test covering HTTP 429, `Retry-After`, and the stable `SESSION_RATE_LIMITED` body (commit `bb87b30732a5cc06f85fc5935e1600073a0bcd1f`). Updated the staging smoke error to include HTTP status, code, and Retry-After presence (commit `c98cfd2e018e183d5fac0750f5c2bc3762030a15`).
 - Smoke run `48890587078` (run 28) failed at initial session creation with HTTP 429 before reaching the quota assertion. This is consistent with the prior smoke run having exhausted the same ingress-IP quota and the minute window still being active. It confirms the IP quota is being applied across smoke runs; it is not a test of the new header fix because the updated frontend had not deployed yet.
 - Cloudflare builds queued for the fixed source: API `eefacf7e-1690-4f6c-a34e-6ef3861edc55`; frontend `69297323-a90b-490e-925b-10ad23caaaa7`. GitHub CI run 488 pending. Wait for the frontend deployment and quota cooldown before rerunning the end-to-end smoke. Production untouched.
+
+
+### Retry-After regression test and CI green — 2026-12-11
+
+- GitHub Actions CI run `48890587120` (run 488, commit `c98cfd2e018e183d5fac0750f5c2bc3762030a15`) completed successfully: unit tests, typecheck, staging Worker bundle, lint, and frontend build all passed.
+- API suite now reports 86/86 passing tests; `worker-proxy.test.ts` includes Retry-After preservation coverage.
+- Cloudflare frontend staging build `69297323-a90b-490e-925b-10ad23caaaa7` is building the Next.js/OpenNext app with the proxy fix. API build `eefacf7e-1690-4f6c-a34e-6ef3861edc55` remains queued. Neither updated Worker has deployed yet at log time.
+- Runtime smoke is deferred until the frontend fix is live. Prior smoke attempts exhausted the same ingress-IP quota, so the harness will wait for a valid forwarded Retry-After before retrying initial session creation.
