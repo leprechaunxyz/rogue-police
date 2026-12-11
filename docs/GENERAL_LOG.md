@@ -299,3 +299,14 @@ For each substantive work session, record:
 - Added regression tests for both provider `no` sentinels and concrete active authority addresses. The first test attempt referenced a nonexistent `result.findings` property; the API returns evidence entries, so tests were corrected to assert `result.evidence` in commit `b356af28a3c5fd7db5f59444ea29712457787fbf`.
 - Updated methodology documentation with CoinGecko sentinel semantics (commit `a1b1adffcc84d9c7c131d97c13b6eaf8a3d52c3b`). CI run 356 was in progress at log time. Staging redeploy and a fresh Wrapped SOL run are pending to verify the corrected verdict.
 - The staging smoke's graph endpoint returned a valid empty graph because its chosen wallet was not connected to the current Wrapped SOL case. Next smoke revision will select a related wallet address from the case's own evidence before asserting graph connections.
+
+
+### Wallet-balance pagination implemented; CI validation in progress — 2026-12-11
+
+- Live staging D1 payload inspection confirmed that CoinGecko's Solana wallet-balance response nests `total_holdings` and `balances[]` under `data.attributes`. The existing collector made one request without `page`/`per_page`, so a multi-page portfolio could be silently undercounted.
+- Added page/per-page parameters to `CoinGeckoClient.getWalletBalances`, with safe client-side bounds (1–100) and a collector ceiling of 25 records/page × 5 pages to respect the 1 MiB observation payload guard.
+- The collector now follows page numbers until the provider-declared `total_holdings` is reached or the five-page ceiling is reached. It persists returned counts, page count, declared total, completeness and truncation metadata; it does not call a page-limited sample complete.
+- Added API-client query parameter tests and wallet-service regression tests covering a 26-holding, two-page response. Updated the React wallet case view to display balance snapshot page/count/completeness separately from endpoint response coverage.
+- Commits: API client `ce0abf168153871aa9758f2cf386871ef5f76371`; wallet collector `5e1f11048397cff85aeff36c38cf3df35aa72cd7`; wallet collector tests `1fb93a37e620e880f36199e4c8504bc8a2108d61`; API client tests `9e6387b208913b9a2c4f5b871ca964e86ffc365b`; corrected stale authority assertion `4018dbe587618e641b7882b08d5bd105c5d3cf11`; UI coverage `6c393a44d1130e1317f4c8f20b36b1e5486efcc1`.
+- GitHub CI runs for the successive commits were queued/in progress at log time. One earlier run failed on an unrelated stale test assertion that still referenced the removed `result.findings` field; the test now reads the current `result.evidence` report. No staging API deployment is claimed for this new pagination change yet.
+- Next: obtain a clean CI run, deploy API and frontend to staging, rerun the wallet smoke, and verify the real provider's page-2 response and persisted balance completeness. Production remains untouched.
