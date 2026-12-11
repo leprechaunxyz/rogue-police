@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { getWalletGraph, persistInvestigationCase, type D1Database, type D1PreparedStatement, type InvestigationCaseInput } from "./storage";
+import { getTokenHistory, getWalletGraph, persistInvestigationCase, type D1Database, type D1PreparedStatement, type InvestigationCaseInput } from "./storage";
 
 const sampleCase = (): InvestigationCaseInput => ({
   subject: { type: "token", address: "So11111111111111111111111111111111111111112", metadata: { symbol: "SOL" } },
@@ -269,5 +269,72 @@ describe("getWalletGraph", () => {
     expect(result.connections[0].relationships).toHaveLength(2);
     expect(result.connections[0].relationships[0].sourceEndpoint).toContain("/trades");
     expect(result.interpretation).toContain("do not establish beneficial ownership");
+  });
+});
+
+
+describe("getTokenHistory", () => {
+  it("compares the latest two saved snapshots within the current actor scope", async () => {
+    const rows = [
+      {
+        investigation_id: "case-new",
+        verdict: "HIGH RISK",
+        risk_score: 65,
+        confidence: "high",
+        coverage: 0.82,
+        methodology_version: "rp-evidence-v2",
+        created_at: "2026-12-11T12:00:00.000Z",
+        snapshot_number: 1,
+        snapshot_created_at: "2026-12-11T12:00:00.000Z",
+        snapshot_risk_score: 65,
+        snapshot_coverage: 0.82,
+        snapshot_verdict: "HIGH RISK",
+      },
+      {
+        investigation_id: "case-old",
+        verdict: "CAUTION",
+        risk_score: 40,
+        confidence: "medium",
+        coverage: 0.62,
+        methodology_version: "rp-evidence-v1",
+        created_at: "2026-12-10T12:00:00.000Z",
+        snapshot_number: 1,
+        snapshot_created_at: "2026-12-10T12:00:00.000Z",
+        snapshot_risk_score: 40,
+        snapshot_coverage: 0.62,
+        snapshot_verdict: "CAUTION",
+      },
+    ];
+    let bound: unknown[] = [];
+    let sql = "";
+    const statement = {
+      bind: vi.fn((...values: unknown[]) => { bound = values; return statement; }),
+      all: vi.fn(async () => ({ success: true, results: rows })),
+      first: vi.fn(async () => null),
+      run: vi.fn(async () => ({ success: true })),
+    };
+    const db = {
+      prepare: vi.fn((query: string) => { sql = query; return statement; }),
+      batch: vi.fn(async () => []),
+    } as unknown as D1Database;
+
+    const result = await getTokenHistory(
+      db,
+      "So11111111111111111111111111111111111111112",
+      "test-client-1234567890",
+      500,
+    );
+
+    expect(bound).toEqual([
+      "So11111111111111111111111111111111111111112",
+      "test-client-1234567890",
+      100,
+    ]);
+    expect(sql).toContain("a.actor_id = ?");
+    expect(result.entryCount).toBe(2);
+    expect(result.change.verdictChanged).toBe(true);
+    expect(result.change.riskScoreDelta).toBe(25);
+    expect(result.change.coverageDelta).toBe(0.2);
+    expect(result.interpretation).toContain("not a prediction");
   });
 });
