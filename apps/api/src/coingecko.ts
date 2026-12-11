@@ -116,7 +116,7 @@ export class CoinGeckoClient {
     return this.get<unknown>(`/onchain/networks/solana/tokens/${encodeURIComponent(address)}/trades?${query}`);
   }
 
-  getTokenTradesRange(address: string, options: TokenTradeRangeOptions) {
+  async getTokenTradesRange(address: string, options: TokenTradeRangeOptions) {
     if (!options.from || !options.to) {
       throw new Error("Token trade range requires both from and to timestamps.");
     }
