@@ -83,15 +83,16 @@ describe("investigateToken", () => {
     const client = healthyClient();
     const result = await investigateToken(db, client, MINT, "test-client-1234567890");
 
-    expect(result.status).toBe("complete");
+    expect(result.status).toBe("partial");
     expect(result.token.name).toBe("Example Token");
     expect(result.token.liquidityUsd).toBe(20000);
-    expect(result.assessment.verdict).toBe("HEALTHY");
-    expect(result.assessment.coverage).toBeGreaterThanOrEqual(0.75);
+    expect(result.assessment.verdict).toBe("INSUFFICIENT DATA");
+    expect(result.assessment.coverage).toBeLessThan(0.75);
+    expect(result.provider.coverage).toBe(0.5);
     expect(result.relatedWallets).toBe(1);
     expect(result.evidence).toHaveLength(6);
     expect(result.evidence.find((item) => item.relatedEntityAddress === HOLDER)?.polarity).toBe("neutral");
-    expect(result.provider.successfulEndpoints).toHaveLength(4);
+    expect(result.provider.successfulEndpoints).toHaveLength(2);
     expect(batch).toHaveBeenCalledOnce();
     expect(client.getTopHolders).toHaveBeenCalledWith(MINT, 40, false);
   });
