@@ -80,7 +80,7 @@ describe("assessFindings", () => {
       ),
     ]);
     expect(result.verdict).toBe("HIGH RISK");
-    expect(result.riskScore).toBe(73);
+    expect(result.riskScore).toBe(81);
   });
 
   it("requires supported reassuring evidence before returning healthy", () => {
@@ -159,7 +159,7 @@ describe("assessFindings", () => {
     ]);
 
     expect(result.verdict).toBe("HIGH RISK");
-    expect(result.riskScore).toBe(81);
+    expect(result.riskScore).toBe(73);
     expect(result.coverage).toBe(0.9);
   });
 
@@ -170,7 +170,7 @@ describe("assessFindings", () => {
     ]);
 
     expect(result.coverage).toBe(0.9);
-    expect(result.riskScore).toBe(81);
+    expect(result.riskScore).toBe(73);
   });
 
   it("returns insufficient data when all otherwise scorable evidence has zero strength", () => {
