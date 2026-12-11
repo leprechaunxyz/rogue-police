@@ -23,13 +23,24 @@ function fakeDatabase() {
 function walletClient(): CoinGeckoWalletSource {
   return {
     getWalletBalances: vi.fn(async () => ({ data: [{ attributes: { value_usd: "100" } }] })),
-    getWalletTrades: vi.fn(async () => ({ data: [{ attributes: {
-      kind: "buy", volume_in_usd: "50", from_token_address: "USDC",
-      to_token_address: "TOKEN", pool_address: "POOL", block_timestamp: "2026-12-01T00:00:00Z",
-    } }], meta: { next_cursor: null } })),
-    getWalletTransfers: vi.fn(async () => ({ data: [{ attributes: {
-      direction: "in", from_address: "sender-wallet", to_address: WALLET, token_address: "TOKEN", amount: "1",
-    } }], meta: { next_cursor: null } })),
+    getWalletTrades: vi.fn(async () => ({ data: [
+      { attributes: {
+        kind: "buy", volume_in_usd: "50", from_token_address: "USDC",
+        to_token_address: "TOKEN", pool_address: "POOL-1", block_timestamp: "2026-12-01T00:00:00Z",
+      } },
+      { attributes: {
+        kind: "sell", volume_in_usd: "150", from_token_address: "TOKEN",
+        to_token_address: "USDC", pool_address: "POOL-2", block_timestamp: "2026-12-02T00:00:00Z",
+      } },
+    ], meta: { next_cursor: null } })),
+    getWalletTransfers: vi.fn(async () => ({ data: [
+      { attributes: {
+        direction: "in", from_address: "sender-wallet", to_address: WALLET, token_address: "TOKEN", amount: "1",
+      } },
+      { attributes: {
+        direction: "out", from_address: WALLET, to_address: "receiver-wallet", token_address: "TOKEN-2", amount: "2",
+      } },
+    ], meta: { next_cursor: null } })),
     getWalletPnl: vi.fn(async () => ({ data: { attributes: {
       total_realized_pnl_usd: "12.50",
       total_unrealized_pnl_usd: "4.25",
@@ -50,8 +61,8 @@ describe("independent wallet investigations", () => {
 
     expect(result.status).toBe("partial");
     expect(result.wallet.balanceAssetCount).toBe(1);
-    expect(result.wallet.observedTradeCount).toBe(1);
-    expect(result.wallet.observedTransferCount).toBe(1);
+    expect(result.wallet.observedTradeCount).toBe(2);
+    expect(result.wallet.observedTransferCount).toBe(2);
     expect(result.wallet.realizedPnlUsd).toBe(12.5);
     expect(result.wallet.unrealizedPnlUsd).toBe(4.25);
     expect(result.assessment.verdict).toBe("INSUFFICIENT DATA");
@@ -59,12 +70,19 @@ describe("independent wallet investigations", () => {
     expect(result.provider.historyCompleteness).toBe("complete_for_30_day_window");
     expect(result.provider.coverage).toBe(1);
     expect(result.behavior.buyCount).toBe(1);
-    expect(result.behavior.sellCount).toBe(0);
+    expect(result.behavior.sellCount).toBe(1);
     expect(result.behavior.buyVolumeUsd).toBe(50);
+    expect(result.behavior.sellVolumeUsd).toBe(150);
+    expect(result.behavior.netSellVolumeUsd).toBe(100);
+    expect(result.behavior.sellToBuyVolumeRatio).toBe(3);
+    expect(result.behavior.largestSellUsd).toBe(150);
+    expect(result.behavior.activeTradeDays).toBe(2);
     expect(result.behavior.incomingTransferCount).toBe(1);
-    expect(result.behavior.uniqueTransferCounterparties).toBe(1);
+    expect(result.behavior.outgoingTransferCount).toBe(1);
+    expect(result.behavior.uniqueTransferCounterparties).toBe(2);
+    expect(result.behavior.uniqueTransferTokens).toBe(2);
     expect(result.behavior.uniqueTradedTokens).toBe(1);
-    expect(result.behavior.uniquePools).toBe(1);
+    expect(result.behavior.uniquePools).toBe(2);
     expect(result.behavior.profitablePnlTokenCount).toBe(1);
     expect(result.behavior.losingPnlTokenCount).toBe(1);
     expect(result.provider.pnlPaginationComplete).toBe(true);
