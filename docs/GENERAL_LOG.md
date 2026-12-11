@@ -119,6 +119,12 @@ This is the version-controlled companion to the **Rogue Police — Project HQ** 
 - Cloudflare web build `856d3a5d-ed91-4fb8-9929-e1c1e85751d9` queued for the same latest commit.
 - These newer builds include the lint correction and zero-strength scoring changes, unlike the older API build that failed on stale source. Awaiting build/deploy results.
 
+### Verdict aggregator regression tests exposed expected-value assumptions — 2026-12-11
+
+- GitHub Actions run `48859929647` (run 275) failed in `packages/forensics/src/aggregate.test.ts`: 3 assertions failed, 11 passed. The implementation correctly removed zero-strength evidence from scoring, but one legacy test still expected zero-severity evidence to count as a caution finding; two new assertions expected 81 when the actual weighted strength is `85 × 0.95 × 0.90 = 72.675`, rounded to 73.
+- Corrected the legacy zero-severity test to expect `INSUFFICIENT DATA` with null score/zero coverage, and corrected the two weighted-score expectations to 73.
+- Test correction commit: `c3e130654c40df4212aa35f35dd86d9e0a4e9100` (`test(forensics): align zero-strength expectations with weighted coverage`). CI and staging builds for this correction are pending.
+
 ## Entry template
 
 For each substantive work session, record:
