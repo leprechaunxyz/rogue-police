@@ -872,3 +872,10 @@ For each substantive work session, record:
 - CI runs `48894683111` (540) and `48894710052` (541) failed one test. The fixture returned a cursor in one of ten windows, but the assertion incorrectly expected ten windows with more data. API output correctly reported one.
 - Reconciled the test to expect `1 window has additional cursor pages`; improved singular/plural wording in API diagnostics and UI labels. No sampling/scoring logic changed.
 - Commits: API `821554772a334ba8c024b125c404ef679b283cb3`, test `91175e76e04fafbcc39378a91118e0a3210e1fd6`, UI `462cf9a53d4236e6217919bd003960fe445117b4`. CI/staging pending.
+
+
+### Coverage diagnostics reconciliation green — staging builds queued — 2026-12-11
+
+- CI run `48894965279` (run 543) passed all stages for API reason/test correction. CI run `48894994333` (run 544) passed all stages for UI singular/plural labels.
+- Test fixture correctly has one of ten windows with a cursor; live smoke had all ten. Diagnostics now pluralize both cases correctly.
+- Cloudflare API build `de4a98bf-117d-45f9-8fb4-b3ee754d51b4` and web build `9ea85d12-f5fb-4acc-90cc-eb63b822ea37` queued. Current versions remain API `4a55d81b-eeff-489e-9b9f-0c3f460b90d7`, web `47ea6002-fc9f-461b-ba4e-8b6b9269813a` until builds complete. No scoring changes.
