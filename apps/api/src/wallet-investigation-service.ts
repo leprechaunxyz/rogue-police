@@ -87,6 +87,18 @@ function attributes(payload: unknown): Record<string, unknown> {
   return record(data.attributes);
 }
 
+function rowAttributes(row: unknown): Record<string, unknown> {
+  return record(record(row).attributes);
+}
+
+function rounded(value: number | null): number | null {
+  return value === null ? null : Math.round(value * 100) / 100;
+}
+
+function uniqueStrings(values: unknown[]): Set<string> {
+  return new Set(values.filter((value): value is string => typeof value === "string" && value.length > 0));
+}
+
 function errorDetails(error: unknown) {
   const status = typeof error === "object" && error !== null && "status" in error
     ? Number((error as { status: unknown }).status) || 0
@@ -296,6 +308,35 @@ export async function investigateWallet(
   const pnlPages = record(pnlPayload).pages;
   const pnlAttrs = attributes(Array.isArray(pnlPages) ? pnlPages[0] : pnlPayload);
   const pnlStats = rows(pnlPayload, ["token_stats"]);
+  const tradeAttributes = tradeRows.map(rowAttributes);
+  const buyTrades = tradeAttributes.filter((item) => item.kind === "buy");
+  const sellTrades = tradeAttributes.filter((item) => item.kind === "sell");
+  const buyVolumeUsd = buyTrades.reduce((sum, item) => sum + (number(item.volume_in_usd) ?? 0), 0);
+  const sellVolumeUsd = sellTrades.reduce((sum, item) => sum + (number(item.volume_in_usd) ?? 0), 0);
+  const totalTradeVolumeUsd = buyVolumeUsd + sellVolumeUsd;
+  const activeTradeDays = uniqueStrings(tradeAttributes.map((item) => {
+    const timestamp = typeof item.block_timestamp === "string" ? Date.parse(item.block_timestamp) : NaN;
+    return Number.isFinite(timestamp) ? new Date(timestamp).toISOString().slice(0, 10) : "";
+  }));
+  const uniqueTradedTokens = uniqueStrings(tradeAttributes.map((item) => {
+    if (item.kind === "buy") return item.to_token_address;
+    if (item.kind === "sell") return item.from_token_address;
+    return "";
+  }));
+  const uniquePools = uniqueStrings(tradeAttributes.map((item) => item.pool_address));
+  const transferAttributes = transferRows.map(rowAttributes);
+  const incomingTransfers = transferAttributes.filter((item) => item.direction === "in");
+  const outgoingTransfers = transferAttributes.filter((item) => item.direction === "out");
+  const transferCounterparties = uniqueStrings(transferAttributes.map((item) =>
+    item.direction === "in" ? item.from_address : item.direction === "out" ? item.to_address : "",
+  ).filter((counterparty) => counterparty !== address));
+  const uniqueTransferTokens = uniqueStrings(transferAttributes.map((item) => item.token_address));
+  const pnlTokenValues = pnlStats.map((item) => {
+    const stats = record(item);
+    const realized = number(stats.realized_pnl_usd);
+    const unrealized = number(stats.unrealized_pnl_usd);
+    return realized === null && unrealized === null ? null : (realized ?? 0) + (unrealized ?? 0);
+  }).filter((value): value is number => value !== null);
   const successful = calls.filter((call) => call.ok);
   const tradesPagination = calls.find((call) => call.key === "trades")?.pagination as Partial<PaginationSummary>;
   const transfersPagination = calls.find((call) => call.key === "transfers")?.pagination as Partial<PaginationSummary>;
@@ -343,6 +384,27 @@ export async function investigateWallet(
       realizedPnlUsd: number(pnlAttrs.total_realized_pnl_usd),
       unrealizedPnlUsd: number(pnlAttrs.total_unrealized_pnl_usd),
       pnlTokenCount: number(pnlAttrs.total_tokens),
+    },
+    behavior: {
+      buyCount: buyTrades.length,
+      sellCount: sellTrades.length,
+      buyVolumeUsd: rounded(buyVolumeUsd) ?? 0,
+      sellVolumeUsd: rounded(sellVolumeUsd) ?? 0,
+      netSellVolumeUsd: rounded(sellVolumeUsd - buyVolumeUsd) ?? 0,
+      sellToBuyVolumeRatio: buyVolumeUsd > 0 ? rounded(sellVolumeUsd / buyVolumeUsd) : null,
+      largestSellUsd: sellTrades.length
+        ? rounded(Math.max(...sellTrades.map((item) => number(item.volume_in_usd) ?? 0)))
+        : null,
+      averageTradeUsd: tradeRows.length ? rounded(totalTradeVolumeUsd / tradeRows.length) : null,
+      activeTradeDays: activeTradeDays.size,
+      uniquePools: uniquePools.size,
+      uniqueTradedTokens: uniqueTradedTokens.size,
+      incomingTransferCount: incomingTransfers.length,
+      outgoingTransferCount: outgoingTransfers.length,
+      uniqueTransferCounterparties: transferCounterparties.size,
+      uniqueTransferTokens: uniqueTransferTokens.size,
+      profitablePnlTokenCount: pnlTokenValues.filter((value) => value > 0).length,
+      losingPnlTokenCount: pnlTokenValues.filter((value) => value < 0).length,
     },
     assessment,
     provider: {
