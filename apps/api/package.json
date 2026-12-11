@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@rogue-police/forensics": "0.1.0"
+    "@rogue-police/forensics": "file:../../packages/forensics"
   },
   "devDependencies": {
     "typescript": "^5.8.3",
