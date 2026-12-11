@@ -73,6 +73,47 @@ export class CoinGeckoClient {
     return this.get<unknown>(`/onchain/networks/solana/tokens/${encodeURIComponent(address)}/top_holders?${query}`);
   }
 
+  getTokenTrades(address: string) {
+    return this.get<unknown>(`/onchain/networks/solana/tokens/${encodeURIComponent(address)}/trades`);
+  }
+
+  getTokenOhlcv(
+    address: string,
+    timeframe: "minute" | "hour" | "day" = "hour",
+    aggregate = 1,
+    limit = 100,
+  ) {
+    const query = new URLSearchParams({
+      aggregate: String(Math.max(1, Math.floor(aggregate))),
+      limit: String(Math.min(1000, Math.max(1, Math.floor(limit)))),
+      currency: "usd",
+    });
+    return this.get<unknown>(`/onchain/networks/solana/tokens/${encodeURIComponent(address)}/ohlcv/${timeframe}?${query}`);
+  }
+
+  getPoolTrades(poolAddress: string) {
+    return this.get<unknown>(`/onchain/networks/solana/pools/${encodeURIComponent(poolAddress)}/trades`);
+  }
+
+  getPoolOhlcv(
+    poolAddress: string,
+    timeframe: "minute" | "hour" | "day" = "hour",
+    aggregate = 1,
+    limit = 100,
+  ) {
+    const query = new URLSearchParams({
+      aggregate: String(Math.max(1, Math.floor(aggregate))),
+      limit: String(Math.min(1000, Math.max(1, Math.floor(limit)))),
+      currency: "usd",
+    });
+    return this.get<unknown>(`/onchain/networks/solana/pools/${encodeURIComponent(poolAddress)}/ohlcv/${timeframe}?${query}`);
+  }
+
+  getHoldersChart(address: string, days = 30) {
+    const query = new URLSearchParams({ days: String(Math.min(365, Math.max(1, Math.floor(days)))) });
+    return this.get<unknown>(`/onchain/networks/solana/tokens/${encodeURIComponent(address)}/holders_chart?${query}`);
+  }
+
   getWalletBalances(address: string) {
     return this.get<unknown>(`/onchain/wallets/${encodeURIComponent(address)}/balances?networks=solana`);
   }
