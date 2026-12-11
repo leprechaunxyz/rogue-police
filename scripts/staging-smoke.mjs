@@ -1,4 +1,4 @@
-const smokeVersion = "2026-12-11.18";
+const smokeVersion = "2026-12-11.19";
 const webOrigin = (process.env.RP_STAGING_WEB_ORIGIN ?? "https://rogue-police-web-staging.leprechaunxyz.workers.dev").replace(/\/$/, "");
 const tokenMint = "So11111111111111111111111111111111111111112";
 const observedWallet = "BfZJDayNmQVrKn6uB8djVrTdhofUeSeNj9x4XCBsxg55";
@@ -246,6 +246,14 @@ console.log("STAGING_OHLCV_CANDIDATES " + JSON.stringify({
   tokenEndpointCandidate: ohlcvPagination.tokenEndpointCandidate ?? null,
   tokenEndpointError: ohlcvPagination.tokenEndpointError ?? null,
 }));
+if (
+  ohlcvPagination.source === "token_ohlcv" &&
+  token.provider.ohlcvPoints > 0 &&
+  token.provider.ohlcvPoints < 30 &&
+  Object.hasOwn(ohlcvPagination, "poolFallbackAttempt")
+) {
+  throw new Error("Partial token-level OHLCV must not trigger a redundant pool-level request.");
+}
 if (
   poolPagination.pageCount !== token.provider.poolPages ||
   poolPagination.returnedRecordCount !== token.provider.poolRecords ||
