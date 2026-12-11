@@ -58,3 +58,9 @@ The v2 Worker bundle is built from the tested TypeScript source and may be relea
 
 
 Staging bundle publication is automated after the full CI suite passes; the generated bundle is stored as a public release asset and a reproducible repository snapshot.
+## Request boundaries
+
+- Token and independent wallet investigations reserve atomic D1 quotas: 3 requests per browser client per minute, 20 per client per hour, and 10 per Cloudflare-observed IP per minute.
+- IP addresses are SHA-256 hashed before storage. Expired quota windows are removed by an hourly Worker cron.
+- `X-RP-Client` is an opaque browser namespace used for quota and history scoping; it is **not authentication** and can be regenerated. Current Vercel deployment protection/SSO is an additional access boundary. A public multi-user launch requires real account authentication and a server-verified identity before exposing case history or expensive investigations.
+- Rate-limit database failures fail closed; no CoinGecko request starts when quota cannot be verified.
