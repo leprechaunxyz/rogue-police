@@ -121,6 +121,44 @@ describe("investigateToken", () => {
     expect(client.getTopHolders).toHaveBeenCalledWith(MINT, 40, false);
   });
 
+  it("treats the CoinGecko no-authority sentinel as revoked", async () => {
+    const { db } = fakeDatabase();
+    const client = healthyClient();
+    client.getTokenInfo = vi.fn(async () => ({
+      data: { attributes: {
+        name: "Wrapped SOL",
+        symbol: "SOL",
+        holders: { count: 3_900_000, distribution_percentage: { top_10: "59.44" } },
+        mint_authority: "no",
+        freeze_authority: "no",
+        is_honeypot: false,
+      } },
+    }));
+    const result = await investigateToken(db, client, MINT);
+    const authorityFindings = result.findings.filter((item) => item.domain === "authority");
+    expect(authorityFindings).toHaveLength(2);
+    expect(authorityFindings.every((item) => item.title.endsWith("revoked"))).toBe(true);
+    expect(result.findings.some((item) => item.title.includes("remains active"))).toBe(false);
+  });
+
+  it("continues to flag concrete active authority addresses", async () => {
+    const { db } = fakeDatabase();
+    const client = healthyClient();
+    client.getTokenInfo = vi.fn(async () => ({
+      data: { attributes: {
+        name: "Example Token",
+        symbol: "EX",
+        mint_authority: "MintAuthority111111111111111111111111111111",
+        freeze_authority: "FreezeAuthority111111111111111111111111111",
+        is_honeypot: false,
+      } },
+    }));
+    const result = await investigateToken(db, client, MINT);
+    const authorityFindings = result.findings.filter((item) => item.domain === "authority");
+    expect(authorityFindings).toHaveLength(2);
+    expect(authorityFindings.every((item) => item.title.endsWith("remains active"))).toBe(true);
+  });
+
   it("does not infer safety when provider data contains no scorable signals", async () => {
     const { db } = fakeDatabase();
     const client: CoinGeckoTokenSource = {
