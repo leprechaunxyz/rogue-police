@@ -67,6 +67,56 @@ describe("independent wallet investigations", () => {
     expect(result.assessment.verdict).toBe("INSUFFICIENT DATA");
   });
 
+  it("follows trade and transfer cursors and reports a complete seven-day window", async () => {
+    const { db } = fakeDatabase();
+    const client = walletClient();
+    const tradePages = vi.fn(async (_address: string, options?: { perPage: number; cursor?: string }) =>
+      options?.cursor
+        ? { data: [{ id: "trade-2" }], meta: { next_cursor: null } }
+        : { data: [{ id: "trade-1" }], meta: { next_cursor: "trade-cursor-2" } },
+    );
+    const transferPages = vi.fn(async (_address: string, options?: { perPage: number; cursor?: string }) =>
+      options?.cursor
+        ? { data: [{ id: "transfer-2" }], meta: { next_cursor: null } }
+        : { data: [{ id: "transfer-1" }], meta: { next_cursor: "transfer-cursor-2" } },
+    );
+    client.getWalletTrades = tradePages;
+    client.getWalletTransfers = transferPages;
+
+    const result = await investigateWallet(db, client, WALLET);
+
+    expect(result.wallet.observedTradeCount).toBe(2);
+    expect(result.wallet.observedTransferCount).toBe(2);
+    expect(result.provider.tradePages).toBe(2);
+    expect(result.provider.transferPages).toBe(2);
+    expect(result.provider.activityWindowDays).toBe(7);
+    expect(result.provider.paginationComplete).toBe(true);
+    expect(result.provider.historyCompleteness).toBe("complete_for_default_7_day_window");
+    expect(tradePages).toHaveBeenCalledTimes(2);
+    expect(transferPages).toHaveBeenCalledTimes(2);
+    expect(tradePages.mock.calls[1]?.[1]?.cursor).toBe("trade-cursor-2");
+    expect(transferPages.mock.calls[1]?.[1]?.cursor).toBe("transfer-cursor-2");
+    expect(result.assessment.verdict).toBe("INSUFFICIENT DATA");
+  });
+
+  it("caps pagination and flags a remaining cursor as truncated", async () => {
+    const { db } = fakeDatabase();
+    const client = walletClient();
+    const tradePages = vi.fn(async () => ({
+      data: [{ id: "trade" }],
+      meta: { next_cursor: "more" },
+    }));
+    client.getWalletTrades = tradePages;
+
+    const result = await investigateWallet(db, client, WALLET);
+
+    expect(tradePages).toHaveBeenCalledTimes(5);
+    expect(result.provider.tradePages).toBe(5);
+    expect(result.provider.paginationComplete).toBe(false);
+    expect(result.provider.activityRecordsTruncated).toBe(true);
+    expect(result.assessment.verdict).toBe("INSUFFICIENT DATA");
+  });
+
   it("rejects invalid wallet addresses before any provider request", async () => {
     const { db, batch } = fakeDatabase();
     const client = walletClient();
