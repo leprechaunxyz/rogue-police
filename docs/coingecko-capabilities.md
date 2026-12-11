@@ -139,3 +139,16 @@ Official references:
 - [How to Get Token Holder Data with CoinGecko API](https://www.coingecko.com/learn/get-token-holders)
 
 CI run 377 passed. Staging deployment and live verification are pending.
+
+
+## Live historical holder-trend verification and beta guard — December 11, 2026
+
+The historical holder chart is live in staging and the UI explicitly labels it beta and not scored. The service compares the latest chart point with CoinGecko's current token-info holder count; it reports a match only within a 1% difference. This is a source-consistency check, not a confidence or risk score.
+
+The live Solana smoke returned 27 valid daily points for a 30-day request. First-to-last holder count changed by `-5,045,100` (`-56.286%`), while the latest chart point matched the current token-info count within 1%. The chart remains partial because it returned fewer than 30 daily points. This movement is displayed descriptively and does not contribute to the verdict.
+
+Staging smoke run 13 passed after the API deployment. The token case remained `INSUFFICIENT DATA`; the pool endpoint returned 200 pools over its ten-page cap, top holders returned 40 of 3,921,601, and trades remained paginated/incomplete. The wallet case's one-page balance snapshot was complete, but its risk verdict remained insufficient.
+
+Official references:
+- [Historical Token Holders Chart by Token Address](https://docs.coingecko.com/reference/token-holders-chart-token-address)
+- [CoinGecko holder-data guide](https://www.coingecko.com/learn/get-token-holders)
