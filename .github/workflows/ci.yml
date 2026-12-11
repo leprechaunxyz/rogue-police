@@ -34,16 +34,16 @@ jobs:
           path: apps/api/dist
           if-no-files-found: error
           retention-days: 7
-      - name: Publish deployable staging bundle
-        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[deploy-staging]')
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: staging-worker-${{ github.sha }}
-          name: Rogue Police staging Worker ${{ github.sha }}
-          prerelease: true
-          files: apps/api/dist/index.js
-          body: Generated staging Worker bundle from commit ${{ github.sha }}.
       - name: Lint
         run: pnpm lint
       - name: Build frontend
         run: pnpm build
+      - name: Publish deployable staging bundle
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[deploy-staging]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "staging-worker-${GITHUB_SHA}" apps/api/dist/index.js \
+            --title "Rogue Police staging Worker ${GITHUB_SHA}" \
+            --notes "Generated staging Worker bundle from commit ${GITHUB_SHA}." \
+            --prerelease
