@@ -154,7 +154,6 @@ export async function persistInvestigationCase(
   for (const evidence of input.evidence) if (evidence.entity) registerEntity(evidence.entity);
 
   // D1 batch is transactional: entity upserts and all case records commit or roll back together.
-  const entityIdSql = "(SELECT id FROM entities WHERE chain = 'solana' AND entity_type = ? AND address = ?)";
   const entityBindings = (entity: EntityInput) => [entity.type, entity.address];
   const investigationId = id();
   const snapshotId = id();
