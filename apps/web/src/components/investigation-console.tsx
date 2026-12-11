@@ -102,6 +102,12 @@ type HistoryItem = {
 type WalletInvestigation = {
   investigationId: string;
   status: "partial" | "failed";
+  annotations: Array<{
+    id: string;
+    title: string;
+    detail: string;
+    sourceKey: "balances" | "trades" | "transfers" | "pnl";
+  }>;
   wallet: {
     address: string;
     balanceAssetCount: number;
@@ -1019,6 +1025,18 @@ export default function InvestigationConsole() {
         </div>
         <p className="muted">{walletResult.behavioralDna.interpretation} Sample: {walletResult.behavioralDna.sample.tradeCount} trades, {walletResult.behavioralDna.sample.transferCount} transfers, {walletResult.behavioralDna.sample.requestedWindowDays}-day requested window; pagination {walletResult.behavioralDna.sample.paginationComplete ? "complete for returned responses" : "partial or unknown"}.</p>
         <p className="muted">These are descriptive aggregates from CoinGecko-observed activity. They do not establish intent, common ownership, manipulation, causation or price impact.</p>
+        {walletResult.annotations.length > 0 && <>
+          <div className="section-heading"><span>OBSERVED SAMPLE NOTES</span><span>PROVENANCE-LINKED · NOT SCORED</span></div>
+          <div className="metric-grid two">
+            {walletResult.annotations.map((annotation) => (
+              <article className="metric-card" key={annotation.id}>
+                <p className="micro-label">{annotation.sourceKey.toUpperCase()} OBSERVATION</p>
+                <strong>{annotation.title}</strong>
+                <p>{annotation.detail}</p>
+              </article>
+            ))}
+          </div>
+        </>}
         <div className="metric-grid two">
           <article className="metric-card"><p className="micro-label">REALISED PnL (PROVIDER)</p><strong>{money(walletResult.wallet.realizedPnlUsd)}</strong><p>Provider-reported PnL across supported DEX tokens; native SOL and gas are excluded.</p></article>
           <article className="metric-card"><p className="micro-label">UNREALISED PnL (PROVIDER)</p><strong>{money(walletResult.wallet.unrealizedPnlUsd)}</strong><p>Unrealised value for the provider&apos;s supported Solana token set; not a full balance ledger.</p></article>
