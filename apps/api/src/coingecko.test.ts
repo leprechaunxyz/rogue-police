@@ -77,10 +77,10 @@ describe("CoinGeckoClient", () => {
   it("rejects one-sided wallet activity ranges before making a request", async () => {
     const fetchImpl = vi.fn();
     const client = new CoinGeckoClient({ apiKey: "test", fetchImpl });
-    await expect(client.getWalletTrades("wallet-address", { from: "1000" }))
-      .rejects.toThrow("requires both from and to");
-    await expect(client.getWalletTransfers("wallet-address", { to: "2000" }))
-      .rejects.toThrow("requires both from and to");
+    expect(() => client.getWalletTrades("wallet-address", { from: "1000" }))
+      .toThrow("requires both from and to");
+    expect(() => client.getWalletTransfers("wallet-address", { to: "2000" }))
+      .toThrow("requires both from and to");
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
