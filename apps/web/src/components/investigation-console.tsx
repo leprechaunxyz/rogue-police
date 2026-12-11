@@ -540,6 +540,7 @@ export default function InvestigationConsole() {
   const [v2Available, setV2Available] = useState(false);
   const [coinGeckoReady, setCoinGeckoReady] = useState(false);
   const [sessionReady, setSessionReady] = useState(false);
+  const [healthChecked, setHealthChecked] = useState(false);
   const [sessionError, setSessionError] = useState("");
 
   const request = useCallback(async (path: string, init: RequestInit = {}) => {
@@ -574,14 +575,14 @@ export default function InvestigationConsole() {
   }
 
   const loadHistory = useCallback(async () => {
-    if (!sessionReady) return;
+    if (!sessionReady || !healthChecked) return;
     setHistoryLoading(true);
     try {
       const data = await request(v2Available ? "/api/v2/history" : "/api/history");
       setHistory(normalizeHistory(data, v2Available));
     } catch { setHistory([]); }
     finally { setHistoryLoading(false); }
-  }, [request, v2Available, sessionReady]);
+  }, [request, v2Available, sessionReady, healthChecked]);
 
   useEffect(() => {
     let active = true;
@@ -604,21 +605,22 @@ export default function InvestigationConsole() {
         if (active) {
           setV2Available(data.databaseReachable === true);
           setCoinGeckoReady(data.coinGeckoConfigured === true);
+          setHealthChecked(true);
         }
       })
-      .catch(() => { if (active) setV2Available(false); });
+      .catch(() => { if (active) { setV2Available(false); setHealthChecked(true); } });
     return () => { active = false; };
   }, [request, sessionReady]);
 
   useEffect(() => {
-    if (!sessionReady) return;
+    if (!sessionReady || !healthChecked) return;
     let active = true;
     request(v2Available ? "/api/v2/history" : "/api/history")
       .then((data) => { if (active) setHistory(normalizeHistory(data, v2Available)); })
       .catch(() => { if (active) setHistory([]); })
       .finally(() => { if (active) setHistoryLoading(false); });
     return () => { active = false; };
-  }, [request, v2Available, sessionReady]);
+  }, [request, v2Available, sessionReady, healthChecked]);
 
   async function investigate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
