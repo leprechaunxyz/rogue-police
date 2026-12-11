@@ -64,6 +64,9 @@ type WalletInvestigation = {
     tradePages: number;
     transferPages: number;
     activityRecordsTruncated: boolean;
+    pnlPages: number;
+    pnlRecords: number;
+    pnlPaginationComplete: boolean;
   };
 };
 
@@ -422,8 +425,8 @@ export default function InvestigationConsole() {
           <article className="metric-card"><p className="micro-label">OBSERVED TRANSFERS</p><strong>{walletResult.wallet.observedTransferCount}</strong><p>Returned transfers from the provider's {walletResult.provider.activityWindowDays}-day default window.</p></article>
         </div>
         <div className="metric-grid two">
-          <article className="metric-card"><p className="micro-label">REALISED PnL (PROVIDER)</p><strong>{money(walletResult.wallet.realizedPnlUsd)}</strong><p>Descriptive CoinGecko metric; not proof of trading skill or manipulation.</p></article>
-          <article className="metric-card"><p className="micro-label">UNREALISED PnL (PROVIDER)</p><strong>{money(walletResult.wallet.unrealizedPnlUsd)}</strong><p>Current provider-reported estimate for returned Solana wallet data.</p></article>
+          <article className="metric-card"><p className="micro-label">REALISED PnL (PROVIDER)</p><strong>{money(walletResult.wallet.realizedPnlUsd)}</strong><p>Provider-reported PnL across supported DEX tokens; native SOL and gas are excluded.</p></article>
+          <article className="metric-card"><p className="micro-label">UNREALISED PnL (PROVIDER)</p><strong>{money(walletResult.wallet.unrealizedPnlUsd)}</strong><p>Unrealised value for the provider's supported Solana token set; not a full balance ledger.</p></article>
         </div>
         <article className="panel evidence-panel">
           <div className="panel-heading"><h3>Source coverage and limitations</h3><span>{walletResult.provider.successfulEndpoints.length}/4 endpoints responded</span></div>
@@ -431,6 +434,7 @@ export default function InvestigationConsole() {
           <div className="detail-row"><span>History completeness</span><b>{walletResult.provider.historyCompleteness.replaceAll("_", " ")}</b></div>
           <div className="detail-row"><span>Cursor pagination</span><b>{walletResult.provider.paginationComplete ? "Complete within the default window" : walletResult.provider.activityRecordsTruncated ? "Page limit reached; more records remain" : "Incomplete or unverified"}</b></div>
           <div className="detail-row"><span>Pages retrieved</span><b>{walletResult.provider.tradePages} trades · {walletResult.provider.transferPages} transfers</b></div>
+          <div className="detail-row"><span>PnL token statistics</span><b>{walletResult.provider.pnlRecords} records across {walletResult.provider.pnlPages} pages · {walletResult.provider.pnlPaginationComplete ? "complete" : "partial or unknown"}</b></div>
           <div className="detail-row"><span>Verdict</span><b>INSUFFICIENT DATA — behavioural analysis is not yet calibrated</b></div>
           {walletResult.provider.unavailableEndpoints.map((item, index) => <div className="detail-row" key={index}><span>{shorten(item.endpoint)}</span><b>HTTP {item.status}: {item.reason}</b></div>)}
           <div className="limitations"><p className="micro-label">INTERPRETATION RULE</p><p>Wallet PnL, activity counts and transfers are observations, not proof of manipulation. Shared counterparties or timing patterns require corroboration before any coordination claim.</p></div>
