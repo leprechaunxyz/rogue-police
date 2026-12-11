@@ -649,6 +649,7 @@ export interface TokenHistoryRecord {
   entryCount: number;
   entries: TokenHistoryEntry[];
   change: {
+    methodologyComparable: boolean | null;
     verdictChanged: boolean | null;
     riskScoreDelta: number | null;
     coverageDelta: number | null;
@@ -715,21 +716,29 @@ export async function getTokenHistory(
   }));
   const latest = entries[0];
   const previous = entries[1];
+  const methodologyComparable = latest && previous
+    ? latest.methodologyVersion === previous.methodologyVersion
+    : null;
   return {
     tokenAddress,
     entryCount: entries.length,
     entries,
     change: {
-      verdictChanged: latest && previous ? latest.verdict !== previous.verdict : null,
-      riskScoreDelta: latest?.riskScore !== null && latest?.riskScore !== undefined &&
-        previous?.riskScore !== null && previous?.riskScore !== undefined
+      methodologyComparable,
+      verdictChanged: methodologyComparable
+        ? latest.verdict !== previous.verdict
+        : null,
+      riskScoreDelta: methodologyComparable &&
+        latest.riskScore !== null && latest.riskScore !== undefined &&
+        previous.riskScore !== null && previous.riskScore !== undefined
         ? latest.riskScore - previous.riskScore
         : null,
-      coverageDelta: latest?.coverage !== null && latest?.coverage !== undefined &&
-        previous?.coverage !== null && previous?.coverage !== undefined
+      coverageDelta: methodologyComparable &&
+        latest.coverage !== null && latest.coverage !== undefined &&
+        previous.coverage !== null && previous.coverage !== undefined
         ? Number((latest.coverage - previous.coverage).toFixed(3))
         : null,
     },
-    interpretation: "This is a comparison of saved investigation snapshots for this browser session. Changes reflect observed evidence and methodology versions; they are not a prediction of future price or risk.",
+    interpretation: "This compares saved investigation snapshots for this browser session. Verdict, risk-score and coverage deltas are only calculated when the latest two cases use the same methodology version; changes are not a prediction of future price or risk.",
   };
 }
