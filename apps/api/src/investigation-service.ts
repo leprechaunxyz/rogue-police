@@ -168,7 +168,13 @@ export async function investigateToken(
     retrievedAt: new Date().toISOString(),
     payload: call.ok ? call.payload : { error: { status: call.errorStatus ?? 0, message: call.errorMessage ?? "Unavailable" } },
     pagination: call.key === "pools" ? { page: 1 } : call.key === "top_holders" ? { holders: 40 } : {},
-    completeness: !call.ok ? "unavailable" : call.key === "pools" && poolRows.length === 0 ? "partial" : "complete",
+    completeness: !call.ok
+      ? "unavailable"
+      : (call.key === "pools" && poolRows.length === 0) ||
+        (call.key === "top_holders" && holders.length === 0) ||
+        ((call.key === "token" || call.key === "info") && Object.keys(attributes(call.payload)).length === 0)
+        ? "partial"
+        : "complete",
   }));
   const observationIndex = new Map(calls.map((call, index) => [call.key, index]));
 
@@ -335,7 +341,8 @@ export async function investigateToken(
 
   const assessment = assessFindings(evidence.map((item) => item.finding));
   const successful = calls.filter((call) => call.ok);
-  const status = successful.length === calls.length
+  const completeObservationCount = observations.filter((observation) => observation.completeness === "complete").length;
+  const status = completeObservationCount === observations.length
     ? "complete"
     : successful.length > 0
       ? "partial"
@@ -360,13 +367,16 @@ export async function investigateToken(
   });
 
   const unavailableEndpoints = calls
-    .filter((call) => !call.ok)
-    .map((call) => ({
+    .map((call, index) => ({ call, observation: observations[index] }))
+    .filter(({ call, observation }) => !call.ok || observation.completeness !== "complete")
+    .map(({ call, observation }) => ({
       endpoint: call.endpoint,
-      status: call.errorStatus ?? 0,
-      reason: call.errorMessage ?? "Unavailable",
+      status: call.errorStatus ?? (observation.completeness === "partial" ? 200 : 0),
+      reason: call.errorMessage ?? (observation.completeness === "partial" ? "Endpoint returned incomplete data." : "Unavailable"),
     }));
-  const successfulEndpoints = successful.map((call) => call.endpoint);
+  const successfulEndpoints = calls
+    .filter((call, index) => call.ok && observations[index].completeness === "complete")
+    .map((call) => call.endpoint);
 
   return {
     investigationId: persisted.investigationId,
@@ -385,7 +395,7 @@ export async function investigateToken(
     provider: {
       successfulEndpoints,
       unavailableEndpoints,
-      coverage: Number((successful.length / calls.length).toFixed(3)),
+      coverage: Number((completeObservationCount / calls.length).toFixed(3)),
     },
     relatedWallets: evidence.filter((item) => item.entity?.type === "wallet").length,
   };
