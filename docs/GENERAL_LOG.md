@@ -29,6 +29,13 @@ This is the version-controlled companion to the **Rogue Police — Project HQ** 
 - Resolution committed as `a96eeb13859bc23eeabd43480cece3a17ea0f3f2` (`fix(api): type top-ten holder concentration fields`). This adds both fields to `TokenInvestigationResult.token`. CI for this fix has not yet been verified; do not treat it as green until a new workflow result confirms it.
 - No Cloudflare deployment is claimed for these commits. Continue by checking the new CI run, then the Cloudflare API and web staging build queues. Runtime smoke verification remains separate and unverified.
 
+## 2026-12-11 — Holder concentration type correction validated; staging builds queued
+
+- GitHub Actions run `48858216144` (run 253) for API type-fix commit `a96eeb13859bc23eeabd43480cece3a17ea0f3f2` completed successfully. Verified steps: unit tests, workspace typecheck, staging Worker bundle, lint and frontend production build all passed; deployable staging bundle publication and commit snapshot steps completed as part of the run.
+- Cloudflare API staging build `aeacbca7-417b-4dd5-8eae-7082a460ce1e` was observed as `queued` for the same source commit.
+- Cloudflare web staging build `c7b3fd81-257e-45d0-bc1e-8778340f2e15` was observed as `running` for the same source commit.
+- These are build states, not deployment confirmations. Wait for terminal build outcomes and verify the active Worker versions before recording deployments.
+
 ## Entry template
 
 For each substantive work session, record:
