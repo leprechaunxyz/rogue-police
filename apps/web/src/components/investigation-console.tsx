@@ -539,16 +539,14 @@ export default function InvestigationConsole() {
   const [exportError, setExportError] = useState("");
   const [v2Available, setV2Available] = useState(false);
   const [coinGeckoReady, setCoinGeckoReady] = useState(false);
+  const [sessionReady, setSessionReady] = useState(false);
+  const [sessionError, setSessionError] = useState("");
 
   const request = useCallback(async (path: string, init: RequestInit = {}) => {
-    let clientId = window.localStorage.getItem("rp_client");
-    if (!clientId) {
-      clientId = window.crypto.randomUUID();
-      window.localStorage.setItem("rp_client", clientId);
-    }
     const response = await fetch(path, {
       ...init,
-      headers: { "Content-Type": "application/json", "X-RP-Client": clientId, ...init.headers },
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json", ...init.headers },
       cache: "no-store",
     });
     const payload = await response.json().catch(() => ({}));
@@ -576,15 +574,30 @@ export default function InvestigationConsole() {
   }
 
   const loadHistory = useCallback(async () => {
+    if (!sessionReady) return;
     setHistoryLoading(true);
     try {
       const data = await request(v2Available ? "/api/v2/history" : "/api/history");
       setHistory(normalizeHistory(data, v2Available));
     } catch { setHistory([]); }
     finally { setHistoryLoading(false); }
-  }, [request, v2Available]);
+  }, [request, v2Available, sessionReady]);
 
   useEffect(() => {
+    let active = true;
+    request("/api/v2/session", { method: "POST" })
+      .then(() => { if (active) setSessionReady(true); })
+      .catch(() => {
+        if (active) {
+          setSessionError("A secure browser session could not be established. Refresh the page or try again later.");
+          setHistoryLoading(false);
+        }
+      });
+    return () => { active = false; };
+  }, [request]);
+
+  useEffect(() => {
+    if (!sessionReady) return;
     let active = true;
     request("/api/v2/health")
       .then((data) => {
@@ -595,16 +608,17 @@ export default function InvestigationConsole() {
       })
       .catch(() => { if (active) setV2Available(false); });
     return () => { active = false; };
-  }, [request]);
+  }, [request, sessionReady]);
 
   useEffect(() => {
+    if (!sessionReady) return;
     let active = true;
     request(v2Available ? "/api/v2/history" : "/api/history")
       .then((data) => { if (active) setHistory(normalizeHistory(data, v2Available)); })
       .catch(() => { if (active) setHistory([]); })
       .finally(() => { if (active) setHistoryLoading(false); });
     return () => { active = false; };
-  }, [request, v2Available]);
+  }, [request, v2Available, sessionReady]);
 
   async function investigate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -765,6 +779,7 @@ export default function InvestigationConsole() {
         <p className="eyebrow">INVESTIGATE BEHAVIOUR. CONNECT THE EVIDENCE.</p>
         <h1>Look beyond the token.<br /><span>Follow the behaviour.</span></h1>
         <p className="intro">Investigate Solana tokens through liquidity, holder distribution and wallet history. Every conclusion carries its evidence, confidence and known limitations.</p>
+        {sessionError && <div className="error-banner" role="alert">{sessionError}</div>}
         {v2Available && !coinGeckoReady && <div className="error-banner" role="status">CoinGecko data access is not configured in this Cloudflare environment. Token and wallet investigations are paused until the COINGECKO_API_KEY Worker secret is provisioned.</div>}
         <form className="search-panel" onSubmit={investigate}>
           <label htmlFor="mint">SOLANA TOKEN MINT ADDRESS</label>
