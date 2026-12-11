@@ -841,3 +841,11 @@ For each substantive work session, record:
 - Next implementation plan: select the most-traded sampled pool; capture 30 days of hourly OHLCV for target and quote tokens; capture bounded liquidity add/remove events. Unsupported DEXes or plan errors are marked unavailable; no provider substitution.
 - Methodological boundary: liquidity events are flow/delta records, not historical reserve snapshots. They cannot alone reconstruct exact depth because swaps and price changes also alter reserves. First output should be hourly post-sell price-movement association and observed liquidity-event context—not causal impact or historical liquidity ratio. Keep sell-impact scoring gated until coverage is sufficient and quote/market movement can be controlled.
 - No code or deployment yet for this phase; recurring-seller role release still awaits staging build and smoke.
+
+
+### Smoke 31 harness mismatch — evidence links are a separate collection — 2026-12-11
+
+- Staging smoke run `48894176590` (run 31, harness `.25`) failed at the new trader-link assertion after all earlier checks passed.
+- Diagnosis: persisted GET `/api/v2/investigations/{id}` returns evidence rows in `result.evidence` and wallet links separately in `result.evidenceLinks`. The harness incorrectly expected `relatedEntityAddress` on each evidence row. Link rows expose `evidence_id`, `related_entity_type`, and `related_entity_address`.
+- This is a smoke-harness contract mismatch, not evidence of missing D1 links. The immediate POST result includes `relatedEntityAddress`; persisted GET requires joining `evidence.id` to `evidenceLinks.evidence_id`.
+- Update the smoke to count wallet links by joining both collections, retain the all-trader-evidence linked invariant, and rerun against API `4a55d81b-eeff-489e-9b9f-0c3f460b90d7`. No backend change.
