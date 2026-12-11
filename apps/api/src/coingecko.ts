@@ -7,6 +7,8 @@ export interface CoinGeckoClientOptions {
 export interface WalletPaginationOptions {
   perPage?: number;
   cursor?: string;
+  from?: string;
+  to?: string;
 }
 
 export interface WalletPnlPaginationOptions {
@@ -129,18 +131,28 @@ export class CoinGeckoClient {
   }
 
   getWalletTrades(address: string, options: WalletPaginationOptions = {}) {
+    if (Boolean(options.from) !== Boolean(options.to)) throw new Error("Wallet activity range requires both from and to.");
     const query = new URLSearchParams({
-      per_page: String(Math.min(100, Math.max(1, Math.floor(options.perPage ?? 100)))),
+      per_page: String(Math.min(300, Math.max(1, Math.floor(options.perPage ?? 100)))),
     });
     if (options.cursor) query.set("cursor", options.cursor);
+    if (options.from && options.to) {
+      query.set("from", options.from);
+      query.set("to", options.to);
+    }
     return this.get<unknown>(`/onchain/networks/solana/wallets/${encodeURIComponent(address)}/trades?${query}`);
   }
 
   getWalletTransfers(address: string, options: WalletPaginationOptions = {}) {
+    if (Boolean(options.from) !== Boolean(options.to)) throw new Error("Wallet activity range requires both from and to.");
     const query = new URLSearchParams({
-      per_page: String(Math.min(100, Math.max(1, Math.floor(options.perPage ?? 100)))),
+      per_page: String(Math.min(300, Math.max(1, Math.floor(options.perPage ?? 100)))),
     });
     if (options.cursor) query.set("cursor", options.cursor);
+    if (options.from && options.to) {
+      query.set("from", options.from);
+      query.set("to", options.to);
+    }
     return this.get<unknown>(`/onchain/networks/solana/wallets/${encodeURIComponent(address)}/transfers?${query}`);
   }
 
