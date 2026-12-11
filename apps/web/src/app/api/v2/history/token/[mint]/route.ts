@@ -21,6 +21,6 @@ export async function GET(
   return proxyWorker(
     request,
     "/api/v2/history/token/" + encodeURIComponent(mint) + "?limit=" + limit,
-    { requiresClient: true },
+    { requiresSession: true },
   );
 }
