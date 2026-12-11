@@ -1,5 +1,5 @@
-const smokeVersion = "2026-12-11.4";
-const apiOrigin = (process.env.RP_STAGING_API_ORIGIN ?? "https://rogue-police-api-staging.leprechaunxyz.workers.dev").replace(/\/$/, "");
+const smokeVersion = "2026-12-11.5";
+const webOrigin = (process.env.RP_STAGING_WEB_ORIGIN ?? "https://rogue-police-web-staging.leprechaunxyz.workers.dev").replace(/\/$/, "");
 const tokenMint = "So11111111111111111111111111111111111111112";
 const observedWallet = "BfZJDayNmQVrKn6uB8djVrTdhofUeSeNj9x4XCBsxg55";
 
@@ -8,7 +8,7 @@ async function readJson(response) {
 }
 
 async function createSession() {
-  const response = await fetch(apiOrigin + "/api/v2/session", {
+  const response = await fetch(webOrigin + "/api/v2/session", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: "{}",
@@ -25,7 +25,7 @@ async function createSession() {
 }
 
 async function apiRequest(path, cookie, init = {}) {
-  const response = await fetch(apiOrigin + path, {
+  const response = await fetch(webOrigin + path, {
     ...init,
     headers: { Cookie: cookie, ...(init.headers ?? {}) },
     cache: "no-store",
@@ -36,7 +36,13 @@ async function apiRequest(path, cookie, init = {}) {
   return body;
 }
 
-const healthResponse = await fetch(apiOrigin + "/api/v2/health", {
+const webResponse = await fetch(webOrigin + "/", { cache: "no-store", signal: AbortSignal.timeout(20_000) });
+const html = await webResponse.text();
+if (!webResponse.ok || !html.toLowerCase().includes("rogue police")) {
+  throw new Error("Staging web application did not return the Rogue Police page (HTTP " + webResponse.status + ").");
+}
+
+const healthResponse = await fetch(webOrigin + "/api/v2/health", {
   cache: "no-store",
   signal: AbortSignal.timeout(20_000),
 });
@@ -77,6 +83,19 @@ if (primaryCaseId) {
   if (!Array.isArray(historyPayload.items)) throw new Error("History endpoint returned an invalid response.");
 }
 
+let tokenHistoryPayload = null;
+let graphPayload = null;
+if (token?.investigationId) {
+  tokenHistoryPayload = await apiRequest("/api/v2/history/token/" + encodeURIComponent(tokenMint), cookie);
+  if (!Array.isArray(tokenHistoryPayload.result?.entries) || !tokenHistoryPayload.result.entries.some((item) => item.investigationId === token.investigationId)) {
+    throw new Error("Token history did not include the current session's saved case.");
+  }
+  graphPayload = await apiRequest("/api/v2/graph/wallet/" + encodeURIComponent(observedWallet), cookie);
+  if (!Array.isArray(graphPayload.result?.connections)) {
+    throw new Error("Wallet graph endpoint returned an invalid response.");
+  }
+}
+
 const secondCookie = await createSession();
 const isolatedHistory = await apiRequest("/api/v2/history", secondCookie);
 if (!Array.isArray(isolatedHistory.items) || (primaryCaseId && isolatedHistory.items.some((item) => item.id === primaryCaseId))) {
@@ -84,6 +103,7 @@ if (!Array.isArray(isolatedHistory.items) || (primaryCaseId && isolatedHistory.i
 }
 
 const summary = {
+  web: { http: webResponse.status, pageTitlePresent: html.toLowerCase().includes("rogue police") },
   health: { http: healthResponse.status, databaseReachable: health.databaseReachable, coinGeckoConfigured: health.coinGeckoConfigured },
   token: {
     httpStatus: tokenPayload.__httpStatus ?? 200,
@@ -95,6 +115,8 @@ const summary = {
     incompleteEndpoints: token?.provider?.incompleteEndpoints?.length ?? 0,
     unavailableEndpoints: token?.provider?.unavailableEndpoints?.length ?? 0,
     persistedObservations: token?.investigationId ? (casePayload?.result?.observations?.length ?? 0) : 0,
+    tokenHistoryEntries: tokenHistoryPayload?.result?.entryCount ?? 0,
+    graphConnections: graphPayload?.result?.connectionCount ?? 0,
   },
   wallet: {
     httpStatus: walletPayload.__httpStatus ?? 200,
