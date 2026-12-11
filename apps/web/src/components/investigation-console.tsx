@@ -11,8 +11,26 @@ type WalletFinding = {
   summary: string;
   evidence: Array<{ token_address: string; symbol: string; realized_pnl_usd: number; drawdown_pct: number }>;
 };
+type TokenActivity = {
+  tradeCount: number;
+  buyCount: number;
+  sellCount: number;
+  buyVolumeUsd: number | null;
+  sellVolumeUsd: number | null;
+  buyVolumePricedCount: number;
+  sellVolumePricedCount: number;
+  buyVolumeCoverage: number;
+  sellVolumeCoverage: number;
+  largestSellUsd: number | null;
+  uniqueTraders: number;
+  uniquePools: number;
+  providerFlaggedAnomalousTrades: number;
+  paginationComplete: boolean;
+  recordsTruncated: boolean;
+};
 type Investigation = {
   token: { address: string; name: string; symbol: string; price_usd: number | null; liquidity_usd: number | null; market_cap_usd: number | null; fdv_usd: number | null };
+  activity?: TokenActivity;
   verdict: string;
   verdict_reason: string;
   composite_risk_score: number | null;
@@ -109,6 +127,7 @@ type V2TokenResult = {
   provider: { successfulEndpoints: string[]; unavailableEndpoints: Array<{ endpoint: string; status: number; reason: string }>; incompleteEndpoints: Array<{ endpoint: string; status: number; reason: string }>; coverage: number };
   relatedWallets: number;
   evidence: Array<{ id: string; domain: string; title: string; detail: string; polarity: string; severity: number; confidence: number; evidenceClass: string; relatedEntityAddress: string | null }>;
+  activity?: TokenActivity;
 };
 type V2Case = {
   investigation: Record<string, unknown>;
@@ -136,11 +155,12 @@ function asString(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value.trim() : null;
 }
 function v2Display(result: V2TokenResult): Investigation {
-  const { token, assessment, provider } = result;
+  const { token, assessment, provider, activity } = result;
   const issues = [...provider.unavailableEndpoints, ...provider.incompleteEndpoints].map((item) =>
     `${item.endpoint}: ${item.reason} (HTTP ${item.status || "unavailable"})`,
   );
   return {
+    activity,
     token: {
       address: token.address,
       name: token.name ?? "Unknown token",
@@ -210,7 +230,27 @@ function v2CaseDisplay(data: V2Case): Investigation {
     !item.endpoint.includes("/top_holders"),
   );
   const tokenAttrs = asRecord(asRecord(asRecord(tokenObservation?.payload).data).attributes);
-  const assessment = (data.snapshots[0]?.payload ?? {}) as V2Assessment;
+  const snapshotPayload = asRecord(data.snapshots[0]?.payload);
+  const assessment = asRecord(snapshotPayload.assessment ?? snapshotPayload) as V2Assessment;
+  const report = asRecord(snapshotPayload.report);
+  const activityRecord = asRecord(report.activity);
+  const activity: TokenActivity | undefined = Object.keys(activityRecord).length ? {
+    tradeCount: asNumber(activityRecord.tradeCount) ?? 0,
+    buyCount: asNumber(activityRecord.buyCount) ?? 0,
+    sellCount: asNumber(activityRecord.sellCount) ?? 0,
+    buyVolumeUsd: asNumber(activityRecord.buyVolumeUsd),
+    sellVolumeUsd: asNumber(activityRecord.sellVolumeUsd),
+    buyVolumePricedCount: asNumber(activityRecord.buyVolumePricedCount) ?? 0,
+    sellVolumePricedCount: asNumber(activityRecord.sellVolumePricedCount) ?? 0,
+    buyVolumeCoverage: asNumber(activityRecord.buyVolumeCoverage) ?? 0,
+    sellVolumeCoverage: asNumber(activityRecord.sellVolumeCoverage) ?? 0,
+    largestSellUsd: asNumber(activityRecord.largestSellUsd),
+    uniqueTraders: asNumber(activityRecord.uniqueTraders) ?? 0,
+    uniquePools: asNumber(activityRecord.uniquePools) ?? 0,
+    providerFlaggedAnomalousTrades: asNumber(activityRecord.providerFlaggedAnomalousTrades) ?? 0,
+    paginationComplete: activityRecord.paginationComplete === true,
+    recordsTruncated: activityRecord.recordsTruncated === true,
+  } : undefined;
   const links = data.evidenceLinks;
   const complete = data.observations.filter((item) => item.completeness === "complete");
   const unavailableEndpoints = data.observations.filter((item) => item.completeness === "unavailable").map((item) => ({
@@ -245,6 +285,7 @@ function v2CaseDisplay(data: V2Case): Investigation {
     assessment,
     provider,
     relatedWallets,
+    activity,
     evidence: data.evidence.map((item) => {
       const link = links.find((candidate) => candidate.evidence_id === item.id);
       return {
@@ -588,6 +629,22 @@ export default function InvestigationConsole() {
           <article className="metric-card"><p className="micro-label">COMPOSITE RISK</p><strong>{result.composite_risk_score == null ? "—" : result.composite_risk_score + "/100"}</strong><div className="meter"><span style={{ width: (result.composite_risk_score ?? 0) + "%" }} /></div><p>Only scored when legacy coverage gates permit.</p></article>
           <article className="metric-card"><p className="micro-label">{result.api_version === "v2" ? "RELATED WALLET LINKS" : "WALLETS EXAMINED"}</p><strong>{result.wallets_examined}</strong><p>{result.api_version === "v2" ? "Observed top-holder relationships; not independent wallet verdicts." : `${result.collapse_candidates} target-token drawdown candidates`}</p></article>
         </div>
+        {result.api_version === "v2" && result.activity && (
+          <>
+            <div className="section-heading"><span>30-DAY TOKEN TRADE ACTIVITY</span><span>DESCRIPTIVE ONLY · COINGECKO</span></div>
+            <div className="metric-grid">
+              <article className="metric-card"><p className="micro-label">OBSERVED TRADES</p><strong>{result.activity.tradeCount}</strong><p>{result.activity.buyCount} buys · {result.activity.sellCount} sells</p></article>
+              <article className="metric-card"><p className="micro-label">DISTINCT TRADERS / POOLS</p><strong>{result.activity.uniqueTraders} / {result.activity.uniquePools}</strong><p>Unique transaction senders and pools in returned trades.</p></article>
+              <article className="metric-card"><p className="micro-label">BUY VOLUME (PRICED)</p><strong>{money(result.activity.buyVolumeUsd)}</strong><p>{result.activity.buyVolumePricedCount}/{result.activity.buyCount} buys priced · {Math.round(result.activity.buyVolumeCoverage * 100)}% coverage</p></article>
+              <article className="metric-card"><p className="micro-label">SELL VOLUME (PRICED)</p><strong>{money(result.activity.sellVolumeUsd)}</strong><p>{result.activity.sellVolumePricedCount}/{result.activity.sellCount} sells priced · {Math.round(result.activity.sellVolumeCoverage * 100)}% coverage</p></article>
+            </div>
+            <div className="metric-grid two">
+              <article className="metric-card"><p className="micro-label">LARGEST OBSERVED SELL</p><strong>{money(result.activity.largestSellUsd)}</strong><p>Largest priced sell in the retrieved 30-day sample.</p></article>
+              <article className="metric-card"><p className="micro-label">PROVIDER-FLAGGED ANOMALIES</p><strong>{result.activity.providerFlaggedAnomalousTrades}</strong><p>CoinGecko anomaly flags; not independent proof of manipulation.</p></article>
+            </div>
+            <p className="muted">Trade aggregates are descriptive. They do not establish price impact, manipulation, wash trading, intent or common ownership. Cursor coverage: {result.activity.paginationComplete ? "complete for the returned 30-day window" : result.activity.recordsTruncated ? "bounded page limit reached; more trades remain" : "partial or unavailable"}.</p>
+          </>
+        )}
         {result.api_version === "v2" ? (
           <div className="metric-grid two">
             <article className="metric-card"><p className="micro-label">EVIDENCE COVERAGE</p><strong>{Math.round((result.evidence_coverage ?? 0) * 100)}%</strong><p>Coverage of eligible, independent evidence groups.</p></article>
