@@ -1,6 +1,6 @@
 import { CoinGeckoClient } from "./coingecko";
 import { investigateToken, isValidSolanaMint } from "./investigation-service";
-import { enforceScanRateLimit } from "./rate-limit";
+import { enforceScanRateLimit, enforceSessionCreationRateLimit } from "./rate-limit";
 import { getInvestigationCase, getTokenHistory, getWalletGraph, listInvestigationCases, type D1Database } from "./storage";
 import { investigateWallet, isValidSolanaWallet } from "./wallet-investigation-service";
 
@@ -107,6 +107,17 @@ const worker = {
       try {
         const existingActor = await resolveSessionActor(request, env.DB);
         if (existingActor) return json({ ok: true, session: "active" }, 200, cors);
+        const sessionLimit = await enforceSessionCreationRateLimit(
+          env.DB,
+          request.headers.get("CF-Connecting-IP"),
+        );
+        if (!sessionLimit.allowed) {
+          return json(
+            { error: { code: "SESSION_RATE_LIMITED", message: "Too many session requests. Wait before trying again." } },
+            429,
+            { ...cors, "retry-after": String(sessionLimit.retryAfterSeconds) },
+          );
+        }
         const token = createSessionToken();
         const actorId = crypto.randomUUID();
         const createdAt = new Date();
