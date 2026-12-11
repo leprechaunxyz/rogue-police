@@ -299,6 +299,9 @@ function v2Display(result: V2TokenResult): Investigation {
         : "latest chart point could not be compared with current token-info count";
     issues.push(`Historical holder chart is beta and excluded from the verdict score. ${holderTrend.points}/${holderTrend.requestedDays} daily points returned; ${currentMatch}.`);
   }
+  if (provider.tradePages > 0) {
+    issues.push(`Token trade sample: ${provider.tradeRecords} records across ${provider.tradePages} pages; ${provider.tradePaginationComplete ? "cursor pagination complete" : "cursor remains or page cap reached"}. The requested 30-day window remains unverified.`);
+  }
   return {
     activity,
     holderTrend,
@@ -1070,6 +1073,7 @@ export default function InvestigationConsole() {
             <div className="detail-row"><span>Holder sample coverage</span><b>{result.provider?.holderSampleCount ?? result.token.top_holders_sampled ?? 0} / {result.provider?.holderTotalCount ?? "unknown"} total holders · {result.provider?.holderSampleComplete ? "full holder set" : "bounded top-holder sample"}</b></div>
             <div className="detail-row"><span>Pool coverage</span><b>{result.provider?.poolRecords ?? 0} pools across {result.provider?.poolPages ?? 0} pages · {result.provider?.poolPaginationComplete ? "complete" : "partial / bounded"}</b></div>
             <div className="detail-row"><span>30-day holder-count trend (beta; not scored)</span><b>{result.holderTrend?.change == null ? "Change unavailable" : `${result.holderTrend.change > 0 ? "+" : ""}${result.holderTrend.change} holders (${result.holderTrend.changePct == null ? "—" : `${result.holderTrend.changePct > 0 ? "+" : ""}${result.holderTrend.changePct.toFixed(2)}%`})`} · ${result.holderTrend?.points ?? 0}/30 daily points · {result.holderTrend?.latestCountMatchesCurrentInfo === true ? "latest point matches current count" : result.holderTrend?.latestCountMatchesCurrentInfo === false ? "latest point differs from current count" : "current count not comparable"} · {result.holderTrend?.complete ? "complete" : "partial / unverified"}</b></div>
+            <div className="detail-row"><span>Token trade sample</span><b>{result.provider?.tradeRecords ?? 0} records across {result.provider?.tradePages ?? 0} pages · {result.provider?.tradePaginationComplete ? "complete" : "partial / cursor remains"} · 30-day window unverified</b></div>
           </div>
         )}
         <div className="detail-grid">

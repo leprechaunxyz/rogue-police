@@ -1,4 +1,4 @@
-const smokeVersion = "2026-12-11.12";
+const smokeVersion = "2026-12-11.13";
 const webOrigin = (process.env.RP_STAGING_WEB_ORIGIN ?? "https://rogue-police-web-staging.leprechaunxyz.workers.dev").replace(/\/$/, "");
 const tokenMint = "So11111111111111111111111111111111111111112";
 const observedWallet = "BfZJDayNmQVrKn6uB8djVrTdhofUeSeNj9x4XCBsxg55";
@@ -123,6 +123,10 @@ const summary = {
     holderSampleComplete: token?.provider?.holderSampleComplete ?? null,
     holderHistoryPoints: token?.provider?.holderHistoryPoints ?? 0,
     holderHistoryComplete: token?.provider?.holderHistoryComplete ?? null,
+    tradePages: token?.provider?.tradePages ?? 0,
+    tradeRecords: token?.provider?.tradeRecords ?? 0,
+    tradePaginationComplete: token?.provider?.tradePaginationComplete ?? null,
+    tradeRecordsTruncated: token?.provider?.tradeRecordsTruncated ?? null,
     holderTrendChange: token?.holderTrend?.change ?? null,
     holderTrendChangePct: token?.holderTrend?.changePct ?? null,
     holderTrendLatestMatchesInfo: token?.holderTrend?.latestCountMatchesCurrentInfo ?? null,
@@ -178,9 +182,11 @@ if (
 const poolObservation = casePayload?.result?.observations?.find((item) => item.endpoint?.includes("/pools"));
 const holderObservation = casePayload?.result?.observations?.find((item) => item.endpoint?.includes("/top_holders"));
 const holderChartObservation = casePayload?.result?.observations?.find((item) => item.endpoint?.includes("/holders_chart"));
+const tradeObservation = casePayload?.result?.observations?.find((item) => item.endpoint?.includes("/trades"));
 const poolPagination = poolObservation?.pagination ?? {};
 const holderPagination = holderObservation?.pagination ?? {};
 const holderChartPagination = holderChartObservation?.pagination ?? {};
+const tradePagination = tradeObservation?.pagination ?? {};
 if (
   poolPagination.pageCount !== token.provider.poolPages ||
   poolPagination.returnedRecordCount !== token.provider.poolRecords ||

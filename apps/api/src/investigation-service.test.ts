@@ -367,6 +367,7 @@ describe("investigateToken", () => {
     const result = await investigateToken(db, client, MINT);
 
     expect(getTokenTrades).toHaveBeenCalledTimes(5);
+    expect(getTokenTrades.mock.calls[0]?.[1]?.perPage).toBe(75);
     expect(getTokenTrades.mock.calls[4]?.[1]?.cursor).toBe("next-page-4");
     expect(result.activity.tradeCount).toBe(5);
     expect(result.activity.paginationComplete).toBe(false);
