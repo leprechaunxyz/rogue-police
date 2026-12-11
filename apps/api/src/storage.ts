@@ -60,6 +60,8 @@ export interface InvestigationCaseInput {
   status: "queued" | "running" | "complete" | "partial" | "failed";
   assessment: Assessment;
   methodologyVersion: string;
+  methodologyDescription?: string;
+  methodologyConfiguration?: Record<string, unknown>;
   observations: ObservationInput[];
   evidence: EvidenceInput[];
   findings: FindingInput[];
@@ -189,6 +191,17 @@ export async function persistInvestigationCase(
   const observationIds = input.observations.map(() => id());
   const evidenceIds = input.evidence.map(() => id());
   const statements: D1PreparedStatement[] = [];
+
+  statements.push(db.prepare(
+    `INSERT OR IGNORE INTO methodology_versions
+      (version, description, configuration_json, created_at)
+     VALUES (?, ?, ?, ?)`,
+  ).bind(
+    input.methodologyVersion,
+    input.methodologyDescription ?? "Rogue Police evidence-led investigation methodology.",
+    json(input.methodologyConfiguration ?? {}),
+    timestamp,
+  ));
 
   statements.push(db.prepare(
     `INSERT INTO investigations
