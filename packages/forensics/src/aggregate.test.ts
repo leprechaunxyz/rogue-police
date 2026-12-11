@@ -163,6 +163,16 @@ describe("assessFindings", () => {
     expect(result.coverage).toBe(0.9);
   });
 
+  it("does not let zero-confidence evidence inflate dependency coverage", () => {
+    const result = assessFindings([
+      finding({ id: "supported-risk", severity: 85, confidence: 0.95, coverage: 0.9, dependencyKey: "same-risk" }),
+      finding({ id: "zero-confidence", severity: 100, confidence: 0, coverage: 1, dependencyKey: "same-risk" }),
+    ]);
+
+    expect(result.coverage).toBe(0.9);
+    expect(result.riskScore).toBe(81);
+  });
+
   it("returns insufficient data when all otherwise scorable evidence has zero strength", () => {
     const result = assessFindings([
       finding({ confidence: 0, severity: 100, coverage: 1 }),
