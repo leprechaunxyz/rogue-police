@@ -82,7 +82,10 @@ const worker = {
   async scheduled(_controller: unknown, env: WorkerEnv): Promise<void> {
     if (!env.DB) return;
     const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-    await env.DB.prepare("DELETE FROM api_rate_limits WHERE window_start < ?").bind(cutoff).run();
+    await Promise.all([
+      env.DB.prepare("DELETE FROM api_rate_limits WHERE window_start < ?").bind(cutoff).run(),
+      env.DB.prepare("DELETE FROM browser_sessions WHERE expires_at < ?").bind(new Date().toISOString()).run(),
+    ]);
   },
 
   async fetch(request: Request, env: WorkerEnv): Promise<Response> {
