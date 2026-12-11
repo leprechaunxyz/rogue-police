@@ -1,15 +1,27 @@
 import { describe, expect, it } from "vitest";
 import worker from "./index";
+import type { D1Database } from "./storage";
 
-describe("Worker API shell", () => {
+const healthyDb = {
+  prepare: () => ({
+    bind() { return this; },
+    first: async () => ({ ok: 1 }),
+    all: async () => ({ success: true, results: [] }),
+    run: async () => ({ success: true }),
+  }),
+  batch: async () => [],
+} as unknown as D1Database;
+
+describe("Worker API v2", () => {
   it("exposes a versioned health endpoint without leaking secrets", async () => {
     const response = await worker.fetch(
       new Request("https://api.example.test/api/v2/health"),
-      { COINGECKO_API_KEY: "must-not-be-returned" },
+      { DB: healthyDb, COINGECKO_API_KEY: "must-not-be-returned" },
     );
     const body = await response.json() as Record<string, unknown>;
     expect(response.status).toBe(200);
     expect(body.apiVersion).toBe("v2");
+    expect(body.databaseReachable).toBe(true);
     expect(body.coinGeckoConfigured).toBe(true);
     expect(JSON.stringify(body)).not.toContain("must-not-be-returned");
   });
@@ -30,20 +42,62 @@ describe("Worker API shell", () => {
       new Request("https://api.example.test/api/v2/health", {
         headers: { Origin: "https://malicious.example" },
       }),
-      { APP_ORIGIN: "https://rogue-police.example" },
+      { DB: healthyDb, APP_ORIGIN: "https://rogue-police.example" },
     );
     expect(response.headers.get("access-control-allow-origin")).toBeNull();
   });
 
-  it("allows the configured frontend origin", async () => {
+  it("allows the configured frontend origin and custom client header", async () => {
     const response = await worker.fetch(
       new Request("https://api.example.test/api/v2/health", {
         headers: { Origin: "https://rogue-police.example" },
       }),
-      { APP_ORIGIN: "https://rogue-police.example" },
+      { DB: healthyDb, APP_ORIGIN: "https://rogue-police.example" },
     );
     expect(response.headers.get("access-control-allow-origin")).toBe(
       "https://rogue-police.example",
     );
+    expect(response.headers.get("access-control-allow-headers")).toContain("X-RP-Client");
+  });
+
+  it("rejects malformed mint addresses before provider access", async () => {
+    const response = await worker.fetch(
+      new Request("https://api.example.test/api/v2/investigations/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-RP-Client": "12345678-1234-1234-1234-123456789abc" },
+        body: JSON.stringify({ mint: "not-a-solana-address" }),
+      }),
+      { DB: healthyDb, COINGECKO_API_KEY: "test" },
+    );
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      error: { code: "INVALID_MINT", message: "Enter a valid Solana mint address." },
+    });
+  });
+
+  it("rejects missing client session identifiers", async () => {
+    const response = await worker.fetch(
+      new Request("https://api.example.test/api/v2/investigations/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mint: "So11111111111111111111111111111111111111112" }),
+      }),
+      { DB: healthyDb, COINGECKO_API_KEY: "test" },
+    );
+    expect(response.status).toBe(400);
+    expect((await response.json() as { error: { code: string } }).error.code).toBe("INVALID_CLIENT");
+  });
+
+  it("fails closed when CoinGecko credentials are not configured", async () => {
+    const response = await worker.fetch(
+      new Request("https://api.example.test/api/v2/investigations/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-RP-Client": "12345678-1234-1234-1234-123456789abc" },
+        body: JSON.stringify({ mint: "So11111111111111111111111111111111111111112" }),
+      }),
+      { DB: healthyDb },
+    );
+    expect(response.status).toBe(503);
+    expect((await response.json() as { error: { code: string } }).error.code).toBe("PROVIDER_NOT_CONFIGURED");
   });
 });
