@@ -17,3 +17,6 @@ head_sampling_rate = 1
 
 # No CoinGecko API key is bound in staging. Add the same key as a Worker secret
 # only after the account owner has explicitly provisioned staging credentials.
+
+[triggers]
+crons = ["0 * * * *"]
