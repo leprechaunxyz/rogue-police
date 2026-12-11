@@ -553,3 +553,10 @@ For each substantive work session, record:
 - On quota exhaustion the endpoint returns HTTP 429 with `Retry-After`; added unit coverage for successful hashed reservations, minute/hour exhaustion, and missing-IP behavior.
 - Commits: `930a7f87a82b217a66683b7064669dc7e5f60e22`, `e66dbbaa9ee23fe5cf0d2d3ca7fde1bab44e5016`, `c13672117ecf5b1f9ab5b45a54c04329692ce340`. CI and staging deployment pending.
 - This is an abuse-control layer, not a substitute for full user authentication or a guarantee against distributed IP rotation.
+
+
+### Token trader graph evidence: correct unverified-window wording — 2026-12-11
+
+- Audit of persisted token findings exposed a provenance-language defect: trader graph evidence described trades as being in a "retrieved 30-day sample" even though the service correctly sets `tradeWindowVerified=false`. This could overstate the provider's verified historical coverage.
+- Corrected each trader evidence detail to say that a 30-day window was requested but not verified, and to disclose the actual observed sample span in seconds when available (or explicitly say the span is unavailable). Related entity metadata now records `requestedActivityWindowDays`, `activityWindowVerified:false`, and `observedTradeSampleSpanSeconds`, rather than implying a verified 30-day interval.
+- Added a regression assertion preventing the former wording. Commits: `69b67b182664cef22ea9895342304e6742b994d7`, `c42ca4db0278bd6e236c538265406c11e23209f2`. CI and staging deployment pending.
