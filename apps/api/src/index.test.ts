@@ -55,6 +55,33 @@ describe("Worker API v2", () => {
     expect(cookie).not.toContain("server-issued-test-actor");
   });
 
+  it("throttles anonymous session bootstrap by the Cloudflare client IP", async () => {
+    const first = vi.fn(async () => null);
+    const statement = {
+      bind: vi.fn(() => statement),
+      first,
+      all: async () => ({ success: true, results: [] }),
+      run: async () => ({ success: true }),
+    };
+    const db = {
+      prepare: vi.fn(() => statement),
+      batch: async () => [],
+    } as unknown as D1Database;
+
+    const response = await worker.fetch(
+      new Request("https://api.example.test/api/v2/session", {
+        method: "POST",
+        headers: { "CF-Connecting-IP": "203.0.113.10" },
+      }),
+      { DB: db },
+    );
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get("retry-after")).toBeTruthy();
+    expect((await response.json() as { error: { code: string } }).error.code).toBe("SESSION_RATE_LIMITED");
+    expect(first).toHaveBeenCalledTimes(2);
+  });
+
   it("does not trust a spoofed X-RP-Client header", async () => {
     const response = await worker.fetch(
       new Request("https://api.example.test/api/v2/history", {
