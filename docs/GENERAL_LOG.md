@@ -395,3 +395,15 @@ For each substantive work session, record:
 - Wallet capture succeeded across four endpoint families; the tested wallet had one fully covered balance holding. Wallet verdict remains `INSUFFICIENT DATA` pending calibrated behavioural findings. Graph endpoint returned a valid response but zero connections for the selected test wallet; this smoke assertion verifies endpoint shape, not a non-empty relationship traversal.
 - The earlier failed attempts were timing/assertion issues: run 10 attempt 1 used an overly strict null-holder-chart assertion; run 11 attempt 1 began before the API deployment completed. The corrected assertion and post-deployment reruns now pass.
 - Current staging API version remains `7ef6007e-79c3-495d-88d7-4c67f7104baf` at 100% traffic. Production Worker/D1 and Vercel remain untouched.
+
+
+### Holder-trend beta guard and full staging verification — 2026-12-11
+
+- Added a source-consistency check comparing the latest historical chart point with CoinGecko's current token-info holder count. The report marks the latest point as matching only when the absolute difference is <=1%; it is a data-quality annotation, not a risk score.
+- Updated the React UI to label the holder chart **beta / not scored**, show the 30-day point count and observed change, and indicate whether the latest chart point aligns with current token-info count. The methodology caveat also explicitly excludes beta holder trend from verdict scoring.
+- Active staging API version `d4f8a54b-8124-4f57-9f83-3fd2f5fbc6b5` (100% traffic); active staging frontend version `c42ad4c8-9dc6-46e9-9121-d0b22d35e7ad` (100% traffic).
+- CI run `48878421288` (run 386, commit `8193ccb840dd1dc2149b09d3b6dad1799067cbf1`) passed. Staging smoke run `48878421207` (run 13, attempt 2, same commit) passed.
+- Live smoke observations: 27 valid daily holder-chart points for the requested 30 days; observed first-to-last change `-5,045,100` (`-56.286%`). The latest point matches the current token-info holder count within the 1% check. Because the endpoint is beta and the 30-day series has only 27 valid points, this movement is displayed as descriptive/unverified and does not affect the verdict.
+- Live token case remains `partial` / `INSUFFICIENT DATA`: 2 of 6 source observations complete, 4 incomplete, none unavailable. The pool collector returned 200 records across 10 pages and reports more may remain; the top-holder endpoint returned 40 of 3,921,601 holders; trade pagination remains bounded. The wallet smoke case has 4/4 successful sources and a complete one-page balance snapshot, but remains `INSUFFICIENT DATA` because wallet risk rules are not calibrated.
+- The first smoke attempt raced the API deployment and saw the previous response shape; rerunning after the active API version changed passed. Production Worker/D1 and Vercel remain untouched.
+- Next: improve token trade pagination coverage without exceeding the D1 observation-size guard; audit the provider's remaining pool/trade limits and wallet PnL sample representation; continue calibrating wallet evidence before enabling risk scoring.
