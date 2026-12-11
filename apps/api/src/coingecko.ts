@@ -11,6 +11,13 @@ export interface WalletPaginationOptions {
   to?: string;
 }
 
+export interface TokenTradePaginationOptions {
+  perPage?: number;
+  cursor?: string;
+  tradingPeriod?: "1d" | "7d" | "30d";
+  includeAnomalous?: boolean;
+}
+
 export interface WalletPnlPaginationOptions {
   page?: number;
   perPage?: number;
@@ -85,8 +92,14 @@ export class CoinGeckoClient {
     return this.get<unknown>(`/onchain/networks/solana/tokens/${encodeURIComponent(address)}/top_holders?${query}`);
   }
 
-  getTokenTrades(address: string) {
-    return this.get<unknown>(`/onchain/networks/solana/tokens/${encodeURIComponent(address)}/trades`);
+  getTokenTrades(address: string, options: TokenTradePaginationOptions = {}) {
+    const query = new URLSearchParams({
+      per_page: String(Math.min(300, Math.max(1, Math.floor(options.perPage ?? 100)))),
+      trading_period: options.tradingPeriod ?? "30d",
+      include_anomalous: String(options.includeAnomalous ?? true),
+    });
+    if (options.cursor) query.set("cursor", options.cursor);
+    return this.get<unknown>(`/onchain/networks/solana/tokens/${encodeURIComponent(address)}/trades?${query}`);
   }
 
   getTokenOhlcv(
