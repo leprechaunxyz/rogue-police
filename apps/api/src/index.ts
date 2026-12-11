@@ -1,6 +1,7 @@
 import { CoinGeckoClient } from "./coingecko";
 import { investigateToken, isValidSolanaMint } from "./investigation-service";
 import { getInvestigationCase, listInvestigationCases, type D1Database } from "./storage";
+import { investigateWallet, isValidSolanaWallet } from "./wallet-investigation-service";
 
 export interface WorkerEnv {
   APP_ORIGIN?: string;
@@ -154,6 +155,46 @@ const worker = {
         return json({ result }, 200, cors);
       } catch {
         return json({ error: { code: "INVESTIGATION_FAILED", message: "The investigation could not be persisted. No verdict was produced." } }, 500, cors);
+      }
+    }
+
+    if (url.pathname === "/api/v2/investigations/wallet" && request.method === "POST") {
+      if (!env.DB) {
+        return json({ error: { code: "DATABASE_UNAVAILABLE", message: "Investigation storage is not configured." } }, 503, cors);
+      }
+      const clientId = request.headers.get("X-RP-Client") ?? "";
+      if (!/^[a-zA-Z0-9-]{20,80}$/.test(clientId)) {
+        return json({ error: { code: "INVALID_CLIENT", message: "Client session missing or invalid." } }, 400, cors);
+      }
+      const contentType = request.headers.get("Content-Type") ?? "";
+      if (!contentType.toLowerCase().includes("application/json")) {
+        return json({ error: { code: "UNSUPPORTED_MEDIA_TYPE", message: "Content-Type must be application/json." } }, 415, cors);
+      }
+      const rawBody = await request.text();
+      if (rawBody.length > 16_384) {
+        return json({ error: { code: "BODY_TOO_LARGE", message: "Request body is too large." } }, 413, cors);
+      }
+      let body: unknown;
+      try {
+        body = JSON.parse(rawBody);
+      } catch {
+        return json({ error: { code: "INVALID_JSON", message: "Request body must be valid JSON." } }, 400, cors);
+      }
+      const address = typeof (body as Record<string, unknown>)?.address === "string"
+        ? (body as Record<string, string>).address.trim()
+        : "";
+      if (!isValidSolanaWallet(address)) {
+        return json({ error: { code: "INVALID_WALLET", message: "Enter a valid Solana wallet address." } }, 400, cors);
+      }
+      if (!env.COINGECKO_API_KEY) {
+        return json({ error: { code: "PROVIDER_NOT_CONFIGURED", message: "CoinGecko credentials are not configured." } }, 503, cors);
+      }
+      try {
+        const client = new CoinGeckoClient({ apiKey: env.COINGECKO_API_KEY });
+        const result = await investigateWallet(env.DB, client, address, clientId);
+        return json({ result }, 200, cors);
+      } catch {
+        return json({ error: { code: "WALLET_INVESTIGATION_FAILED", message: "The wallet investigation could not be persisted." } }, 500, cors);
       }
     }
 
