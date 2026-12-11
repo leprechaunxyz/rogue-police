@@ -67,6 +67,7 @@ describe("assessFindings", () => {
     const result = assessFindings([
       finding({ evidenceClass: "hypothesis", severity: 100, critical: true }),
     ]);
-    expect(result.verdict).not.toBe("HIGH RISK");
+    expect(result.verdict).toBe("INSUFFICIENT DATA");
+    expect(result.riskScore).toBeNull();
   });
 });
