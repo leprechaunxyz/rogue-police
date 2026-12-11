@@ -56,6 +56,7 @@ export interface TokenInvestigationResult {
     tradeRecords: number;
     tradePaginationComplete: boolean;
     tradeRecordsTruncated: boolean;
+    tradeCursorCycleDetected: boolean;
   };
   activity: {
     tradeCount: number;
@@ -701,6 +702,7 @@ export async function investigateToken(
       tradeRecords: tradeRows.length,
       tradePaginationComplete,
       tradeRecordsTruncated: tradePagination.hasMore === true,
+      tradeCursorCycleDetected: tradePagination.cursorCycleDetected === true,
     },
     activity,
     relatedWallets: new Set(evidence
