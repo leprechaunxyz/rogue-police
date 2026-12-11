@@ -85,7 +85,7 @@ type V2TokenResult = {
   status: string;
   token: { address: string; name: string | null; symbol: string | null; priceUsd: number | null; marketCapUsd: number | null; fdvUsd: number | null; liquidityUsd: number | null };
   assessment: V2Assessment;
-  provider: { successfulEndpoints: string[]; unavailableEndpoints: Array<{ endpoint: string; status: number; reason: string }>; coverage: number };
+  provider: { successfulEndpoints: string[]; unavailableEndpoints: Array<{ endpoint: string; status: number; reason: string }>; incompleteEndpoints: Array<{ endpoint: string; status: number; reason: string }>; coverage: number };
   relatedWallets: number;
   evidence: Array<{ id: string; domain: string; title: string; detail: string; polarity: string; severity: number; confidence: number; evidenceClass: string; relatedEntityAddress: string | null }>;
 };
@@ -116,7 +116,7 @@ function asString(value: unknown): string | null {
 }
 function v2Display(result: V2TokenResult): Investigation {
   const { token, assessment, provider } = result;
-  const issues = provider.unavailableEndpoints.map((item) =>
+  const issues = [...provider.unavailableEndpoints, ...provider.incompleteEndpoints].map((item) =>
     `${item.endpoint}: ${item.reason} (HTTP ${item.status || "unavailable"})`,
   );
   return {
@@ -191,15 +191,21 @@ function v2CaseDisplay(data: V2Case): Investigation {
   const assessment = (data.snapshots[0]?.payload ?? {}) as V2Assessment;
   const links = data.evidenceLinks;
   const complete = data.observations.filter((item) => item.completeness === "complete");
-  const issues = data.observations.filter((item) => item.completeness !== "complete").map((item) => ({
+  const unavailableEndpoints = data.observations.filter((item) => item.completeness === "unavailable").map((item) => ({
     endpoint: item.endpoint,
-    status: item.completeness === "partial" ? 200 : 0,
-    reason: item.completeness,
+    status: 0,
+    reason: "Endpoint unavailable.",
+  }));
+  const incompleteEndpoints = data.observations.filter((item) => item.completeness === "partial" || item.completeness === "unknown").map((item) => ({
+    endpoint: item.endpoint,
+    status: 200,
+    reason: `Endpoint completeness: ${item.completeness}.`,
   }));
   const relatedWallets = links.filter((item) => item.related_entity_type === "wallet").length;
   const provider: V2TokenResult["provider"] = {
     successfulEndpoints: complete.map((item) => item.endpoint),
-    unavailableEndpoints: issues,
+    unavailableEndpoints,
+    incompleteEndpoints,
     coverage: data.observations.length ? complete.length / data.observations.length : 0,
   };
   return v2Display({
