@@ -681,3 +681,11 @@ For each substantive work session, record:
 - The first live test of the five-per-minute session bootstrap quota reached the configured limit, but the smoke check failed because the Next.js proxy forwarded the API's HTTP 429 and error body while dropping the `Retry-After` response header.
 - Corrected the proxy to preserve `Retry-After` and added a regression test proving the 429 status, header, and stable error code survive the proxy. The quota itself behaved as configured; the missing response header was the defect.
 - Commits: `1e16cc5982372301fa69382528514b0c13c1989c`, `b665a08fa92aec08e0c2e84830644875cb8a7c37`. CI and staging redeploy pending.
+
+
+### Retry-After proxy defect and live quota cooldown reconciliation — 2026-12-11
+
+- Added upstream `Retry-After` response-header forwarding in `apps/web/src/lib/worker-proxy.ts` (commit `7720e77cc48fef5dc56ddae017146d8b4086dff2`). The proxy previously rebuilt the response and dropped this header.
+- Added a proxy regression test covering HTTP 429, `Retry-After`, and the stable `SESSION_RATE_LIMITED` body (commit `bb87b30732a5cc06f85fc5935e1600073a0bcd1f`). Updated the staging smoke error to include HTTP status, code, and Retry-After presence (commit `c98cfd2e018e183d5fac0750f5c2bc3762030a15`).
+- Smoke run `48890587078` (run 28) failed at initial session creation with HTTP 429 before reaching the quota assertion. This is consistent with the prior smoke run having exhausted the same ingress-IP quota and the minute window still being active. It confirms the IP quota is being applied across smoke runs; it is not a test of the new header fix because the updated frontend had not deployed yet.
+- Cloudflare builds queued for the fixed source: API `eefacf7e-1690-4f6c-a34e-6ef3861edc55`; frontend `69297323-a90b-490e-925b-10ad23caaaa7`. GitHub CI run 488 pending. Wait for the frontend deployment and quota cooldown before rerunning the end-to-end smoke. Production untouched.
