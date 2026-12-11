@@ -666,3 +666,11 @@ For each substantive work session, record:
 - Frontend proxy build `fa254d7a-fb8a-4861-a545-432c6093a598` succeeded; web Worker version `536ae1c6-037d-4ebc-9c32-cf3bfb7a05ca` is active at 100%.
 - API build `63c909cf-7806-488a-acc4-e6d2d1d2ffaa` succeeded; API Worker version `e715bf0d-bd5c-4f57-a73d-0cb518128b79` is active at 100% with staging D1. API bundle ran 85 tests across seven test files, including two proxy IP-forwarding tests and the session-bootstrap 429 route test.
 - CI run `48890189334` (run 479, commit `4e75c55950263f04030cf2cb0b7f2a4f37459aa0`) passed. Runtime smoke harness advanced to `2026-12-11.21` (commit `c988547c782628ae283b486386af16d0df00d0be`) to exercise the new proxy path; smoke pending.
+
+
+### Live session bootstrap quota smoke added — 2026-12-11
+
+- Updated `scripts/staging-smoke.mjs` to harness version `2026-12-11.22` in commit `21f1f0192a57597596e142bc80ecce22d8f4a9d7`.
+- The smoke now creates one session, immediately performs four more allowed session bootstraps from the same ingress IP, then asserts the sixth total request is rejected with HTTP 429, `Retry-After`, and `SESSION_RATE_LIMITED`. The first two distinct session cookies are retained for the existing isolation check. This exercises the frontend Worker proxy's trusted-IP forwarding path against the live API.
+- GitHub Actions Staging runtime smoke run `48890472318` (run 27) started from the push; CI run `48890472278` (run 484) also started. At log time the smoke job had completed checkout and was setting up Node.js; the actual HTTP exercise had not started yet.
+- The deployed staging targets remain API version `e715bf0d-bd5c-4f57-a73d-0cb518128b79` and web version `536ae1c6-037d-4ebc-9c32-cf3bfb7a05ca`, both 100%. No deployment was triggered by this script-only commit.
