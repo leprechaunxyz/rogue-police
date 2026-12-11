@@ -148,6 +148,25 @@ function v2Display(result: V2TokenResult): Investigation {
     related_wallets: result.relatedWallets,
   };
 }
+function normalizeHistory(payload: unknown, useV2: boolean): HistoryItem[] {
+  const items = Array.isArray(asRecord(payload).items) ? asRecord(payload).items as unknown[] : [];
+  if (!useV2) return items as HistoryItem[];
+  return items
+    .filter((value) => asRecord(value).subject_type === "token")
+    .map((value) => {
+      const item = asRecord(value);
+      const metadata = asRecord(item.subjectMetadata);
+      return {
+        id: String(item.id ?? ""),
+        token_address: String(item.subject_address ?? ""),
+        token_name: asString(metadata.name) ?? "",
+        token_symbol: asString(metadata.symbol) ?? "",
+        verdict: String(item.verdict ?? item.status ?? "INSUFFICIENT DATA"),
+        created_at: String(item.created_at ?? ""),
+        subject_type: "token",
+      };
+    });
+}
 function v2CaseDisplay(data: V2Case): Investigation {
   const subject = data.subject;
   const metadata = asRecord(subject.metadata);
@@ -160,14 +179,6 @@ function v2CaseDisplay(data: V2Case): Investigation {
   const tokenAttrs = asRecord(asRecord(asRecord(tokenObservation?.payload).data).attributes);
   const assessment = (data.snapshots[0]?.payload ?? {}) as V2Assessment;
   const links = data.evidenceLinks;
-  const evidence = data.evidence.map((item) => {
-    const link = links.find((candidate) => candidate.evidence_id === item.id);
-    const address = asString(link?.related_entity_address);
-    return {
-      label: `${String(item.polarity ?? "observed").toUpperCase()} · ${String(item.domain ?? "evidence")} · ${String(item.title ?? "Finding")}${address ? ` · ${shorten(address)}` : ""}`,
-      detail: String(item.detail ?? ""),
-    };
-  });
   const complete = data.observations.filter((item) => item.completeness === "complete");
   const issues = data.observations.filter((item) => item.completeness !== "complete").map((item) => ({
     endpoint: item.endpoint,
@@ -254,24 +265,7 @@ export default function InvestigationConsole() {
     setHistoryLoading(true);
     try {
       const data = await request(v2Available ? "/api/v2/history" : "/api/history");
-      if (v2Available) {
-        setHistory((data.items ?? [])
-          .filter((item: Record<string, unknown>) => item.subject_type === "token")
-          .map((item: Record<string, unknown>) => {
-            const metadata = asRecord(item.subjectMetadata);
-            return {
-              id: String(item.id ?? ""),
-              token_address: String(item.subject_address ?? ""),
-              token_name: asString(metadata.name) ?? "",
-              token_symbol: asString(metadata.symbol) ?? "",
-              verdict: String(item.verdict ?? item.status ?? "INSUFFICIENT DATA"),
-              created_at: String(item.created_at ?? ""),
-              subject_type: "token",
-            };
-          }));
-      } else {
-        setHistory(data.items ?? []);
-      }
+      setHistory(normalizeHistory(data, v2Available));
     } catch { setHistory([]); }
     finally { setHistoryLoading(false); }
   }, [request, v2Available]);
@@ -287,8 +281,13 @@ export default function InvestigationConsole() {
   }, [request]);
 
   useEffect(() => {
-    void loadHistory();
-  }, [loadHistory]);
+    let active = true;
+    request(v2Available ? "/api/v2/history" : "/api/history")
+      .then((data) => { if (active) setHistory(normalizeHistory(data, v2Available)); })
+      .catch(() => { if (active) setHistory([]); })
+      .finally(() => { if (active) setHistoryLoading(false); });
+    return () => { active = false; };
+  }, [request, v2Available]);
 
   async function investigate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
