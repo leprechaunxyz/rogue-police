@@ -182,3 +182,14 @@ For each substantive work session, record:
 - Frontend remains deployed at version `480b035e-a264-4646-a348-9b4e24d1447d`, 100% traffic. Both staging Workers now run the corrected source commit.
 - API deployment logs show only the D1 binding and no `COINGECKO_API_KEY` binding. Staging provider calls remain unconfigured until the user adds that secret to the backend API Worker. The frontend Worker must not receive this credential.
 - No production Worker or D1 changes were made. Runtime HTTP and CoinGecko endpoint checks remain pending.
+
+
+### Staging CoinGecko secret configured — 2026-12-11
+
+- After the operator confirmed completion, queried Cloudflare's secret-binding inventory for backend Worker `rogue-police-api-staging`.
+- Verified exactly the expected binding: `COINGECKO_API_KEY`, type `secret_text`. This is metadata-only verification; the secret value was not read, returned, copied, or logged.
+- The secret is attached to the API Worker only. No CoinGecko secret was added to `rogue-police-web-staging`.
+- This confirms configuration presence, **not** that the credential is valid or that the account plan entitles the project to every required endpoint.
+- Runtime verification is still blocked in this session: the container could not resolve the staging Worker hostname (DNS resolution failure), and the web retrieval tool reported the Worker URL inaccessible. No authenticated CoinGecko request was successfully exercised, so provider connectivity, endpoint entitlement, response fields, pagination, historical coverage, and rate limits remain unverified. Do not interpret this as an invalid key.
+- Next validation: perform an HTTP smoke test against `/api/v2/health`, then a controlled staging-only token investigation against `/api/v2/investigations/token` using a valid Solana mint. Capture endpoint-level CoinGecko outcomes and coverage metadata. This will write only to `rogue-police-staging-db`; do not run against production.
+- No production Worker, production D1, or frontend Worker configuration was changed.
