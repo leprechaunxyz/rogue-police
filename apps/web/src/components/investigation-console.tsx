@@ -47,6 +47,7 @@ type Investigation = {
   limitations: string[];
   scanned_at: string;
   api_version?: "v2";
+  investigationId?: string;
   provider_coverage?: number;
   related_wallets?: number;
   evidence_coverage?: number;
@@ -112,6 +113,23 @@ type WalletInvestigation = {
 };
 
 
+type TokenHistory = {
+  tokenAddress: string;
+  entryCount: number;
+  interpretation: string;
+  change: { verdictChanged: boolean | null; riskScoreDelta: number | null; coverageDelta: number | null };
+  entries: Array<{
+    investigationId: string;
+    verdict: string | null;
+    riskScore: number | null;
+    confidence: string | null;
+    coverage: number | null;
+    methodologyVersion: string;
+    createdAt: string;
+    snapshotNumber: number | null;
+    snapshotCreatedAt: string | null;
+  }>;
+};
 type WalletGraph = {
   walletAddress: string;
   connectionCount: number;
@@ -227,6 +245,7 @@ function v2Display(result: V2TokenResult): Investigation {
     limitations: [...assessment.limitations, ...issues, `CoinGecko endpoint coverage: ${Math.round(provider.coverage * 100)}%.`],
     scanned_at: new Date().toISOString(),
     api_version: "v2",
+    investigationId: result.investigationId,
     provider_coverage: provider.coverage,
     related_wallets: result.relatedWallets,
     evidence_coverage: assessment.coverage,
@@ -436,6 +455,8 @@ export default function InvestigationConsole() {
   const [walletError, setWalletError] = useState("");
   const [walletResult, setWalletResult] = useState<WalletInvestigation | null>(null);
   const [walletGraph, setWalletGraph] = useState<WalletGraph | null>(null);
+  const [tokenHistory, setTokenHistory] = useState<TokenHistory | null>(null);
+  const [tokenHistoryLoading, setTokenHistoryLoading] = useState(false);
   const [v2Available, setV2Available] = useState(false);
   const [coinGeckoReady, setCoinGeckoReady] = useState(false);
 
@@ -457,6 +478,22 @@ export default function InvestigationConsole() {
     }
     return payload;
   }, []);
+
+  async function loadTokenHistory(address: string) {
+    if (!v2Available) {
+      setTokenHistory(null);
+      return;
+    }
+    setTokenHistoryLoading(true);
+    try {
+      const data = await request(`/api/v2/history/token/${encodeURIComponent(address)}`);
+      setTokenHistory(data.result as TokenHistory);
+    } catch {
+      setTokenHistory(null);
+    } finally {
+      setTokenHistoryLoading(false);
+    }
+  }
 
   const loadHistory = useCallback(async () => {
     setHistoryLoading(true);
@@ -495,6 +532,7 @@ export default function InvestigationConsole() {
     setResult(null);
     setWalletResult(null);
     setWalletGraph(null);
+    setTokenHistory(null);
     if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint.trim())) {
       setError("Enter a valid Solana mint address (32–44 base58 characters).");
       return;
@@ -509,6 +547,7 @@ export default function InvestigationConsole() {
         },
       );
       setResult(v2Available ? v2Display(data.result as V2TokenResult) : data.result);
+      if (v2Available) await loadTokenHistory(mint.trim());
       await loadHistory();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Investigation failed.");
@@ -520,6 +559,7 @@ export default function InvestigationConsole() {
     setWalletError("");
     setWalletResult(null);
     setWalletGraph(null);
+    setTokenHistory(null);
     setResult(null);
     const address = walletAddress.trim();
     if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(address)) {
