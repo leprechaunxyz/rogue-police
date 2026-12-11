@@ -347,6 +347,55 @@ export async function investigateWallet(
   const transfersPagination = calls.find((call) => call.key === "transfers")?.pagination as Partial<PaginationSummary>;
   const paginationComplete = tradesPagination.complete === true && transfersPagination.complete === true;
   const assessment = assessFindings([]);
+  const walletSummary = {
+    address,
+    balanceAssetCount: balanceRows.length,
+    observedTradeCount: tradeRows.length,
+    observedTransferCount: transferRows.length,
+    realizedPnlUsd: number(pnlAttrs.total_realized_pnl_usd),
+    unrealizedPnlUsd: number(pnlAttrs.total_unrealized_pnl_usd),
+    pnlTokenCount: number(pnlAttrs.total_tokens),
+  };
+  const behavior = {
+    buyCount: buyTrades.length,
+    sellCount: sellTrades.length,
+    buyVolumeUsd: rounded(buyVolumeUsd) ?? 0,
+    sellVolumeUsd: rounded(sellVolumeUsd) ?? 0,
+    netSellVolumeUsd: rounded(sellVolumeUsd - buyVolumeUsd) ?? 0,
+    sellToBuyVolumeRatio: buyVolumeUsd > 0 ? rounded(sellVolumeUsd / buyVolumeUsd) : null,
+    largestSellUsd: sellVolumeValues.length ? rounded(Math.max(...sellVolumeValues)) : null,
+    averageTradeUsd: pricedTradeCount ? rounded(totalTradeVolumeUsd / pricedTradeCount) : null,
+    activeTradeDays: activeTradeDays.size,
+    uniquePools: uniquePools.size,
+    uniqueTradedTokens: uniqueTradedTokens.size,
+    incomingTransferCount: incomingTransfers.length,
+    outgoingTransferCount: outgoingTransfers.length,
+    uniqueTransferCounterparties: transferCounterparties.size,
+    uniqueTransferTokens: uniqueTransferTokens.size,
+    profitablePnlTokenCount: pnlTokenValues.filter((value) => value > 0).length,
+    losingPnlTokenCount: pnlTokenValues.filter((value) => value < 0).length,
+  };
+  const pnlPagination = calls.find((call) => call.key === "pnl")?.pagination as Partial<PaginationSummary>;
+  const provider = {
+    successfulEndpoints: successful.map((call) => call.endpoint),
+    unavailableEndpoints: calls.filter((call) => !call.ok).map((call) => ({
+      endpoint: call.endpoint,
+      status: call.status ?? 0,
+      reason: call.reason ?? "Unavailable",
+    })),
+    coverage: Number((successful.length / calls.length).toFixed(3)),
+    activityWindowDays: DEFAULT_ACTIVITY_WINDOW_DAYS,
+    activityWindowStart: activityWindow.from,
+    activityWindowEnd: activityWindow.to,
+    historyCompleteness: paginationComplete ? "complete_for_30_day_window" : "partial_or_unknown_30_day_window",
+    paginationComplete,
+    tradePages: tradesPagination.pageCount ?? 0,
+    transferPages: transfersPagination.pageCount ?? 0,
+    activityRecordsTruncated: tradesPagination.hasMore === true || transfersPagination.hasMore === true,
+    pnlPages: pnlPagination.pageCount ?? 0,
+    pnlRecords: pnlStats.length,
+    pnlPaginationComplete: pnlPagination.complete === true,
+  };
 
   const persisted = await persistInvestigationCase(db, {
     subject: { type: "wallet", address },
@@ -373,6 +422,7 @@ export async function investigateWallet(
       ],
     },
     observations,
+    report: { wallet: walletSummary, behavior, provider },
     evidence: [],
     findings: [],
     actorId,
@@ -381,55 +431,10 @@ export async function investigateWallet(
   return {
     investigationId: persisted.investigationId,
     status: successful.length === 0 ? "failed" as const : "partial" as const,
-    wallet: {
-      address,
-      balanceAssetCount: balanceRows.length,
-      observedTradeCount: tradeRows.length,
-      observedTransferCount: transferRows.length,
-      realizedPnlUsd: number(pnlAttrs.total_realized_pnl_usd),
-      unrealizedPnlUsd: number(pnlAttrs.total_unrealized_pnl_usd),
-      pnlTokenCount: number(pnlAttrs.total_tokens),
-    },
-    behavior: {
-      buyCount: buyTrades.length,
-      sellCount: sellTrades.length,
-      buyVolumeUsd: rounded(buyVolumeUsd) ?? 0,
-      sellVolumeUsd: rounded(sellVolumeUsd) ?? 0,
-      netSellVolumeUsd: rounded(sellVolumeUsd - buyVolumeUsd) ?? 0,
-      sellToBuyVolumeRatio: buyVolumeUsd > 0 ? rounded(sellVolumeUsd / buyVolumeUsd) : null,
-      largestSellUsd: sellVolumeValues.length ? rounded(Math.max(...sellVolumeValues)) : null,
-      averageTradeUsd: pricedTradeCount ? rounded(totalTradeVolumeUsd / pricedTradeCount) : null,
-      activeTradeDays: activeTradeDays.size,
-      uniquePools: uniquePools.size,
-      uniqueTradedTokens: uniqueTradedTokens.size,
-      incomingTransferCount: incomingTransfers.length,
-      outgoingTransferCount: outgoingTransfers.length,
-      uniqueTransferCounterparties: transferCounterparties.size,
-      uniqueTransferTokens: uniqueTransferTokens.size,
-      profitablePnlTokenCount: pnlTokenValues.filter((value) => value > 0).length,
-      losingPnlTokenCount: pnlTokenValues.filter((value) => value < 0).length,
-    },
+    wallet: walletSummary,
+    behavior,
     assessment,
-    provider: {
-      successfulEndpoints: successful.map((call) => call.endpoint),
-      unavailableEndpoints: calls.filter((call) => !call.ok).map((call) => ({
-        endpoint: call.endpoint,
-        status: call.status ?? 0,
-        reason: call.reason ?? "Unavailable",
-      })),
-      coverage: Number((successful.length / calls.length).toFixed(3)),
-      activityWindowDays: DEFAULT_ACTIVITY_WINDOW_DAYS,
-      activityWindowStart: activityWindow.from,
-      activityWindowEnd: activityWindow.to,
-      historyCompleteness: paginationComplete ? "complete_for_30_day_window" : "partial_or_unknown_30_day_window",
-      paginationComplete,
-      tradePages: tradesPagination.pageCount ?? 0,
-      transferPages: transfersPagination.pageCount ?? 0,
-      activityRecordsTruncated: tradesPagination.hasMore === true || transfersPagination.hasMore === true,
-      pnlPages: (calls.find((call) => call.key === "pnl")?.pagination as Partial<PaginationSummary>).pageCount ?? 0,
-      pnlRecords: pnlStats.length,
-      pnlPaginationComplete: (calls.find((call) => call.key === "pnl")?.pagination as Partial<PaginationSummary>).complete === true,
-    },
+    provider,
   };
 }
 
