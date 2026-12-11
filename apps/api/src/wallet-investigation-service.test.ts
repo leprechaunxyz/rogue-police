@@ -100,9 +100,9 @@ describe("independent wallet investigations", () => {
     expect(result.provider.pnlPaginationComplete).toBe(true);
     expect(batch).toHaveBeenCalledOnce();
     expect(client.getWalletBalances).toHaveBeenCalledWith(WALLET);
-    expect(client.getWalletTrades).toHaveBeenCalledWith(WALLET, expect.objectContaining({ perPage: 100, from: expect.any(String), to: expect.any(String) }));
+    expect(client.getWalletTrades).toHaveBeenCalledWith(WALLET, expect.objectContaining({ perPage: 25, from: expect.any(String), to: expect.any(String) }));
     expect(client.getWalletTransfers).toHaveBeenCalledWith(WALLET, expect.objectContaining({ perPage: 100, from: expect.any(String), to: expect.any(String) }));
-    expect(client.getWalletPnl).toHaveBeenCalledWith(WALLET, { page: 1, perPage: 300 });
+    expect(client.getWalletPnl).toHaveBeenCalledWith(WALLET, { page: 1, perPage: 50 });
   });
 
   it("preserves missing trade USD values as unknown in wallet behaviour", async () => {
@@ -208,14 +208,14 @@ describe("independent wallet investigations", () => {
   it("paginates PnL token statistics without double-counting summary totals", async () => {
     const { db } = fakeDatabase();
     const client = walletClient();
-    const firstPage = Array.from({ length: 300 }, (_, index) => ({ address: `token-${index}` }));
+    const firstPage = Array.from({ length: 50 }, (_, index) => ({ address: `token-${index}` }));
     const pnlPages = vi.fn(async (_address: string, options?: { page: number; perPage: number }) =>
       options?.page === 2
         ? { data: { attributes: {
             total_tokens: 301,
             total_realized_pnl_usd: "250.00",
             total_unrealized_pnl_usd: "30.00",
-            token_stats: [{ address: "token-300" }],
+            token_stats: [{ address: "token-50" }],
           } } }
         : { data: { attributes: {
             total_tokens: 301,
