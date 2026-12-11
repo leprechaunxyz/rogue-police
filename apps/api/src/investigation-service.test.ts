@@ -533,7 +533,9 @@ describe("investigateToken", () => {
     expect(result.activity.recordsTruncated).toBe(true);
     expect(result.provider.tradePaginationComplete).toBe(false);
     expect(result.provider.tradeRecordsTruncated).toBe(true);
-    expect(result.provider.incompleteEndpoints.some((item) => item.endpoint.includes("/trades/range"))).toBe(true);
+    const tradeIncomplete = result.provider.incompleteEndpoints.find((item) => item.endpoint.includes("/trades/range"));
+    expect(tradeIncomplete?.reason).toContain("10 time-stratified 3-day windows");
+    expect(tradeIncomplete?.reason).toContain("10 windows have additional cursor pages");
   });
 
   it("verifies the requested trade window only when every sampled range is complete and spans at least 29 days", async () => {
