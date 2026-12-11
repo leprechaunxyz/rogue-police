@@ -15,8 +15,8 @@ migrations_dir = "migrations"
 enabled = true
 head_sampling_rate = 1
 
-# No CoinGecko API key is bound in staging. Add the same key as a Worker secret
-# only after the account owner has explicitly provisioned staging credentials.
+# COINGECKO_API_KEY is provisioned separately as a Cloudflare Worker secret.
+# Never place provider credentials in this manifest or commit them to Git.
 
 [triggers]
 crons = ["0 * * * *"]
