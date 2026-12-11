@@ -71,6 +71,13 @@ This is the version-controlled companion to the **Rogue Police — Project HQ** 
 - Separate known limitation remains: entity upserts occur before the case D1 batch, so a failed case batch can leave newly created/updated entity rows behind. This issue is not addressed by this patch and remains an open atomicity improvement.
 - Staging schema audit confirmed all ten application tables, including the observation-to-investigation scope column and indexes, exist in `rogue-police-staging-db`. No production schema changes were made.
 
+### CI failure and correction — 2026-12-11
+
+- GitHub Actions run `48859321483` (run 265) for storage integrity commits passed unit tests (including the new 13-test storage suite), TypeScript, and staging Worker bundling, then failed the web lint step.
+- Exact lint failure: `apps/web/src/components/investigation-console.tsx:895:232`, `react/no-unescaped-entities` for the apostrophe in `Largest sender's priced sell volume...`. Frontend build and later CI steps were skipped as a consequence.
+- Corrected the JSX text by escaping the apostrophe as `&apos;` in commit `a65503447fcb590c2959cf352ab44c307ceb4be8` (`fix(web): escape apostrophe in sender concentration copy`).
+- The fix commit's CI and Cloudflare staging build/deployment are pending. Do not claim validation until new runs complete.
+
 ## Entry template
 
 For each substantive work session, record:
