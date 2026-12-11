@@ -245,6 +245,9 @@ type V2TokenResult = {
     holderSampleCount: number;
     holderTotalCount: number | null;
     holderSampleComplete: boolean;
+    holderHistoryPoints: number;
+    holderHistoryComplete: boolean;
+    holderHistoryDaysRequested: number;
   };
   relatedWallets: number;
   evidence: Array<{ id: string; domain: string; title: string; detail: string; polarity: string; severity: number; confidence: number; evidenceClass: string; relatedEntityAddress: string | null }>;
