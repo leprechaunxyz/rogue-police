@@ -689,7 +689,10 @@ export async function investigateToken(
       tradeRecordsTruncated: tradePagination.hasMore === true,
     },
     activity,
-    relatedWallets: evidence.filter((item) => item.entity?.type === "wallet").length,
+    relatedWallets: new Set(evidence
+      .filter((item) => item.entity?.type === "wallet")
+      .map((item) => item.entity?.address)
+      .filter((address): address is string => Boolean(address))).size,
     evidence: evidence.map((item) => ({
       id: item.finding.id,
       domain: item.finding.domain,
