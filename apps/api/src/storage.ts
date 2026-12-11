@@ -62,6 +62,7 @@ export interface InvestigationCaseInput {
   methodologyVersion: string;
   methodologyDescription?: string;
   methodologyConfiguration?: Record<string, unknown>;
+  report?: Record<string, unknown>;
   observations: ObservationInput[];
   evidence: EvidenceInput[];
   findings: FindingInput[];
@@ -141,6 +142,7 @@ export async function persistInvestigationCase(
 ): Promise<PersistedCase> {
   assertText(input.methodologyVersion, "methodology version", 128);
   assertJsonSize(input.assessment, "Assessment", 65_536);
+  assertJsonSize(input.report, "Investigation report", 262_144);
 
   for (const observation of input.observations) {
     assertText(observation.endpoint, "CoinGecko endpoint", 512);
@@ -326,7 +328,7 @@ export async function persistInvestigationCase(
     input.assessment.riskScore,
     input.assessment.confidence,
     input.assessment.coverage,
-    json(input.assessment),
+    json(input.report ? { assessment: input.assessment, report: input.report } : input.assessment),
     input.methodologyVersion,
     timestamp,
   ));
