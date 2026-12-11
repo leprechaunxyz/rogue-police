@@ -634,3 +634,11 @@ For each substantive work session, record:
 
 - The route-level quota test correctly received HTTP 429, but its call-count assertion expected an extra database lookup even when no session cookie was supplied. The implementation intentionally skips session lookup for absent cookies; corrected the test to expect only the rate-limit reservation query.
 - Test correction commit: `f51c2f7a8efc04775c0f3cf9975570f3c11ed41c`. CI pending.
+
+
+### Quota-test correction passed CI; staging builds in progress — 2026-12-11
+
+- Corrected session bootstrap quota test commit `f51c2f7a8efc04775c0f3cf9975570f3c11ed41c` passed GitHub Actions CI run `48889933061` (run 477): unit tests, TypeScript typecheck, staging API bundle, lint, and frontend build all passed. The API suite reported 85/85 tests passing, including route-level 429/Retry-After/error-code coverage and trusted-IP proxy tests.
+- Cloudflare build-minute availability check reported `has_reached_build_minutes_limit=false`; the Vercel failure status previously observed is a separate check and is not blocking the Cloudflare build path.
+- Cloudflare's existing main-branch triggers started from the corrected commit: API staging build `63c909cf-7806-488a-acc4-e6d2d1d2ffaa` queued; web staging build `fa254d7a-fb8a-4861-a545-432c6093a598` running.
+- Web build logs confirm 85 tests, lint, workspace typechecks, Next.js compilation and static generation passed; OpenNext bundle generation was still in progress at log time. Deploy and staging smoke verification pending. Production untouched.
