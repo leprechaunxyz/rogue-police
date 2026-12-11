@@ -566,3 +566,9 @@ For each substantive work session, record:
 
 - Updated the token largest-sell metric caption to describe the returned trade sample and explicitly state that the requested 30-day window is unverified. This removes the last frontend reference that presented the unverified token trade window as a retrieved 30-day sample.
 - UI commit: `7fa5622cf6495d3c60fa904262ddc6fe106e8143`. CI and frontend staging deployment pending.
+
+
+### Atomic audit payload compatibility — 2026-12-11
+
+- Follow-up review of the D1 atomicity refactor identified an audit payload compatibility change: the pre-transaction subject ID had been replaced by a subject type/address object. Preserved the established `subjectEntityId` field without reintroducing pre-batch writes by resolving it with a scalar subquery inside the transactional audit-event INSERT (`json_object`).
+- Added a regression assertion for the JSON payload construction and subject lookup bindings. Commits: `11ec324e337b37c54d455b5be01eb9a56664b6ac`, `fdccc058a9a8e9748647bb990d11742bf32c3a90`. CI and staging deployment pending.
