@@ -116,7 +116,7 @@ describe("Worker API v2", () => {
       new Request("https://api.example.test/api/v2/history/token/So11111111111111111111111111111111111111112"),
       { DB: healthyDb },
     );
-    expect(response.status).toBe(400);
+    expect(response.status).toBe(401);
     expect((await response.json() as { error: { code: string } }).error.code).toBe("INVALID_CLIENT");
   });
 
