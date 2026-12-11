@@ -650,3 +650,12 @@ For each substantive work session, record:
 - Frontend staging Worker `rogue-police-web-staging` is deployed at `https://rogue-police-web-staging.leprechaunxyz.workers.dev`, version `536ae1c6-037d-4ebc-9c32-cf3bfb7a05ca`.
 - Matching API staging build `63c909cf-7806-488a-acc4-e6d2d1d2ffaa` initialized and is running; dependency installation was still in progress at log time.
 - API deployment, frontend/API runtime smoke, and production remain pending/untouched.
+
+
+### API staging deployed; live runtime smoke constrained by runner network — 2026-12-11
+
+- Cloudflare API build `63c909cf-7806-488a-acc4-e6d2d1d2ffaa` succeeded for commit `f51c2f7a8efc04775c0f3cf9975570f3c11ed41c`: 85 tests, lint, workspace typechecks, Wrangler dry-run bundle, and staging deploy all passed.
+- API staging Worker `rogue-police-api-staging` deployed at `https://rogue-police-api-staging.leprechaunxyz.workers.dev`, version `e715bf0d-bd5c-4f57-a73d-0cb518128b79`, 100% traffic. Frontend staging Worker `rogue-police-web-staging` deployed at `https://rogue-police-web-staging.leprechaunxyz.workers.dev`, version `536ae1c6-037d-4ebc-9c32-cf3bfb7a05ca`, 100% traffic.
+- API build confirms the `rogue-police-staging-db` D1 binding. Both builds target staging Workers; production Worker/D1 were not targeted.
+- Attempted direct HTTP smoke from this execution environment, but DNS resolution for both `workers.dev` hosts failed and the web fetch surface could not access them. This is an execution-network limitation, not an observed application failure. Deployment metadata/build logs verify deployment, but live health/session smoke is not claimed as passed.
+- Next verification: run the established runtime smoke from a network-enabled runner against these exact versions and record the result. No rollback or production change performed.
