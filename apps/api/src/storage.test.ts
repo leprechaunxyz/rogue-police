@@ -129,6 +129,19 @@ describe("persistInvestigationCase", () => {
     expect(batch).not.toHaveBeenCalled();
   });
 
+  it("rejects external observation IDs that could cross investigation boundaries", async () => {
+    const input = sampleCase();
+    input.evidence[0].observationIndex = undefined;
+    input.evidence[0].observationId = "observation-from-another-case";
+    const { db, batch, statement } = fakeDatabase();
+
+    await expect(persistInvestigationCase(db, input)).rejects.toThrow(
+      "Evidence must reference an observation from the current investigation.",
+    );
+    expect(statement.first).not.toHaveBeenCalled();
+    expect(batch).not.toHaveBeenCalled();
+  });
+
   it("rejects invalid finding evidence references before any D1 writes", async () => {
     const input = sampleCase();
     input.findings[0].evidenceIndexes = [7];
