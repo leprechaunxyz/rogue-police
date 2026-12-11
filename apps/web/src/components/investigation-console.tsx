@@ -253,11 +253,28 @@ export default function InvestigationConsole() {
   const loadHistory = useCallback(async () => {
     setHistoryLoading(true);
     try {
-      const data = await request("/api/history");
-      setHistory(data.items ?? []);
+      const data = await request(v2Available ? "/api/v2/history" : "/api/history");
+      if (v2Available) {
+        setHistory((data.items ?? [])
+          .filter((item: Record<string, unknown>) => item.subject_type === "token")
+          .map((item: Record<string, unknown>) => {
+            const metadata = asRecord(item.subjectMetadata);
+            return {
+              id: String(item.id ?? ""),
+              token_address: String(item.subject_address ?? ""),
+              token_name: asString(metadata.name) ?? "",
+              token_symbol: asString(metadata.symbol) ?? "",
+              verdict: String(item.verdict ?? item.status ?? "INSUFFICIENT DATA"),
+              created_at: String(item.created_at ?? ""),
+              subject_type: "token",
+            };
+          }));
+      } else {
+        setHistory(data.items ?? []);
+      }
     } catch { setHistory([]); }
     finally { setHistoryLoading(false); }
-  }, [request]);
+  }, [request, v2Available]);
 
   useEffect(() => {
     let active = true;
@@ -270,13 +287,8 @@ export default function InvestigationConsole() {
   }, [request]);
 
   useEffect(() => {
-    let active = true;
-    request("/api/history")
-      .then((data) => { if (active) setHistory(data.items ?? []); })
-      .catch(() => { if (active) setHistory([]); })
-      .finally(() => { if (active) setHistoryLoading(false); });
-    return () => { active = false; };
-  }, [request]);
+    void loadHistory();
+  }, [loadHistory]);
 
   async function investigate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -288,8 +300,14 @@ export default function InvestigationConsole() {
     }
     setLoading(true);
     try {
-      const data = await request("/api/scan", { method: "POST", body: JSON.stringify({ token_address: mint.trim() }) });
-      setResult(data.result);
+      const data = await request(
+        v2Available ? "/api/v2/investigations/token" : "/api/scan",
+        {
+          method: "POST",
+          body: JSON.stringify(v2Available ? { mint: mint.trim() } : { token_address: mint.trim() }),
+        },
+      );
+      setResult(v2Available ? v2Display(data.result as V2TokenResult) : data.result);
       await loadHistory();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Investigation failed.");
@@ -323,9 +341,16 @@ export default function InvestigationConsole() {
     setError("");
     setLoading(true);
     try {
-      const data = await request("/api/scan/" + encodeURIComponent(id));
-      setResult(data.result);
-      setMint(data.result.token.address);
+      if (v2Available) {
+        const data = await request("/api/v2/investigations/" + encodeURIComponent(id));
+        const mapped = v2CaseDisplay(data.result as V2Case);
+        setResult(mapped);
+        setMint(mapped.token.address);
+      } else {
+        const data = await request("/api/scan/" + encodeURIComponent(id));
+        setResult(data.result);
+        setMint(data.result.token.address);
+      }
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not load that investigation.");
