@@ -366,11 +366,13 @@ describe("investigateToken", () => {
     const sellerEvidence = result.evidence.find((item) => item.title.includes("recurring seller (sample)"));
 
     expect(getTokenTradesRange).toHaveBeenCalledTimes(10);
+    expect(result.activity.tradeCount).toBe(3);
+    expect(result.activity.sellCount).toBe(3);
+    expect(result.activity.uniqueTraders).toBe(1);
     expect(result.provider.tradeWindowVerified).toBe(true);
-    expect(sellerEvidence?.title).toContain("recurring seller (sample)");
+    expect(result.evidence.map((item) => item.title)).toContain("Observed token trader #1 — recurring seller (sample)");
+    expect(sellerEvidence?.relatedEntityAddress).toBe(seller);
     expect(sellerEvidence?.detail).toContain("3 distinct 3-day sample windows out of 10");
-    expect(sellerEvidence?.entity?.metadata?.observedSellWindowCount).toBe(3);
-    expect(sellerEvidence?.entity?.metadata?.recurringSellerInSample).toBe(true);
   });
 
   it("falls back to the legacy 30-day cursor endpoint when range access is plan restricted", async () => {
