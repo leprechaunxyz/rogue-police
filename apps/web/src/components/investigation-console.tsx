@@ -79,12 +79,12 @@ type WalletInvestigation = {
     sellCount: number;
     buyVolumeUsd: number | null;
     sellVolumeUsd: number | null;
-    buyVolumePricedCount: number;
-    sellVolumePricedCount: number;
-    buyVolumeCoverage: number;
-    sellVolumeCoverage: number;
-    pricedTradeCount: number;
-    pricedTradeCoverage: number;
+    buyVolumePricedCount: number | null;
+    sellVolumePricedCount: number | null;
+    buyVolumeCoverage: number | null;
+    sellVolumeCoverage: number | null;
+    pricedTradeCount: number | null;
+    pricedTradeCoverage: number | null;
     netSellVolumeUsd: number | null;
     sellToBuyVolumeRatio: number | null;
     largestSellUsd: number | null;
@@ -108,7 +108,7 @@ type WalletInvestigation = {
     tokenBreadth: number;
     transferCounterpartyDiversity: number | null;
     pnlWinRate: number | null;
-    pricedTradeCoverage: number;
+    pricedTradeCoverage: number | null;
     sample: { tradeCount: number; transferCount: number; activeTradeDays: number; requestedWindowDays: number; paginationComplete: boolean };
     interpretation: string;
   };
@@ -385,6 +385,8 @@ function v2WalletCaseDisplay(data: V2Case): WalletInvestigation {
   const report = asRecord(snapshotPayload.report);
   const wallet = asRecord(report.wallet);
   const behavior = asRecord(report.behavior);
+  const behavioralDnaRecord = asRecord(report.behavioralDna);
+  const dnaSample = asRecord(behavioralDnaRecord.sample);
   const provider = asRecord(report.provider);
   const unavailableEndpoints = Array.isArray(provider.unavailableEndpoints)
     ? provider.unavailableEndpoints.map((item) => {
@@ -412,9 +414,15 @@ function v2WalletCaseDisplay(data: V2Case): WalletInvestigation {
     behavior: {
       buyCount: asNumber(behavior.buyCount) ?? 0,
       sellCount: asNumber(behavior.sellCount) ?? 0,
-      buyVolumeUsd: asNumber(behavior.buyVolumeUsd) ?? 0,
-      sellVolumeUsd: asNumber(behavior.sellVolumeUsd) ?? 0,
-      netSellVolumeUsd: asNumber(behavior.netSellVolumeUsd) ?? 0,
+      buyVolumeUsd: asNumber(behavior.buyVolumeUsd),
+      sellVolumeUsd: asNumber(behavior.sellVolumeUsd),
+      buyVolumePricedCount: asNumber(behavior.buyVolumePricedCount),
+      sellVolumePricedCount: asNumber(behavior.sellVolumePricedCount),
+      buyVolumeCoverage: asNumber(behavior.buyVolumeCoverage),
+      sellVolumeCoverage: asNumber(behavior.sellVolumeCoverage),
+      pricedTradeCount: asNumber(behavior.pricedTradeCount),
+      pricedTradeCoverage: asNumber(behavior.pricedTradeCoverage),
+      netSellVolumeUsd: asNumber(behavior.netSellVolumeUsd),
       sellToBuyVolumeRatio: asNumber(behavior.sellToBuyVolumeRatio),
       largestSellUsd: asNumber(behavior.largestSellUsd),
       averageTradeUsd: asNumber(behavior.averageTradeUsd),
@@ -427,6 +435,25 @@ function v2WalletCaseDisplay(data: V2Case): WalletInvestigation {
       uniqueTransferTokens: asNumber(behavior.uniqueTransferTokens) ?? 0,
       profitablePnlTokenCount: asNumber(behavior.profitablePnlTokenCount) ?? 0,
       losingPnlTokenCount: asNumber(behavior.losingPnlTokenCount) ?? 0,
+    },
+    behavioralDna: {
+      activityStyle: String(behavioralDnaRecord.activityStyle ?? "unknown"),
+      tradeIntensityPerActiveDay: asNumber(behavioralDnaRecord.tradeIntensityPerActiveDay),
+      sellVolumeShare: asNumber(behavioralDnaRecord.sellVolumeShare),
+      largestSellShare: asNumber(behavioralDnaRecord.largestSellShare),
+      poolDiversity: asNumber(behavioralDnaRecord.poolDiversity),
+      tokenBreadth: asNumber(behavioralDnaRecord.tokenBreadth) ?? 0,
+      transferCounterpartyDiversity: asNumber(behavioralDnaRecord.transferCounterpartyDiversity),
+      pnlWinRate: asNumber(behavioralDnaRecord.pnlWinRate),
+      pricedTradeCoverage: asNumber(behavioralDnaRecord.pricedTradeCoverage) ?? asNumber(behavior.pricedTradeCoverage),
+      sample: {
+        tradeCount: asNumber(dnaSample.tradeCount) ?? asNumber(wallet.observedTradeCount) ?? 0,
+        transferCount: asNumber(dnaSample.transferCount) ?? asNumber(wallet.observedTransferCount) ?? 0,
+        activeTradeDays: asNumber(dnaSample.activeTradeDays) ?? asNumber(behavior.activeTradeDays) ?? 0,
+        requestedWindowDays: asNumber(dnaSample.requestedWindowDays) ?? asNumber(provider.activityWindowDays) ?? 30,
+        paginationComplete: dnaSample.paginationComplete === true || provider.paginationComplete === true,
+      },
+      interpretation: String(behavioralDnaRecord.interpretation ?? "Behavioural fingerprint was not captured in this historical case; no identity or intent inference is available."),
     },
     assessment: {
       verdict: String(assessment.verdict ?? "INSUFFICIENT DATA"),
