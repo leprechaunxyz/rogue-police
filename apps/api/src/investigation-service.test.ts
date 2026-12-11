@@ -363,7 +363,7 @@ describe("investigateToken", () => {
     client.getTokenTradesRange = getTokenTradesRange;
 
     const result = await investigateToken(db, client, MINT);
-    const sellerEvidence = result.evidence.find((item) => item.entity?.address === seller);
+    const sellerEvidence = result.evidence.find((item) => item.title.includes("recurring seller (sample)"));
 
     expect(getTokenTradesRange).toHaveBeenCalledTimes(10);
     expect(result.provider.tradeWindowVerified).toBe(true);
