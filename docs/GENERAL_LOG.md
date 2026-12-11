@@ -527,3 +527,9 @@ For each substantive work session, record:
 - Implementation commit: `78db0b5eebf917b6923cd60b67e5c47f5c43cd3f`; follow-up cleanup `a47b18757231e88b84ce467cd005df6f4795bcba`; tests `1acb3c76177b94f01698bc23a9abece8f2fd817f`, `4320bc56e678fe631f7bd638c955bcf4ec8bd245`. CI run `48887016303` queued at log time; verification pending.
 - Also corrected wallet annotation rendering for historical cases; source-key type narrowing fix is commit `8404d0fb23ee2aa29357e99ac7d4104e1509fddf`. CI run `48886958179` was in progress at log time.
 - Not yet deployed to staging; deployment will follow green CI and staging bundle verification.
+
+
+### Atomic persistence CI and staging deployment queued — 2026-12-11
+
+- CI run `48887016303` (run 444, commit `4320bc56e678fe631f7bd638c955bcf4ec8bd245`) completed successfully: unit tests, TypeScript typecheck, staging API bundle, lint, and frontend build all passed.
+- Triggered Cloudflare staging API build `74dd27b4-08c0-438a-a9f6-cba56154e2dc` and frontend build `20d0cdec-af27-4530-98c8-c3b030784135`, both pinned to the same green CI commit. Build/deployment and post-deploy smoke verification pending.
