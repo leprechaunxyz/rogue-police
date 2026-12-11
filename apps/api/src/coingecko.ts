@@ -9,6 +9,11 @@ export interface WalletPaginationOptions {
   cursor?: string;
 }
 
+export interface WalletPnlPaginationOptions {
+  page?: number;
+  perPage?: number;
+}
+
 export class CoinGeckoError extends Error {
   constructor(
     message: string,
@@ -139,7 +144,12 @@ export class CoinGeckoClient {
     return this.get<unknown>(`/onchain/networks/solana/wallets/${encodeURIComponent(address)}/transfers?${query}`);
   }
 
-  getWalletPnl(address: string) {
-    return this.get<unknown>(`/onchain/wallets/${encodeURIComponent(address)}/pnl?networks=solana`);
+  getWalletPnl(address: string, options: WalletPnlPaginationOptions = {}) {
+    const query = new URLSearchParams({
+      networks: "solana",
+      page: String(Math.max(1, Math.floor(options.page ?? 1))),
+      per_page: String(Math.min(300, Math.max(1, Math.floor(options.perPage ?? 300)))),
+    });
+    return this.get<unknown>(`/onchain/wallets/${encodeURIComponent(address)}/pnl?${query}`);
   }
 }
