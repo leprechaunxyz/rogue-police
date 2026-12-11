@@ -194,7 +194,7 @@ function normalizeHistory(payload: unknown, useV2: boolean): HistoryItem[] {
         token_address: String(item.subject_address ?? ""),
         token_name: subjectType === "wallet" ? "Solana wallet" : asString(metadata.name) ?? "",
         token_symbol: subjectType === "wallet" ? "WALLET" : asString(metadata.symbol) ?? "",
-        verdict: String(item.verdict ?? item.status ?? "INSUFFICIENT DATA"),
+        verdict: String(item.verdict ?? (subjectType === "wallet" ? "INSUFFICIENT DATA" : item.status ?? "INSUFFICIENT DATA")),
         created_at: String(item.created_at ?? ""),
         subject_type: subjectType,
       };
