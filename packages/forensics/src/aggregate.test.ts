@@ -115,6 +115,20 @@ describe("assessFindings", () => {
     expect(result.confidence).toBe("medium");
   });
 
+  it("does not call one reassuring domain healthy on its own", () => {
+    const result = assessFindings([
+      finding({
+        id: "single-positive",
+        polarity: "reassuring",
+        severity: 95,
+        coverage: 0.95,
+      }),
+    ]);
+    expect(result.verdict).toBe("INSUFFICIENT DATA");
+    expect(result.riskScore).toBeNull();
+    expect(result.limitations).toContain("A healthy verdict requires affirmative evidence across at least three independent domains.");
+  });
+
   it("keeps annotations out of the standard verdict", () => {
     const result = assessFindings([
       finding({ id: "note", evidenceClass: "annotation", severity: 100 }),
