@@ -343,6 +343,10 @@ function money(value: number | null | undefined) {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: value < 1 ? 6 : 2, notation: value >= 1_000_000 ? "compact" : "standard" }).format(value);
 }
 function shorten(value: string) { return value.length > 16 ? value.slice(0, 8) + "…" + value.slice(-6) : value; }
+function formatUnixSeconds(value: string) {
+  const timestamp = Number(value);
+  return Number.isFinite(timestamp) && timestamp > 0 ? new Date(timestamp * 1000).toISOString() : "Unavailable";
+}
 
 export default function InvestigationConsole() {
   const [mint, setMint] = useState("");
@@ -560,8 +564,8 @@ export default function InvestigationConsole() {
         </div>
         <article className="panel evidence-panel">
           <div className="panel-heading"><h3>Source coverage and limitations</h3><span>{walletResult.provider.successfulEndpoints.length}/4 endpoints responded</span></div>
-          <div className="detail-row"><span>Activity window</span><b>Explicit {walletResult.provider.activityWindowDays}-day range; not lifetime history</b></div>
-          <div className="detail-row"><span>Exact UTC range</span><b>{new Date(Number(walletResult.provider.activityWindowStart) * 1000).toISOString()} — {new Date(Number(walletResult.provider.activityWindowEnd) * 1000).toISOString()}</b></div>
+          <div className="detail-row"><span>Activity window</span><b>{walletResult.provider.activityWindowDays > 0 ? `Explicit ${walletResult.provider.activityWindowDays}-day range` : "Unknown range"}; not lifetime history</b></div>
+          <div className="detail-row"><span>Exact UTC range</span><b>{formatUnixSeconds(walletResult.provider.activityWindowStart)} — {formatUnixSeconds(walletResult.provider.activityWindowEnd)}</b></div>
           <div className="detail-row"><span>History completeness</span><b>{walletResult.provider.historyCompleteness.replaceAll("_", " ")}</b></div>
           <div className="detail-row"><span>Cursor pagination</span><b>{walletResult.provider.paginationComplete ? "Complete within the 30-day range" : walletResult.provider.activityRecordsTruncated ? "Page limit reached; more records remain" : "Incomplete or unverified"}</b></div>
           <div className="detail-row"><span>Pages retrieved</span><b>{walletResult.provider.tradePages} trades · {walletResult.provider.transferPages} transfers</b></div>
