@@ -330,3 +330,13 @@ For each substantive work session, record:
 - Token smoke case remains `partial` / `INSUFFICIENT DATA` despite 0.783 evidence coverage because the available observations do not support a defensible score. No false healthy verdict is emitted.
 - The previous smoke failure was caused by the API staging Worker lagging behind the frontend deployment. That mismatch is resolved and the rerun passed. Production Worker/D1 and Vercel remain untouched.
 - Next: inspect token holder/pool/trade pagination completeness in more depth, improve wallet PnL sample coverage and its UI wording, and continue end-to-end evidence/verdict validation before considering production readiness.
+
+
+### Staging readiness review — secure-session deployment and schema audit — 2026-12-11
+
+- Re-queried the Cloudflare deployment history for `rogue-police-api-staging`. The latest 100%-traffic version is `63dbe6cb-e0e9-4a85-b803-47def4d53c14` (deployment `200c51db-8a18-462e-a907-468dfae1d516`, 2026-12-11T20:53:34Z). This is the currently active API version; no new deployment was made during this review.
+- Read-only staging D1 schema audit confirms the expected application tables are present, including `browser_sessions`, `investigations`, `observations`, `evidence`, `findings`, `evidence_links`, `investigation_snapshots`, and `audit_events`. The database queried was `rogue-police-staging-db` only.
+- The deployed API code uses a cryptographically random browser token, stores only its SHA-256 hash in D1, and resolves actor identity from the HttpOnly cookie-backed session row. The caller-controlled `X-RP-Client` header is not used as the actor identity in the current source.
+- Important qualification: this review confirms deployment metadata, schema presence and source-level session implementation. It does not by itself prove a fresh browser cookie round-trip or complete customer authentication; those remain separate runtime/product acceptance checks.
+- No files, D1 rows, secrets, production Workers or production databases were changed during this audit. No tests or builds were run in this review, so no new CI/deployment success is claimed.
+- Next engineering focus: validate the latest full web-to-Worker smoke result, inspect evidence/finding generation and wallet behavioural assessment, then close remaining forensic and UI gaps with regression tests. Continue dual-writing progress and outcomes to this log and Notion Project HQ.
