@@ -251,3 +251,10 @@ For each substantive work session, record:
 - Added regression coverage for the 1 MiB storage boundary and updated wallet pagination tests. CI run 335 exposed one stale PnL fixture expectation (the fixture contained 51 records after reducing page size); corrected the fixture to a 51-record two-page sample in commit `0fdeee46dca5146f54d1718892a9c0f8794d0871`.
 - Commits: token page bound `00e0b16236d479fdea0adbbb8146dc0351d2424d`; wallet page bounds `c5a0c0481e31f442e1e7322de4ce2d169e149cb3`; 1 MiB observation guard `02f6fea572312a0cd41e264db1c7473c7d40e408`; updated tests `9912d4d03bce78bb33c94042b08bfd3b6711e491`, `966251058eb7f5bc6f98cabcd84079b455103837`, `0fdeee46dca5146f54d1718892a9c0f8794d0871`; capability documentation `7edc42f3043b81374c8af385f59783c5f302fad7`.
 - CI run 336 was queued/in progress at log time. Staging redeployment and repeat runtime smoke are pending. Production Worker and D1 remain untouched.
+
+### Storage-boundary fix CI passed — staging rebuilds queued
+
+- GitHub Actions CI run `48872841494` (run 339, commit `f7e8a3c34476b09d93ffc6588ecdd70902bb9609`) completed successfully: 64 API tests, 14 forensics tests, workspace TypeScript, staging Worker bundle, lint and Next.js production build passed. Deployable-bundle publication/snapshot steps were skipped by workflow conditions.
+- The final test correction changed the bounded PnL fixture's token-count assertion from 301 to the actual 51 returned records for its 50+1 two-page fixture (commit `f7e8a3c34476b09d93ffc6588ecdd70902bb9609`).
+- Cloudflare queued API staging build `1280746a-0513-4a57-8914-3b52e8de0bc2` and frontend staging build `e6c5d513-eceb-43d5-80be-3f372961789b` for the same commit. Both are queued states; no deployment is claimed yet.
+- Next: allow staging builds to deploy, then rerun the automated smoke to validate high-activity token and wallet persistence under the new 1 MiB observation bound. Production remains untouched.
