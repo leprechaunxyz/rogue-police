@@ -482,15 +482,68 @@ async function captureTokenOhlcv(
     if (points.length === 0 && fallbackPoolAddress) {
       throw new Error("CoinGecko token OHLCV returned no valid candles; attempting the first returned pool.");
     }
-    if (points.length > 0 || !fallbackPoolAddress) {
-      const summary = summarize(points);
+    const tokenSummary = summarize(points);
+    if (points.length > 0 && fallbackPoolAddress && !tokenSummary.complete) {
+      let poolFallbackAttempt: Record<string, unknown> = { attempted: true };
+      try {
+        const poolPayload = await client.getPoolOhlcv(fallbackPoolAddress, "day", 1, 30, true);
+        if (!Array.isArray(attributes(poolPayload).ohlcv_list)) {
+          throw new Error("CoinGecko pool OHLCV response is missing ohlcv_list.");
+        }
+        const poolPoints = extractOhlcvPoints(poolPayload);
+        const poolSummary = summarize(poolPoints);
+        poolFallbackAttempt = {
+          attempted: true,
+          returnedPoints: poolSummary.returnedPoints,
+          spanDays: poolSummary.spanDays,
+          complete: poolSummary.complete,
+        };
+        const tokenCoverage = Math.min(points.length / 30, (tokenSummary.spanDays ?? 0) / 29);
+        const poolCoverage = Math.min(poolPoints.length / 30, (poolSummary.spanDays ?? 0) / 29);
+        const poolIsBetter = poolSummary.complete ||
+          poolCoverage > tokenCoverage ||
+          (poolCoverage === tokenCoverage && (poolSummary.spanDays ?? 0) > (tokenSummary.spanDays ?? 0));
+        if (poolIsBetter) {
+          return {
+            key: "ohlcv",
+            endpoint: `/onchain/networks/solana/pools/${fallbackPoolAddress}/ohlcv/day?aggregate=1&limit=30&currency=usd&include_empty_intervals=true`,
+            ok: true,
+            payload: poolPayload,
+            pagination: {
+              ...poolSummary,
+              source: "pool_fallback",
+              tokenEndpointCandidate: {
+                returnedPoints: tokenSummary.returnedPoints,
+                spanDays: tokenSummary.spanDays,
+                complete: tokenSummary.complete,
+              },
+            },
+            completeness: poolSummary.complete ? "complete" : "partial",
+          };
+        }
+      } catch (poolError) {
+        poolFallbackAttempt = {
+          attempted: true,
+          error: poolError instanceof Error ? poolError.message : "Pool OHLCV fallback failed.",
+        };
+      }
       return {
         key: "ohlcv",
         endpoint: tokenEndpoint,
         ok: true,
         payload,
-        pagination: { ...summary, source: "token_ohlcv" },
-        completeness: points.length === 0 ? "unknown" : summary.complete ? "complete" : "partial",
+        pagination: { ...tokenSummary, source: "token_ohlcv", poolFallbackAttempt },
+        completeness: tokenSummary.complete ? "complete" : "partial",
+      };
+    }
+    if (points.length > 0 || !fallbackPoolAddress) {
+      return {
+        key: "ohlcv",
+        endpoint: tokenEndpoint,
+        ok: true,
+        payload,
+        pagination: { ...tokenSummary, source: "token_ohlcv" },
+        completeness: points.length === 0 ? "unknown" : tokenSummary.complete ? "complete" : "partial",
       };
     }
   } catch (tokenError) {
