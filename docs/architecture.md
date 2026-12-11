@@ -1,0 +1,52 @@
+# Rogue Police architecture
+
+## Locked constraints
+
+- Solana only.
+- CoinGecko is the sole external data provider. No raw RPC, Helius, Solscan, Birdeye or substitute provider.
+- API: Cloudflare Workers.
+- Persistence: Cloudflare D1.
+- Product UI: Next.js + React, deployed independently from the Worker.
+- All risk conclusions must be traceable to evidence, methodology version, confidence, coverage and counter-evidence.
+
+## Repository layout
+
+- `apps/web`: Next.js + React product frontend.
+- `apps/api`: Cloudflare Worker API (being separated from the legacy deployed script).
+- `packages/contracts`: shared request/response contracts.
+- `infra/baseline`: dated, read-only production source/schema snapshots.
+- `infra/migrations`: forward-only D1 migrations.
+
+## Production baseline and safety
+
+The deployed Worker source and live D1 schema are preserved under `infra/baseline`. The baseline files are documentary snapshots, not migrations. Existing production D1 rows must remain intact. All schema changes must be additive and forward-only, tested against a non-production database before production application.
+
+The current production Worker still contains a legacy HTML/CSS/JavaScript frontend. Do not deploy a replacement until the standalone Next.js frontend, API compatibility, smoke tests and rollback procedure are ready.
+
+## Evidence model
+
+Keep four categories separate:
+
+1. Observed provider facts — raw CoinGecko response provenance, endpoint, event time, retrieval time, pagination and coverage.
+2. Derived measurements — reproducible calculations with units, windows and methodology version.
+3. Hypotheses — candidate explanations with supporting and contradicting evidence.
+4. Investigator annotations — user-authored notes, never silently treated as observed facts.
+
+Do not infer common ownership from a shared funder, causation from temporal correlation, or safety from missing data.
+
+## Verdict contract
+
+- `HEALTHY`
+- `CAUTION`
+- `HIGH RISK`
+- `INSUFFICIENT DATA`
+
+The verdict is not an arithmetic average. Evidence dependencies must be deduplicated; critical findings may override reassuring low-severity indicators; contradictory evidence and alternative explanations must be visible. Insufficient coverage must not produce a reassuring verdict.
+
+## Provider capability gate
+
+Before enabling an analysis, verify the actual CoinGecko plan, endpoint access, response fields, nullability, pagination, historical depth, timestamp precision, rate limits and coverage on Solana. Unsupported analyses must be marked unavailable or partial and lower confidence accordingly.
+
+## Deployment rule
+
+No production Worker deployment or production D1 migration until code is committed, deterministic tests pass, API compatibility is reviewed, production data preservation is verified and rollback is documented.
