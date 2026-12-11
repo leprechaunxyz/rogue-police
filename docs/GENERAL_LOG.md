@@ -616,3 +616,9 @@ For each substantive work session, record:
 - The proxy now copies the incoming Cloudflare-generated `CF-Connecting-IP` into `x-real-ip` on the same-zone API subrequest. The API continues to hash the IP before storage; raw IP is not persisted. No caller-supplied `X-Forwarded-For` value is trusted.
 - Added proxy tests for forwarding the trusted IP and not inventing one when the Cloudflare header is absent. Implementation `ae72c5f979648a7082ad6b3ba8ce47bb4964719f`; tests `25c28b6b3265a7219e36e041749dbc86d7d36c43`. CI and staging deployment pending.
 - Reference: Cloudflare HTTP headers, “CF-Connecting-IP in Worker subrequests” — https://developers.cloudflare.com/fundamentals/reference/http-headers/
+
+
+### Session bootstrap route-level quota test — 2026-12-11
+
+- Added a Worker API integration test proving that when the per-IP reservation is exhausted, `POST /api/v2/session` returns HTTP 429, a `Retry-After` header, and the stable `SESSION_RATE_LIMITED` error code.
+- Test commit: `dd7aff05d89b5ca4c60f878ab122e6407fd5fa8e`. CI pending.
