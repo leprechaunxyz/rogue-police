@@ -533,3 +533,14 @@ For each substantive work session, record:
 
 - CI run `48887016303` (run 444, commit `4320bc56e678fe631f7bd638c955bcf4ec8bd245`) completed successfully: unit tests, TypeScript typecheck, staging API bundle, lint, and frontend build all passed.
 - Triggered Cloudflare staging API build `74dd27b4-08c0-438a-a9f6-cba56154e2dc` and frontend build `20d0cdec-af27-4530-98c8-c3b030784135`, both pinned to the same green CI commit. Build/deployment and post-deploy smoke verification pending.
+
+
+### Atomic persistence deployment and expanded staging runtime smoke — 2026-12-11
+
+- API staging deployment for commit `4320bc56e678fe631f7bd638c955bcf4ec8bd245` succeeded as Worker version `6f7c4d88-dcaa-4e7c-a778-5ba8c530998b` at 100% traffic. Frontend staging deployment for the same commit succeeded as version `6e05da39-2652-47e8-a15c-d27b8aea1fd1` at 100%.
+- CI run `48887613272` (run 448, smoke harness changes) passed. Runtime smoke run `48887613275` (run 23, smoke harness `2026-12-11.19`) passed against the deployed staging environment.
+- Runtime assertions passed: web and health HTTP 200; CoinGecko configured; token and wallet investigations persisted; caller-session history access and second-session isolation passed; token history and graph endpoints returned valid structures; wallet observations matched live pagination metadata; four neutral annotation records were returned, stored in the snapshot report, and persisted as zero-severity neutral evidence.
+- Token sample is explicitly partial: 2 successful endpoints, 5 incomplete, 0 unavailable; pools 200 rows/10 pages and trades 750 rows/10 pages both truncated; 40/3,921,981 top holders sampled; 27 holder-history points; 3 daily OHLCV candles; verdict INSUFFICIENT DATA. The holder count trend is not interpreted as proof of holder exit or wrongdoing.
+- Wallet sample: 4 successful sources; 250 trades, 250 transfers, and 1,500 of 6,895 PnL rows; PnL truncation remains explicit. The 4 sample annotations are provenance-linked and non-scoring.
+- Smoke harness now checks the annotation contract in `scripts/staging-smoke.mjs` (commit `88a0485f68bc03d14b34a52a69a50203b80363e3`), preventing silent loss between live response, snapshot report and evidence ledger.
+- Production Worker/D1 and Vercel remain untouched.
