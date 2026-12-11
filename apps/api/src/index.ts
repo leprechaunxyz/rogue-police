@@ -296,7 +296,10 @@ const worker = {
         const client = new CoinGeckoClient({ apiKey: env.COINGECKO_API_KEY });
         const result = await investigateToken(env.DB, client, mint, clientId);
         return json({ result }, 200, cors);
-      } catch {
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Unknown investigation error.";
+        const safeMessage = env.COINGECKO_API_KEY ? message.replaceAll(env.COINGECKO_API_KEY, "[redacted]") : message;
+        console.error("[rogue-police] token investigation failed", { name: error instanceof Error ? error.name : "UnknownError", message: safeMessage.slice(0, 300) });
         return json({ error: { code: "INVESTIGATION_FAILED", message: "The investigation could not be persisted. No verdict was produced." } }, 500, cors);
       }
     }
@@ -352,7 +355,10 @@ const worker = {
         const client = new CoinGeckoClient({ apiKey: env.COINGECKO_API_KEY });
         const result = await investigateWallet(env.DB, client, address, clientId);
         return json({ result }, 200, cors);
-      } catch {
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Unknown wallet investigation error.";
+        const safeMessage = env.COINGECKO_API_KEY ? message.replaceAll(env.COINGECKO_API_KEY, "[redacted]") : message;
+        console.error("[rogue-police] wallet investigation failed", { name: error instanceof Error ? error.name : "UnknownError", message: safeMessage.slice(0, 300) });
         return json({ error: { code: "WALLET_INVESTIGATION_FAILED", message: "The wallet investigation could not be persisted." } }, 500, cors);
       }
     }
