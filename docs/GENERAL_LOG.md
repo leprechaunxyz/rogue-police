@@ -172,3 +172,13 @@ For each substantive work session, record:
 - Frontend Worker `rogue-police-web-staging` deployed successfully at `https://rogue-police-web-staging.leprechaunxyz.workers.dev`; active version `480b035e-a264-4646-a348-9b4e24d1447d`, 100% traffic (deployment `00cd2a82-bb63-4d1d-97e4-9ce4fa98c31e`).
 - API Cloudflare build `759ce74c-d4d0-457c-bf79-379e95d08210` for the same commit has started; it remains in progress. API deployment is not yet confirmed.
 - No production Worker or production D1 changes were made. Runtime end-to-end HTTP checks remain separate from build/deployment validation.
+
+
+### API staging deployment succeeded after corrected aggregator tests — 2026-12-11
+
+- Cloudflare API build `759ce74c-d4d0-457c-bf79-379e95d08210` completed with `build_outcome: success` for commit `77d3da920137f4f0f1504bec9bd3a5bf889301d0`.
+- Verified in build logs: forensics tests 14/14, API tests 61/61, workspace lint and TypeScript checks, Wrangler staging dry-run, and API Worker deployment all passed.
+- Cloudflare deployed `rogue-police-api-staging` at `https://rogue-police-api-staging.leprechaunxyz.workers.dev`; active version `4ff48945-edfc-4097-a632-0f354dfbd1e2`, 100% traffic (deployment `10342311-c79e-495f-a3cb-32a5f2c2589b`). D1 binding points to `rogue-police-staging-db` only.
+- Frontend remains deployed at version `480b035e-a264-4646-a348-9b4e24d1447d`, 100% traffic. Both staging Workers now run the corrected source commit.
+- API deployment logs show only the D1 binding and no `COINGECKO_API_KEY` binding. Staging provider calls remain unconfigured until the user adds that secret to the backend API Worker. The frontend Worker must not receive this credential.
+- No production Worker or D1 changes were made. Runtime HTTP and CoinGecko endpoint checks remain pending.
