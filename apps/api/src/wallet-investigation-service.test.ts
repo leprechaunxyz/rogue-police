@@ -117,6 +117,40 @@ describe("independent wallet investigations", () => {
     expect(result.assessment.verdict).toBe("INSUFFICIENT DATA");
   });
 
+  it("paginates PnL token statistics without double-counting summary totals", async () => {
+    const { db } = fakeDatabase();
+    const client = walletClient();
+    const firstPage = Array.from({ length: 300 }, (_, index) => ({ address: `token-${index}` }));
+    const pnlPages = vi.fn(async (_address: string, options?: { page: number; perPage: number }) =>
+      options?.page === 2
+        ? { data: { attributes: {
+            total_tokens: 301,
+            total_realized_pnl_usd: "250.00",
+            total_unrealized_pnl_usd: "30.00",
+            token_stats: [{ address: "token-300" }],
+          } } }
+        : { data: { attributes: {
+            total_tokens: 301,
+            total_realized_pnl_usd: "250.00",
+            total_unrealized_pnl_usd: "30.00",
+            token_stats: firstPage,
+          } } },
+    );
+    client.getWalletPnl = pnlPages;
+
+    const result = await investigateWallet(db, client, WALLET);
+
+    expect(pnlPages).toHaveBeenCalledTimes(2);
+    expect(pnlPages.mock.calls[1]?.[1]?.page).toBe(2);
+    expect(result.wallet.pnlTokenCount).toBe(301);
+    expect(result.wallet.realizedPnlUsd).toBe(250);
+    expect(result.wallet.unrealizedPnlUsd).toBe(30);
+    expect(result.provider.pnlPages).toBe(2);
+    expect(result.provider.pnlRecords).toBe(301);
+    expect(result.provider.pnlPaginationComplete).toBe(true);
+    expect(result.assessment.verdict).toBe("INSUFFICIENT DATA");
+  });
+
   it("rejects invalid wallet addresses before any provider request", async () => {
     const { db, batch } = fakeDatabase();
     const client = walletClient();
