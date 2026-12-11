@@ -187,6 +187,32 @@ if (
 if (!token || !["complete", "partial"].includes(token.status)) {
   throw new Error("Token investigation did not produce a persisted partial/complete case (HTTP " + (tokenPayload.__httpStatus ?? 200) + ", " + (tokenPayload.__error?.code ?? "NO_RESULT") + ").");
 }
+
+const walletObservations = walletCasePayload?.result?.observations ?? [];
+const walletTradeObservation = walletObservations.find((item) => item.endpoint?.includes("/trades"));
+const walletTransferObservation = walletObservations.find((item) => item.endpoint?.includes("/transfers"));
+const walletPnlObservation = walletObservations.find((item) => item.endpoint?.includes("/pnl"));
+const walletTradePagination = walletTradeObservation?.pagination ?? {};
+const walletTransferPagination = walletTransferObservation?.pagination ?? {};
+const walletPnlPagination = walletPnlObservation?.pagination ?? {};
+if (
+  !Number.isInteger(wallet.provider?.pnlPages) ||
+  wallet.provider.pnlPages < 1 ||
+  !Number.isInteger(wallet.provider?.pnlRecords) ||
+  !(wallet.provider.pnlTotalRecords === null || Number.isInteger(wallet.provider.pnlTotalRecords)) ||
+  walletTradePagination.pageCount !== wallet.provider.tradePages ||
+  walletTradePagination.returnedRecordCount !== wallet.wallet?.observedTradeCount ||
+  walletTransferPagination.pageCount !== wallet.provider.transferPages ||
+  walletTransferPagination.returnedRecordCount !== wallet.wallet?.observedTransferCount ||
+  walletPnlPagination.pageCount !== wallet.provider.pnlPages ||
+  walletPnlPagination.returnedRecordCount !== wallet.provider.pnlRecords ||
+  walletPnlPagination.totalRecords !== wallet.provider.pnlTotalRecords ||
+  (walletPnlPagination.complete ?? false) !== wallet.provider.pnlPaginationComplete ||
+  (walletPnlPagination.hasMore ?? false) !== wallet.provider.pnlRecordsTruncated
+) {
+  throw new Error("Wallet activity/PnL pagination metadata differs between the live response and persisted case observations.");
+}
+
 if (
   !Number.isInteger(token.provider?.poolPages) ||
   token.provider.poolPages < 1 ||
