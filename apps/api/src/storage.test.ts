@@ -324,7 +324,7 @@ describe("getTokenHistory", () => {
         snapshot_coverage: 0.82,
         snapshot_verdict: "HIGH RISK",
         snapshot_payload_json: JSON.stringify({ report: {
-          token: { priceUsd: 2, marketCapUsd: 200, liquidityUsd: 100, volume24hUsd: 50 },
+          token: { priceUsd: 2, marketCapUsd: 200, liquidityUsd: 100, volume24hUsd: 50, top10HolderConcentrationPct: 30 },
           activity: { tradeCount: 20, uniqueTraders: 10, uniquePools: 3, providerFlaggedAnomalousTrades: 1 },
           relatedWallets: 5,
         } }),
@@ -343,7 +343,7 @@ describe("getTokenHistory", () => {
         snapshot_coverage: 0.62,
         snapshot_verdict: "CAUTION",
         snapshot_payload_json: JSON.stringify({ report: {
-          token: { priceUsd: 1, marketCapUsd: 150, liquidityUsd: 80, volume24hUsd: 40 },
+          token: { priceUsd: 1, marketCapUsd: 150, liquidityUsd: 80, volume24hUsd: 40, top10HolderConcentrationPct: 20 },
           activity: { tradeCount: 12, uniqueTraders: 8, uniquePools: 2, providerFlaggedAnomalousTrades: 0 },
           relatedWallets: 2,
         } }),
@@ -389,6 +389,7 @@ describe("getTokenHistory", () => {
     expect(result.change.metrics.uniquePoolsDelta).toBe(1);
     expect(result.change.metrics.anomalyFlagDelta).toBe(1);
     expect(result.change.metrics.relatedWalletsDelta).toBe(3);
+    expect(result.change.metrics.top10HolderConcentrationDeltaPct).toBe(10);
     expect(result.interpretation).toContain("not a prediction");
   });
 });
