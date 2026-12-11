@@ -31,7 +31,7 @@ type TokenActivity = {
   recordsTruncated: boolean;
 };
 type Investigation = {
-  token: { address: string; name: string; symbol: string; price_usd: number | null; liquidity_usd: number | null; market_cap_usd: number | null; fdv_usd: number | null };
+  token: { address: string; name: string; symbol: string; price_usd: number | null; liquidity_usd: number | null; market_cap_usd: number | null; fdv_usd: number | null; top10_holder_concentration_pct?: number | null; top_holders_sampled?: number };
   activity?: TokenActivity;
   verdict: string;
   verdict_reason: string;
@@ -208,7 +208,7 @@ type V2Assessment = {
 type V2TokenResult = {
   investigationId: string;
   status: string;
-  token: { address: string; name: string | null; symbol: string | null; priceUsd: number | null; marketCapUsd: number | null; fdvUsd: number | null; liquidityUsd: number | null };
+  token: { address: string; name: string | null; symbol: string | null; priceUsd: number | null; marketCapUsd: number | null; fdvUsd: number | null; liquidityUsd: number | null; top10HolderConcentrationPct: number | null; topHoldersSampled: number };
   assessment: V2Assessment;
   provider: { successfulEndpoints: string[]; unavailableEndpoints: Array<{ endpoint: string; status: number; reason: string }>; incompleteEndpoints: Array<{ endpoint: string; status: number; reason: string }>; coverage: number };
   relatedWallets: number;
@@ -255,6 +255,8 @@ function v2Display(result: V2TokenResult): Investigation {
       liquidity_usd: token.liquidityUsd,
       market_cap_usd: token.marketCapUsd,
       fdv_usd: token.fdvUsd,
+      top10_holder_concentration_pct: token.top10HolderConcentrationPct,
+      top_holders_sampled: token.topHoldersSampled,
     },
     verdict: assessment.verdict,
     verdict_reason: assessment.criticalFindings.length
@@ -935,6 +937,11 @@ export default function InvestigationConsole() {
               </>
             ) : <p className="muted">{tokenHistoryLoading ? "Loading saved token investigations…" : "Saved token history is unavailable for this session."}</p>}
           </article>
+        )}
+        {result.api_version === "v2" && (
+          <div className="detail-grid">
+            <div className="detail-row"><span>Top ten individual holder share</span><b>{result.token.top10_holder_concentration_pct == null ? "Unavailable" : `${result.token.top10_holder_concentration_pct.toFixed(2)}% · ${result.token.top_holders_sampled ?? 0} holders sampled`}</b></div>
+          </div>
         )}
         <div className="detail-grid">
           <article className="panel"><div className="panel-heading"><h3>{result.api_version === "v2" ? "Evidence domains" : "Token signals"}</h3><span>{result.token_signals.length} domains</span></div>{result.token_signals.length ? result.token_signals.map((item, index) => <div className="detail-row" key={index}><span>{item.label}</span><b>{item.detail}</b></div>) : <p className="muted">No material token signals returned.</p>}<div className="detail-row"><span>Pool liquidity</span><b>{money(result.token.liquidity_usd)}</b></div><div className="detail-row"><span>Market capitalisation</span><b>{money(result.token.market_cap_usd)}</b></div><div className="detail-row"><span>Fully diluted valuation</span><b>{money(result.token.fdv_usd)}</b></div></article>
