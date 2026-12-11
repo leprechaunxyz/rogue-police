@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { enforceScanRateLimit } from "./rate-limit";
+import { enforceScanRateLimit, enforceSessionCreationRateLimit } from "./rate-limit";
 import type { D1Database } from "./storage";
 
 function fakeDb(first: ReturnType<typeof vi.fn>) {
@@ -65,5 +65,52 @@ describe("enforceScanRateLimit", () => {
     expect(result.allowed).toBe(false);
     expect(result.limitedBy).toBe("ip-minute");
     expect(first).toHaveBeenCalledTimes(3);
+  });
+});
+
+
+describe("enforceSessionCreationRateLimit", () => {
+  it("reserves hashed-IP minute and hourly windows without storing the raw address", async () => {
+    const first = vi.fn(async () => ({ request_count: 1 }));
+    const { db, statement } = fakeDb(first);
+    const result = await enforceSessionCreationRateLimit(db, "203.0.113.10", 120_000);
+
+    expect(result.allowed).toBe(true);
+    expect(first).toHaveBeenCalledTimes(2);
+    const bound = statement.bind.mock.calls.flat();
+    expect(bound).not.toContain("203.0.113.10");
+    expect(bound.some((value) => typeof value === "string" && /^session-ip:[0-9a-f]{64}$/.test(value))).toBe(true);
+  });
+
+  it("rejects excess session creation in the minute window", async () => {
+    const first = vi.fn(async () => null);
+    const { db } = fakeDb(first);
+    const result = await enforceSessionCreationRateLimit(db, "203.0.113.10", 121_000);
+
+    expect(result.allowed).toBe(false);
+    expect(result.limitedBy).toBe("session-ip-minute");
+    expect(result.retryAfterSeconds).toBe(59);
+    expect(first).toHaveBeenCalledOnce();
+  });
+
+  it("enforces the hourly session quota after the minute reservation", async () => {
+    const first = vi.fn()
+      .mockResolvedValueOnce({ request_count: 1 })
+      .mockResolvedValueOnce(null);
+    const { db } = fakeDb(first);
+    const result = await enforceSessionCreationRateLimit(db, "203.0.113.10", 120_000);
+
+    expect(result.allowed).toBe(false);
+    expect(result.limitedBy).toBe("session-ip-hour");
+    expect(first).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not reserve a quota when the client IP is unavailable", async () => {
+    const first = vi.fn(async () => ({ request_count: 1 }));
+    const { db } = fakeDb(first);
+    const result = await enforceSessionCreationRateLimit(db, null, 120_000);
+
+    expect(result.allowed).toBe(true);
+    expect(first).not.toHaveBeenCalled();
   });
 });
