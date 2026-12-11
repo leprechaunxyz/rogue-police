@@ -1,4 +1,4 @@
-const smokeVersion = "2026-12-11.26";
+const smokeVersion = "2026-12-11.27";
 const webOrigin = (process.env.RP_STAGING_WEB_ORIGIN ?? "https://rogue-police-web-staging.leprechaunxyz.workers.dev").replace(/\/$/, "");
 const tokenMint = "So11111111111111111111111111111111111111112";
 const observedWallet = "BfZJDayNmQVrKn6uB8djVrTdhofUeSeNj9x4XCBsxg55";
@@ -215,6 +215,25 @@ if (
   throw new Error("Recurring-seller evidence is missing its time-window basis or neutral attribution disclaimers.");
 }
 
+const tradeCoverageReason = token.provider?.incompleteEndpointDetails?.find(
+  (item) => item.endpoint?.includes("/trades/range"),
+)?.reason;
+const ohlcvCoverageReason = token.provider?.incompleteEndpointDetails?.find(
+  (item) => item.endpoint?.includes("/ohlcv"),
+)?.reason;
+if (
+  !tradeCoverageReason?.includes("10 time-stratified 3-day windows") ||
+  !tradeCoverageReason?.includes("10 windows have additional cursor pages")
+) {
+  throw new Error("Trade incomplete-endpoint diagnostics do not explain the live bounded sample.");
+}
+if (
+  !ohlcvCoverageReason?.includes("3 OHLCV candles") ||
+  !ohlcvCoverageReason?.includes("30-day price history is not verified")
+) {
+  throw new Error("OHLCV incomplete-endpoint diagnostics do not explain the live candle limit.");
+}
+
 const isolatedHistory = await apiRequest("/api/v2/history", secondCookie);
 if (!Array.isArray(isolatedHistory.items) || (primaryCaseId && isolatedHistory.items.some((item) => item.id === primaryCaseId))) {
   throw new Error("Session isolation failed: a second browser session could see the first session's case.");
@@ -257,6 +276,8 @@ const summary = {
     traderEvidenceCount: tokenTraderEvidence.length,
     linkedTraderEvidenceCount,
     recurringSellerEvidenceCount: recurringSellerEvidence.length,
+    tradeCoverageReason,
+    ohlcvCoverageReason,
     auditSubjectReferenceMatches: tokenAuditEvent?.payload?.subjectEntityId === tokenSubjectEntityId,
     ohlcvPoints: token?.provider?.ohlcvPoints ?? 0,
     ohlcvComplete: token?.provider?.ohlcvComplete ?? false,
