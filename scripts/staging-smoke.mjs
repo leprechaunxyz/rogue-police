@@ -62,7 +62,7 @@ async function assertSessionBootstrapQuota() {
       !response.headers.get("retry-after") ||
       body?.error?.code !== "SESSION_RATE_LIMITED"
     ) {
-      throw new Error("The sixth session bootstrap did not return the expected 429 quota response.");
+      throw new Error("The sixth session bootstrap did not return the expected 429 quota response (HTTP " + response.status + ", code " + (body?.error?.code ?? "none") + ", Retry-After " + (response.headers.get("retry-after") ?? "missing") + ").");
     }
   }
   if (!secondCookie) throw new Error("Could not capture a second isolated browser session.");
