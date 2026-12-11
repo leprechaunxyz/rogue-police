@@ -62,7 +62,7 @@ describe("CoinGeckoClient", () => {
     expect(urls[0].searchParams.get("trading_period")).toBe("30d");
     expect(urls[0].searchParams.get("include_anomalous")).toBe("true");
     expect(urls[0].searchParams.get("cursor")).toBe("trade-cursor");
-    expect(urls[1].searchParams.get("aggregate")).toBe("5");
+    expect(urls[1].searchParams.get("aggregate")).toBe("1");
     expect(urls[1].pathname).toContain("/tokens/mint-address/ohlcv/day");
     expect(urls[1].searchParams.get("limit")).toBe("30");
     expect(urls[1].searchParams.get("include_empty_intervals")).toBe("true");
