@@ -75,6 +75,11 @@ export interface TokenInvestigationResult {
     tradeCursorCycleDetected: boolean;
     tradeWindowDaysRequested: number;
     tradeWindowVerified: boolean;
+    tradeSampleStart: string | null;
+    tradeSampleEnd: string | null;
+    tradeSampleSpanSeconds: number | null;
+    tradePayloadBytes: number;
+    tradePayloadSizeLimitReached: boolean;
     poolPages: number;
     poolRecords: number;
     poolPaginationComplete: boolean;
