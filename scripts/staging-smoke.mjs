@@ -1,3 +1,4 @@
+const smokeVersion = "2026-12-11.2";
 const apiOrigin = (process.env.RP_STAGING_API_ORIGIN ?? "https://rogue-police-api-staging.leprechaunxyz.workers.dev").replace(/\/$/, "");
 const tokenMint = "So11111111111111111111111111111111111111112";
 const observedWallet = "BfZJDayNmQVrKn6uB8djVrTdhofUeSeNj9x4XCBsxg55";
@@ -104,7 +105,7 @@ const summary = {
   },
   sessionIsolation: "passed",
 };
-console.log("STAGING_RUNTIME_SMOKE " + JSON.stringify(summary));
+console.log("STAGING_RUNTIME_SMOKE " + JSON.stringify({ version: smokeVersion, ...summary }));
 if (wallet.status === "failed" || (wallet.provider?.successfulEndpoints?.length ?? 0) === 0) {
   console.warn("::warning::CoinGecko wallet endpoints returned no successful source observations. Review Analyst entitlement and endpoint response diagnostics before declaring wallet investigations operational.");
 }
