@@ -733,3 +733,9 @@ For each substantive work session, record:
 
 - Read-only staging D1 inspection after smoke run 29 confirms the same hashed ingress-IP key recorded five reservations in the 22:38 minute window and fifteen in the current hourly window. The sixth request was rejected without incrementing the minute counter, matching the configured five-per-minute quota.
 - The stored key is a SHA-256-derived identifier; no raw client IP is stored.
+
+
+### Session quota user-facing error — 2026-12-11
+
+- Updated the frontend session bootstrap error handler to surface the API's actionable message (including the wait/retry guidance on `SESSION_RATE_LIMITED`) instead of replacing every bootstrap failure with a generic message.
+- UI commit: `51a13bba07b8adcec77fea897a96de9cac638cf3`. CI and staging deployment pending.
