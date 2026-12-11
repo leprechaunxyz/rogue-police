@@ -481,3 +481,14 @@ For each substantive work session, record:
 - CI run `48885465461` (run 427, commit `1d7b22aff58f8a4a412d1060356ff5ca7eb73d9f`) passed.
 - Staging API build `40efe499-4e83-488b-8be1-e2b063b4bb2d` queued for this correction; active staging API remains `03ce56de-0e71-455f-9c4c-b39600c4d3a4` until deployment.
 - Official CoinGecko references: token OHLCV uses the most-liquid pool and historical availability depends on pool tracking start ([token OHLCV docs](https://coingecko-api-v3.readme.io/reference/token-ohlcv-token-address)); top-pool ranking combines liquidity and 24-hour activity ([top pools docs](https://coingecko-api-v3.readme.io/reference/top-pools-contract-address)).
+
+
+### Post-deployment OHLCV verification and API build refresh — 2026-12-11
+
+- Staging runtime smoke run `48885270796` (run 20, commit `e8795ab3420b50379729553ca4e0a84f911da80d`) passed against the deployed staging Workers: web/health HTTP 200, token and wallet cases persisted, and session isolation passed. Wallet sample remained 250 trades, 250 transfers, and 1,500/6,895 PnL rows with explicit truncation.
+- The live token OHLCV endpoint returned three daily candles (Dec 9–11) for the Wrapped SOL smoke mint. This is persisted and explicitly partial; the pool-level retry returned the same three-candle sample, so a second provider call does not improve coverage.
+- Reviewed current CoinGecko documentation: token OHLCV is plan-gated (Analyst+), pool OHLCV is the documented alternative for lower tiers; onchain OHLCV history is dependent on the pool's tracking history, and `before_timestamp` is available for historical pagination. We will not invent missing candles or relabel this sample as 30 days.
+- Removed redundant retry behaviour for a partial-but-valid token OHLCV sample (retaining pool fallback for empty/invalid/error responses); regression tests and CI run `48885603759` (run 428, commit `41ff6eb03e66740b5443d137099578578aca3237`) passed.
+- Triggered staging API build `5c0286f2-0f84-41f3-972e-fee9980f5ff2` for the latest main commit; build/deployment verification pending.
+- Staging frontend build `1c3483ed-b67f-45b4-8817-0f3151baed39` succeeded and deployed version `6a166187-27fb-4047-93fc-6611c880ce2b`. API version `03ce56de-0e71-455f-9c4c-b39600c4d3a4` is active until the queued API build completes.
+- Production Worker/D1 and Vercel remain untouched.
