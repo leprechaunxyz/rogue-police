@@ -427,41 +427,82 @@ describe("investigateToken", () => {
     expect(missingPercentage.token.top10HolderConcentrationPct).toBeNull();
   });
 
-  it("caps token trade cursor pagination and reports truncated coverage", async () => {
+  it("samples token trades across ten non-overlapping 3-day windows", async () => {
     const { db } = fakeDatabase();
     const client = healthyClient();
-    let responsePage = 0;
-    const getTokenTrades = vi.fn(async (_address: string, _options?: { perPage?: number; cursor?: string; tradingPeriod?: "30d"; includeAnomalous?: boolean }) => {
-      responsePage += 1;
+    let responseWindow = 0;
+    const getTokenTradesRange = vi.fn(async (_address: string, options: { from: string; to: string; perPage?: number }) => {
+      responseWindow += 1;
+      const from = Number(options.from);
+      const to = Number(options.to);
+      const timestamp = responseWindow === 1 ? from : responseWindow === 10 ? to : Math.floor((from + to) / 2);
       return {
-        data: [{ attributes: { kind: "sell", volume_in_usd: "10", tx_from_address: "22222222222222222222222222222222", pool_address: "POOL-1" } }],
-        meta: { next_cursor: `next-page-${responsePage}` },
+        data: [{
+          attributes: {
+            kind: "sell",
+            volume_in_usd: "10",
+            tx_from_address: "22222222222222222222222222222222",
+            pool_address: "POOL-1",
+            block_timestamp: new Date(timestamp * 1000).toISOString(),
+          },
+        }],
+        meta: { next_cursor: responseWindow === 5 ? "more-in-window" : null },
       };
     });
-    client.getTokenTrades = getTokenTrades;
+    client.getTokenTradesRange = getTokenTradesRange;
     const result = await investigateToken(db, client, MINT);
 
-    expect(getTokenTrades).toHaveBeenCalledTimes(10);
-    expect(getTokenTrades.mock.calls[0]?.[1]?.perPage).toBe(75);
-    expect(getTokenTrades.mock.calls[9]?.[1]?.cursor).toBe("next-page-9");
+    expect(getTokenTradesRange).toHaveBeenCalledTimes(10);
+    expect(getTokenTradesRange.mock.calls[0]?.[1]?.perPage).toBe(75);
+    expect(Number(getTokenTradesRange.mock.calls[0]?.[1]?.to) - Number(getTokenTradesRange.mock.calls[0]?.[1]?.from)).toBe(259199);
+    expect(Number(getTokenTradesRange.mock.calls[1]?.[1]?.from)).toBe(Number(getTokenTradesRange.mock.calls[0]?.[1]?.to) + 1);
     expect(result.activity.tradeCount).toBe(10);
     expect(result.provider.tradePages).toBe(10);
     expect(result.provider.tradeRecords).toBe(10);
-    expect(result.provider.tradeSampleSpanSeconds).toBeNull();
+    expect(result.provider.tradeSamplingMode).toBe("time_stratified_range");
+    expect(result.provider.tradeSampleWindowCount).toBe(10);
+    expect(result.provider.tradeSampleWindowDays).toBe(3);
+    expect(result.provider.tradeSampleWindowsWithMore).toBe(1);
+    expect(result.provider.tradeSampleSpanSeconds).toBe(2591999);
+    expect(result.provider.tradeWindowVerified).toBe(false);
     expect(result.provider.tradePayloadBytes).toBeGreaterThan(0);
     expect(result.provider.tradePayloadBytes).toBeLessThanOrEqual(900_000);
     expect(result.activity.paginationComplete).toBe(false);
     expect(result.activity.recordsTruncated).toBe(true);
     expect(result.provider.tradePaginationComplete).toBe(false);
     expect(result.provider.tradeRecordsTruncated).toBe(true);
-    expect(result.provider.incompleteEndpoints.some((item) => item.endpoint.includes("/trades"))).toBe(true);
+    expect(result.provider.incompleteEndpoints.some((item) => item.endpoint.includes("/trades/range"))).toBe(true);
+  });
+
+  it("verifies the requested trade window only when every sampled range is complete and spans at least 29 days", async () => {
+    const { db } = fakeDatabase();
+    const client = healthyClient();
+    let responseWindow = 0;
+    const getTokenTradesRange = vi.fn(async (_address: string, options: { from: string; to: string }) => {
+      responseWindow += 1;
+      const from = Number(options.from);
+      const to = Number(options.to);
+      const timestamp = responseWindow === 1 ? from : responseWindow === 10 ? to : Math.floor((from + to) / 2);
+      return {
+        data: [{ attributes: { kind: "sell", volume_in_usd: "10", block_timestamp: new Date(timestamp * 1000).toISOString() } }],
+        meta: { next_cursor: null },
+      };
+    });
+    client.getTokenTradesRange = getTokenTradesRange;
+    const result = await investigateToken(db, client, MINT);
+
+    expect(getTokenTradesRange).toHaveBeenCalledTimes(10);
+    expect(result.provider.tradePaginationComplete).toBe(true);
+    expect(result.provider.tradeSampleSpanSeconds).toBeGreaterThanOrEqual(29 * 24 * 60 * 60);
+    expect(result.provider.tradeWindowVerified).toBe(true);
+    expect(result.activity.windowVerified).toBe(true);
   });
 
   it("stops trade collection before the persisted observation exceeds its byte budget", async () => {
     const { db } = fakeDatabase();
     const client = healthyClient();
     let responsePage = 0;
-    const getTokenTrades = vi.fn(async () => {
+    const getTokenTradesRange = vi.fn(async () => {
       responsePage += 1;
       return {
         data: Array.from({ length: 75 }, () => ({
@@ -470,11 +511,11 @@ describe("investigateToken", () => {
         meta: { next_cursor: `budget-cursor-${responsePage}` },
       };
     });
-    client.getTokenTrades = getTokenTrades;
+    client.getTokenTradesRange = getTokenTradesRange;
 
     const result = await investigateToken(db, client, MINT);
 
-    expect(getTokenTrades).toHaveBeenCalledTimes(3);
+    expect(getTokenTradesRange).toHaveBeenCalledTimes(3);
     expect(result.provider.tradePages).toBe(2);
     expect(result.provider.tradeRecords).toBe(150);
     expect(result.provider.tradePayloadSizeLimitReached).toBe(true);
@@ -482,27 +523,35 @@ describe("investigateToken", () => {
     expect(result.provider.tradeRecordsTruncated).toBe(true);
   });
 
-  it("stops repeated trade cursors and marks the sample incomplete", async () => {
+  it("marks every sampled range with a next cursor as truncated without reusing cursors across windows", async () => {
     const { db } = fakeDatabase();
     const client = healthyClient();
-    const getTokenTrades = vi.fn(async () => ({
-      data: [{ attributes: { kind: "sell", volume_in_usd: "10", tx_from_address: "22222222222222222222222222222222", pool_address: "POOL-1" } }],
-      meta: { next_cursor: "repeated-cursor" },
-    }));
-    client.getTokenTrades = getTokenTrades;
+    let responseWindow = 0;
+    const getTokenTradesRange = vi.fn(async (_address: string, options: { from: string; to: string }) => {
+      responseWindow += 1;
+      const from = Number(options.from);
+      const to = Number(options.to);
+      const timestamp = responseWindow === 1 ? from : responseWindow === 10 ? to : Math.floor((from + to) / 2);
+      return {
+        data: [{ attributes: { kind: "sell", volume_in_usd: "10", block_timestamp: new Date(timestamp * 1000).toISOString() } }],
+        meta: { next_cursor: "same-cursor" },
+      };
+    });
+    client.getTokenTradesRange = getTokenTradesRange;
     const result = await investigateToken(db, client, MINT);
 
-    expect(getTokenTrades).toHaveBeenCalledTimes(2);
-    expect(result.activity.tradeCount).toBe(2);
+    expect(getTokenTradesRange).toHaveBeenCalledTimes(10);
+    expect(result.activity.tradeCount).toBe(10);
     expect(result.activity.paginationComplete).toBe(false);
     expect(result.activity.recordsTruncated).toBe(true);
-    expect(result.provider.tradeCursorCycleDetected).toBe(true);
+    expect(result.provider.tradeSampleWindowsWithMore).toBe(10);
+    expect(result.provider.tradeCursorCycleDetected).toBe(false);
   });
 
   it("does not mark malformed trade responses as complete", async () => {
     const { db } = fakeDatabase();
     const client = healthyClient();
-    client.getTokenTrades = vi.fn(async () => ({ data: [] }));
+    client.getTokenTradesRange = vi.fn(async () => ({ data: [] }));
     const result = await investigateToken(db, client, MINT);
 
     expect(result.activity.paginationComplete).toBe(false);
