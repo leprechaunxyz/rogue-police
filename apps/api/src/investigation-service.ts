@@ -465,7 +465,7 @@ export async function investigateToken(
   const holderSummary = record(infoAttrs.holders);
   const holderTotalCount = numeric(holderSummary.count);
   const holderSampleCount = holders.length;
-  const holderSampleComplete = holderTotalCount !== null && holderSampleCount >= holderTotalCount;
+  const holderSampleComplete = holderTotalCount !== null && holderSampleCount === holderTotalCount;
   const holderCall = byKey.get("top_holders");
   if (holderCall) {
     holderCall.pagination = {
