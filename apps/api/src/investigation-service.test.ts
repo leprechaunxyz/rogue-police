@@ -337,6 +337,42 @@ describe("investigateToken", () => {
     expect(result.assessment.coverage).toBe(0);
   });
 
+  it("labels recurring seller activity only across distinct time-stratified windows", async () => {
+    const { db } = fakeDatabase();
+    const client = healthyClient();
+    let responseWindow = 0;
+    const seller = "22222222222222222222222222222222";
+    const getTokenTradesRange = vi.fn(async (_address: string, options: { from: string; to: string }) => {
+      responseWindow += 1;
+      const from = Number(options.from);
+      const to = Number(options.to);
+      const timestamp = responseWindow === 1 ? from : responseWindow === 10 ? to : Math.floor((from + to) / 2);
+      const data = [1, 5, 10].includes(responseWindow)
+        ? [{
+            attributes: {
+              kind: "sell",
+              volume_in_usd: "100",
+              tx_from_address: seller,
+              pool_address: "POOL-1",
+              block_timestamp: new Date(timestamp * 1000).toISOString(),
+            },
+          }]
+        : [];
+      return { data, meta: { next_cursor: null } };
+    });
+    client.getTokenTradesRange = getTokenTradesRange;
+
+    const result = await investigateToken(db, client, MINT);
+    const sellerEvidence = result.evidence.find((item) => item.entity?.address === seller);
+
+    expect(getTokenTradesRange).toHaveBeenCalledTimes(10);
+    expect(result.provider.tradeWindowVerified).toBe(true);
+    expect(sellerEvidence?.title).toContain("recurring seller (sample)");
+    expect(sellerEvidence?.detail).toContain("3 distinct 3-day sample windows out of 10");
+    expect(sellerEvidence?.entity?.metadata?.observedSellWindowCount).toBe(3);
+    expect(sellerEvidence?.entity?.metadata?.recurringSellerInSample).toBe(true);
+  });
+
   it("falls back to the legacy 30-day cursor endpoint when range access is plan restricted", async () => {
     const { db } = fakeDatabase();
     const client = healthyClient();
@@ -356,6 +392,7 @@ describe("investigateToken", () => {
     expect(result.provider.tradeWindowVerified).toBe(false);
     expect(result.provider.tradeSampleWindowCount).toBe(0);
     expect(result.activity.tradeCount).toBe(1);
+    expect(result.evidence.some((item) => item.title.includes("recurring seller"))).toBe(false);
   });
 
   it("does not coerce missing token trade volume into zero", async () => {
