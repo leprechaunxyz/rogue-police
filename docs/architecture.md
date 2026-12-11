@@ -50,3 +50,8 @@ Before enabling an analysis, verify the actual CoinGecko plan, endpoint access, 
 ## Deployment rule
 
 No production Worker deployment or production D1 migration until code is committed, deterministic tests pass, API compatibility is reviewed, production data preservation is verified and rollback is documented.
+
+
+## Staging deployment boundary
+
+The v2 Worker bundle is built from the tested TypeScript source and may be released to the isolated `rogue-police-api-staging` Worker. The staging Worker is bound only to `rogue-police-staging-db` and deliberately has no CoinGecko secret until the owner provisions it. Production Worker and production D1 remain unchanged during staging validation.
