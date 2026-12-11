@@ -124,7 +124,7 @@ export function assessFindings(
 
   const limitations: string[] = [];
   if (!hasStandardEvidence) limitations.push("No supported observed or derived evidence is available for a standard assessment.");
-  if (riskRows.length === 0 && !hasReassuringEvidence) limitations.push("No affirmative reassuring evidence is available; absence of risk findings is not evidence of safety.");
+  if (!hasReassuringEvidence) limitations.push("No affirmative reassuring evidence is available; a low risk score alone does not establish safety.");
   if (totalCoverage < 0.75) limitations.push("Evidence coverage is incomplete; absence of a signal must not be interpreted as safety.");
   if (findings.some((item) => item.status === "unresolved")) limitations.push("One or more evidence items remain unresolved.");
   if (findings.some((item) => item.status === "contradicted")) limitations.push("Contradictory evidence is present and must be reviewed in the case record.");
