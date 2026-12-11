@@ -183,3 +183,10 @@ Wallet balances and PnL pagination now continue across short pages when the prov
 Staging smoke run 19 verified token and wallet investigation persistence, saved-case reopening, and session isolation. The Wrapped SOL token-level daily OHLCV endpoint returned only three candles for the requested 30-day window; this is displayed as partial. The next implementation compares that sample with the first returned pool's OHLCV and selects the more complete of the two when the token series is incomplete.
 
 The live wallet smoke returned 250 trades and 250 transfers across ten pages each. PnL returned 1,500 token rows of a provider-declared 6,895; the report retains the total and labels the per-token sample partial. The one-page balance snapshot was complete. The wallet verdict remains insufficient data until behavioural risk rules are calibrated.
+
+
+## OHLCV availability interpretation — December 11, 2026
+
+CoinGecko documents that token-address OHLCV is sourced from the token's most-liquid pool. Historical availability depends on when that pool began tracking on GeckoTerminal; an older token does not guarantee that its currently most-liquid pool has a full 30-day series. In live staging, both the token endpoint and the first returned pool yielded the same three daily candles. Rogue Police therefore retains the token-level sample as partial and avoids a second pool request for non-empty partial data. Pool fallback is reserved for token endpoint errors or empty/invalid candle lists.
+
+References: [CoinGecko token OHLCV](https://coingecko-api-v3.readme.io/reference/token-ohlcv-token-address); [CoinGecko top pools](https://coingecko-api-v3.readme.io/reference/top-pools-contract-address).
