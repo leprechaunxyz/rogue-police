@@ -858,3 +858,10 @@ For each substantive work session, record:
 - Trade sample remains bounded: 10 × 3-day windows, 750 records, 780,149 bytes, all ten windows have additional cursor pages, observed span 2,332,800 seconds (27 days), `tradeWindowVerified=false`. Token remains `INSUFFICIENT DATA`, coverage 0.286, 2 successful / 5 incomplete endpoints.
 - Wallet smoke green: 250 trades, 250 transfers, 1,500/6,895 PnL records over five pages, four neutral annotations persisted. Session quota and cross-session isolation passed; audit subject reference matched. Production untouched.
 - Smoke harness mismatch in run 31 fixed by joining evidence rows to `evidenceLinks` on evidence ID. No backend change.
+
+
+### Provider limitation diagnostics improved — CI pending — 2026-12-11
+
+- Replaced generic incomplete-endpoint text for trades and OHLCV with explicit diagnostics. Trade output reports records, time-stratified window count/size, windows with additional cursor pages, observed span, and unverified 30-day status; OHLCV reports returned candle count against 30 days.
+- Added regression assertion for all ten 3-day windows and ten windows with more cursor data.
+- API commit `2342959ee5eddd5f79bd63a2c3b14e349d4edced`; test commit `93c665a6cb9c40c2186d26aacf2497502e9d469b`. CI/staging pending. No scoring or verdict logic change.
