@@ -61,6 +61,13 @@ export interface TokenInvestigationResult {
     tradeCursorCycleDetected: boolean;
     tradeWindowDaysRequested: number;
     tradeWindowVerified: boolean;
+    poolPages: number;
+    poolRecords: number;
+    poolPaginationComplete: boolean;
+    poolRecordsTruncated: boolean;
+    holderSampleCount: number;
+    holderTotalCount: number | null;
+    holderSampleComplete: boolean;
   };
   activity: {
     tradeCount: number;
@@ -213,6 +220,61 @@ function finding(
   };
 }
 
+const POOL_PAGE_SIZE = 20;
+const POOL_PAGE_LIMIT = 10;
+
+async function captureTokenPools(
+  address: string,
+  client: CoinGeckoTokenSource,
+): Promise<ProviderCall> {
+  const endpoint = `/onchain/networks/solana/tokens/${address}/pools?page=1`;
+  const pages: unknown[] = [];
+  let complete = false;
+  let failure: unknown = null;
+
+  for (let page = 1; page <= POOL_PAGE_LIMIT; page += 1) {
+    try {
+      const payload = await client.getPools(address, page);
+      const data = record(payload).data;
+      if (!Array.isArray(data)) {
+        throw new Error("CoinGecko pool response is missing its data array.");
+      }
+      pages.push(payload);
+      if (data.length < POOL_PAGE_SIZE) {
+        complete = true;
+        break;
+      }
+    } catch (error) {
+      failure = error;
+      break;
+    }
+  }
+
+  const ok = pages.length > 0;
+  const pageRows = pages.flatMap((payload) => array(record(payload).data));
+  return {
+    key: "pools",
+    endpoint,
+    ok,
+    payload: ok ? { pages, ...(failure ? { error: {
+      status: failure instanceof CoinGeckoError ? failure.status : 0,
+      message: failure instanceof Error ? failure.message : "Pool page request failed.",
+    } } : {}) } : null,
+    errorStatus: failure instanceof CoinGeckoError ? failure.status : failure ? 0 : undefined,
+    errorMessage: failure instanceof Error ? failure.message : failure ? "Pool page request failed." : undefined,
+    pagination: {
+      pageCount: pages.length,
+      pageSize: POOL_PAGE_SIZE,
+      pageLimit: POOL_PAGE_LIMIT,
+      returnedRecordCount: pageRows.length,
+      complete,
+      hasMore: !complete,
+      nextPage: complete ? null : pages.length + 1,
+    },
+    completeness: !ok ? "unavailable" : complete ? "complete" : "partial",
+  };
+}
+
 async function captureTokenTrades(
   address: string,
   client: CoinGeckoTokenSource,
@@ -310,7 +372,7 @@ export async function investigateToken(
   const endpoints = [
     capture("token", `/onchain/networks/solana/tokens/${mint}`, () => client.getToken(mint)),
     capture("info", `/onchain/networks/solana/tokens/${mint}/info`, () => client.getTokenInfo(mint)),
-    capture("pools", `/onchain/networks/solana/tokens/${mint}/pools?page=1`, () => client.getPools(mint, 1)),
+    captureTokenPools(mint, client),
     capture("top_holders", `/onchain/networks/solana/tokens/${mint}/top_holders?holders=40&include_pnl_details=false`, () => client.getTopHolders(mint, 40, false)),
     captureTokenTrades(mint, client),
   ];
@@ -319,10 +381,31 @@ export async function investigateToken(
   const tokenAttrs = attributes(byKey.get("token")?.payload);
   const infoAttrs = attributes(byKey.get("info")?.payload);
   const poolPayload = byKey.get("pools")?.payload;
-  const poolRows = array(record(poolPayload).data);
+  const poolPages = array(record(poolPayload).pages);
+  const poolRows = poolPages.flatMap((page) => array(record(page).data));
   const poolAttrs = poolRows.map((item) => record(record(item).attributes));
+  const poolPagination = record(byKey.get("pools")?.pagination);
+  const poolPaginationComplete = poolPagination.complete === true;
   const holdersPayload = byKey.get("top_holders")?.payload;
   const holders = extractTopHolders(holdersPayload);
+  const holderSummary = record(infoAttrs.holders);
+  const holderTotalCount = numeric(holderSummary.count);
+  const holderSampleCount = holders.length;
+  const holderSampleComplete = holderTotalCount !== null && holderSampleCount >= holderTotalCount;
+  const holderCall = byKey.get("top_holders");
+  if (holderCall) {
+    holderCall.pagination = {
+      requestedHolders: 40,
+      maxHolders: 40,
+      sampledHolders: holderSampleCount,
+      totalHolderCount: holderTotalCount,
+      sampleComplete: holderSampleComplete,
+      boundedSample: !holderSampleComplete,
+    };
+    holderCall.completeness = holderCall.ok
+      ? holderSampleComplete ? "complete" : "partial"
+      : "unavailable";
+  }
   const topTenHolders = holders.slice(0, 10);
   const top10HolderConcentrationPct = topTenHolders.length === 10 &&
     topTenHolders.every((holder) => numeric(holder.percentage) !== null)
@@ -444,11 +527,7 @@ export async function investigateToken(
     endpoint: call.endpoint,
     retrievedAt: new Date().toISOString(),
     payload: call.ok ? call.payload : { error: { status: call.errorStatus ?? 0, message: call.errorMessage ?? "Unavailable" } },
-    pagination: call.pagination ?? (call.key === "pools"
-      ? { page: 1, paginationComplete: false }
-      : call.key === "top_holders"
-        ? { holders: 40, paginationComplete: false }
-        : {}),
+    pagination: call.pagination ?? {},
     completeness: call.completeness ?? (!call.ok
       ? "unavailable"
       : (call.key === "token" || call.key === "info") && Object.keys(attributes(call.payload)).length > 0
@@ -483,7 +562,6 @@ export async function investigateToken(
   };
 
   // Holder concentration is a distribution signal, not proof of coordination.
-  const holderSummary = record(infoAttrs.holders);
   const distribution = record(holderSummary.distribution_percentage);
   const top10 = numeric(distribution.top_10);
   if (top10 !== null) {
@@ -680,6 +758,33 @@ export async function investigateToken(
   const assessment = assessFindings(evidence.map((item) => item.finding));
   const successful = calls.filter((call) => call.ok);
   const completeObservationCount = observations.filter((observation) => observation.completeness === "complete").length;
+  const poolRecords = poolRows.length;
+  const poolPagesCount = poolPages.length;
+  const poolRecordsTruncated = poolPagination.hasMore === true;
+  const tradeRecords = tradeRows.length;
+  const unavailableEndpoints = calls
+    .filter((call) => !call.ok)
+    .map((call) => ({
+      endpoint: call.endpoint,
+      status: call.errorStatus ?? 0,
+      reason: call.errorMessage ?? "Unavailable",
+    }));
+  const incompleteEndpoints = calls
+    .map((call, index) => ({ call, observation: observations[index] }))
+    .filter(({ call, observation }) => call.ok && observation.completeness !== "complete")
+    .map(({ call, observation }) => ({
+      endpoint: call.endpoint,
+      status: 200,
+      reason: call.key === "pools"
+        ? `Retrieved ${poolRecords} pools across ${poolPagesCount} pages; ${poolRecordsTruncated ? "the ten-page collection limit was reached" : "the provider response remains incomplete"}.`
+        : call.key === "top_holders"
+          ? `Retrieved ${holderSampleCount} top-holder records out of ${holderTotalCount ?? "an unknown"} total holders; the Solana endpoint is capped at 40 and this is not a full holder ledger.`
+          : "Endpoint returned incomplete or bounded data.",
+    }));
+  const successfulEndpoints = calls
+    .filter((call, index) => call.ok && observations[index].completeness === "complete")
+    .map((call) => call.endpoint);
+  const providerCoverage = Number((completeObservationCount / calls.length).toFixed(3));
   const status = completeObservationCount === observations.length
     ? "complete"
     : successful.length > 0
@@ -714,6 +819,26 @@ export async function investigateToken(
         topHoldersSampled: holders.length,
       },
       activity,
+      provider: {
+        successfulEndpoints,
+        unavailableEndpoints,
+        incompleteEndpoints,
+        coverage: providerCoverage,
+        poolPages: poolPagesCount,
+        poolRecords,
+        poolPaginationComplete,
+        poolRecordsTruncated,
+        holderSampleCount,
+        holderTotalCount,
+        holderSampleComplete,
+        tradePages: tradePages.length,
+        tradeRecords,
+        tradePaginationComplete,
+        tradeRecordsTruncated: tradePagination.hasMore === true,
+        tradeCursorCycleDetected: tradePagination.cursorCycleDetected === true,
+        tradeWindowDaysRequested: 30,
+        tradeWindowVerified: false,
+      },
       relatedWallets: new Set(evidence
         .filter((item) => item.entity?.type === "wallet")
         .map((item) => item.entity?.address)
@@ -724,25 +849,6 @@ export async function investigateToken(
     findings,
     actorId,
   });
-
-  const unavailableEndpoints = calls
-    .filter((call) => !call.ok)
-    .map((call) => ({
-      endpoint: call.endpoint,
-      status: call.errorStatus ?? 0,
-      reason: call.errorMessage ?? "Unavailable",
-    }));
-  const incompleteEndpoints = calls
-    .map((call, index) => ({ call, observation: observations[index] }))
-    .filter(({ call, observation }) => call.ok && observation.completeness !== "complete")
-    .map(({ call, observation }) => ({
-      endpoint: call.endpoint,
-      status: 200,
-      reason: "Endpoint returned incomplete or bounded data.",
-    }));
-  const successfulEndpoints = calls
-    .filter((call, index) => call.ok && observations[index].completeness === "complete")
-    .map((call) => call.endpoint);
 
   return {
     investigationId: persisted.investigationId,
@@ -764,7 +870,7 @@ export async function investigateToken(
       successfulEndpoints,
       unavailableEndpoints,
       incompleteEndpoints,
-      coverage: Number((completeObservationCount / calls.length).toFixed(3)),
+      coverage: providerCoverage,
       tradePages: tradePages.length,
       tradeRecords: tradeRows.length,
       tradePaginationComplete,
@@ -772,6 +878,13 @@ export async function investigateToken(
       tradeCursorCycleDetected: tradePagination.cursorCycleDetected === true,
       tradeWindowDaysRequested: 30,
       tradeWindowVerified: false,
+      poolPages: poolPagesCount,
+      poolRecords,
+      poolPaginationComplete,
+      poolRecordsTruncated,
+      holderSampleCount,
+      holderTotalCount,
+      holderSampleComplete,
     },
     activity,
     relatedWallets: new Set(evidence

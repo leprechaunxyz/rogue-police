@@ -219,7 +219,19 @@ type V2TokenResult = {
   status: string;
   token: { address: string; name: string | null; symbol: string | null; priceUsd: number | null; marketCapUsd: number | null; fdvUsd: number | null; liquidityUsd: number | null; top10HolderConcentrationPct: number | null; topHoldersSampled: number };
   assessment: V2Assessment;
-  provider: { successfulEndpoints: string[]; unavailableEndpoints: Array<{ endpoint: string; status: number; reason: string }>; incompleteEndpoints: Array<{ endpoint: string; status: number; reason: string }>; coverage: number };
+  provider: {
+    successfulEndpoints: string[];
+    unavailableEndpoints: Array<{ endpoint: string; status: number; reason: string }>;
+    incompleteEndpoints: Array<{ endpoint: string; status: number; reason: string }>;
+    coverage: number;
+    poolPages: number;
+    poolRecords: number;
+    poolPaginationComplete: boolean;
+    poolRecordsTruncated: boolean;
+    holderSampleCount: number;
+    holderTotalCount: number | null;
+    holderSampleComplete: boolean;
+  };
   relatedWallets: number;
   evidence: Array<{ id: string; domain: string; title: string; detail: string; polarity: string; severity: number; confidence: number; evidenceClass: string; relatedEntityAddress: string | null }>;
   activity?: TokenActivity;
@@ -227,7 +239,7 @@ type V2TokenResult = {
 type V2Case = {
   investigation: Record<string, unknown>;
   subject: Record<string, unknown>;
-  observations: Array<{ endpoint: string; completeness: string; payload: unknown }>;
+  observations: Array<{ endpoint: string; completeness: string; pagination?: unknown; payload: unknown }>;
   evidence: Array<Record<string, unknown>>;
   evidenceLinks: Array<Record<string, unknown>>;
   snapshots: Array<{ payload: unknown }>;
@@ -254,6 +266,12 @@ function v2Display(result: V2TokenResult): Investigation {
   const issues = [...provider.unavailableEndpoints, ...provider.incompleteEndpoints].map((item) =>
     `${item.endpoint}: ${item.reason} (HTTP ${item.status || "unavailable"})`,
   );
+  if (provider.poolPages > 0) {
+    issues.push(`Top pools: ${provider.poolRecords} records across ${provider.poolPages} pages; ${provider.poolPaginationComplete ? "complete within the returned page set" : "partial or bounded by the ten-page limit"}.`);
+  }
+  if (provider.holderSampleCount > 0 || provider.holderTotalCount !== null) {
+    issues.push(`Top-holder sample: ${provider.holderSampleCount} of ${provider.holderTotalCount ?? "unknown"} total holders; Solana top-holder results are capped at 40 and are not a full holder ledger unless the total is 40 or fewer.`);
+  }
   return {
     activity,
     token: {
@@ -359,6 +377,11 @@ function v2CaseDisplay(data: V2Case): Investigation {
     recordsTruncated: activityRecord.recordsTruncated === true,
   } : undefined;
   const links = data.evidenceLinks;
+  const reportProvider = asRecord(report.provider);
+  const poolObservation = data.observations.find((item) => item.endpoint.includes("/pools"));
+  const poolPagination = asRecord(poolObservation?.pagination);
+  const holderObservation = data.observations.find((item) => item.endpoint.includes("/top_holders"));
+  const holderPagination = asRecord(holderObservation?.pagination);
   const complete = data.observations.filter((item) => item.completeness === "complete");
   const unavailableEndpoints = data.observations.filter((item) => item.completeness === "unavailable").map((item) => ({
     endpoint: item.endpoint,
@@ -376,6 +399,13 @@ function v2CaseDisplay(data: V2Case): Investigation {
     unavailableEndpoints,
     incompleteEndpoints,
     coverage: data.observations.length ? complete.length / data.observations.length : 0,
+    poolPages: asNumber(reportProvider.poolPages) ?? asNumber(poolPagination.pageCount) ?? 0,
+    poolRecords: asNumber(reportProvider.poolRecords) ?? asNumber(poolPagination.returnedRecordCount) ?? 0,
+    poolPaginationComplete: reportProvider.poolPaginationComplete === true || poolPagination.complete === true,
+    poolRecordsTruncated: reportProvider.poolRecordsTruncated === true || poolPagination.hasMore === true,
+    holderSampleCount: asNumber(reportProvider.holderSampleCount) ?? asNumber(holderPagination.sampledHolders) ?? asNumber(tokenReport.topHoldersSampled) ?? 0,
+    holderTotalCount: asNumber(reportProvider.holderTotalCount) ?? asNumber(holderPagination.totalHolderCount),
+    holderSampleComplete: reportProvider.holderSampleComplete === true || holderPagination.sampleComplete === true,
   };
   return v2Display({
     investigationId: String(data.investigation.id ?? ""),
@@ -988,6 +1018,8 @@ export default function InvestigationConsole() {
         {result.api_version === "v2" && (
           <div className="detail-grid">
             <div className="detail-row"><span>Top ten individual holder share</span><b>{result.token.top10_holder_concentration_pct == null ? "Unavailable" : `${result.token.top10_holder_concentration_pct.toFixed(2)}% · ${result.token.top_holders_sampled ?? 0} holders sampled`}</b></div>
+            <div className="detail-row"><span>Holder sample coverage</span><b>{result.provider?.holderSampleCount ?? result.token.top_holders_sampled ?? 0} / {result.provider?.holderTotalCount ?? "unknown"} total holders · {result.provider?.holderSampleComplete ? "full holder set" : "bounded top-holder sample"}</b></div>
+            <div className="detail-row"><span>Pool coverage</span><b>{result.provider?.poolRecords ?? 0} pools across {result.provider?.poolPages ?? 0} pages · {result.provider?.poolPaginationComplete ? "complete" : "partial / bounded"}</b></div>
           </div>
         )}
         <div className="detail-grid">

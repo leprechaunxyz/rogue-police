@@ -95,7 +95,7 @@ describe("investigateToken", () => {
     expect(result.token.liquidityUsd).toBe(20000);
     expect(result.assessment.verdict).toBe("INSUFFICIENT DATA");
     expect(result.assessment.coverage).toBeLessThan(0.75);
-    expect(result.provider.coverage).toBe(0.6);
+    expect(result.provider.coverage).toBe(0.8);
     expect(result.activity.tradeCount).toBe(2);
     expect(result.activity.requestedWindowDays).toBe(30);
     expect(result.activity.windowVerified).toBe(false);
@@ -116,9 +116,52 @@ describe("investigateToken", () => {
     expect(result.relatedWallets).toBe(3);
     expect(result.evidence).toHaveLength(8);
     expect(result.evidence.find((item) => item.relatedEntityAddress === HOLDER)?.polarity).toBe("neutral");
-    expect(result.provider.successfulEndpoints).toHaveLength(3);
+    expect(result.provider.successfulEndpoints).toHaveLength(4);
     expect(batch).toHaveBeenCalledOnce();
     expect(client.getTopHolders).toHaveBeenCalledWith(MINT, 40, false);
+    expect(result.provider.holderSampleCount).toBe(1);
+    expect(result.provider.holderTotalCount).toBe(5000);
+    expect(result.provider.holderSampleComplete).toBe(false);
+  });
+
+  it("paginates top pools until a short page proves the returned set is complete", async () => {
+    const { db } = fakeDatabase();
+    const client = healthyClient();
+    const getPools = vi.fn(async (_address: string, page = 1) => ({
+      data: Array.from({ length: page < 3 ? 20 : 7 }, (_, index) => ({
+        attributes: { address: `POOL-${page}-${index}`, reserve_in_usd: "10" },
+      })),
+    }));
+    client.getPools = getPools;
+
+    const result = await investigateToken(db, client, MINT);
+
+    expect(getPools).toHaveBeenCalledTimes(3);
+    expect(getPools.mock.calls.map((call) => call[1])).toEqual([1, 2, 3]);
+    expect(result.provider.poolPages).toBe(3);
+    expect(result.provider.poolRecords).toBe(47);
+    expect(result.provider.poolPaginationComplete).toBe(true);
+    expect(result.provider.poolRecordsTruncated).toBe(false);
+  });
+
+  it("caps top-pool pagination at ten pages and marks the pool set partial", async () => {
+    const { db } = fakeDatabase();
+    const client = healthyClient();
+    const getPools = vi.fn(async () => ({
+      data: Array.from({ length: 20 }, (_, index) => ({
+        attributes: { address: `POOL-${index}`, reserve_in_usd: "10" },
+      })),
+    }));
+    client.getPools = getPools;
+
+    const result = await investigateToken(db, client, MINT);
+
+    expect(getPools).toHaveBeenCalledTimes(10);
+    expect(result.provider.poolPages).toBe(10);
+    expect(result.provider.poolRecords).toBe(200);
+    expect(result.provider.poolPaginationComplete).toBe(false);
+    expect(result.provider.poolRecordsTruncated).toBe(true);
+    expect(result.provider.incompleteEndpoints.some((item) => item.endpoint.includes("/pools"))).toBe(true);
   });
 
   it("treats the CoinGecko no-authority sentinel as revoked", async () => {
@@ -331,8 +374,7 @@ describe("investigateToken", () => {
     expect(result.evidence.map((item) => item.relatedEntityAddress)).not.toContain(HOLDER);
     expect(result.provider.unavailableEndpoints).toHaveLength(1);
     expect(result.provider.unavailableEndpoints[0].status).toBe(403);
-    expect(result.provider.incompleteEndpoints).toHaveLength(1);
-    expect(result.provider.incompleteEndpoints[0].status).toBe(200);
+    expect(result.provider.incompleteEndpoints).toHaveLength(0);
   });
 
   it("rejects malformed mint addresses before calling CoinGecko or D1", async () => {
