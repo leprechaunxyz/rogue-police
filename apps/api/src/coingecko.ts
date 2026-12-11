@@ -23,6 +23,11 @@ export interface WalletPnlPaginationOptions {
   perPage?: number;
 }
 
+export interface WalletBalancePaginationOptions {
+  page?: number;
+  perPage?: number;
+}
+
 export class CoinGeckoError extends Error {
   constructor(
     message: string,
@@ -139,8 +144,13 @@ export class CoinGeckoClient {
     return this.get<unknown>(`/onchain/networks/solana/tokens/${encodeURIComponent(address)}/holders_chart?${query}`);
   }
 
-  getWalletBalances(address: string) {
-    return this.get<unknown>(`/onchain/wallets/${encodeURIComponent(address)}/balances?networks=solana`);
+  getWalletBalances(address: string, options: WalletBalancePaginationOptions = {}) {
+    const query = new URLSearchParams({
+      networks: "solana",
+      page: String(Math.max(1, Math.floor(options.page ?? 1))),
+      per_page: String(Math.min(100, Math.max(1, Math.floor(options.perPage ?? 50)))),
+    });
+    return this.get<unknown>(`/onchain/wallets/${encodeURIComponent(address)}/balances?${query}`);
   }
 
   getWalletTrades(address: string, options: WalletPaginationOptions = {}) {
