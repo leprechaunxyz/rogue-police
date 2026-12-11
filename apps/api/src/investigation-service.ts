@@ -198,8 +198,8 @@ export async function investigateToken(
   };
 
   // Holder concentration is a distribution signal, not proof of coordination.
-  const holders = record(infoAttrs.holders);
-  const distribution = record(holders.distribution_percentage);
+  const holderSummary = record(infoAttrs.holders);
+  const distribution = record(holderSummary.distribution_percentage);
   const top10 = numeric(distribution.top_10);
   if (top10 !== null) {
     if (top10 >= 60) {
