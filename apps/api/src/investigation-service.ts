@@ -208,7 +208,9 @@ async function captureTokenTrades(
   const pages: unknown[] = [];
   let cursor: string | undefined;
   let complete = false;
+  let cursorCycleDetected = false;
   let failure: unknown = null;
+  const seenCursors = new Set<string>();
 
   for (let page = 0; page < 5; page += 1) {
     try {
@@ -218,13 +220,24 @@ async function captureTokenTrades(
         tradingPeriod: "30d",
         includeAnomalous: true,
       });
+      const root = record(payload);
+      const meta = record(root.meta);
+      if (!Array.isArray(root.data) || !hasOwn(meta, "next_cursor")) {
+        throw new Error("CoinGecko trade response is missing data or cursor metadata.");
+      }
       pages.push(payload);
-      const nextCursor = text(record(record(payload).meta).next_cursor);
+      const nextCursor = text(meta.next_cursor);
       if (!nextCursor) {
         complete = true;
         cursor = undefined;
         break;
       }
+      if (seenCursors.has(nextCursor) || nextCursor === cursor) {
+        cursorCycleDetected = true;
+        cursor = nextCursor;
+        break;
+      }
+      seenCursors.add(nextCursor);
       cursor = nextCursor;
     } catch (error) {
       failure = error;
@@ -247,6 +260,7 @@ async function captureTokenTrades(
       windowDays: 30,
       complete,
       hasMore: !complete && Boolean(cursor),
+      cursorCycleDetected,
       nextCursor: cursor ?? null,
     },
     completeness: !ok ? "unavailable" : complete ? "complete" : "partial",
