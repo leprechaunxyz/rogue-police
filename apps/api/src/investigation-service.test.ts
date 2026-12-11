@@ -221,6 +221,17 @@ describe("investigateToken", () => {
     expect(result.provider.ohlcvSource).toBe("pool_fallback");
   });
 
+  it("falls back to the first returned pool when token OHLCV has no valid candles", async () => {
+    const { db } = fakeDatabase();
+    const client = healthyClient();
+    client.getTokenOhlcv = vi.fn(async () => ({ data: { attributes: { ohlcv_list: [] } } }));
+    client.getPoolOhlcv = vi.fn(async () => ohlcvPayload());
+    const result = await investigateToken(db, client, MINT);
+    expect(client.getPoolOhlcv).toHaveBeenCalledWith("POOL-1", "day", 1, 30, true);
+    expect(result.marketHistory.source).toBe("pool_fallback");
+    expect(result.marketHistory.complete).toBe(true);
+  });
+
   it("keeps a short holder chart partial and reports its observed change", async () => {
     const { db } = fakeDatabase();
     const client = healthyClient();
