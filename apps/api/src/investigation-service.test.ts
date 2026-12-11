@@ -209,7 +209,7 @@ describe("investigateToken", () => {
     const { db } = fakeDatabase();
     const client = healthyClient();
     client.getTokenOhlcv = vi.fn(async () => {
-      throw new CoinGeckoError(403, "Token OHLCV requires a higher CoinGecko plan.");
+      throw new CoinGeckoError("Token OHLCV requires a higher CoinGecko plan.", 403);
     });
     client.getPoolOhlcv = vi.fn(async () => ohlcvPayload());
 
