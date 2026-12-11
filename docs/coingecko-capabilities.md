@@ -113,3 +113,16 @@ This is a bounded snapshot collector, not historical balance reconstruction. If 
 The updated API and Next.js frontend are both deployed to staging. The expanded end-to-end smoke passed after the API deployment. The live wallet test returned one balance page containing one holding against a provider-declared total of one; the persisted observation is marked complete, with one page, one record and no truncation. The wallet case itself remains `INSUFFICIENT DATA` because behavioural-risk rules are not calibrated.
 
 The collector's two-page behaviour (including a 26-holding response split across pages) is verified by automated tests. The specific live wallet sampled in this smoke had only one provider-reported holding, so a live page-2 request was not exercised. Do not claim live multi-page balance retrieval until a wallet with more than 25 holdings is tested.
+
+
+## Token pool pagination and top-holder sample boundaries — December 11, 2026
+
+The token investigation now retrieves the CoinGecko top-pools endpoint page-by-page (20 rows per page, up to 10 pages). It stops on a short page; if the page ceiling is reached or a later page fails, the observation is retained as partial and the report exposes the retrieved count and page completeness. This avoids treating the first 20 pools as the entire available pool set.
+
+Solana's CoinGecko top-holder endpoint is a bounded sample, not a full holder ledger: the provider caps the request at 40 holders. Rogue Police compares the returned sample count with the total holder count from CoinGecko token info. Only when the sample covers the provider-reported entire holder set is the holder observation marked complete; otherwise the case explicitly reports a bounded sample. Top-holder wallet links remain factual relationships and do not establish beneficial ownership or contribute a risk verdict.
+
+References:
+- [CoinGecko token holders guide](https://www.coingecko.com/learn/get-token-holders)
+- [CoinGecko on-chain DEX data overview](https://www.coingecko.com/learn/api-onchain-dex-data)
+
+CI is passing for the collector and UI changes. Staging deployment and live multi-page pool verification are pending.
