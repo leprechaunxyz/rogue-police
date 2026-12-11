@@ -219,7 +219,7 @@ async function capturePnl(
       break;
     }
     if (stats.length < 300) {
-      complete = totalRecords === null || returnedRecordCount >= totalRecords;
+      complete = totalRecords !== null && returnedRecordCount >= totalRecords;
       break;
     }
   }
