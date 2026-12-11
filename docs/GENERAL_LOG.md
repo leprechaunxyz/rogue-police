@@ -78,6 +78,12 @@ This is the version-controlled companion to the **Rogue Police — Project HQ** 
 - Corrected the JSX text by escaping the apostrophe as `&apos;` in commit `a65503447fcb590c2959cf352ab44c307ceb4be8` (`fix(web): escape apostrophe in sender concentration copy`).
 - The fix commit's CI and Cloudflare staging build/deployment are pending. Do not claim validation until new runs complete.
 
+### Cloudflare staging rebuilds queued — 2026-12-11
+
+- API staging build `d4057f9a-b593-48bc-a273-0540ac3e512e` was queued for storage fix/test commit `15b324280f4131d2d8ce73db76f8ef105de6e8b0`.
+- Frontend staging build `a3f39041-bbdd-4871-8a60-d21e51dc4970` was queued for lint correction commit `a65503447fcb590c2959cf352ab44c307ceb4be8`.
+- Both are queued states only; no new deployment has yet been confirmed.
+
 ## Entry template
 
 For each substantive work session, record:
