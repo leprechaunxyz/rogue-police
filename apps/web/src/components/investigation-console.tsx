@@ -150,6 +150,7 @@ type TokenHistory = {
       uniqueTradersDelta: number | null;
       uniquePoolsDelta: number | null;
       anomalyFlagDelta: number | null;
+      relatedWalletsDelta: number | null;
     };
   };
   entries: Array<{
@@ -917,6 +918,7 @@ export default function InvestigationConsole() {
                       <article className="metric-card"><p className="micro-label">UNIQUE TRADERS DELTA</p><strong>{tokenHistory.change.metrics.uniqueTradersDelta == null ? "—" : (tokenHistory.change.metrics.uniqueTradersDelta > 0 ? "+" : "") + tokenHistory.change.metrics.uniqueTradersDelta}</strong><p>Distinct transaction senders in returned trades.</p></article>
                       <article className="metric-card"><p className="micro-label">UNIQUE POOLS DELTA</p><strong>{tokenHistory.change.metrics.uniquePoolsDelta == null ? "—" : (tokenHistory.change.metrics.uniquePoolsDelta > 0 ? "+" : "") + tokenHistory.change.metrics.uniquePoolsDelta}</strong><p>Distinct pools in returned trades.</p></article>
                       <article className="metric-card"><p className="micro-label">PROVIDER ANOMALY FLAG DELTA</p><strong>{tokenHistory.change.metrics.anomalyFlagDelta == null ? "—" : (tokenHistory.change.metrics.anomalyFlagDelta > 0 ? "+" : "") + tokenHistory.change.metrics.anomalyFlagDelta}</strong><p>CoinGecko flags, not independent proof of manipulation.</p></article>
+                      <article className="metric-card"><p className="micro-label">RELATED WALLET LINKS DELTA</p><strong>{tokenHistory.change.metrics.relatedWalletsDelta == null ? "—" : (tokenHistory.change.metrics.relatedWalletsDelta > 0 ? "+" : "") + tokenHistory.change.metrics.relatedWalletsDelta}</strong><p>Distinct linked wallet entities in saved case evidence.</p></article>
                     </div>
                     <p className="muted">These are observed field differences, not causal explanations or predictions. Missing values are left uncomputed.</p>
                   </>
