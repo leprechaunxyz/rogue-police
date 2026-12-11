@@ -776,6 +776,30 @@ export default function InvestigationConsole() {
             <article className="metric-card"><p className="micro-label">NETWORK RISK</p><strong>{result.network_risk_score == null ? "Unavailable" : result.network_risk_score + "/100"}</strong><p>Wallet PnL history and sampled drawdown associations.</p></article>
           </div>
         )}
+        {result.api_version === "v2" && (
+          <article className="panel evidence-panel">
+            <div className="panel-heading"><h3>Risk trajectory</h3><span>{tokenHistoryLoading ? "Loading saved cases…" : `${tokenHistory?.entryCount ?? 0} saved snapshots`}</span></div>
+            {tokenHistory ? (
+              <>
+                <p className="muted">{tokenHistory.interpretation}</p>
+                {tokenHistory.entries.length > 1 && (
+                  <div className="metric-grid three">
+                    <article className="metric-card"><p className="micro-label">VERDICT CHANGED</p><strong>{tokenHistory.change.verdictChanged === null ? "—" : tokenHistory.change.verdictChanged ? "YES" : "NO"}</strong><p>Latest case versus previous saved case.</p></article>
+                    <article className="metric-card"><p className="micro-label">RISK SCORE DELTA</p><strong>{tokenHistory.change.riskScoreDelta == null ? "—" : `${tokenHistory.change.riskScoreDelta > 0 ? "+" : ""}${tokenHistory.change.riskScoreDelta} pts`}</strong><p>Latest minus previous; not a price forecast.</p></article>
+                    <article className="metric-card"><p className="micro-label">COVERAGE DELTA</p><strong>{tokenHistory.change.coverageDelta == null ? "—" : `${tokenHistory.change.coverageDelta > 0 ? "+" : ""}${Math.round(tokenHistory.change.coverageDelta * 100)} pp`}</strong><p>Change in eligible evidence coverage.</p></article>
+                  </div>
+                )}
+                {tokenHistory.entries.map((entry) => (
+                  <div className="detail-row" key={entry.investigationId}>
+                    <span>{new Date(entry.createdAt).toLocaleString()} · {entry.methodologyVersion}</span>
+                    <b>{entry.verdict ?? "NO VERDICT"} · {entry.riskScore == null ? "—" : entry.riskScore + "/100"} · {Math.round((entry.coverage ?? 0) * 100)}% coverage</b>
+                    <button type="button" className="refresh-button" onClick={() => void openHistory(entry.investigationId)}>OPEN CASE ↗</button>
+                  </div>
+                ))}
+              </>
+            ) : <p className="muted">{tokenHistoryLoading ? "Loading saved token investigations…" : "Saved token history is unavailable for this session."}</p>}
+          </article>
+        )}
         <div className="detail-grid">
           <article className="panel"><div className="panel-heading"><h3>{result.api_version === "v2" ? "Evidence domains" : "Token signals"}</h3><span>{result.token_signals.length} domains</span></div>{result.token_signals.length ? result.token_signals.map((item, index) => <div className="detail-row" key={index}><span>{item.label}</span><b>{item.detail}</b></div>) : <p className="muted">No material token signals returned.</p>}<div className="detail-row"><span>Pool liquidity</span><b>{money(result.token.liquidity_usd)}</b></div><div className="detail-row"><span>Market capitalisation</span><b>{money(result.token.market_cap_usd)}</b></div><div className="detail-row"><span>Fully diluted valuation</span><b>{money(result.token.fdv_usd)}</b></div></article>
           <article className="panel"><div className="panel-heading"><h3>{result.api_version === "v2" ? "Wallet graph" : "Wallet behaviour"}</h3><span>{result.api_version === "v2" ? (result.related_wallets ?? 0) + " links" : result.wallet_findings.length + " patterns"}</span></div>{result.api_version === "v2" ? (
