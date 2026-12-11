@@ -62,6 +62,8 @@ export interface TokenInvestigationResult {
   };
   activity: {
     tradeCount: number;
+    requestedWindowDays: number;
+    windowVerified: boolean;
     buyCount: number;
     sellCount: number;
     buyVolumeUsd: number | null;
