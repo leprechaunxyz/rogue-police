@@ -45,6 +45,17 @@ export interface TokenInvestigationResult {
     coverage: number;
   };
   relatedWallets: number;
+  evidence: Array<{
+    id: string;
+    domain: string;
+    title: string;
+    detail: string;
+    polarity: "risk" | "reassuring" | "neutral";
+    severity: number;
+    confidence: number;
+    evidenceClass: "observed" | "derived" | "hypothesis" | "annotation";
+    relatedEntityAddress: string | null;
+  }>;
 }
 
 const MINT_PATTERN = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
@@ -440,6 +451,17 @@ export async function investigateToken(
       coverage: Number((completeObservationCount / calls.length).toFixed(3)),
     },
     relatedWallets: evidence.filter((item) => item.entity?.type === "wallet").length,
+    evidence: evidence.map((item) => ({
+      id: item.finding.id,
+      domain: item.finding.domain,
+      title: item.title,
+      detail: item.detail,
+      polarity: item.finding.polarity,
+      severity: item.finding.severity,
+      confidence: item.finding.confidence,
+      evidenceClass: item.finding.evidenceClass,
+      relatedEntityAddress: item.entity?.address ?? null,
+    })),
   };
 }
 
