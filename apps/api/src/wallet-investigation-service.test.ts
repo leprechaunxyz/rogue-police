@@ -127,6 +127,21 @@ describe("independent wallet investigations", () => {
     expect(result.behavioralDna.sellVolumeShare).toBe(1);
   });
 
+  it("returns an unknown DNA style when no directional trades are observed", async () => {
+    const { db } = fakeDatabase();
+    const client = walletClient();
+    client.getWalletTrades = vi.fn(async () => ({ data: [], meta: { next_cursor: null } }));
+    const result = await investigateWallet(db, client, WALLET);
+
+    expect(result.behavioralDna.activityStyle).toBe("unknown");
+    expect(result.behavioralDna.tradeIntensityPerActiveDay).toBeNull();
+    expect(result.behavioralDna.sellVolumeShare).toBeNull();
+    expect(result.behavioralDna.pricedTradeCoverage).toBe(0);
+    expect(result.behavior.buyVolumeUsd).toBe(0);
+    expect(result.behavior.sellVolumeUsd).toBe(0);
+    expect(result.behavior.netSellVolumeUsd).toBe(0);
+  });
+
   it("records unavailable wallet endpoints as partial coverage", async () => {
     const { db } = fakeDatabase();
     const client = walletClient();
