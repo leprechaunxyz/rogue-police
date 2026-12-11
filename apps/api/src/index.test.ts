@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import worker from "./index";
 import type { D1Database } from "./storage";
 
@@ -13,6 +13,19 @@ const healthyDb = {
 } as unknown as D1Database;
 
 describe("Worker API v2", () => {
+  it("cleans expired rate-limit windows on the scheduled trigger", async () => {
+    const run = vi.fn(async () => ({ success: true }));
+    const statement = { bind: vi.fn(() => statement), run };
+    const db = {
+      prepare: vi.fn(() => statement),
+      batch: async () => [],
+    } as unknown as D1Database;
+    await worker.scheduled({}, { DB: db });
+    expect(db.prepare).toHaveBeenCalledWith("DELETE FROM api_rate_limits WHERE window_start < ?");
+    expect(statement.bind).toHaveBeenCalledOnce();
+    expect(run).toHaveBeenCalledOnce();
+  });
+
   it("exposes a versioned health endpoint without leaking secrets", async () => {
     const response = await worker.fetch(
       new Request("https://api.example.test/api/v2/health"),
