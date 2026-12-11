@@ -1225,6 +1225,7 @@ export async function investigateToken(
       topHoldersSampled: holders.length,
     },
     holderTrend,
+    marketHistory,
     assessment,
     provider: {
       successfulEndpoints,
