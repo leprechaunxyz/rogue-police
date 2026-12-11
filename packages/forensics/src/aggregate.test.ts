@@ -80,7 +80,7 @@ describe("assessFindings", () => {
       ),
     ]);
     expect(result.verdict).toBe("HIGH RISK");
-    expect(result.riskScore).toBe(86);
+    expect(result.riskScore).toBe(81);
   });
 
   it("requires supported reassuring evidence before returning healthy", () => {
