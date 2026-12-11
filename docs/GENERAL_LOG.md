@@ -775,3 +775,12 @@ For each substantive work session, record:
 - Frontend proxy-compatible version `9d165890-f31e-4e60-a990-9940530c711e` is at 100% and includes Retry-After forwarding. UI coverage display build `d1206721-cc79-401b-8f4e-a442ebd25696` queued separately.
 - Updated smoke harness to `2026-12-11.24` in commit `3fac2d28c44ef47d3af0e7946aeabbbc7b8f6b9c`. Staging smoke run `48892498285` (run 30) and CI run `48892498240` (run 518) queued.
 - Smoke will verify live range endpoint entitlement, ten-window metadata consistency, evidence wording, and session quota/isolation. Production Worker/D1 untouched.
+
+
+### Time-stratified range smoke passed; bounded 30-day sample remains incomplete — 2026-12-11
+
+- Staging runtime smoke run `48892498285` (run 30, harness `2026-12-11.24`, commit `3fac2d28c44ef47d3af0e7946aeabbbc7b8f6b9c`) passed against API `dd8295e0-7093-438e-8433-cfae403e0d4b` and frontend `9d165890-f31e-4e60-a990-9940530c711e`.
+- Confirmed the configured CoinGecko plan can access the exact-range token trades endpoint: all ten non-overlapping 3-day windows returned HTTP 200. Sample: 750 records, 780,625 bytes, all ten windows report additional cursor pages, observed timestamp span 2,332,800 seconds (27 days).
+- `tradeWindowVerified=false` is correct: the sample spans less than the 29-day threshold and all windows have more data beyond the bounded 75-record sample. This is better temporal distribution than the previous 3-second sequential sample, but it is not complete trade history.
+- Token investigation remains partial / `INSUFFICIENT DATA`, coverage 0.286, 2 successful / 5 incomplete endpoints. All five are bounded/limited HTTP 200 responses: pools (200/10 pages), top holders (40 of 3,921,986), holder chart (27/30 points), trades (10 range windows with more), OHLCV (3/30 candles). Wallet persistence, bounded PnL, audit linkage, session quota and isolation all passed.
+- CI run `48892498240` (run 518) passed tests, typecheck, bundle, and lint; frontend production build was still running at log time. UI build `d1206721-cc79-401b-8f4e-a442ebd25696` was deploying. Production untouched.
