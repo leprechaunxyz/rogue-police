@@ -53,17 +53,21 @@ describe("CoinGeckoClient", () => {
       new Response(JSON.stringify({ data: [] }), { status: 200 }),
     );
     const client = new CoinGeckoClient({ apiKey: "test", fetchImpl });
-    await client.getWalletTrades("wallet-address", { perPage: 100, cursor: "trade-cursor" });
-    await client.getWalletTransfers("wallet-address", { perPage: 75, cursor: "transfer-cursor" });
+    await client.getWalletTrades("wallet-address", { perPage: 100, cursor: "trade-cursor", from: "1000", to: "2000" });
+    await client.getWalletTransfers("wallet-address", { perPage: 75, cursor: "transfer-cursor", from: "1000", to: "2000" });
     await client.getWalletPnl("wallet-address", { page: 2, perPage: 300 });
 
     const urls = fetchImpl.mock.calls.map(([url]) => new URL(String(url)));
     expect(urls[0].pathname).toContain("/networks/solana/wallets/wallet-address/trades");
     expect(urls[0].searchParams.get("per_page")).toBe("100");
     expect(urls[0].searchParams.get("cursor")).toBe("trade-cursor");
+    expect(urls[0].searchParams.get("from")).toBe("1000");
+    expect(urls[0].searchParams.get("to")).toBe("2000");
     expect(urls[1].pathname).toContain("/networks/solana/wallets/wallet-address/transfers");
     expect(urls[1].searchParams.get("per_page")).toBe("75");
     expect(urls[1].searchParams.get("cursor")).toBe("transfer-cursor");
+    expect(urls[1].searchParams.get("from")).toBe("1000");
+    expect(urls[1].searchParams.get("to")).toBe("2000");
     expect(urls[2].pathname).toContain("/wallets/wallet-address/pnl");
     expect(urls[2].searchParams.get("networks")).toBe("solana");
     expect(urls[2].searchParams.get("page")).toBe("2");
