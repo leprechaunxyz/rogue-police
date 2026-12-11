@@ -49,6 +49,46 @@ export interface TokenInvestigationResult {
 
 const MINT_PATTERN = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
+const METHODOLOGY_CONFIGURATION = {
+  version: "rp-evidence-v2",
+  provisional: true,
+  concentration: {
+    top10RiskAtOrAbovePercent: 60,
+    top10ReassuringAtOrBelowPercent: 20,
+    sourceQuality: "CoinGecko holder distribution is beta and includes exchange and treasury wallets.",
+  },
+  liquidity: {
+    riskBelowLiquidityToMarketCapRatio: 0.01,
+    reassuringAtOrAboveLiquidityToMarketCapRatio: 0.1,
+    source: "CoinGecko total reserve in USD divided by market capitalisation; no FDV substitution.",
+  },
+  authority: {
+    activeMintAuthorityRiskSeverity: 65,
+    activeFreezeAuthorityRiskSeverity: 70,
+    revokedAuthorityReassuringSeverity: 60,
+    nullMeansRevoked: true,
+    unknownMeansNoFinding: true,
+  },
+  honeypot: {
+    providerTrueRiskSeverity: 90,
+    providerFalseReassuringSeverity: 55,
+    providerFlagIsNotIndependentProof: true,
+  },
+  aggregation: {
+    dependencyDeduplication: "strongest supported signal per domain and dependency key",
+    riskAverage: "risk-bearing dependencies only",
+    healthyRequires: "affirmative reassuring evidence, >=0.75 coverage and at least three independent domains",
+    hypothesesAndAnnotations: "cannot independently establish a standard verdict",
+  },
+  caveats: [
+    "Thresholds are provisional and require historical backtesting and calibration.",
+    "Concentration is not proof of common ownership, coordination or manipulation.",
+    "Liquidity ratio is not a sellability guarantee.",
+    "A negative provider honeypot flag is not proof of safety.",
+    "Missing fields and unavailable endpoints never count as reassuring evidence.",
+  ],
+};
+
 function record(value: unknown): Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value)
     ? value as Record<string, unknown>
@@ -360,6 +400,8 @@ export async function investigateToken(
     status,
     assessment,
     methodologyVersion: assessment.methodologyVersion,
+    methodologyDescription: "Rogue Police evidence-led Solana token methodology; provisional thresholds pending historical calibration.",
+    methodologyConfiguration: METHODOLOGY_CONFIGURATION,
     observations,
     evidence,
     findings,
