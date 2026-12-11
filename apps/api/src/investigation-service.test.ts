@@ -190,6 +190,20 @@ describe("investigateToken", () => {
     }));
     const incomplete = await investigateToken(db, client, MINT);
     expect(incomplete.token.top10HolderConcentrationPct).toBeNull();
+
+    client.getTopHolders = vi.fn(async () => ({
+      data: {
+        attributes: {
+          holders: Array.from({ length: 10 }, (_, index) => ({
+            rank: index + 1,
+            address: `1111111111111111111111111111111${"123456789A"[index]}`,
+            ...(index === 4 ? {} : { percentage: "5.5" }),
+          })),
+        },
+      },
+    }));
+    const missingPercentage = await investigateToken(db, client, MINT);
+    expect(missingPercentage.token.top10HolderConcentrationPct).toBeNull();
   });
 
   it("caps token trade cursor pagination and reports truncated coverage", async () => {
