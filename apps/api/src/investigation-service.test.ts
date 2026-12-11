@@ -126,6 +126,8 @@ describe("investigateToken", () => {
     expect(result.relatedWallets).toBe(0);
     expect(result.provider.unavailableEndpoints).toHaveLength(1);
     expect(result.provider.unavailableEndpoints[0].status).toBe(403);
+    expect(result.provider.incompleteEndpoints).toHaveLength(1);
+    expect(result.provider.incompleteEndpoints[0].status).toBe(200);
   });
 
   it("rejects malformed mint addresses before calling CoinGecko or D1", async () => {
