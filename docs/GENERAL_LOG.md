@@ -817,3 +817,10 @@ For each substantive work session, record:
 - Removed stale wording that said exact-range entitlement was unconfirmed. UI now reports exact-range vs legacy fallback mode, time-stratified window count, and whether full temporal coverage is verified, while retaining the non-causal/price-impact disclaimer.
 - GitHub CI run `48892843263` (run 522) passed all stages. No new runtime smoke required because this was UI copy only.
 - Recurring-seller API implementation/tests are queued for staging builds. API remains `dd8295e0-7093-438e-8433-cfae403e0d4b` at 100% until those builds complete.
+
+
+### Recurring seller test failure and reconciliation — 2026-12-11
+
+- CI run `48893064643` (run 525) failed one of 91 tests; 90 passed. The new recurring-seller test did not locate its expected evidence using the nested `entity.address` field; existing tests and range-sampling tests passed.
+- Updated the test to locate the expected evidence by public role title (`recurring seller (sample)`) rather than relying on the nested entity shape. This is a test assertion change only; implementation commit `e6da9bc485a9f8045f9c305ee3a4ff3d3450619b` remains unchanged pending rerun.
+- Test fix commit `cd4faed979553e58059fff43ec6ae9987ae8eb47`; CI rerun pending. If the role evidence is still absent, inspect trade-window mapping and sender parsing.
