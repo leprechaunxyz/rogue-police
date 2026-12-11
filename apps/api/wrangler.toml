@@ -1,8 +1,11 @@
 name = "rogue-police-api-staging"
-main = "src/staging-smoke-worker.js"
+main = "src/index.ts"
 compatibility_date = "2026-12-11"
 compatibility_flags = ["nodejs_compat"]
 workers_dev = true
+
+[vars]
+APP_ORIGIN = "https://rogue-police.vercel.app"
 
 [[d1_databases]]
 binding = "DB"
@@ -14,4 +17,5 @@ migrations_dir = "migrations"
 enabled = true
 head_sampling_rate = 1
 
-# No CoinGecko API key or production database binding is present in staging.
+# No CoinGecko API key is bound in staging. Add the same key as a Worker secret
+# only after the account owner has explicitly provisioned staging credentials.
