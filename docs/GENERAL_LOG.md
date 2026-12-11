@@ -453,3 +453,15 @@ For each substantive work session, record:
 - CI run `48883295892` (run 416, commit `8a996503258439e3aab5ea1be6c4e30b008ddf3e`) passed. Staging API build `a16d9ace-43dd-444e-b2b4-411c7650c0b3` is queued for this final API fix; deployment verification is pending.
 - Staging frontend version `b3446107-7a1b-4af6-9227-b8ed691ff5e6` is deployed at 100% traffic with historical OHLCV hydration and sample-level PnL labels. API version `d708ecd3-29e1-4cb4-aff5-a901af99410a` is currently active until the queued fix deploys.
 - Production Worker/D1 and Vercel remain untouched.
+
+
+### Live staging verification of OHLCV, wallet PnL and session isolation — 2026-12-11
+
+- Active staging API version `595521d4-3312-448b-a54e-3343297023b4` and frontend version `0b97559a-8d5d-4744-af04-923abfe9d222`, both at 100% traffic.
+- Staging smoke run `48884110186` (run 19, commit `96cefdef94a2d183a3d79e2200ca788054a52b32`) passed. Health and web returned HTTP 200; token and wallet cases persisted; same-session history reopening and cross-session isolation passed.
+- Token case correctly remained `partial` / `INSUFFICIENT DATA`: 2/7 complete observations, 5 incomplete, none unavailable. Pool sample 200 records/10 pages (more remain); top-holder sample 40 of 3,921,693; holder chart 27/30 beta points; token trades 750 records/10 pages with a 4-second sampled span and 785,027-byte observation; requested 30-day trade window remains unverified.
+- Daily OHLCV endpoint is now live and persisted, but returned only 3 daily candles for the wrapped-SOL smoke token (Dec 9–11), so the chart is explicitly partial, not a 30-day series. Added a follow-up implementation to compare the token-level series against the first returned pool's OHLCV and select the more complete sample; this is undergoing CI/staging deployment.
+- Wallet case: 4/4 CoinGecko sources responded; 250 trades and 250 transfers across ten pages each; PnL returned 1,500 per-token rows of a provider-declared 6,895; PnL sample is correctly marked truncated/partial. One-page balance snapshot complete. Wallet verdict remains `INSUFFICIENT DATA` pending calibrated behavioural rules.
+- Smoke run `48884084985` (run 18) also passed the base web/API/ownership checks. The enhanced run 19 additionally verified persisted wallet trade/transfer/PnL pagination metadata.
+- Latest pool-vs-token OHLCV comparison change: CI run `48884372916` (run 421, commit `b3e2d5a4f6023c73663efc78a819c4ed539ad861`) passed; staging API build is queued.
+- Production Worker/D1 and Vercel remain untouched.
