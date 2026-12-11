@@ -739,3 +739,12 @@ For each substantive work session, record:
 
 - Updated the frontend session bootstrap error handler to surface the API's actionable message (including the wait/retry guidance on `SESSION_RATE_LIMITED`) instead of replacing every bootstrap failure with a generic message.
 - UI commit: `51a13bba07b8adcec77fea897a96de9cac638cf3`. CI and staging deployment pending.
+
+
+### Token trade sample temporal coverage investigation — 2026-12-11
+
+- The successful staging smoke showed the current 10-page sequential token-trade sample returned 750 records but covered only 3 seconds for the high-activity Solana test token. That is insufficient for recurring-behaviour analysis across a 30-day window; the API correctly keeps `tradeWindowVerified=false`.
+- CoinGecko announced exact time-range token/pool trade endpoints with inclusive `from`/`to` filters and cursor pagination: https://status.coingecko.com/info_notices/398467. Detailed reference for the token range endpoint, including 30-day maximum and `meta.next_cursor`: https://www.withone.ai/knowledge/coin-gecko/conn_mod%3A%3AGOMBb6PSAvE%3A%3ARlPoD9cURc-O6ordc63R7g.
+- Planned change: replace ten consecutive 75-record cursor pages with ten non-overlapping 3-day range slices, 75 records per slice (750 max total, same ten provider requests and existing 900 KB observation budget). Persist per-slice range and cursor/truncation metadata. This gives bounded temporal stratification, not complete trade history.
+- `tradeWindowVerified` remains false unless all ten slices have no next cursor, no size-budget truncation, and observed timestamps span at least 29 days. Otherwise expose sample span and number of slices with more data; never imply full 30-day coverage.
+- Next: add client/service tests, update staging smoke to assert sampling mode and temporal span, and verify the exact-range endpoint against the configured CoinGecko plan in staging. This is data-quality groundwork for independent sell-impact analysis, not a causal claim. No code change/deployment yet.
