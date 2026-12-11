@@ -1,5 +1,6 @@
 import { CoinGeckoClient } from "./coingecko";
 import { investigateToken, isValidSolanaMint } from "./investigation-service";
+import { enforceScanRateLimit } from "./rate-limit";
 import { getInvestigationCase, listInvestigationCases, type D1Database } from "./storage";
 import { investigateWallet, isValidSolanaWallet } from "./wallet-investigation-service";
 
@@ -147,6 +148,23 @@ const worker = {
 
       if (!env.COINGECKO_API_KEY) {
         return json({ error: { code: "PROVIDER_NOT_CONFIGURED", message: "CoinGecko credentials are not configured." } }, 503, cors);
+      }
+
+      try {
+        const rateLimit = await enforceScanRateLimit(
+          env.DB,
+          clientId,
+          request.headers.get("CF-Connecting-IP"),
+        );
+        if (!rateLimit.allowed) {
+          return json(
+            { error: { code: "RATE_LIMITED", message: "Investigation request limit reached. Try again shortly." } },
+            429,
+            { ...cors, "retry-after": String(rateLimit.retryAfterSeconds) },
+          );
+        }
+      } catch {
+        return json({ error: { code: "RATE_LIMIT_UNAVAILABLE", message: "Request quota could not be verified; no investigation was started." } }, 503, cors);
       }
 
       try {
