@@ -62,7 +62,7 @@ function healthyClient(): CoinGeckoTokenSource {
           name: "Example Token",
           symbol: "EX",
           holders: {
-            count: 5000,
+            count: 5145,
             distribution_percentage: { top_10: "15.00" },
           },
           mint_authority: null,
@@ -137,12 +137,14 @@ describe("investigateToken", () => {
     expect(result.holderTrend.lastCount).toBe(5145);
     expect(result.holderTrend.change).toBe(145);
     expect(result.holderTrend.changePct).toBe(2.9);
+    expect(result.holderTrend.latestCountDifferencePct).toBe(0);
+    expect(result.holderTrend.latestCountMatchesCurrentInfo).toBe(true);
     expect(result.holderTrend.complete).toBe(true);
     expect(client.getHoldersChart).toHaveBeenCalledWith(MINT, 30);
     expect(batch).toHaveBeenCalledOnce();
     expect(client.getTopHolders).toHaveBeenCalledWith(MINT, 40, false);
     expect(result.provider.holderSampleCount).toBe(1);
-    expect(result.provider.holderTotalCount).toBe(5000);
+    expect(result.provider.holderTotalCount).toBe(5145);
     expect(result.provider.holderSampleComplete).toBe(false);
   });
 
@@ -199,6 +201,7 @@ describe("investigateToken", () => {
     expect(result.holderTrend.change).toBe(-60);
     expect(result.holderTrend.changePct).toBe(-6);
     expect(result.holderTrend.complete).toBe(false);
+    expect(result.holderTrend.latestCountMatchesCurrentInfo).toBe(false);
     expect(result.provider.holderHistoryComplete).toBe(false);
     expect(result.provider.incompleteEndpoints.some((item) => item.endpoint.includes("/holders_chart"))).toBe(true);
   });

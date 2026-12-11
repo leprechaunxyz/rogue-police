@@ -20,6 +20,8 @@ type HolderTrend = {
   lastCount: number | null;
   change: number | null;
   changePct: number | null;
+  latestCountDifferencePct: number | null;
+  latestCountMatchesCurrentInfo: boolean | null;
   complete: boolean;
 };
 type TokenActivity = {
@@ -289,8 +291,13 @@ function v2Display(result: V2TokenResult): Investigation {
   if (provider.holderSampleCount > 0 || provider.holderTotalCount !== null) {
     issues.push(`Top-holder sample: ${provider.holderSampleCount} of ${provider.holderTotalCount ?? "unknown"} total holders; Solana top-holder results are capped at 40 and are not a full holder ledger unless the total is 40 or fewer.`);
   }
-  if (holderTrend.points > 0 && !holderTrend.complete) {
-    issues.push(`Holder-count trend: ${holderTrend.points} valid points returned for the requested ${holderTrend.requestedDays}-day chart; full history is not verified.`);
+  if (holderTrend.points > 0) {
+    const currentMatch = holderTrend.latestCountMatchesCurrentInfo === true
+      ? "latest chart point aligns with current token-info count (within 1%)"
+      : holderTrend.latestCountMatchesCurrentInfo === false
+        ? "latest chart point differs from current token-info count by more than 1%"
+        : "latest chart point could not be compared with current token-info count";
+    issues.push(`Historical holder chart is beta and excluded from the verdict score. ${holderTrend.points}/${holderTrend.requestedDays} daily points returned; ${currentMatch}.`);
   }
   return {
     activity,
@@ -384,6 +391,10 @@ function v2CaseDisplay(data: V2Case): Investigation {
     lastCount: asNumber(holderTrendRecord.lastCount),
     change: asNumber(holderTrendRecord.change),
     changePct: asNumber(holderTrendRecord.changePct),
+    latestCountDifferencePct: asNumber(holderTrendRecord.latestCountDifferencePct),
+    latestCountMatchesCurrentInfo: typeof holderTrendRecord.latestCountMatchesCurrentInfo === "boolean"
+      ? holderTrendRecord.latestCountMatchesCurrentInfo
+      : null,
     complete: holderTrendRecord.complete === true,
   };
   const activity: TokenActivity | undefined = Object.keys(activityRecord).length ? {
@@ -1058,7 +1069,7 @@ export default function InvestigationConsole() {
             <div className="detail-row"><span>Top ten individual holder share</span><b>{result.token.top10_holder_concentration_pct == null ? "Unavailable" : `${result.token.top10_holder_concentration_pct.toFixed(2)}% · ${result.token.top_holders_sampled ?? 0} holders sampled`}</b></div>
             <div className="detail-row"><span>Holder sample coverage</span><b>{result.provider?.holderSampleCount ?? result.token.top_holders_sampled ?? 0} / {result.provider?.holderTotalCount ?? "unknown"} total holders · {result.provider?.holderSampleComplete ? "full holder set" : "bounded top-holder sample"}</b></div>
             <div className="detail-row"><span>Pool coverage</span><b>{result.provider?.poolRecords ?? 0} pools across {result.provider?.poolPages ?? 0} pages · {result.provider?.poolPaginationComplete ? "complete" : "partial / bounded"}</b></div>
-            <div className="detail-row"><span>30-day holder-count trend</span><b>{result.holderTrend?.change == null ? "Change unavailable" : `${result.holderTrend.change > 0 ? "+" : ""}${result.holderTrend.change} holders (${result.holderTrend.changePct == null ? "—" : `${result.holderTrend.changePct > 0 ? "+" : ""}${result.holderTrend.changePct.toFixed(2)}%`})`} · ${result.holderTrend?.points ?? 0}/30 daily points · {result.holderTrend?.complete ? "complete" : "partial / unverified"}</b></div>
+            <div className="detail-row"><span>30-day holder-count trend (beta; not scored)</span><b>{result.holderTrend?.change == null ? "Change unavailable" : `${result.holderTrend.change > 0 ? "+" : ""}${result.holderTrend.change} holders (${result.holderTrend.changePct == null ? "—" : `${result.holderTrend.changePct > 0 ? "+" : ""}${result.holderTrend.changePct.toFixed(2)}%`})`} · ${result.holderTrend?.points ?? 0}/30 daily points · {result.holderTrend?.latestCountMatchesCurrentInfo === true ? "latest point matches current count" : result.holderTrend?.latestCountMatchesCurrentInfo === false ? "latest point differs from current count" : "current count not comparable"} · {result.holderTrend?.complete ? "complete" : "partial / unverified"}</b></div>
           </div>
         )}
         <div className="detail-grid">

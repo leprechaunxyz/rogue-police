@@ -58,6 +58,8 @@ export interface TokenInvestigationResult {
     lastCount: number | null;
     change: number | null;
     changePct: number | null;
+    latestCountDifferencePct: number | null;
+    latestCountMatchesCurrentInfo: boolean | null;
     complete: boolean;
   };
   assessment: ReturnType<typeof assessFindings>;
@@ -490,6 +492,12 @@ export async function investigateToken(
   const holderCountChangePct = firstHolderPoint && holderCountChange !== null && firstHolderPoint.count > 0
     ? Number(((holderCountChange / firstHolderPoint.count) * 100).toFixed(3))
     : null;
+  const latestHolderCountDifferencePct = lastHolderPoint && holderTotalCount !== null && holderTotalCount > 0
+    ? Number((Math.abs(lastHolderPoint.count - holderTotalCount) / holderTotalCount * 100).toFixed(3))
+    : null;
+  const latestHolderCountMatchesInfo = latestHolderCountDifferencePct === null
+    ? null
+    : latestHolderCountDifferencePct <= 1;
   const holderTrend = {
     requestedDays: 30,
     points: holderChartPoints.length,
@@ -499,6 +507,8 @@ export async function investigateToken(
     lastCount: lastHolderPoint?.count ?? null,
     change: holderCountChange,
     changePct: holderCountChangePct,
+    latestCountDifferencePct: latestHolderCountDifferencePct,
+    latestCountMatchesCurrentInfo: latestHolderCountMatchesInfo,
     complete: holderChartCall?.completeness === "complete",
   };
   const topTenHolders = holders.slice(0, 10);

@@ -1,4 +1,4 @@
-const smokeVersion = "2026-12-11.10";
+const smokeVersion = "2026-12-11.11";
 const webOrigin = (process.env.RP_STAGING_WEB_ORIGIN ?? "https://rogue-police-web-staging.leprechaunxyz.workers.dev").replace(/\/$/, "");
 const tokenMint = "So11111111111111111111111111111111111111112";
 const observedWallet = "BfZJDayNmQVrKn6uB8djVrTdhofUeSeNj9x4XCBsxg55";
@@ -124,6 +124,8 @@ const summary = {
     holderHistoryPoints: token?.provider?.holderHistoryPoints ?? 0,
     holderHistoryComplete: token?.provider?.holderHistoryComplete ?? null,
     holderTrendChange: token?.holderTrend?.change ?? null,
+    holderTrendChangePct: token?.holderTrend?.changePct ?? null,
+    holderTrendLatestMatchesInfo: token?.holderTrend?.latestCountMatchesCurrentInfo ?? null,
     persistedObservations: token?.investigationId ? (casePayload?.result?.observations?.length ?? 0) : 0,
     tokenHistoryEntries: tokenHistoryPayload?.result?.entryCount ?? 0,
     graphConnections: graphPayload?.result?.connectionCount ?? 0,
