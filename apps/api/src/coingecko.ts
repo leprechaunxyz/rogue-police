@@ -65,8 +65,11 @@ export class CoinGeckoClient {
     return this.get<unknown>(`/onchain/networks/solana/tokens/${encodeURIComponent(address)}/pools?${query}`);
   }
 
-  getTopHolders(address: string, page = 1) {
-    const query = new URLSearchParams({ page: String(Math.max(1, Math.floor(page))) });
+  getTopHolders(address: string, holders = 40, includePnlDetails = false) {
+    const query = new URLSearchParams({
+      holders: String(Math.min(40, Math.max(1, Math.floor(holders)))),
+      include_pnl_details: String(includePnlDetails),
+    });
     return this.get<unknown>(`/onchain/networks/solana/tokens/${encodeURIComponent(address)}/top_holders?${query}`);
   }
 
