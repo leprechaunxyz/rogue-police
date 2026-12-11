@@ -225,11 +225,12 @@ export async function persistInvestigationCase(
   input.observations.forEach((observation, index) => {
     statements.push(db.prepare(
       `INSERT INTO observations
-        (id, entity_id, provider, endpoint, event_at, retrieved_at, payload_json, pagination_json, completeness, request_fingerprint, created_at)
-       VALUES (?, ?, 'coingecko', ?, ?, ?, ?, ?, ?, ?, ?)`,
+        (id, entity_id, investigation_id, provider, endpoint, event_at, retrieved_at, payload_json, pagination_json, completeness, request_fingerprint, created_at)
+       VALUES (?, ?, ?, 'coingecko', ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).bind(
       observationIds[index],
       entityIds.get(entityKey(observation.entity)),
+      investigationId,
       observation.endpoint,
       observation.eventAt ?? null,
       observation.retrievedAt ?? timestamp,
@@ -253,7 +254,7 @@ export async function persistInvestigationCase(
     ).bind(
       evidenceIds[index],
       investigationId,
-      subjectEntityId,
+      relatedEntityId ?? subjectEntityId,
       observationId,
       item.finding.evidenceClass,
       item.finding.polarity,
@@ -406,9 +407,9 @@ export async function getInvestigationCase(
     db.prepare(
       `SELECT DISTINCT o.* FROM observations o
        LEFT JOIN evidence ev ON ev.observation_id = o.id
-       WHERE o.entity_id = ? OR ev.investigation_id = ?
+       WHERE o.investigation_id = ?
        ORDER BY o.retrieved_at ASC`,
-    ).bind(subject.id, investigationId).all<Record<string, unknown>>(),
+    ).bind(investigationId).all<Record<string, unknown>>(),
     db.prepare("SELECT * FROM evidence WHERE investigation_id = ? ORDER BY created_at ASC").bind(investigationId).all<Record<string, unknown>>(),
     db.prepare(
       `SELECT l.*, e.entity_type AS related_entity_type, e.address AS related_entity_address
