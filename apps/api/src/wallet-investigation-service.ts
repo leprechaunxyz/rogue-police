@@ -189,9 +189,13 @@ async function captureBalances(
     if (!balances) break;
     returnedRecordCount += balances.length;
 
-    if (totalRecords !== null && returnedRecordCount >= totalRecords) {
-      complete = true;
-      break;
+    if (totalRecords !== null) {
+      if (returnedRecordCount >= totalRecords) {
+        complete = true;
+        break;
+      }
+      if (balances.length === 0) break;
+      continue;
     }
     if (balances.length < BALANCE_PAGE_SIZE) break;
   }
