@@ -375,3 +375,13 @@ For each substantive work session, record:
 - Smoke assertion correction commit: `a6ec5ac51e5c44ff045441594c5c31b2784a887a`. The follow-up smoke run and its outcome are pending; no pass is claimed yet.
 - Wallet behavioural risk assessment intentionally remains `INSUFFICIENT DATA`: the service currently produces descriptive behavioural metrics / DNA but calls `assessFindings([])` and persists no wallet findings. Do not convert raw sell/buy ratios, PnL or counterparty counts into risk findings without a validated methodology and tests. Numeric timestamp parsing is also a small robustness gap: active-day counting currently accepts only string `block_timestamp` values.
 - No production Worker/D1 changes and no Vercel usage.
+
+
+### Staging smoke v10 passed after API deployment — 2026-12-11
+
+- Reran staging smoke run `48877599943` (run 10, attempt 2) after the latest API deployment became active. The rerun passed end to end.
+- Verified staging web and health HTTP 200, D1 reachable, CoinGecko configured, token and wallet investigations persisted, token history, wallet graph route response shape, and browser-session isolation.
+- The live token case remained appropriately partial / `INSUFFICIENT DATA`: coverage 0.333, 2 successful and 4 incomplete source families. Pool pagination reached its configured ceiling (10 pages / 200 records) and is explicitly truncated. Top-holder sample is 40 against provider-declared 3,921,601 and is explicitly incomplete. Holder chart returned 27 points for a requested 30 days and is explicitly partial; observed change is descriptive only.
+- Wallet case returned all four source families successfully; first balance page covered the provider-declared single holding and was complete. Wallet verdict remains `INSUFFICIENT DATA`; no wallet behavioural risk rules are enabled.
+- Follow-up smoke run `48877752544` attempt 1 raced the API deployment: its requests began before the API deployment completed, so it observed the prior response shape and failed the holder-history assertion. Cloudflare now reports API staging version `7ef6007e-79c3-495d-88d7-4c67f7104baf` at 100% traffic. Attempt 2 has been queued and is pending; no result claimed yet.
+- CI for commit `a6ec5ac51e5c44ff045441594c5c31b2784a887a` passed. No production resources or Vercel were touched.
