@@ -366,15 +366,45 @@ describe("investigateToken", () => {
     client.getTokenTrades = getTokenTrades;
     const result = await investigateToken(db, client, MINT);
 
-    expect(getTokenTrades).toHaveBeenCalledTimes(5);
+    expect(getTokenTrades).toHaveBeenCalledTimes(10);
     expect(getTokenTrades.mock.calls[0]?.[1]?.perPage).toBe(75);
-    expect(getTokenTrades.mock.calls[4]?.[1]?.cursor).toBe("next-page-4");
-    expect(result.activity.tradeCount).toBe(5);
+    expect(getTokenTrades.mock.calls[9]?.[1]?.cursor).toBe("next-page-9");
+    expect(result.activity.tradeCount).toBe(10);
+    expect(result.provider.tradePages).toBe(10);
+    expect(result.provider.tradeRecords).toBe(10);
+    expect(result.provider.tradeSampleSpanSeconds).toBeNull();
+    expect(result.provider.tradePayloadBytes).toBeGreaterThan(0);
+    expect(result.provider.tradePayloadBytes).toBeLessThanOrEqual(900_000);
     expect(result.activity.paginationComplete).toBe(false);
     expect(result.activity.recordsTruncated).toBe(true);
     expect(result.provider.tradePaginationComplete).toBe(false);
     expect(result.provider.tradeRecordsTruncated).toBe(true);
     expect(result.provider.incompleteEndpoints.some((item) => item.endpoint.includes("/trades"))).toBe(true);
+  });
+
+  it("stops trade collection before the persisted observation exceeds its byte budget", async () => {
+    const { db } = fakeDatabase();
+    const client = healthyClient();
+    let responsePage = 0;
+    const getTokenTrades = vi.fn(async () => {
+      responsePage += 1;
+      return {
+        data: Array.from({ length: 75 }, () => ({
+          attributes: { kind: "sell", volume_in_usd: "10", description: "x".repeat(5000) },
+        })),
+        meta: { next_cursor: `budget-cursor-${responsePage}` },
+      };
+    });
+    client.getTokenTrades = getTokenTrades;
+
+    const result = await investigateToken(db, client, MINT);
+
+    expect(getTokenTrades).toHaveBeenCalledTimes(3);
+    expect(result.provider.tradePages).toBe(2);
+    expect(result.provider.tradeRecords).toBe(150);
+    expect(result.provider.tradePayloadSizeLimitReached).toBe(true);
+    expect(result.provider.tradePayloadBytes).toBeLessThanOrEqual(900_000);
+    expect(result.provider.tradeRecordsTruncated).toBe(true);
   });
 
   it("stops repeated trade cursors and marks the sample incomplete", async () => {

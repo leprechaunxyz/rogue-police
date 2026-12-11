@@ -1,4 +1,4 @@
-const smokeVersion = "2026-12-11.14";
+const smokeVersion = "2026-12-11.15";
 const webOrigin = (process.env.RP_STAGING_WEB_ORIGIN ?? "https://rogue-police-web-staging.leprechaunxyz.workers.dev").replace(/\/$/, "");
 const tokenMint = "So11111111111111111111111111111111111111112";
 const observedWallet = "BfZJDayNmQVrKn6uB8djVrTdhofUeSeNj9x4XCBsxg55";
@@ -127,6 +127,9 @@ const summary = {
     tradeRecords: token?.provider?.tradeRecords ?? 0,
     tradePaginationComplete: token?.provider?.tradePaginationComplete ?? null,
     tradeRecordsTruncated: token?.provider?.tradeRecordsTruncated ?? null,
+    tradeSampleSpanSeconds: token?.provider?.tradeSampleSpanSeconds ?? null,
+    tradePayloadBytes: token?.provider?.tradePayloadBytes ?? 0,
+    tradePayloadSizeLimitReached: token?.provider?.tradePayloadSizeLimitReached ?? false,
     holderTrendChange: token?.holderTrend?.change ?? null,
     holderTrendChangePct: token?.holderTrend?.changePct ?? null,
     holderTrendLatestMatchesInfo: token?.holderTrend?.latestCountMatchesCurrentInfo ?? null,
@@ -198,7 +201,10 @@ if (
   (token.provider.holderHistoryComplete === null && holderChartObservation?.completeness !== "unavailable") ||
   (tradePagination.pageCount ?? 0) !== token.provider.tradePages ||
   (tradePagination.returnedRecordCount ?? 0) !== token.provider.tradeRecords ||
-  (tradePagination.complete ?? false) !== token.provider.tradePaginationComplete
+  (tradePagination.complete ?? false) !== token.provider.tradePaginationComplete ||
+  (tradePagination.sampleSpanSeconds ?? null) !== token.provider.tradeSampleSpanSeconds ||
+  (tradePagination.payloadBytes ?? 0) !== token.provider.tradePayloadBytes ||
+  (tradePagination.sizeLimitReached ?? false) !== token.provider.tradePayloadSizeLimitReached
 ) {
   throw new Error("Token pagination/sample metadata differs between the live response and persisted case observations.");
 }

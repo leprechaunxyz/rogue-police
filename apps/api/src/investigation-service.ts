@@ -350,22 +350,58 @@ async function captureHoldersChart(
   }
 }
 
+function timestampMilliseconds(value: unknown): number | null {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return value < 1_000_000_000_000 ? value * 1000 : value;
+  }
+  if (typeof value === "string" && /^\d{10,13}$/.test(value)) {
+    const numericValue = Number(value);
+    return value.length === 10 ? numericValue * 1000 : numericValue;
+  }
+  const parsed = Date.parse(text(value) ?? "");
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function tradeSampleRange(pages: unknown[]): {
+  start: string | null;
+  end: string | null;
+  spanSeconds: number | null;
+} {
+  const timestamps = pages
+    .flatMap((page) => array(record(page).data))
+    .map((trade) => timestampMilliseconds(record(record(trade).attributes).block_timestamp))
+    .filter((value): value is number => value !== null);
+  if (!timestamps.length) return { start: null, end: null, spanSeconds: null };
+  const earliest = Math.min(...timestamps);
+  const latest = Math.max(...timestamps);
+  return {
+    start: new Date(earliest).toISOString(),
+    end: new Date(latest).toISOString(),
+    spanSeconds: Math.max(0, Math.round((latest - earliest) / 1000)),
+  };
+}
+
 async function captureTokenTrades(
   address: string,
   client: CoinGeckoTokenSource,
 ): Promise<ProviderCall> {
-  const endpoint = `/onchain/networks/solana/tokens/${address}/trades?trading_period=30d&per_page=75&include_anomalous=true`;
+  const pageSize = 75;
+  const pageLimit = 10;
+  const payloadByteBudget = 900_000;
+  const endpoint = `/onchain/networks/solana/tokens/${address}/trades?trading_period=30d&per_page=${pageSize}&include_anomalous=true`;
   const pages: unknown[] = [];
   let cursor: string | undefined;
   let complete = false;
   let cursorCycleDetected = false;
+  let sizeLimitReached = false;
   let failure: unknown = null;
+  let payloadBytes = 0;
   const seenCursors = new Set<string>();
 
-  for (let page = 0; page < 5; page += 1) {
+  for (let page = 0; page < pageLimit; page += 1) {
     try {
       const payload = await client.getTokenTrades(address, {
-        perPage: 75,
+        perPage: pageSize,
         cursor,
         tradingPeriod: "30d",
         includeAnomalous: true,
@@ -375,7 +411,14 @@ async function captureTokenTrades(
       if (!Array.isArray(root.data) || !hasOwn(meta, "next_cursor")) {
         throw new Error("CoinGecko trade response is missing data or cursor metadata.");
       }
+      const candidatePayload = { pages: [...pages, payload], sizeLimitReached: false };
+      const candidateBytes = new TextEncoder().encode(JSON.stringify(candidatePayload)).length;
+      if (candidateBytes > payloadByteBudget) {
+        sizeLimitReached = true;
+        break;
+      }
       pages.push(payload);
+      payloadBytes = candidateBytes;
       const nextCursor = text(meta.next_cursor);
       if (!nextCursor) {
         complete = true;
@@ -396,21 +439,35 @@ async function captureTokenTrades(
   }
 
   const ok = pages.length > 0;
+  const returnedRecordCount = pages.reduce<number>((total, payload) => total + array(record(payload).data).length, 0);
+  const sampleRange = tradeSampleRange(pages);
+  const hasMore = !complete && Boolean(cursor);
   return {
     key: "trades",
     endpoint,
     ok,
-    payload: ok ? { pages } : null,
+    payload: ok ? { pages, sizeLimitReached } : null,
     errorStatus: failure instanceof CoinGeckoError ? failure.status : failure ? 0 : undefined,
-    errorMessage: failure instanceof Error ? failure.message : failure ? "Token trade request failed." : undefined,
+    errorMessage: failure instanceof Error
+      ? failure.message
+      : failure
+        ? "Token trade request failed."
+        : !ok && sizeLimitReached
+          ? "Token trade page exceeded the 900 KB observation budget before any page could be persisted."
+          : undefined,
     pagination: {
       pageCount: pages.length,
-      pageSize: 75,
-      pageLimit: 5,
+      pageSize,
+      pageLimit,
       requestedWindowDays: 30,
-      returnedRecordCount: pages.reduce<number>((total, payload) => total + array(record(payload).data).length, 0),
+      returnedRecordCount,
+      payloadBytes,
+      sizeLimitReached,
+      sampleStart: sampleRange.start,
+      sampleEnd: sampleRange.end,
+      sampleSpanSeconds: sampleRange.spanSeconds,
       complete,
-      hasMore: !complete && Boolean(cursor),
+      hasMore,
       cursorCycleDetected,
       nextCursor: cursor ?? null,
     },
@@ -950,6 +1007,11 @@ export async function investigateToken(
         tradeCursorCycleDetected: tradePagination.cursorCycleDetected === true,
         tradeWindowDaysRequested: 30,
         tradeWindowVerified: false,
+        tradeSampleStart: text(tradePagination.sampleStart),
+        tradeSampleEnd: text(tradePagination.sampleEnd),
+        tradeSampleSpanSeconds: numeric(tradePagination.sampleSpanSeconds),
+        tradePayloadBytes: numeric(tradePagination.payloadBytes) ?? 0,
+        tradePayloadSizeLimitReached: tradePagination.sizeLimitReached === true,
       },
       relatedWallets: new Set(evidence
         .filter((item) => item.entity?.type === "wallet")
