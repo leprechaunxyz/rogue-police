@@ -1,6 +1,6 @@
 import { CoinGeckoClient } from "./coingecko";
 import { investigateToken, isValidSolanaMint } from "./investigation-service";
-import type { D1Database } from "./storage";
+import { getInvestigationCase, listInvestigationCases, type D1Database } from "./storage";
 
 export interface WorkerEnv {
   APP_ORIGIN?: string;
@@ -66,6 +66,45 @@ const worker = {
         databaseReachable ? 200 : 503,
         cors,
       );
+    }
+
+    if (url.pathname === "/api/v2/history" && request.method === "GET") {
+      if (!env.DB) {
+        return json({ error: { code: "DATABASE_UNAVAILABLE", message: "Investigation storage is not configured." } }, 503, cors);
+      }
+      const clientId = request.headers.get("X-RP-Client") ?? "";
+      if (!/^[a-zA-Z0-9-]{20,80}$/.test(clientId)) {
+        return json({ error: { code: "INVALID_CLIENT", message: "Client session missing or invalid." } }, 400, cors);
+      }
+      const requestedLimit = Number(url.searchParams.get("limit") ?? 20);
+      const limit = Number.isFinite(requestedLimit) ? Math.min(100, Math.max(1, Math.floor(requestedLimit))) : 20;
+      try {
+        const items = await listInvestigationCases(env.DB, clientId, limit);
+        return json({ items }, 200, cors);
+      } catch {
+        return json({ error: { code: "HISTORY_UNAVAILABLE", message: "Investigation history could not be loaded." } }, 500, cors);
+      }
+    }
+
+    const investigationMatch = url.pathname.match(/^\\/api\\/v2\\/investigations\\/([a-zA-Z0-9-]{1,80})$/);
+    if (investigationMatch && request.method === "GET") {
+      if (!env.DB) {
+        return json({ error: { code: "DATABASE_UNAVAILABLE", message: "Investigation storage is not configured." } }, 503, cors);
+      }
+      const clientId = request.headers.get("X-RP-Client") ?? "";
+      if (!/^[a-zA-Z0-9-]{20,80}$/.test(clientId)) {
+        return json({ error: { code: "INVALID_CLIENT", message: "Client session missing or invalid." } }, 400, cors);
+      }
+      try {
+        const result = await getInvestigationCase(env.DB, investigationMatch[1]);
+        const owned = result?.auditEvents.some((event) => event.actor_id === clientId) ?? false;
+        if (!result || !owned) {
+          return json({ error: { code: "NOT_FOUND", message: "Investigation not found." } }, 404, cors);
+        }
+        return json({ result }, 200, cors);
+      } catch {
+        return json({ error: { code: "INVESTIGATION_UNAVAILABLE", message: "Investigation could not be loaded." } }, 500, cors);
+      }
     }
 
     if (url.pathname === "/api/v2/investigations/token" && request.method === "POST") {
