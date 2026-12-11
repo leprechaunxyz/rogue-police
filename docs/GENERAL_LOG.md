@@ -310,3 +310,12 @@ For each substantive work session, record:
 - Commits: API client `ce0abf168153871aa9758f2cf386871ef5f76371`; wallet collector `5e1f11048397cff85aeff36c38cf3df35aa72cd7`; wallet collector tests `1fb93a37e620e880f36199e4c8504bc8a2108d61`; API client tests `9e6387b208913b9a2c4f5b871ca964e86ffc365b`; corrected stale authority assertion `4018dbe587618e641b7882b08d5bd105c5d3cf11`; UI coverage `6c393a44d1130e1317f4c8f20b36b1e5486efcc1`.
 - GitHub CI runs for the successive commits were queued/in progress at log time. One earlier run failed on an unrelated stale test assertion that still referenced the removed `result.findings` field; the test now reads the current `result.evidence` report. No staging API deployment is claimed for this new pagination change yet.
 - Next: obtain a clean CI run, deploy API and frontend to staging, rerun the wallet smoke, and verify the real provider's page-2 response and persisted balance completeness. Production remains untouched.
+
+
+### Wallet pagination smoke correctly caught stale API staging deployment — 2026-12-11
+
+- The frontend build for commit `87879dd4f02b45efc6c838f3650da0e709c6f765` completed successfully and deployed `rogue-police-web-staging` version `1ce3ffc3-559d-4a19-96e7-8f9540e44c0c` (100% traffic).
+- CI run `48874567339` (run 363) passed for the complete code/documentation chain; CI run `48874984084` (run 364) is validating the expanded smoke script.
+- Expanded smoke run `48874983893` (run 7, commit `951573080cf9b5e7fae2cbf6db92bab70438c2c0`) correctly failed its new balance-pagination assertion: staging API still returned the pre-pagination wallet result (no `balancePages`, `balanceRecords`, or `balancePaginationComplete`). All prior health, token, wallet endpoint, history, graph and session-isolation checks passed. This is a stale API deployment, not a provider outage.
+- Cloudflare API build for the API code commit `87879dd4f02b45efc6c838f3650da0e709c6f765` remained queued longer than the frontend build. A manual build was also queued as `6bb81442-0c98-496b-9006-042417a12d90`; the original push build is `ead57fa3-bc8d-4a6a-95ee-2a754d62001f`. Neither is claimed deployed yet.
+- Next: wait for one API build to complete, verify the active Worker version, rerun smoke v7, and inspect persisted balance pages/counts/completeness. Production Worker/D1 and Vercel remain untouched.
