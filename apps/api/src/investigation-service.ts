@@ -206,6 +206,7 @@ const METHODOLOGY_CONFIGURATION = {
     "A negative provider honeypot flag is not proof of safety.",
     "Missing fields and unavailable endpoints never count as reassuring evidence.",
     "CoinGecko exact-range token trades are plan-gated; the 30-day sample is verified only when all ten time-stratified windows are complete and observed timestamps span at least 29 days.",
+    "The recurring-seller role is descriptive only: at least three observed sells across at least three distinct 3-day time-stratified windows; it is unavailable in legacy cursor fallback and never contributes to risk scoring.",
     "Historical holder chart data is beta; holder-count change is descriptive and does not independently establish manipulation, ownership or risk.",
     "30-day OHLCV is sourced from CoinGecko's most-liquid token pool or a top-pool fallback; it is descriptive market history, not a standalone risk verdict.",
   ],
@@ -887,7 +888,10 @@ export async function investigateToken(
     ? Number(topTenHolders.reduce((sum, holder) => sum + (numeric(holder.percentage) ?? 0), 0).toFixed(3))
     : null;
   const tradePages = array(record(byKey.get("trades")?.payload).pages);
-  const tradeRows = tradePages.flatMap((page) => array(record(page).data));
+  const tradeRowsWithWindow = tradePages.flatMap((page, windowIndex) =>
+    array(record(page).data).map((row) => ({ row, windowIndex })),
+  );
+  const tradeRows = tradeRowsWithWindow.map((item) => item.row);
   const tradeAttributes = tradeRows.map((row) => record(record(row).attributes));
   const buyTrades = tradeAttributes.filter((item) => item.kind === "buy");
   const sellTrades = tradeAttributes.filter((item) => item.kind === "sell");
@@ -988,16 +992,17 @@ export async function investigateToken(
     pricedBuyCount: number;
     pricedSellCount: number;
     pools: Set<string>;
+    sellWindows: Set<number>;
     anomalousCount: number;
   }>();
-  for (const trade of tradeAttributes) {
+  for (const [tradeIndex, trade] of tradeAttributes.entries()) {
     const address = walletAddress(trade.tx_from_address);
     if (!address) continue;
     const current = traderStats.get(address) ?? {
       tradeCount: 0, buyCount: 0, sellCount: 0,
       buyVolumeUsd: 0, sellVolumeUsd: 0,
       pricedBuyCount: 0, pricedSellCount: 0,
-      pools: new Set<string>(), anomalousCount: 0,
+      pools: new Set<string>(), sellWindows: new Set<number>(), anomalousCount: 0,
     };
     current.tradeCount += 1;
     const kind = trade.kind;
@@ -1008,6 +1013,8 @@ export async function investigateToken(
     } else if (kind === "sell") {
       current.sellCount += 1;
       if (volume !== null) { current.sellVolumeUsd += volume; current.pricedSellCount += 1; }
+      const windowIndex = tradeRowsWithWindow[tradeIndex]?.windowIndex;
+      if (tradeSamplingMode === "time_stratified_range" && windowIndex !== undefined) current.sellWindows.add(windowIndex);
     }
     const pool = text(trade.pool_address);
     if (pool) current.pools.add(pool);
@@ -1015,7 +1022,7 @@ export async function investigateToken(
     traderStats.set(address, current);
   }
   const observedTraders = [...traderStats.entries()]
-    .sort((a, b) => b[1].sellVolumeUsd - a[1].sellVolumeUsd || b[1].tradeCount - a[1].tradeCount)
+    .sort((a, b) => (tradeSamplingMode === "time_stratified_range" ? b[1].sellWindows.size - a[1].sellWindows.size : 0) || b[1].sellVolumeUsd - a[1].sellVolumeUsd || b[1].tradeCount - a[1].tradeCount)
     .slice(0, 20);
 
   const observations: ObservationInput[] = calls.map((call) => ({
@@ -1087,7 +1094,18 @@ export async function investigateToken(
       const direction = stats.buyCount > 0 && stats.sellCount > 0
         ? "bidirectional"
         : stats.buyCount > 0 ? "inbound" : "outbound";
-      const detail = `CoinGecko returned this address as a transaction sender in ${stats.tradeCount} observed trades (${stats.buyCount} buys, ${stats.sellCount} sells; ${stats.pools.size} pools). ${tradeWindowContext} Priced volume coverage: ${stats.pricedBuyCount}/${stats.buyCount} buys and ${stats.pricedSellCount}/${stats.sellCount} sells. Provider anomaly flags: ${stats.anomalousCount}. This is a transaction-participation link only; it does not establish beneficial ownership, control, coordination or wrongdoing.`;
+      const recurringSeller = tradeSamplingMode === "time_stratified_range" &&
+        stats.sellCount >= 3 &&
+        stats.sellWindows.size >= 3;
+      const traderTitle = recurringSeller
+        ? `Observed token trader #${index + 1} — recurring seller (sample)`
+        : `Observed token trader #${index + 1}`;
+      const sellRecurrenceDetail = stats.sellCount === 0
+        ? "No sells were observed in this sample."
+        : tradeSamplingMode === "time_stratified_range"
+          ? `Observed sells occurred in ${stats.sellWindows.size} distinct ${tradeSampleWindowDays}-day sample windows out of ${tradeSampleWindowCount}; ${recurringSeller ? "this meets the descriptive recurring-seller threshold (at least three sells across at least three windows)." : "this does not meet the descriptive recurring-seller threshold."}`
+          : "Temporal recurrence is not classified from legacy cursor pages because they are not independent time windows.";
+      const detail = `CoinGecko returned this address as a transaction sender in ${stats.tradeCount} observed trades (${stats.buyCount} buys, ${stats.sellCount} sells; ${stats.pools.size} pools). ${sellRecurrenceDetail} ${tradeWindowContext} Priced volume coverage: ${stats.pricedBuyCount}/${stats.buyCount} buys and ${stats.pricedSellCount}/${stats.sellCount} sells. Provider anomaly flags: ${stats.anomalousCount}. This is a transaction-participation link only; it does not establish beneficial ownership, control, coordination, intent, wrongdoing or price impact.`;
       evidence.push({
         entity: {
           type: "wallet",
@@ -1103,11 +1121,14 @@ export async function investigateToken(
             tokenPoolCount: stats.pools.size,
             tokenProviderAnomalyFlags: stats.anomalousCount,
             requestedActivityWindowDays: 30,
-            activityWindowVerified: false,
+            activityWindowVerified: tradeWindowVerified,
             observedTradeSampleSpanSeconds: tradeSampleSpanSeconds,
             observedTradeSamplingMode: tradeSamplingMode,
             observedTradeSampleWindowCount: tradeSampleWindowCount,
             observedTradeSampleWindowsWithMore: tradeSampleWindowsWithMore,
+            observedSellWindowCount: tradeSamplingMode === "time_stratified_range" ? stats.sellWindows.size : null,
+            recurringSellerInSample: recurringSeller,
+            observedWalletRole: recurringSeller ? "recurring_seller" : "observed_trader",
           },
         },
         observationIndex: tradeObservationIndex,
@@ -1123,12 +1144,12 @@ export async function investigateToken(
           "neutral",
           "observed",
         ),
-        title: `Observed token trader #${index + 1}`,
+        title: traderTitle,
         detail,
       });
       findings.push({
         domain: "wallet_graph",
-        title: `Observed token trader #${index + 1}`,
+        title: traderTitle,
         status: "supported",
         summary: detail,
         evidenceIndexes: [evidenceIndex],
