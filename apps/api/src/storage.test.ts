@@ -112,13 +112,13 @@ describe("persistInvestigationCase", () => {
   it("resolves each distinct related entity before writing evidence", async () => {
     const input = sampleCase();
     input.evidence[0].entity = { type: "wallet", address: "11111111111111111111111111111111" };
-    const { db, batch, statement } = fakeDatabase(["entity-token", "entity-wallet"]);
+    const { db, batch, statement, prepared } = fakeDatabase(["entity-token"]);
     const result = await persistInvestigationCase(db, input);
 
     expect(result.subjectEntityId).toBe("entity-token");
     expect(statement.first).toHaveBeenCalledOnce();
     expect(batch).toHaveBeenCalledOnce();
-    expect(batch.mock.calls[0][0]).toHaveLength(9);
+    expect(batch.mock.calls[0][0]).toHaveLength(10);
     expect(prepared.filter((item) => item.sql.includes("INSERT INTO entities"))).toHaveLength(2);
   });
 
