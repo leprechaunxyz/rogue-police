@@ -84,6 +84,13 @@ This is the version-controlled companion to the **Rogue Police — Project HQ** 
 - Frontend staging build `a3f39041-bbdd-4871-8a60-d21e51dc4970` was queued for lint correction commit `a65503447fcb590c2959cf352ab44c307ceb4be8`.
 - Both are queued states only; no new deployment has yet been confirmed.
 
+### Storage provenance regression CI passed — 2026-12-11
+
+- GitHub Actions run `48859466211` (run 267) completed successfully for frontend lint correction commit `a65503447fcb590c2959cf352ab44c307ceb4be8`.
+- Verified steps: unit tests (including 13 storage tests), TypeScript, staging Worker bundling, lint, and Next.js frontend production build all passed.
+- The two final artifact publication/snapshot steps were skipped by the workflow for this run; no additional deployable bundle snapshot is claimed from GitHub Actions.
+- Cloudflare API and frontend staging rebuilds remain queued as of the latest check. Existing deployed versions remain active until those builds finish.
+
 ## Entry template
 
 For each substantive work session, record:
