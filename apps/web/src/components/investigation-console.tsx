@@ -245,6 +245,7 @@ export default function InvestigationConsole() {
   const [walletError, setWalletError] = useState("");
   const [walletResult, setWalletResult] = useState<WalletInvestigation | null>(null);
   const [v2Available, setV2Available] = useState(false);
+  const [coinGeckoReady, setCoinGeckoReady] = useState(false);
 
   const request = useCallback(async (path: string, init: RequestInit = {}) => {
     let clientId = window.localStorage.getItem("rp_client");
@@ -387,7 +388,7 @@ export default function InvestigationConsole() {
           </div>
           <div className="form-foot"><span>CoinGecko-exclusive data</span><span>No wallet connection required</span><span>Read-only investigation</span></div>
         </form>
-        {v2Available && <form className="search-panel wallet-search-panel" onSubmit={investigateWallet}>
+        {v2Available && coinGeckoReady && <form className="search-panel wallet-search-panel" onSubmit={investigateWallet}>
           <label htmlFor="wallet-address">INDEPENDENT SOLANA WALLET INVESTIGATION</label>
           <div className="search-row">
             <input id="wallet-address" autoComplete="off" spellCheck={false} value={walletAddress} onChange={(event) => setWalletAddress(event.target.value)} placeholder="Paste any Solana wallet address…" />
