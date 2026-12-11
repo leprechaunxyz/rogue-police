@@ -113,6 +113,12 @@ This is the version-controlled companion to the **Rogue Police — Project HQ** 
 - The 61 API/forensics tests passed, but the API Workers Builds command runs workspace-wide web lint and failed on the same stale apostrophe at `investigation-console.tsx:895` because this build was triggered before lint fix commit `a65503447fcb590c2959cf352ab44c307ceb4be8`.
 - This is a stale-build ordering issue, not a failure in the storage regression. A later frontend build for the lint fix is running; newer forensics commits should trigger a fresh API build against current `main`. No deployment from the failed build.
 
+### Fresh Cloudflare staging builds queued against current forensic changes — 2026-12-11
+
+- Cloudflare API build `2292f0af-87be-44a7-bab6-74a8fa08c53a` queued for latest forensics commit `75d44273c7c59d85cc2be1cd7466d6965dbf6e90`.
+- Cloudflare web build `856d3a5d-ed91-4fb8-9929-e1c1e85751d9` queued for the same latest commit.
+- These newer builds include the lint correction and zero-strength scoring changes, unlike the older API build that failed on stale source. Awaiting build/deploy results.
+
 ## Entry template
 
 For each substantive work session, record:
