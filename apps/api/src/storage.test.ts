@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { persistInvestigationCase, type D1Database, type D1PreparedStatement, type InvestigationCaseInput } from "./storage";
+import { getWalletGraph, persistInvestigationCase, type D1Database, type D1PreparedStatement, type InvestigationCaseInput } from "./storage";
 
 const sampleCase = (): InvestigationCaseInput => ({
   subject: { type: "token", address: "So11111111111111111111111111111111111111112", metadata: { symbol: "SOL" } },
@@ -194,4 +194,80 @@ describe("persistInvestigationCase", () => {
     expect(batch).not.toHaveBeenCalled();
   });
 
+});
+
+describe("getWalletGraph", () => {
+  it("groups provenance-linked cross-token relationships and scopes results to the actor", async () => {
+    const wallet = "11111111111111111111111111111111";
+    const rows = [
+      {
+        investigation_id: "case-1",
+        verdict: "CAUTION",
+        investigation_confidence: "medium",
+        investigation_coverage: 0.7,
+        investigation_created_at: "2026-12-11T10:00:00.000Z",
+        subject_type: "token",
+        subject_address: "So11111111111111111111111111111111111111112",
+        subject_metadata_json: JSON.stringify({ name: "Wrapped SOL", symbol: "SOL" }),
+        evidence_id: "evidence-1",
+        relationship_type: "traded_token",
+        direction: "bidirectional",
+        relationship_confidence: 0.95,
+        observed_at: null,
+        evidence_title: "Observed token trader #1",
+        evidence_detail: "CoinGecko observed this address in token trades.",
+        evidence_class: "observed",
+        polarity: "neutral",
+        evidence_confidence: 0.95,
+        source_endpoint: "/onchain/networks/solana/tokens/So111/trades",
+        source_retrieved_at: "2026-12-11T10:00:00.000Z",
+      },
+      {
+        investigation_id: "case-1",
+        verdict: "CAUTION",
+        investigation_confidence: "medium",
+        investigation_coverage: 0.7,
+        investigation_created_at: "2026-12-11T10:00:00.000Z",
+        subject_type: "token",
+        subject_address: "So11111111111111111111111111111111111111112",
+        subject_metadata_json: JSON.stringify({ name: "Wrapped SOL", symbol: "SOL" }),
+        evidence_id: "evidence-2",
+        relationship_type: "top_holder",
+        direction: "outbound",
+        relationship_confidence: 0.9,
+        observed_at: null,
+        evidence_title: "Top holder #1",
+        evidence_detail: "CoinGecko observed this address in holder data.",
+        evidence_class: "observed",
+        polarity: "neutral",
+        evidence_confidence: 0.9,
+        source_endpoint: "/onchain/networks/solana/tokens/So111/top_holders",
+        source_retrieved_at: "2026-12-11T10:00:00.000Z",
+      },
+    ];
+    let bound: unknown[] = [];
+    let sql = "";
+    const statement = {
+      bind: vi.fn((...values: unknown[]) => { bound = values; return statement; }),
+      all: vi.fn(async () => ({ success: true, results: rows })),
+      first: vi.fn(async () => null),
+      run: vi.fn(async () => ({ success: true })),
+    };
+    const db = {
+      prepare: vi.fn((query: string) => { sql = query; return statement; }),
+      batch: vi.fn(async () => []),
+    } as unknown as D1Database;
+
+    const result = await getWalletGraph(db, wallet, "test-client-1234567890", 999);
+
+    expect(bound).toEqual(["test-client-1234567890", wallet, 200]);
+    expect(sql).toContain("a.actor_id = ?");
+    expect(sql).toContain("a.action = 'investigation.persisted'");
+    expect(result.connectionCount).toBe(1);
+    expect(result.connections[0].subjectName).toBe("Wrapped SOL");
+    expect(result.connections[0].subjectSymbol).toBe("SOL");
+    expect(result.connections[0].relationships).toHaveLength(2);
+    expect(result.connections[0].relationships[0].sourceEndpoint).toContain("/trades");
+    expect(result.interpretation).toContain("do not establish beneficial ownership");
+  });
 });
