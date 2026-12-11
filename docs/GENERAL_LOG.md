@@ -21,6 +21,14 @@ This is the version-controlled companion to the **Rogue Police — Project HQ** 
 - Initial storage integrity review: `persistInvestigationCase` resolves/upserts entity rows before the D1 batch that writes the investigation case. If that later batch fails, entity upserts may remain without a corresponding investigation. This is a verified design limitation, not yet fixed. Next review: assess an atomic persistence strategy compatible with D1 and current foreign-key constraints.
 - Current work remains in progress. This entry does not claim any new tests, deployments, or runtime verification.
 
+## 2026-12-11 — Top-ten holder concentration CI corrections
+
+- GitHub Actions run `48857701951` (commit `a9ab702ab5659fa2b37a8fdef68a3848b75c7b7d`) passed all 59 unit tests but failed workspace typecheck in the web app: the historical-case token mapper had not populated the newly required top-ten concentration fields.
+- Commit `1045cd2eae19fe43665b856286fbc25227201001` (`fix(web): restore holder concentration from saved token cases`) addressed the frontend mapping. The next CI run exposed a separate API contract issue: `TokenInvestigationResult.token` had not declared `top10HolderConcentrationPct` and `topHoldersSampled`, although the service implementation and tests now used them.
+- API CI runs `48857961869` and `48858031232` each passed all 59 unit tests but failed TypeScript for those missing interface members. The failure was isolated to the declared result type, not the concentration calculation or its test assertions.
+- Resolution committed as `a96eeb13859bc23eeabd43480cece3a17ea0f3f2` (`fix(api): type top-ten holder concentration fields`). This adds both fields to `TokenInvestigationResult.token`. CI for this fix has not yet been verified; do not treat it as green until a new workflow result confirms it.
+- No Cloudflare deployment is claimed for these commits. Continue by checking the new CI run, then the Cloudflare API and web staging build queues. Runtime smoke verification remains separate and unverified.
+
 ## Entry template
 
 For each substantive work session, record:
