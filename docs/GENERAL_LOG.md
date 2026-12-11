@@ -36,6 +36,11 @@ This is the version-controlled companion to the **Rogue Police — Project HQ** 
 - Cloudflare web staging build `c7b3fd81-257e-45d0-bc1e-8778340f2e15` was observed as `running` for the same source commit.
 - These are build states, not deployment confirmations. Wait for terminal build outcomes and verify the active Worker versions before recording deployments.
 
+### Staging deployment progress — 2026-12-11
+
+- Cloudflare web build `c7b3fd81-257e-45d0-bc1e-8778340f2e15` passed its build command: all 59 tests passed, lint and typechecks passed, and OpenNext completed the Next.js production bundle. Its deploy command has started and Wrangler is uploading static assets. The build remains `running`; no successful deployment/version ID has been confirmed yet.
+- Cloudflare API build `aeacbca7-417b-4dd5-8eae-7082a460ce1e` remains `queued`. No API deployment is claimed.
+
 ## Entry template
 
 For each substantive work session, record:
