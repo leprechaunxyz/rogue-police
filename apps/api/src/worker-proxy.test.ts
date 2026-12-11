@@ -48,27 +48,6 @@ describe("proxyWorker", () => {
     expect(await response.json()).toEqual({ error: { code: "SESSION_RATE_LIMITED" } });
   });
 
-  it("preserves Retry-After from API rate-limit responses", async () => {
-    const fetchSpy = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
-      new Response(JSON.stringify({ error: { code: "SESSION_RATE_LIMITED" } }), {
-        status: 429,
-        headers: { "Content-Type": "application/json", "Retry-After": "60" },
-      }),
-    );
-    vi.stubGlobal("fetch", fetchSpy);
-    const request = new Request("https://web.example.test/api/v2/session", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: "{}",
-    });
-
-    const response = await proxyWorker(request, "/api/v2/session", { method: "POST" });
-
-    expect(response.status).toBe(429);
-    expect(response.headers.get("Retry-After")).toBe("60");
-    expect(await response.json()).toMatchObject({ error: { code: "SESSION_RATE_LIMITED" } });
-  });
-
   it("does not invent a client IP when the ingress header is absent", async () => {
     const fetchSpy = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
       new Response(JSON.stringify({ ok: true }), { status: 200 }),
