@@ -1,7 +1,7 @@
 import { CoinGeckoClient } from "./coingecko";
 import { investigateToken, isValidSolanaMint } from "./investigation-service";
 import { enforceScanRateLimit } from "./rate-limit";
-import { getInvestigationCase, listInvestigationCases, type D1Database } from "./storage";
+import { getInvestigationCase, getWalletGraph, listInvestigationCases, type D1Database } from "./storage";
 import { investigateWallet, isValidSolanaWallet } from "./wallet-investigation-service";
 
 export interface WorkerEnv {
@@ -74,6 +74,31 @@ const worker = {
         databaseReachable ? 200 : 503,
         cors,
       );
+    }
+
+    const walletGraphPrefix = "/api/v2/graph/wallet/";
+    const graphWalletAddress = url.pathname.startsWith(walletGraphPrefix)
+      ? url.pathname.slice(walletGraphPrefix.length)
+      : "";
+    if (graphWalletAddress && request.method === "GET") {
+      if (!env.DB) {
+        return json({ error: { code: "DATABASE_UNAVAILABLE", message: "Investigation storage is not configured." } }, 503, cors);
+      }
+      const clientId = request.headers.get("X-RP-Client") ?? "";
+      if (!/^[a-zA-Z0-9-]{20,80}$/.test(clientId)) {
+        return json({ error: { code: "INVALID_CLIENT", message: "Client session missing or invalid." } }, 400, cors);
+      }
+      if (!isValidSolanaWallet(graphWalletAddress)) {
+        return json({ error: { code: "INVALID_WALLET", message: "Enter a valid Solana wallet address." } }, 400, cors);
+      }
+      const requestedLimit = Number(url.searchParams.get("limit") ?? 50);
+      const limit = Number.isFinite(requestedLimit) ? Math.min(200, Math.max(1, Math.floor(requestedLimit))) : 50;
+      try {
+        const result = await getWalletGraph(env.DB, graphWalletAddress, clientId, limit);
+        return json({ result }, 200, cors);
+      } catch {
+        return json({ error: { code: "WALLET_GRAPH_UNAVAILABLE", message: "Wallet graph could not be loaded." } }, 500, cors);
+      }
     }
 
     if (url.pathname === "/api/v2/history" && request.method === "GET") {
