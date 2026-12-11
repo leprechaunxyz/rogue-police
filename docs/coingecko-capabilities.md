@@ -126,3 +126,16 @@ References:
 - [CoinGecko on-chain DEX data overview](https://www.coingecko.com/learn/api-onchain-dex-data)
 
 CI is passing for the collector and UI changes. Staging deployment and live multi-page pool verification are pending.
+
+
+## Historical token-holder trend endpoint integrated — December 11, 2026
+
+The token investigation now requests CoinGecko's historical holder chart for `days=30`. It parses the `token_holders_list` date/count tuples and derives first/last counts, absolute and percentage change, date range and point count. At least 30 valid daily points are required to label the requested 30-day chart complete; shorter histories remain partial/unverified, and an empty valid series is unknown.
+
+The chart is descriptive only. CoinGecko documents this endpoint as beta and its holder-data guide states that Analyst tier or above is required. Rogue Police does not use holder-count growth or decline as an independent risk finding or verdict score. It is shown alongside the capped top-holder sample and pool/trade coverage, with source limitations preserved.
+
+Official references:
+- [Historical Token Holders Chart by Token Address](https://docs.coingecko.com/reference/token-holders-chart-token-address)
+- [How to Get Token Holder Data with CoinGecko API](https://www.coingecko.com/learn/get-token-holders)
+
+CI run 377 passed. Staging deployment and live verification are pending.
