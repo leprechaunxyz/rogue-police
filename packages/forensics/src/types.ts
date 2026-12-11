@@ -19,9 +19,10 @@ export interface Finding {
 
 export interface DomainAssessment {
   domain: string;
-  riskScore: number;
+  riskScore: number | null;
   evidenceCount: number;
   effectiveEvidenceCount: number;
+  scorableEvidenceCount: number;
   coverage: number;
 }
 
