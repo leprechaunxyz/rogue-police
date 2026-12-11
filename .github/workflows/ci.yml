@@ -22,6 +22,15 @@ jobs:
         run: pnpm test
       - name: Typecheck
         run: pnpm typecheck
+      - name: Bundle staging Worker
+        run: pnpm --filter @rogue-police/api bundle:staging
+      - name: Upload staging Worker bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: rogue-police-api-staging-bundle
+          path: apps/api/dist
+          if-no-files-found: error
+          retention-days: 7
       - name: Lint
         run: pnpm lint
       - name: Build frontend
