@@ -510,3 +510,10 @@ For each substantive work session, record:
 - API build passed 78 API tests, lint, typecheck and staging bundle/deploy. The code change removes a redundant pool OHLCV request when a valid token-level partial sample already exists; incomplete history remains explicitly partial.
 - Most recent full staging runtime smoke (run 20) passed before this no-retry optimization; no new runtime smoke has yet been executed against API version `30d5a434-8454-4610-be03-a8321f224fe9`.
 - Production Worker/D1 and Vercel remain untouched.
+
+
+### Wallet sample annotation history-mapping correction — 2026-12-11
+
+- Wallet investigations now persist neutral, provenance-linked sample annotations (balance snapshot, observed trade/transfer samples, and bounded PnL sample) without contributing to risk scoring. The frontend's current live wallet response renders these notes.
+- A historical-case adapter initially omitted the new `annotations` property, causing the CI TypeScript check to fail at `apps/web/src/components/investigation-console.tsx:608`. Corrected the adapter to parse stored report annotations with strict source-key validation and default to an empty list for older snapshots.
+- Fix commit: `b4a519f0190619b6b5f55c22460c550458c38918`. CI run `48886697139` queued at log time; verification pending.
