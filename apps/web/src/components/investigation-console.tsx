@@ -41,7 +41,7 @@ type Investigation = {
   collapse_candidates: number;
   token_signals: Array<{ label: string; detail: string }>;
   wallet_findings: WalletFinding[];
-  evidence: Array<{ label: string; detail: string }>;
+  evidence: Array<{ label: string; detail: string; relatedEntityAddress?: string | null }>;
   limitations: string[];
   scanned_at: string;
   api_version?: "v2";
@@ -190,6 +190,7 @@ function v2Display(result: V2TokenResult): Investigation {
     evidence: result.evidence.map((item) => ({
       label: `${item.polarity.toUpperCase()} · ${item.domain} · ${item.title}${item.relatedEntityAddress ? ` · ${shorten(item.relatedEntityAddress)}` : ""}`,
       detail: item.detail,
+      relatedEntityAddress: item.relatedEntityAddress,
     })),
     limitations: [...assessment.limitations, ...issues, `CoinGecko endpoint coverage: ${Math.round(provider.coverage * 100)}%.`],
     scanned_at: new Date().toISOString(),
@@ -658,7 +659,19 @@ export default function InvestigationConsole() {
         )}
         <div className="detail-grid">
           <article className="panel"><div className="panel-heading"><h3>{result.api_version === "v2" ? "Evidence domains" : "Token signals"}</h3><span>{result.token_signals.length} domains</span></div>{result.token_signals.length ? result.token_signals.map((item, index) => <div className="detail-row" key={index}><span>{item.label}</span><b>{item.detail}</b></div>) : <p className="muted">No material token signals returned.</p>}<div className="detail-row"><span>Pool liquidity</span><b>{money(result.token.liquidity_usd)}</b></div><div className="detail-row"><span>Market capitalisation</span><b>{money(result.token.market_cap_usd)}</b></div><div className="detail-row"><span>Fully diluted valuation</span><b>{money(result.token.fdv_usd)}</b></div></article>
-          <article className="panel"><div className="panel-heading"><h3>{result.api_version === "v2" ? "Wallet graph" : "Wallet behaviour"}</h3><span>{result.api_version === "v2" ? (result.related_wallets ?? 0) + " links" : result.wallet_findings.length + " patterns"}</span></div>{result.api_version === "v2" ? <p className="muted">Top-holder addresses are stored as neutral, provenance-linked relationships. Independent wallet behaviour is a separate investigation; no common ownership or manipulation is inferred from holder status alone.</p> : result.wallet_findings.length ? result.wallet_findings.map((item, index) => <div className="wallet-item" key={item.wallet_address + index}><div className="wallet-title"><b>{item.pattern}</b><span>{item.risk_score}/100</span></div><code>{item.wallet_address}</code><p>{item.summary}</p>{item.evidence.map((evidence, i) => <div className="detail-row" key={i}><span>{evidence.symbol} · {shorten(evidence.token_address)}</span><b>{evidence.drawdown_pct}% drawdown</b></div>)}</div>) : <p className="muted">No sampled wallet matched the current legacy heuristic. This is not proof of safety.</p>}</article>
+          <article className="panel"><div className="panel-heading"><h3>{result.api_version === "v2" ? "Wallet graph" : "Wallet behaviour"}</h3><span>{result.api_version === "v2" ? (result.related_wallets ?? 0) + " links" : result.wallet_findings.length + " patterns"}</span></div>{result.api_version === "v2" ? (
+            <>
+              <p className="muted">Observed top-holder and transaction-sender relationships are linked to the case with CoinGecko provenance. Select an address to load it into the independent wallet investigation form. These links do not establish common ownership, control, coordination or wrongdoing.</p>
+              {result.evidence.filter((item) => item.relatedEntityAddress).map((item, index) => (
+                <div className="wallet-item" key={item.relatedEntityAddress + "-" + index}>
+                  <div className="wallet-title"><b>{item.label}</b><button type="button" className="refresh-button" onClick={() => setWalletAddress(item.relatedEntityAddress ?? "")}>LOAD WALLET ↗</button></div>
+                  <code>{item.relatedEntityAddress}</code>
+                  <p>{item.detail}</p>
+                </div>
+              ))}
+              {!result.evidence.some((item) => item.relatedEntityAddress) && <p className="muted">No wallet relationships were returned in this investigation sample.</p>}
+            </>
+          ) : result.wallet_findings.length ? result.wallet_findings.map((item, index) => <div className="wallet-item" key={item.wallet_address + index}><div className="wallet-title"><b>{item.pattern}</b><span>{item.risk_score}/100</span></div><code>{item.wallet_address}</code><p>{item.summary}</p>{item.evidence.map((evidence, i) => <div className="detail-row" key={i}><span>{evidence.symbol} · {shorten(evidence.token_address)}</span><b>{evidence.drawdown_pct}% drawdown</b></div>)}</div>) : <p className="muted">No sampled wallet matched the current legacy heuristic. This is not proof of safety.</p>}</article>
         </div>
         <article className="panel evidence-panel"><div className="panel-heading"><h3>Evidence coverage</h3><span>Source retrieval</span></div>{result.evidence.map((item, index) => <div className="detail-row" key={index}><span>{item.label}</span><b>{item.detail}</b></div>)}<div className="limitations"><p className="micro-label">IMPORTANT LIMITATIONS</p>{result.limitations.map((item, index) => <p key={index}>— {item}</p>)}</div></article>
       </section>}
