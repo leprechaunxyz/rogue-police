@@ -101,7 +101,7 @@ describe("independent wallet investigations", () => {
     expect(batch).toHaveBeenCalledOnce();
     expect(client.getWalletBalances).toHaveBeenCalledWith(WALLET);
     expect(client.getWalletTrades).toHaveBeenCalledWith(WALLET, expect.objectContaining({ perPage: 25, from: expect.any(String), to: expect.any(String) }));
-    expect(client.getWalletTransfers).toHaveBeenCalledWith(WALLET, expect.objectContaining({ perPage: 100, from: expect.any(String), to: expect.any(String) }));
+    expect(client.getWalletTransfers).toHaveBeenCalledWith(WALLET, expect.objectContaining({ perPage: 25, from: expect.any(String), to: expect.any(String) }));
     expect(client.getWalletPnl).toHaveBeenCalledWith(WALLET, { page: 1, perPage: 50 });
   });
 
