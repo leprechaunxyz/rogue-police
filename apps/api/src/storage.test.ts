@@ -274,6 +274,40 @@ describe("getWalletGraph", () => {
 
 
 describe("getTokenHistory", () => {
+  it("withholds deltas when saved cases use different methodology versions", async () => {
+    const rows = [
+      {
+        investigation_id: "case-new", verdict: "HIGH RISK", risk_score: 70, confidence: "high",
+        coverage: 0.8, methodology_version: "rp-evidence-v2", created_at: "2026-12-11T12:00:00.000Z",
+        snapshot_number: 1, snapshot_created_at: "2026-12-11T12:00:00.000Z",
+        snapshot_risk_score: 70, snapshot_coverage: 0.8, snapshot_verdict: "HIGH RISK",
+      },
+      {
+        investigation_id: "case-old", verdict: "CAUTION", risk_score: 35, confidence: "medium",
+        coverage: 0.6, methodology_version: "rp-evidence-v1", created_at: "2026-12-10T12:00:00.000Z",
+        snapshot_number: 1, snapshot_created_at: "2026-12-10T12:00:00.000Z",
+        snapshot_risk_score: 35, snapshot_coverage: 0.6, snapshot_verdict: "CAUTION",
+      },
+    ];
+    const statement = {
+      bind: vi.fn(() => statement),
+      all: vi.fn(async () => ({ success: true, results: rows })),
+      first: vi.fn(async () => null),
+      run: vi.fn(async () => ({ success: true })),
+    };
+    const db = {
+      prepare: vi.fn(() => statement),
+      batch: vi.fn(async () => []),
+    } as unknown as D1Database;
+
+    const result = await getTokenHistory(db, "So11111111111111111111111111111111111111112", "test-client-1234567890");
+
+    expect(result.change.methodologyComparable).toBe(false);
+    expect(result.change.verdictChanged).toBeNull();
+    expect(result.change.riskScoreDelta).toBeNull();
+    expect(result.change.coverageDelta).toBeNull();
+  });
+
   it("compares the latest two saved snapshots within the current actor scope", async () => {
     const rows = [
       {
@@ -296,7 +330,7 @@ describe("getTokenHistory", () => {
         risk_score: 40,
         confidence: "medium",
         coverage: 0.62,
-        methodology_version: "rp-evidence-v1",
+        methodology_version: "rp-evidence-v2",
         created_at: "2026-12-10T12:00:00.000Z",
         snapshot_number: 1,
         snapshot_created_at: "2026-12-10T12:00:00.000Z",
@@ -332,6 +366,7 @@ describe("getTokenHistory", () => {
     ]);
     expect(sql).toContain("a.actor_id = ?");
     expect(result.entryCount).toBe(2);
+    expect(result.change.methodologyComparable).toBe(true);
     expect(result.change.verdictChanged).toBe(true);
     expect(result.change.riskScoreDelta).toBe(25);
     expect(result.change.coverageDelta).toBe(0.2);
