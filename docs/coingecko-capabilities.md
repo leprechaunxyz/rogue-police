@@ -99,3 +99,10 @@ The persisted sample demonstrates why the wallet case remains `INSUFFICIENT DATA
 - Balance response completeness is currently recorded as unknown; its payload schema and coverage semantics need a dedicated audit.
 
 The API reports 4/4 successful endpoint calls, but this is endpoint availability, not complete data coverage. The investigation remains partial and no wallet behavioural-risk verdict is inferred from the descriptive metrics alone. Next: validate the balances response shape, pagination behaviour and timestamp variants from sanitized persisted payloads; then determine whether the account plan and API permit larger or more efficient page sizes without exceeding the 1 MiB observation limit. Do not silently raise page sizes or claim full 30-day history until verified.
+
+
+## Wallet balance pagination hardening — December 11, 2026
+
+The wallet collector now requests the balances endpoint with explicit page/per-page parameters and follows the provider-declared `total_holdings` count within a bounded five-page collection (25 holdings per page). The response's `data.attributes.balances[]` records are aggregated across retrieved pages. The case persists page count, returned record count, declared total and completeness/truncation metadata.
+
+This is a bounded snapshot collector, not historical balance reconstruction. If the provider-declared total is not reached before the page ceiling, the case remains partial. The collector must not present the first page as the wallet's full portfolio. A live page-2 request and persistence check remain pending after CI and staging deployment.
