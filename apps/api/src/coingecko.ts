@@ -18,6 +18,15 @@ export interface TokenTradePaginationOptions {
   includeAnomalous?: boolean;
 }
 
+export interface TokenTradeRangeOptions {
+  from: string;
+  to: string;
+  perPage?: number;
+  cursor?: string;
+  includeAnomalous?: boolean;
+  tradeVolumeInUsdGreaterThan?: number;
+}
+
 export interface WalletPnlPaginationOptions {
   page?: number;
   perPage?: number;
@@ -105,6 +114,23 @@ export class CoinGeckoClient {
     });
     if (options.cursor) query.set("cursor", options.cursor);
     return this.get<unknown>(`/onchain/networks/solana/tokens/${encodeURIComponent(address)}/trades?${query}`);
+  }
+
+  getTokenTradesRange(address: string, options: TokenTradeRangeOptions) {
+    if (!options.from || !options.to) {
+      throw new Error("Token trade range requires both from and to timestamps.");
+    }
+    const query = new URLSearchParams({
+      from: options.from,
+      to: options.to,
+      per_page: String(Math.min(300, Math.max(1, Math.floor(options.perPage ?? 75)))),
+      include_anomalous: String(options.includeAnomalous ?? true),
+    });
+    if (options.cursor) query.set("cursor", options.cursor);
+    if (options.tradeVolumeInUsdGreaterThan !== undefined) {
+      query.set("trade_volume_in_usd_greater_than", String(Math.max(0, options.tradeVolumeInUsdGreaterThan)));
+    }
+    return this.get<unknown>(`/onchain/networks/solana/tokens/${encodeURIComponent(address)}/trades/range?${query}`);
   }
 
   getTokenOhlcv(
