@@ -784,3 +784,12 @@ For each substantive work session, record:
 - `tradeWindowVerified=false` is correct: the sample spans less than the 29-day threshold and all windows have more data beyond the bounded 75-record sample. This is better temporal distribution than the previous 3-second sequential sample, but it is not complete trade history.
 - Token investigation remains partial / `INSUFFICIENT DATA`, coverage 0.286, 2 successful / 5 incomplete endpoints. All five are bounded/limited HTTP 200 responses: pools (200/10 pages), top holders (40 of 3,921,986), holder chart (27/30 points), trades (10 range windows with more), OHLCV (3/30 candles). Wallet persistence, bounded PnL, audit linkage, session quota and isolation all passed.
 - CI run `48892498240` (run 518) passed tests, typecheck, bundle, and lint; frontend production build was still running at log time. UI build `d1206721-cc79-401b-8f4e-a442ebd25696` was deploying. Production untouched.
+
+
+### Trade coverage UI deployed; CI and staging release green — 2026-12-11
+
+- Cloudflare web build `d1206721-cc79-401b-8f4e-a442ebd25696` succeeded. Frontend staging version `de6d44c8-a40d-424c-a6dd-aadda2768567` is at 100% traffic.
+- API staging remains `dd8295e0-7093-438e-8433-cfae403e0d4b`, 100%. Both Workers target staging resources only.
+- GitHub Actions CI run `48892498240` (run 518, smoke harness commit `3fac2d28c44ef47d3af0e7946aeabbbc7b8f6b9c`) completed successfully: tests, typecheck, staging bundle, lint, and frontend build all passed.
+- Staging runtime smoke run 30 passed against the range sampler and proxy-compatible frontend version. UI changes are covered by production build/typecheck; the smoke did not browser-assert the new label rendering.
+- Current data-quality truth: exact-range endpoint accessible; 750-record sample spans 27 days and all ten 3-day windows have additional cursor pages. Full 30-day completeness remains unverified. Token verdict remains `INSUFFICIENT DATA`; no sell-impact conclusion is generated from this sample. Production untouched.
