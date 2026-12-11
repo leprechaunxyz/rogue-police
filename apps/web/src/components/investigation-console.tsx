@@ -13,6 +13,8 @@ type WalletFinding = {
 };
 type TokenActivity = {
   tradeCount: number;
+  requestedWindowDays: number;
+  windowVerified: boolean;
   buyCount: number;
   sellCount: number;
   buyVolumeUsd: number | null;
@@ -237,6 +239,8 @@ function v2CaseDisplay(data: V2Case): Investigation {
   const activityRecord = asRecord(report.activity);
   const activity: TokenActivity | undefined = Object.keys(activityRecord).length ? {
     tradeCount: asNumber(activityRecord.tradeCount) ?? 0,
+    requestedWindowDays: asNumber(activityRecord.requestedWindowDays) ?? 30,
+    windowVerified: activityRecord.windowVerified === true,
     buyCount: asNumber(activityRecord.buyCount) ?? 0,
     sellCount: asNumber(activityRecord.sellCount) ?? 0,
     buyVolumeUsd: asNumber(activityRecord.buyVolumeUsd),
@@ -632,7 +636,7 @@ export default function InvestigationConsole() {
         </div>
         {result.api_version === "v2" && result.activity && (
           <>
-            <div className="section-heading"><span>30-DAY TOKEN TRADE ACTIVITY</span><span>DESCRIPTIVE ONLY · COINGECKO</span></div>
+            <div className="section-heading"><span>{result.activity.requestedWindowDays}-DAY REQUESTED TOKEN TRADE ACTIVITY</span><span>DESCRIPTIVE ONLY · COINGECKO</span></div>
             <div className="metric-grid">
               <article className="metric-card"><p className="micro-label">OBSERVED TRADES</p><strong>{result.activity.tradeCount}</strong><p>{result.activity.buyCount} buys · {result.activity.sellCount} sells</p></article>
               <article className="metric-card"><p className="micro-label">DISTINCT TRADERS / POOLS</p><strong>{result.activity.uniqueTraders} / {result.activity.uniquePools}</strong><p>Unique transaction senders and pools in returned trades.</p></article>
@@ -643,7 +647,7 @@ export default function InvestigationConsole() {
               <article className="metric-card"><p className="micro-label">LARGEST OBSERVED SELL</p><strong>{money(result.activity.largestSellUsd)}</strong><p>Largest priced sell in the retrieved 30-day sample.</p></article>
               <article className="metric-card"><p className="micro-label">PROVIDER-FLAGGED ANOMALIES</p><strong>{result.activity.providerFlaggedAnomalousTrades}</strong><p>CoinGecko anomaly flags; not independent proof of manipulation.</p></article>
             </div>
-            <p className="muted">Trade aggregates are descriptive. They do not establish price impact, manipulation, wash trading, intent or common ownership. Cursor coverage: {result.activity.paginationComplete ? "complete for the returned 30-day window" : result.activity.recordsTruncated ? "bounded page limit reached; more trades remain" : "partial or unavailable"}.</p>
+            <p className="muted">Trade aggregates are descriptive. They do not establish price impact, manipulation, wash trading, intent or common ownership. Cursor coverage: {result.activity.paginationComplete ? "pagination exhausted for the returned response" : result.activity.recordsTruncated ? "bounded page limit reached; more trades remain" : "partial or unavailable"}. The {result.activity.requestedWindowDays}-day lookback is requested, not verified; CoinGecko Analyst-or-higher entitlement is required for extended lookback and cursor pagination.</p>
           </>
         )}
         {result.api_version === "v2" ? (
