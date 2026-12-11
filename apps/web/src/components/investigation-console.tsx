@@ -4,8 +4,6 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "https://rogue-police-api.leprechaunxyz.workers.dev";
-
 type WalletFinding = {
   wallet_address: string;
   pattern: string;
@@ -51,7 +49,7 @@ export default function InvestigationConsole() {
       clientId = window.crypto.randomUUID();
       window.localStorage.setItem("rp_client", clientId);
     }
-    const response = await fetch(API_BASE + path, {
+    const response = await fetch(path, {
       ...init,
       headers: { "Content-Type": "application/json", "X-RP-Client": clientId, ...init.headers },
       cache: "no-store",
