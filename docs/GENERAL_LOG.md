@@ -727,3 +727,9 @@ For each substantive work session, record:
 - CI run `48890896018` (run 496, commit `f51095b271b8450e035c4e7461ce205d4c452b69`) completed successfully: unit tests, typecheck, API Worker bundle, lint, and frontend build passed.
 - Runtime smoke run `48890895989` (run 29) completed successfully, including the live five-allowed/sixth-rejected session quota check through the deployed frontend proxy.
 - The frontend proxy now preserves the API's `Retry-After` header on HTTP 429 responses; the user-facing error body and status were already forwarded.
+
+
+### Live D1 confirmation of session bootstrap quota — 2026-12-11
+
+- Read-only staging D1 inspection after smoke run 29 confirms the same hashed ingress-IP key recorded five reservations in the 22:38 minute window and fifteen in the current hourly window. The sixth request was rejected without incrementing the minute counter, matching the configured five-per-minute quota.
+- The stored key is a SHA-256-derived identifier; no raw client IP is stored.
