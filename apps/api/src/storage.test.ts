@@ -143,4 +143,55 @@ describe("persistInvestigationCase", () => {
     const { db } = fakeDatabase(["entity-token"], false);
     await expect(persistInvestigationCase(db, sampleCase())).rejects.toThrow("did not commit every investigation record");
   });
+
+  it("writes provenance-backed evidence links for related wallet entities", async () => {
+    const input = sampleCase();
+    input.evidence[0].entity = {
+      type: "wallet",
+      address: "11111111111111111111111111111111",
+    };
+    input.evidence[0].relationshipType = "top_holder";
+    input.evidence[0].direction = "outbound";
+    const { db, prepared, batch } = fakeDatabase(["entity-token", "entity-wallet"]);
+
+    const result = await persistInvestigationCase(db, input);
+
+    const link = prepared.find((item) => item.sql.includes("INSERT INTO evidence_links"));
+    expect(link).toBeTruthy();
+    expect(link?.values[1]).toBe(result.evidenceIds[0]);
+    expect(link?.values[2]).toBe("entity-wallet");
+    expect(link?.values[3]).toBe("top_holder");
+    expect(link?.values[4]).toBe("outbound");
+    expect(JSON.parse(String(link?.values[6]))).toMatchObject({
+      findingId: "finding-1",
+      observationId: result.observationIds[0],
+      methodologyVersion: "rp-evidence-v1",
+    });
+    expect(batch).toHaveBeenCalledOnce();
+  });
+
+  it("rejects out-of-range evidence metrics before resolving entities", async () => {
+    const input = sampleCase();
+    input.evidence[0].finding.confidence = 1.2;
+    const { db, batch, statement } = fakeDatabase();
+
+    await expect(persistInvestigationCase(db, input)).rejects.toThrow(
+      "Evidence metrics are outside their allowed ranges.",
+    );
+    expect(statement.first).not.toHaveBeenCalled();
+    expect(batch).not.toHaveBeenCalled();
+  });
+
+  it("rejects oversized observation payloads before resolving entities", async () => {
+    const input = sampleCase();
+    input.observations[0].payload = { blob: "x".repeat(270_000) };
+    const { db, batch, statement } = fakeDatabase();
+
+    await expect(persistInvestigationCase(db, input)).rejects.toThrow(
+      "Observation payload exceeds the 262144-byte storage limit.",
+    );
+    expect(statement.first).not.toHaveBeenCalled();
+    expect(batch).not.toHaveBeenCalled();
+  });
+
 });
