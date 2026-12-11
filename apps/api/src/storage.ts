@@ -641,6 +641,7 @@ export interface TokenHistoryMetrics {
   uniqueTraders: number | null;
   uniquePools: number | null;
   providerFlaggedAnomalousTrades: number | null;
+  relatedWallets: number | null;
 }
 
 export interface TokenHistoryEntry {
@@ -674,6 +675,7 @@ export interface TokenHistoryRecord {
       uniqueTradersDelta: number | null;
       uniquePoolsDelta: number | null;
       anomalyFlagDelta: number | null;
+      relatedWalletsDelta: number | null;
     };
   };
   interpretation: string;
@@ -767,6 +769,7 @@ export async function getTokenHistory(
         uniqueTraders: metric(activity.uniqueTraders),
         uniquePools: metric(activity.uniquePools),
         providerFlaggedAnomalousTrades: metric(activity.providerFlaggedAnomalousTrades),
+        relatedWallets: metric(report.relatedWallets),
       },
     };
   });
@@ -809,6 +812,7 @@ export async function getTokenHistory(
         uniqueTradersDelta: latest && previous ? delta(latest.metrics.uniqueTraders, previous.metrics.uniqueTraders) : null,
         uniquePoolsDelta: latest && previous ? delta(latest.metrics.uniquePools, previous.metrics.uniquePools) : null,
         anomalyFlagDelta: latest && previous ? delta(latest.metrics.providerFlaggedAnomalousTrades, previous.metrics.providerFlaggedAnomalousTrades) : null,
+        relatedWalletsDelta: latest && previous ? delta(latest.metrics.relatedWallets, previous.metrics.relatedWallets) : null,
       },
     },
     interpretation: "This compares saved investigation snapshots for this browser session. Verdict, risk-score and coverage deltas are only calculated when the latest two cases use the same methodology version; changes are not a prediction of future price or risk.",
