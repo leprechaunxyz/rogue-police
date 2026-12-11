@@ -23,7 +23,7 @@ const PAGE_SIZE = 100;
 const MAX_PAGES = 5;
 const DEFAULT_ACTIVITY_WINDOW_DAYS = 7;
 
-interface PaginationSummary {
+interface PaginationSummary extends Record<string, unknown> {
   pageCount: number;
   returnedRecordCount: number;
   hasMore: boolean;
