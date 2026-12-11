@@ -133,6 +133,10 @@ describe("investigateToken", () => {
     expect(result.activity.windowVerified).toBe(false);
     expect(result.provider.tradeWindowDaysRequested).toBe(30);
     expect(result.provider.tradeWindowVerified).toBe(false);
+    const traderEvidence = result.evidence.find((item) => item.domain === "wallet_graph");
+    expect(traderEvidence?.detail).toContain("A 30-day activity window was requested");
+    expect(traderEvidence?.detail).toContain("returned sample's time span is unavailable");
+    expect(traderEvidence?.detail).not.toContain("retrieved 30-day sample");
     expect(result.activity.buyCount).toBe(1);
     expect(result.activity.sellCount).toBe(1);
     expect(result.activity.buyVolumeUsd).toBe(120);
