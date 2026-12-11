@@ -471,3 +471,13 @@ For each substantive work session, record:
 
 - Read-only staging D1 verification confirms the 1,500-row PnL sample persists as an 856,688-byte observation across five pages of 300, with provider total 6,895, `hasMore=true`, and `complete=false`. This remains below the 1 MiB per-observation guard; no truncation or storage failure occurred.
 - Two smoke-run investigations produced the same bounded sample, confirming repeatability of pagination and persistence.
+
+
+### OHLCV provider semantics and request-cost correction — 2026-12-11
+
+- Live smoke run 20 showed the token OHLCV endpoint and a pool-level request for the first returned pool both yielded the same three daily candles. CoinGecko documents that token OHLCV is already sourced from the token's most-liquid pool; the top-pools endpoint ranks by liquidity and 24-hour activity. Re-requesting the first pool for every partial token series was therefore redundant in the observed case.
+- Removed the extra pool OHLCV request for non-empty but partial token-level history. The service now preserves the partial token series as-is; pool fallback remains for token endpoint errors or empty/invalid candle lists. This reduces provider calls without manufacturing a longer history.
+- Regression test now asserts a three-candle token series remains partial and does not trigger a redundant pool request. Existing tests still cover empty/error fallback.
+- CI run `48885465461` (run 427, commit `1d7b22aff58f8a4a412d1060356ff5ca7eb73d9f`) passed.
+- Staging API build `40efe499-4e83-488b-8be1-e2b063b4bb2d` queued for this correction; active staging API remains `03ce56de-0e71-455f-9c4c-b39600c4d3a4` until deployment.
+- Official CoinGecko references: token OHLCV uses the most-liquid pool and historical availability depends on pool tracking start ([token OHLCV docs](https://coingecko-api-v3.readme.io/reference/token-ohlcv-token-address)); top-pool ranking combines liquidity and 24-hour activity ([top pools docs](https://coingecko-api-v3.readme.io/reference/top-pools-contract-address)).
