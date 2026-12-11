@@ -175,7 +175,7 @@ describe("investigateToken", () => {
     expect(result.provider.incompleteEndpoints.some((item) => item.endpoint.includes("/trades"))).toBe(true);
   });
 
-  it("marks plan-restricted top-holder data unavailable without inventing wallets", async () => {
+  it("marks plan-restricted top-holder data unavailable without inventing holder wallets", async () => {
     const { db } = fakeDatabase();
     const base = healthyClient();
     const client: CoinGeckoTokenSource = {
@@ -185,7 +185,8 @@ describe("investigateToken", () => {
     const result = await investigateToken(db, client, MINT);
 
     expect(result.status).toBe("partial");
-    expect(result.relatedWallets).toBe(0);
+    expect(result.relatedWallets).toBe(2);
+    expect(result.evidence.map((item) => item.relatedEntityAddress)).not.toContain(HOLDER);
     expect(result.provider.unavailableEndpoints).toHaveLength(1);
     expect(result.provider.unavailableEndpoints[0].status).toBe(403);
     expect(result.provider.incompleteEndpoints).toHaveLength(1);
