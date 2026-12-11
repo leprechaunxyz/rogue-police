@@ -1,4 +1,4 @@
-const smokeVersion = "2026-12-11.3";
+const smokeVersion = "2026-12-11.4";
 const apiOrigin = (process.env.RP_STAGING_API_ORIGIN ?? "https://rogue-police-api-staging.leprechaunxyz.workers.dev").replace(/\/$/, "");
 const tokenMint = "So11111111111111111111111111111111111111112";
 const observedWallet = "BfZJDayNmQVrKn6uB8djVrTdhofUeSeNj9x4XCBsxg55";
@@ -94,7 +94,7 @@ const summary = {
     successfulEndpoints: token?.provider?.successfulEndpoints?.length ?? 0,
     incompleteEndpoints: token?.provider?.incompleteEndpoints?.length ?? 0,
     unavailableEndpoints: token?.provider?.unavailableEndpoints?.length ?? 0,
-    persistedObservations: casePayload?.result?.observations?.length ?? 0,
+    persistedObservations: token?.investigationId ? (casePayload?.result?.observations?.length ?? 0) : 0,
   },
   wallet: {
     httpStatus: walletPayload.__httpStatus ?? 200,
