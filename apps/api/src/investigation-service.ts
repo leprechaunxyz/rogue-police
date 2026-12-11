@@ -479,6 +479,9 @@ async function captureTokenOhlcv(
       throw new Error("CoinGecko token OHLCV response is missing ohlcv_list.");
     }
     const points = extractOhlcvPoints(payload);
+    if (points.length === 0 && fallbackPoolAddress) {
+      throw new Error("CoinGecko token OHLCV returned no valid candles; attempting the first returned pool.");
+    }
     if (points.length > 0 || !fallbackPoolAddress) {
       const summary = summarize(points);
       return {
