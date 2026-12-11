@@ -622,3 +622,9 @@ For each substantive work session, record:
 
 - Added a Worker API integration test proving that when the per-IP reservation is exhausted, `POST /api/v2/session` returns HTTP 429, a `Retry-After` header, and the stable `SESSION_RATE_LIMITED` error code.
 - Test commit: `dd7aff05d89b5ca4c60f878ab122e6407fd5fa8e`. CI pending.
+
+
+### Proxy IP-forwarding test placement correction — 2026-12-11
+
+- The first proxy test file was placed under the web workspace, which does not depend on Vitest; the web TypeScript check correctly rejected that import. Moved the same two tests into the API Vitest suite, importing the proxy module directly. No application code change was needed.
+- Commits: test move `39a7039ab0dd8643aecce368139944f4b342e336`; API Vitest test `2128f3dea0b373e3066a422aa3cc88f638a0ea4c`. CI pending.
