@@ -26,8 +26,19 @@ type Investigation = {
   evidence: Array<{ label: string; detail: string }>;
   limitations: string[];
   scanned_at: string;
+  api_version?: "v2";
+  provider_coverage?: number;
+  related_wallets?: number;
 };
-type HistoryItem = { id: string; token_address: string; token_name: string; token_symbol: string; verdict: string; created_at: string };
+type HistoryItem = {
+  id: string;
+  token_address: string;
+  token_name: string;
+  token_symbol: string;
+  verdict: string;
+  created_at: string;
+  subject_type?: string;
+};
 type WalletInvestigation = {
   investigationId: string;
   status: "partial" | "failed";
@@ -49,6 +60,157 @@ type WalletInvestigation = {
     paginationComplete: boolean;
   };
 };
+
+
+type V2Assessment = {
+  verdict: string;
+  riskScore: number | null;
+  confidence: string;
+  coverage: number;
+  domains: Array<{ domain: string; riskScore: number | null; evidenceCount: number; scorableEvidenceCount: number }>;
+  criticalFindings: string[];
+  limitations: string[];
+};
+type V2TokenResult = {
+  investigationId: string;
+  status: string;
+  token: { address: string; name: string | null; symbol: string | null; priceUsd: number | null; marketCapUsd: number | null; fdvUsd: number | null; liquidityUsd: number | null };
+  assessment: V2Assessment;
+  provider: { successfulEndpoints: string[]; unavailableEndpoints: Array<{ endpoint: string; status: number; reason: string }>; coverage: number };
+  relatedWallets: number;
+  evidence: Array<{ id: string; domain: string; title: string; detail: string; polarity: string; severity: number; confidence: number; evidenceClass: string; relatedEntityAddress: string | null }>;
+};
+type V2Case = {
+  investigation: Record<string, unknown>;
+  subject: Record<string, unknown>;
+  observations: Array<{ endpoint: string; completeness: string; payload: unknown }>;
+  evidence: Array<Record<string, unknown>>;
+  evidenceLinks: Array<Record<string, unknown>>;
+  snapshots: Array<{ payload: unknown }>;
+};
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : {};
+}
+function asNumber(value: unknown): number | null {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && value.trim()) {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+  return null;
+}
+function asString(value: unknown): string | null {
+  return typeof value === "string" && value.trim() ? value.trim() : null;
+}
+function v2Display(result: V2TokenResult): Investigation {
+  const { token, assessment, provider } = result;
+  const issues = provider.unavailableEndpoints.map((item) =>
+    `${item.endpoint}: ${item.reason} (HTTP ${item.status || "unavailable"})`,
+  );
+  return {
+    token: {
+      address: token.address,
+      name: token.name ?? "Unknown token",
+      symbol: token.symbol ?? "—",
+      price_usd: token.priceUsd,
+      liquidity_usd: token.liquidityUsd,
+      market_cap_usd: token.marketCapUsd,
+      fdv_usd: token.fdvUsd,
+    },
+    verdict: assessment.verdict,
+    verdict_reason: assessment.criticalFindings.length
+      ? "A critical supported finding overrides reassuring indicators."
+      : assessment.limitations[0] ?? "Evidence-led assessment from available CoinGecko observations.",
+    composite_risk_score: assessment.riskScore,
+    token_risk_score: null,
+    network_risk_score: null,
+    confidence: assessment.confidence,
+    wallets_examined: result.relatedWallets,
+    collapse_candidates: 0,
+    token_signals: assessment.domains.map((domain) => ({
+      label: domain.domain.replaceAll("_", " "),
+      detail: domain.riskScore == null
+        ? `${domain.evidenceCount} records; no scorable signal`
+        : `${domain.riskScore}/100 · ${domain.scorableEvidenceCount} independent signals`,
+    })),
+    wallet_findings: [],
+    evidence: result.evidence.map((item) => ({
+      label: `${item.polarity.toUpperCase()} · ${item.domain} · ${item.title}${item.relatedEntityAddress ? ` · ${shorten(item.relatedEntityAddress)}` : ""}`,
+      detail: item.detail,
+    })),
+    limitations: [...assessment.limitations, ...issues, `CoinGecko endpoint coverage: ${Math.round(provider.coverage * 100)}%.`],
+    scanned_at: new Date().toISOString(),
+    api_version: "v2",
+    provider_coverage: provider.coverage,
+    related_wallets: result.relatedWallets,
+  };
+}
+function v2CaseDisplay(data: V2Case): Investigation {
+  const subject = data.subject;
+  const metadata = asRecord(subject.metadata);
+  const tokenObservation = data.observations.find((item) =>
+    item.endpoint.includes("/tokens/") &&
+    !item.endpoint.includes("/info") &&
+    !item.endpoint.includes("/pools") &&
+    !item.endpoint.includes("/top_holders"),
+  );
+  const tokenAttrs = asRecord(asRecord(asRecord(tokenObservation?.payload).data).attributes);
+  const assessment = (data.snapshots[0]?.payload ?? {}) as V2Assessment;
+  const links = data.evidenceLinks;
+  const evidence = data.evidence.map((item) => {
+    const link = links.find((candidate) => candidate.evidence_id === item.id);
+    const address = asString(link?.related_entity_address);
+    return {
+      label: `${String(item.polarity ?? "observed").toUpperCase()} · ${String(item.domain ?? "evidence")} · ${String(item.title ?? "Finding")}${address ? ` · ${shorten(address)}` : ""}`,
+      detail: String(item.detail ?? ""),
+    };
+  });
+  const complete = data.observations.filter((item) => item.completeness === "complete");
+  const issues = data.observations.filter((item) => item.completeness !== "complete").map((item) => ({
+    endpoint: item.endpoint,
+    status: item.completeness === "partial" ? 200 : 0,
+    reason: item.completeness,
+  }));
+  const relatedWallets = links.filter((item) => item.related_entity_type === "wallet").length;
+  const provider: V2TokenResult["provider"] = {
+    successfulEndpoints: complete.map((item) => item.endpoint),
+    unavailableEndpoints: issues,
+    coverage: data.observations.length ? complete.length / data.observations.length : 0,
+  };
+  return v2Display({
+    investigationId: String(data.investigation.id ?? ""),
+    status: String(data.investigation.status ?? "partial"),
+    token: {
+      address: String(subject.address ?? ""),
+      name: asString(metadata.name) ?? asString(tokenAttrs.name),
+      symbol: asString(metadata.symbol) ?? asString(tokenAttrs.symbol),
+      priceUsd: asNumber(tokenAttrs.price_usd),
+      marketCapUsd: asNumber(tokenAttrs.market_cap_usd),
+      fdvUsd: asNumber(tokenAttrs.fdv_usd),
+      liquidityUsd: asNumber(tokenAttrs.total_reserve_in_usd ?? tokenAttrs.reserve_in_usd),
+    },
+    assessment,
+    provider,
+    relatedWallets,
+    evidence: data.evidence.map((item) => {
+      const link = links.find((candidate) => candidate.evidence_id === item.id);
+      return {
+        id: String(item.id ?? ""),
+        domain: String(item.domain ?? "evidence"),
+        title: String(item.title ?? "Finding"),
+        detail: String(item.detail ?? ""),
+        polarity: String(item.polarity ?? "neutral"),
+        severity: Number(item.severity ?? 0),
+        confidence: Number(item.confidence ?? 0),
+        evidenceClass: String(item.evidence_class ?? "observed"),
+        relatedEntityAddress: asString(link?.related_entity_address),
+      };
+    }),
+  });
+}
 
 function money(value: number | null | undefined) {
   if (value == null || !Number.isFinite(value)) return "Unavailable";
