@@ -323,6 +323,10 @@ describe("getTokenHistory", () => {
         snapshot_risk_score: 65,
         snapshot_coverage: 0.82,
         snapshot_verdict: "HIGH RISK",
+        snapshot_payload_json: JSON.stringify({ report: {
+          token: { priceUsd: 2, marketCapUsd: 200, liquidityUsd: 100, volume24hUsd: 50 },
+          activity: { tradeCount: 20, uniqueTraders: 10, uniquePools: 3, providerFlaggedAnomalousTrades: 1 },
+        } }),
       },
       {
         investigation_id: "case-old",
@@ -337,6 +341,10 @@ describe("getTokenHistory", () => {
         snapshot_risk_score: 40,
         snapshot_coverage: 0.62,
         snapshot_verdict: "CAUTION",
+        snapshot_payload_json: JSON.stringify({ report: {
+          token: { priceUsd: 1, marketCapUsd: 150, liquidityUsd: 80, volume24hUsd: 40 },
+          activity: { tradeCount: 12, uniqueTraders: 8, uniquePools: 2, providerFlaggedAnomalousTrades: 0 },
+        } }),
       },
     ];
     let bound: unknown[] = [];
@@ -370,6 +378,14 @@ describe("getTokenHistory", () => {
     expect(result.change.verdictChanged).toBe(true);
     expect(result.change.riskScoreDelta).toBe(25);
     expect(result.change.coverageDelta).toBe(0.2);
+    expect(result.change.metrics.priceChangePct).toBe(100);
+    expect(result.change.metrics.marketCapDeltaUsd).toBe(50);
+    expect(result.change.metrics.liquidityDeltaUsd).toBe(20);
+    expect(result.change.metrics.volume24hDeltaUsd).toBe(10);
+    expect(result.change.metrics.tradeCountDelta).toBe(8);
+    expect(result.change.metrics.uniqueTradersDelta).toBe(2);
+    expect(result.change.metrics.uniquePoolsDelta).toBe(1);
+    expect(result.change.metrics.anomalyFlagDelta).toBe(1);
     expect(result.interpretation).toContain("not a prediction");
   });
 });
