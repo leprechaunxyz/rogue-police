@@ -21,6 +21,16 @@ describe("CoinGeckoClient", () => {
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
+  it("requests up to 40 Solana top holders with optional PnL detail", async () => {
+    const fetchImpl = vi.fn(async () =>
+      new Response(JSON.stringify({ data: { attributes: { holders: [] } } }), { status: 200 }),
+    );
+    const client = new CoinGeckoClient({ apiKey: "test", fetchImpl });
+    await client.getTopHolders("mint-address", 50, true);
+    const [url] = fetchImpl.mock.calls[0];
+    expect(String(url)).toContain("/top_holders?holders=40&include_pnl_details=true");
+  });
+
   it("returns a structured rate-limit error without leaking provider response bodies", async () => {
     const fetchImpl = vi.fn(async () =>
       new Response("private provider detail", {
