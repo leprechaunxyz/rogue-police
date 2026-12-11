@@ -14,15 +14,23 @@ export interface CoinGeckoTokenSource {
   getTokenInfo(address: string): Promise<unknown>;
   getPools(address: string, page?: number): Promise<unknown>;
   getTopHolders(address: string, holders?: number, includePnlDetails?: boolean): Promise<unknown>;
+  getTokenTrades(address: string, options?: {
+    perPage?: number;
+    cursor?: string;
+    tradingPeriod?: "1d" | "7d" | "30d";
+    includeAnomalous?: boolean;
+  }): Promise<unknown>;
 }
 
 interface ProviderCall {
-  key: "token" | "info" | "pools" | "top_holders";
+  key: "token" | "info" | "pools" | "top_holders" | "trades";
   endpoint: string;
   ok: boolean;
   payload: unknown;
   errorStatus?: number;
   errorMessage?: string;
+  pagination?: Record<string, unknown>;
+  completeness?: ObservationInput["completeness"];
 }
 
 export interface TokenInvestigationResult {
@@ -44,6 +52,23 @@ export interface TokenInvestigationResult {
     unavailableEndpoints: Array<{ endpoint: string; status: number; reason: string }>;
     incompleteEndpoints: Array<{ endpoint: string; status: number; reason: string }>;
     coverage: number;
+    tradePages: number;
+    tradeRecords: number;
+    tradePaginationComplete: boolean;
+    tradeRecordsTruncated: boolean;
+  };
+  activity: {
+    tradeCount: number;
+    buyCount: number;
+    sellCount: number;
+    buyVolumeUsd: number;
+    sellVolumeUsd: number;
+    largestSellUsd: number | null;
+    uniqueTraders: number;
+    uniquePools: number;
+    providerFlaggedAnomalousTrades: number;
+    paginationComplete: boolean;
+    recordsTruncated: boolean;
   };
   relatedWallets: number;
   evidence: Array<{
@@ -171,6 +196,59 @@ function finding(
   };
 }
 
+async function captureTokenTrades(
+  address: string,
+  client: CoinGeckoTokenSource,
+): Promise<ProviderCall> {
+  const endpoint = `/onchain/networks/solana/tokens/${address}/trades?trading_period=30d&per_page=100&include_anomalous=true`;
+  const pages: unknown[] = [];
+  let cursor: string | undefined;
+  let complete = false;
+  let failure: unknown = null;
+
+  for (let page = 0; page < 5; page += 1) {
+    try {
+      const payload = await client.getTokenTrades(address, {
+        perPage: 100,
+        cursor,
+        tradingPeriod: "30d",
+        includeAnomalous: true,
+      });
+      pages.push(payload);
+      const nextCursor = text(record(record(payload).meta).next_cursor);
+      if (!nextCursor) {
+        complete = true;
+        cursor = undefined;
+        break;
+      }
+      cursor = nextCursor;
+    } catch (error) {
+      failure = error;
+      break;
+    }
+  }
+
+  const ok = pages.length > 0;
+  return {
+    key: "trades",
+    endpoint,
+    ok,
+    payload: ok ? { pages } : null,
+    errorStatus: failure instanceof CoinGeckoError ? failure.status : failure ? 0 : undefined,
+    errorMessage: failure instanceof Error ? failure.message : failure ? "Token trade request failed." : undefined,
+    pagination: {
+      pageCount: pages.length,
+      pageSize: 100,
+      pageLimit: 5,
+      windowDays: 30,
+      complete,
+      hasMore: !complete && Boolean(cursor),
+      nextCursor: cursor ?? null,
+    },
+    completeness: !ok ? "unavailable" : complete ? "complete" : "partial",
+  };
+}
+
 async function capture(
   key: ProviderCall["key"],
   endpoint: string,
@@ -203,6 +281,7 @@ export async function investigateToken(
     capture("info", `/onchain/networks/solana/tokens/${mint}/info`, () => client.getTokenInfo(mint)),
     capture("pools", `/onchain/networks/solana/tokens/${mint}/pools?page=1`, () => client.getPools(mint, 1)),
     capture("top_holders", `/onchain/networks/solana/tokens/${mint}/top_holders?holders=40&include_pnl_details=false`, () => client.getTopHolders(mint, 40, false)),
+    captureTokenTrades(mint, client),
   ];
   const calls = await Promise.all(endpoints);
   const byKey = new Map(calls.map((call) => [call.key, call]));
@@ -213,22 +292,48 @@ export async function investigateToken(
   const poolAttrs = poolRows.map((item) => record(record(item).attributes));
   const holdersPayload = byKey.get("top_holders")?.payload;
   const holders = extractTopHolders(holdersPayload);
+  const tradePages = array(record(byKey.get("trades")?.payload).pages);
+  const tradeRows = tradePages.flatMap((page) => array(record(page).data));
+  const tradeAttributes = tradeRows.map((row) => record(record(row).attributes));
+  const buyTrades = tradeAttributes.filter((item) => item.kind === "buy");
+  const sellTrades = tradeAttributes.filter((item) => item.kind === "sell");
+  const buyVolumeUsd = buyTrades.reduce((sum, item) => sum + (numeric(item.volume_in_usd) ?? 0), 0);
+  const sellVolumeUsd = sellTrades.reduce((sum, item) => sum + (numeric(item.volume_in_usd) ?? 0), 0);
+  const sellValues = sellTrades.map((item) => numeric(item.volume_in_usd))
+    .filter((value): value is number => value !== null);
+  const uniqueTraders = new Set(tradeAttributes.map((item) => text(item.tx_from_address)).filter((value): value is string => value !== null));
+  const uniqueTradePools = new Set(tradeAttributes.map((item) => text(item.pool_address)).filter((value): value is string => value !== null));
+  const tradePagination = record(byKey.get("trades")?.pagination);
+  const tradePaginationComplete = tradePagination.complete === true;
+  const activity = {
+    tradeCount: tradeRows.length,
+    buyCount: buyTrades.length,
+    sellCount: sellTrades.length,
+    buyVolumeUsd: Number(buyVolumeUsd.toFixed(2)),
+    sellVolumeUsd: Number(sellVolumeUsd.toFixed(2)),
+    largestSellUsd: sellValues.length ? Number(Math.max(...sellValues).toFixed(2)) : null,
+    uniqueTraders: uniqueTraders.size,
+    uniquePools: uniqueTradePools.size,
+    providerFlaggedAnomalousTrades: tradeAttributes.filter((item) => item.is_anomalous === true).length,
+    paginationComplete: tradePaginationComplete,
+    recordsTruncated: tradePagination.hasMore === true,
+  };
 
   const observations: ObservationInput[] = calls.map((call) => ({
     entity: { type: "token", address: mint },
     endpoint: call.endpoint,
     retrievedAt: new Date().toISOString(),
     payload: call.ok ? call.payload : { error: { status: call.errorStatus ?? 0, message: call.errorMessage ?? "Unavailable" } },
-    pagination: call.key === "pools"
+    pagination: call.pagination ?? (call.key === "pools"
       ? { page: 1, paginationComplete: false }
       : call.key === "top_holders"
         ? { holders: 40, paginationComplete: false }
-        : {},
-    completeness: !call.ok
+        : {}),
+    completeness: call.completeness ?? (!call.ok
       ? "unavailable"
       : (call.key === "token" || call.key === "info") && Object.keys(attributes(call.payload)).length > 0
         ? "complete"
-        : "partial",
+        : "partial"),
   }));
   const observationIndex = new Map(calls.map((call, index) => [call.key, index]));
 
@@ -416,6 +521,19 @@ export async function investigateToken(
     methodologyVersion: assessment.methodologyVersion,
     methodologyDescription: "Rogue Police evidence-led Solana token methodology; provisional thresholds pending historical calibration.",
     methodologyConfiguration: METHODOLOGY_CONFIGURATION,
+    report: {
+      token: {
+        address: mint,
+        name: text(tokenAttrs.name) ?? text(infoAttrs.name),
+        symbol: text(tokenAttrs.symbol) ?? text(infoAttrs.symbol),
+        priceUsd: numeric(tokenAttrs.price_usd),
+        marketCapUsd: marketCap,
+        fdvUsd: numeric(tokenAttrs.fdv_usd),
+        liquidityUsd: liquidity,
+        volume24hUsd: numeric(record(tokenAttrs.volume_usd).h24),
+      },
+      activity,
+    },
     observations,
     evidence,
     findings,
@@ -460,7 +578,12 @@ export async function investigateToken(
       unavailableEndpoints,
       incompleteEndpoints,
       coverage: Number((completeObservationCount / calls.length).toFixed(3)),
+      tradePages: tradePages.length,
+      tradeRecords: tradeRows.length,
+      tradePaginationComplete,
+      tradeRecordsTruncated: tradePagination.hasMore === true,
     },
+    activity,
     relatedWallets: evidence.filter((item) => item.entity?.type === "wallet").length,
     evidence: evidence.map((item) => ({
       id: item.finding.id,
