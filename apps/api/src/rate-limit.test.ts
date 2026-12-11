@@ -1,0 +1,69 @@
+import { describe, expect, it, vi } from "vitest";
+import { enforceScanRateLimit } from "./rate-limit";
+import type { D1Database } from "./storage";
+
+function fakeDb(first: ReturnType<typeof vi.fn>) {
+  const statement = {
+    bind: vi.fn(() => statement),
+    first,
+    all: vi.fn(async () => ({ success: true, results: [] })),
+    run: vi.fn(async () => ({ success: true })),
+  };
+  return {
+    db: {
+      prepare: vi.fn(() => statement),
+      batch: vi.fn(async () => []),
+    } as unknown as D1Database,
+    statement,
+  };
+}
+
+describe("enforceScanRateLimit", () => {
+  it("reserves minute, hourly and hashed-IP windows atomically", async () => {
+    const first = vi.fn(async () => ({ request_count: 1 }));
+    const { db, statement } = fakeDb(first);
+    const result = await enforceScanRateLimit(db, "browser-client-id", "203.0.113.10", 120_000);
+
+    expect(result.allowed).toBe(true);
+    expect(first).toHaveBeenCalledTimes(3);
+    const bound = statement.bind.mock.calls.flat();
+    expect(bound).not.toContain("203.0.113.10");
+    expect(bound.some((value) => typeof value === "string" && /^ip:[0-9a-f]{64}$/.test(value))).toBe(true);
+  });
+
+  it("stops immediately when the per-minute client quota is exhausted", async () => {
+    const first = vi.fn(async () => null);
+    const { db } = fakeDb(first);
+    const result = await enforceScanRateLimit(db, "browser-client-id", null, 61_000);
+
+    expect(result.allowed).toBe(false);
+    expect(result.limitedBy).toBe("client-minute");
+    expect(result.retryAfterSeconds).toBe(59);
+    expect(first).toHaveBeenCalledOnce();
+  });
+
+  it("enforces the hourly quota after the minute reservation", async () => {
+    const first = vi.fn()
+      .mockResolvedValueOnce({ request_count: 1 })
+      .mockResolvedValueOnce(null);
+    const { db } = fakeDb(first);
+    const result = await enforceScanRateLimit(db, "browser-client-id", null, 120_000);
+
+    expect(result.allowed).toBe(false);
+    expect(result.limitedBy).toBe("client-hour");
+    expect(first).toHaveBeenCalledTimes(2);
+  });
+
+  it("enforces a separate per-IP minute quota", async () => {
+    const first = vi.fn()
+      .mockResolvedValueOnce({ request_count: 1 })
+      .mockResolvedValueOnce({ request_count: 1 })
+      .mockResolvedValueOnce(null);
+    const { db } = fakeDb(first);
+    const result = await enforceScanRateLimit(db, "browser-client-id", "203.0.113.10", 120_000);
+
+    expect(result.allowed).toBe(false);
+    expect(result.limitedBy).toBe("ip-minute");
+    expect(first).toHaveBeenCalledTimes(3);
+  });
+});
