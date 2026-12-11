@@ -84,6 +84,15 @@ describe("Worker API v2", () => {
     expect(await response.json()).toEqual({ items: [] });
   });
 
+  it("rejects token history reads without a browser session", async () => {
+    const response = await worker.fetch(
+      new Request("https://api.example.test/api/v2/history/token/So11111111111111111111111111111111111111112"),
+      { DB: healthyDb },
+    );
+    expect(response.status).toBe(400);
+    expect((await response.json() as { error: { code: string } }).error.code).toBe("INVALID_CLIENT");
+  });
+
   it("returns actor-scoped token risk history", async () => {
     const response = await worker.fetch(
       new Request("https://api.example.test/api/v2/history/token/So11111111111111111111111111111111111111112", {
