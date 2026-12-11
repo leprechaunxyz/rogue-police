@@ -6,6 +6,12 @@
 
 CoinGecko's Solana top-holder endpoint accepts a `holders` query parameter up to 40 (the default is 10) and an optional `include_pnl_details=true` flag. Top-holder data is described as beta; PnL fields can be null. The client caps requests at 40 and does not treat missing holder or PnL values as zero-risk evidence.
 
+## Holder data constraints
+
+- The Solana token-info response includes holder count and `holders.distribution_percentage` fields: `top_10`, `11_20`, `21_40`, and `rest`. CoinGecko marks holder data as beta; it includes exchange and treasury wallets, so concentration is not proof of common control.
+- The top-holder endpoint is a paid Onchain endpoint and supports up to 40 records. The implementation requests holder records without optional PnL details while actual plan entitlement is unknown. Optional per-holder PnL detail remains disabled until the production key's plan is verified.
+- The implementation stores top-holder wallet addresses as neutral, provenance-linked graph relationships. The mere fact that an address is a top holder does not increase the risk score.
+
 ## Documented wallet endpoints
 
 The CoinGecko wallet API documents these four endpoint families:
