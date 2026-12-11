@@ -22,8 +22,9 @@ describe("Worker API v2", () => {
     } as unknown as D1Database;
     await worker.scheduled({}, { DB: db });
     expect(db.prepare).toHaveBeenCalledWith("DELETE FROM api_rate_limits WHERE window_start < ?");
-    expect(statement.bind).toHaveBeenCalledOnce();
-    expect(run).toHaveBeenCalledOnce();
+    expect(db.prepare).toHaveBeenCalledWith("DELETE FROM browser_sessions WHERE expires_at < ?");
+    expect(statement.bind).toHaveBeenCalledTimes(2);
+    expect(run).toHaveBeenCalledTimes(2);
   });
 
   it("exposes a versioned health endpoint without leaking secrets", async () => {
@@ -102,7 +103,7 @@ describe("Worker API v2", () => {
   it("returns actor-scoped investigation history", async () => {
     const response = await worker.fetch(
       new Request("https://api.example.test/api/v2/history", {
-        headers: { "Cookie": "rp_session=abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_" },
+        headers: { "Cookie": "rp_session=ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq" },
       }),
       { DB: healthyDb },
     );
@@ -122,7 +123,7 @@ describe("Worker API v2", () => {
   it("returns actor-scoped token risk history", async () => {
     const response = await worker.fetch(
       new Request("https://api.example.test/api/v2/history/token/So11111111111111111111111111111111111111112", {
-        headers: { "Cookie": "rp_session=abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_" },
+        headers: { "Cookie": "rp_session=ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq" },
       }),
       { DB: healthyDb },
     );
@@ -135,7 +136,7 @@ describe("Worker API v2", () => {
   it("rejects malformed token history addresses", async () => {
     const response = await worker.fetch(
       new Request("https://api.example.test/api/v2/history/token/not-a-mint", {
-        headers: { "Cookie": "rp_session=abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_" },
+        headers: { "Cookie": "rp_session=ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq" },
       }),
       { DB: healthyDb },
     );
@@ -146,7 +147,7 @@ describe("Worker API v2", () => {
   it("returns only the current session's saved wallet graph", async () => {
     const response = await worker.fetch(
       new Request("https://api.example.test/api/v2/graph/wallet/11111111111111111111111111111111", {
-        headers: { "Cookie": "rp_session=abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_" },
+        headers: { "Cookie": "rp_session=ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq" },
       }),
       { DB: healthyDb },
     );
@@ -159,7 +160,7 @@ describe("Worker API v2", () => {
   it("rejects malformed wallet graph addresses", async () => {
     const response = await worker.fetch(
       new Request("https://api.example.test/api/v2/graph/wallet/not-a-wallet", {
-        headers: { "Cookie": "rp_session=abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_" },
+        headers: { "Cookie": "rp_session=ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq" },
       }),
       { DB: healthyDb },
     );
@@ -179,7 +180,7 @@ describe("Worker API v2", () => {
   it("does not disclose investigations to a different browser session", async () => {
     const response = await worker.fetch(
       new Request("https://api.example.test/api/v2/investigations/case-123", {
-        headers: { "Cookie": "rp_session=abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_" },
+        headers: { "Cookie": "rp_session=ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq" },
       }),
       { DB: healthyDb },
     );
@@ -191,7 +192,7 @@ describe("Worker API v2", () => {
     const response = await worker.fetch(
       new Request("https://api.example.test/api/v2/investigations/token", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "Cookie": "rp_session=abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_" },
+        headers: { "Content-Type": "application/json", "Cookie": "rp_session=ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq" },
         body: JSON.stringify({ mint: "not-a-solana-address" }),
       }),
       { DB: healthyDb, COINGECKO_API_KEY: "test" },
@@ -217,9 +218,9 @@ describe("Worker API v2", () => {
 
   it("blocks exhausted scan quotas before calling CoinGecko", async () => {
     const limitedDb = {
-      prepare: () => ({
+      prepare: (sql: string) => ({
         bind() { return this; },
-        first: async (columnName?: string) => ({ actor_id: "server-issued-test-actor" }),
+        first: async () => sql.startsWith("SELECT actor_id") ? ({ actor_id: "server-issued-test-actor" }) : null,
         all: async () => ({ success: true, results: [] }),
         run: async () => ({ success: true }),
       }),
@@ -230,7 +231,7 @@ describe("Worker API v2", () => {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "Cookie": "rp_session=abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_",
+          "Cookie": "rp_session=ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq",
           "CF-Connecting-IP": "203.0.113.10",
         },
         body: JSON.stringify({ mint: "So11111111111111111111111111111111111111112" }),
@@ -244,9 +245,9 @@ describe("Worker API v2", () => {
 
   it("applies the same quota gate to independent wallet investigations", async () => {
     const limitedDb = {
-      prepare: () => ({
+      prepare: (sql: string) => ({
         bind() { return this; },
-        first: async () => null,
+        first: async () => sql.startsWith("SELECT actor_id") ? ({ actor_id: "server-issued-test-actor" }) : null,
         all: async () => ({ success: true, results: [] }),
         run: async () => ({ success: true }),
       }),
@@ -257,7 +258,7 @@ describe("Worker API v2", () => {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "Cookie": "rp_session=abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_",
+          "Cookie": "rp_session=ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq",
           "CF-Connecting-IP": "203.0.113.10",
         },
         body: JSON.stringify({ address: "11111111111111111111111111111111" }),
@@ -270,9 +271,9 @@ describe("Worker API v2", () => {
 
   it("fails closed when the rate-limit database check errors", async () => {
     const brokenDb = {
-      prepare: () => ({
+      prepare: (sql: string) => ({
         bind() { return this; },
-        first: async (columnName?: string) => { if (columnName === "actor_id") return { actor_id: "server-issued-test-actor" }; throw new Error("D1 unavailable"); },
+        first: async () => { if (sql.startsWith("SELECT actor_id")) return { actor_id: "server-issued-test-actor" }; throw new Error("D1 unavailable"); },
         all: async () => ({ success: true, results: [] }),
         run: async () => ({ success: true }),
       }),
@@ -283,7 +284,7 @@ describe("Worker API v2", () => {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "Cookie": "rp_session=abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_",
+          "Cookie": "rp_session=ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq",
         },
         body: JSON.stringify({ mint: "So11111111111111111111111111111111111111112" }),
       }),
@@ -297,7 +298,7 @@ describe("Worker API v2", () => {
     const response = await worker.fetch(
       new Request("https://api.example.test/api/v2/investigations/token", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "Cookie": "rp_session=abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_" },
+        headers: { "Content-Type": "application/json", "Cookie": "rp_session=ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq" },
         body: JSON.stringify({ mint: "So11111111111111111111111111111111111111112" }),
       }),
       { DB: healthyDb },
