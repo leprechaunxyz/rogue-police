@@ -11,6 +11,10 @@ export async function proxyWorker(
 ): Promise<Response> {
   const method = options.method ?? "GET";
   const headers = new Headers({ Accept: "application/json" });
+  // Preserve Cloudflare's trusted ingress client IP for the same-zone API Worker.
+  // The API hashes this value for session-bootstrap abuse controls; raw IPs are not stored.
+  const clientIp = request.headers.get("CF-Connecting-IP");
+  if (clientIp) headers.set("x-real-ip", clientIp);
   const sessionCookie = (request.headers.get("Cookie") ?? "")
     .split(";").map((part) => part.trim())
     .find((part) => /^rp_session=[A-Za-z0-9_-]{40,50}$/.test(part));
