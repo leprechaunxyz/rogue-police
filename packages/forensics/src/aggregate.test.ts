@@ -129,6 +129,22 @@ describe("assessFindings", () => {
     expect(result.limitations).toContain("A healthy verdict requires affirmative evidence across at least three independent domains.");
   });
 
+  it("keeps neutral observations out of scoring and evidence coverage", () => {
+    const result = assessFindings([
+      finding({
+        id: "holder-observation",
+        domain: "wallet_graph",
+        dependencyKey: "top-holder-1",
+        polarity: "neutral",
+        severity: 0,
+        coverage: 1,
+      }),
+    ]);
+    expect(result.verdict).toBe("INSUFFICIENT DATA");
+    expect(result.riskScore).toBeNull();
+    expect(result.coverage).toBe(0);
+  });
+
   it("keeps annotations out of the standard verdict", () => {
     const result = assessFindings([
       finding({ id: "note", evidenceClass: "annotation", severity: 100 }),
