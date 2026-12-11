@@ -1,4 +1,4 @@
-const smokeVersion = "2026-12-11.5";
+const smokeVersion = "2026-12-11.6";
 const webOrigin = (process.env.RP_STAGING_WEB_ORIGIN ?? "https://rogue-police-web-staging.leprechaunxyz.workers.dev").replace(/\/$/, "");
 const tokenMint = "So11111111111111111111111111111111111111112";
 const observedWallet = "BfZJDayNmQVrKn6uB8djVrTdhofUeSeNj9x4XCBsxg55";
@@ -129,8 +129,8 @@ const summary = {
   sessionIsolation: "passed",
 };
 console.log("STAGING_RUNTIME_SMOKE " + JSON.stringify({ version: smokeVersion, ...summary }));
-if (wallet?.status === "failed" || (wallet?.provider?.successfulEndpoints?.length ?? 0) === 0) {
-  console.warn("::warning::CoinGecko wallet endpoints returned no successful source observations. Review Analyst entitlement and endpoint response diagnostics before declaring wallet investigations operational.");
+if (!wallet || !wallet.investigationId || !["complete", "partial"].includes(wallet.status) || (wallet.provider?.successfulEndpoints?.length ?? 0) < 2) {
+  throw new Error("Wallet investigation did not produce a persisted case with at least two successful CoinGecko sources (HTTP " + (walletPayload.__httpStatus ?? 200) + ", " + (walletPayload.__error?.code ?? wallet?.status ?? "NO_RESULT") + ").");
 }
 if (!token || !["complete", "partial"].includes(token.status)) {
   throw new Error("Token investigation did not produce a persisted partial/complete case (HTTP " + (tokenPayload.__httpStatus ?? 200) + ", " + (tokenPayload.__error?.code ?? "NO_RESULT") + ").");
