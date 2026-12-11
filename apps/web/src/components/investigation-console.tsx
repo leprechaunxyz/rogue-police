@@ -323,6 +323,7 @@ function v2CaseDisplay(data: V2Case): Investigation {
   const snapshotPayload = asRecord(data.snapshots[0]?.payload);
   const assessment = asRecord(snapshotPayload.assessment ?? snapshotPayload) as V2Assessment;
   const report = asRecord(snapshotPayload.report);
+  const tokenReport = asRecord(report.token);
   const activityRecord = asRecord(report.activity);
   const activity: TokenActivity | undefined = Object.keys(activityRecord).length ? {
     tradeCount: asNumber(activityRecord.tradeCount) ?? 0,
@@ -373,6 +374,8 @@ function v2CaseDisplay(data: V2Case): Investigation {
       marketCapUsd: asNumber(tokenAttrs.market_cap_usd),
       fdvUsd: asNumber(tokenAttrs.fdv_usd),
       liquidityUsd: asNumber(tokenAttrs.total_reserve_in_usd ?? tokenAttrs.reserve_in_usd),
+      top10HolderConcentrationPct: asNumber(tokenReport.top10HolderConcentrationPct),
+      topHoldersSampled: asNumber(tokenReport.topHoldersSampled) ?? 0,
     },
     assessment,
     provider,
