@@ -152,3 +152,14 @@ For each substantive work session, record:
 - **Issues** — observed failure, impact, and root cause (if established)
 - **Resolution** — exact fix and verification (or state that it remains open)
 - **Remaining risks / next action**
+
+
+### Cloudflare build failure diagnosed and test expectations corrected — 2026-12-11
+
+- Inspected Cloudflare build logs for API build `e81d1fc9-fbf6-4e9d-b96d-b7acc9ba5cf1` and web build `a68e90c3-cfe2-40ca-a176-aea29170db63`. Both stopped during `pnpm test`, before lint, typecheck, bundling, or deployment. Both ran commit `c3e130654c40df4212aa35f35dd86d9e0a4e9100` and reported the same three failed assertions (11 passed, 3 failed).
+- Root cause was the test expectations, not the runtime implementation: the independent serious-risk case computes `90 × 0.95 × 0.95 = 81.225`, rounded to **81**; the two 85-severity cases compute `85 × 0.95 × 0.90 = 72.675`, rounded to **73**. The preceding correction had inadvertently assigned these expected values to the wrong tests.
+- Corrected the three assertions in `packages/forensics/src/aggregate.test.ts`: independent serious-risk score expects 81; the two zero-confidence regression cases expect 73. This preserves the intended assertion that zero-confidence evidence neither dilutes risk nor inflates coverage.
+- GitHub commit: `77d3da920137f4f0f1504bec9bd3a5bf889301d0` (`test(forensics): correct weighted aggregator score expectations`).
+- Cloudflare confirmed both previous staging deployments remain active at 100% traffic: API version `892a7a42-92ca-4157-8d41-1c77bc4af996`; web version `4a4ba293-158e-4fd5-b056-8ac7ee55b5ad`. The failed builds did not replace either active deployment.
+- New CI and Cloudflare builds triggered by the correction are pending verification. No new deployment is claimed.
+- Secret configuration clarification: `COINGECKO_API_KEY` belongs on the backend API Worker `rogue-police-api-staging` only. The Next.js frontend Worker `rogue-police-web-staging` must not receive the CoinGecko secret; browser-facing code must call the backend API, which holds the provider credential server-side. A separate session-signing secret may be required on the API Worker when secure session authentication is implemented.
