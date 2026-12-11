@@ -53,5 +53,6 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add apps/api/dist/index.js
+          git diff --cached --quiet && exit 0
           git commit -m "build(api): publish staging Worker bundle [skip ci]"
           git push origin HEAD:main
