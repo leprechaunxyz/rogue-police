@@ -336,6 +336,36 @@ export async function investigateToken(
   const sellVolumeUsd = sellValues.reduce((sum, value) => sum + value, 0);
   const uniqueTraders = new Set(tradeAttributes.map((item) => text(item.tx_from_address)).filter((value): value is string => value !== null));
   const uniqueTradePools = new Set(tradeAttributes.map((item) => text(item.pool_address)).filter((value): value is string => value !== null));
+  const senderVolume = new Map<string, { buyUsd: number; sellUsd: number; buyCount: number; sellCount: number }>();
+  let tradesWithSender = 0;
+  for (const item of tradeAttributes) {
+    const sender = text(item.tx_from_address);
+    if (!sender) continue;
+    tradesWithSender += 1;
+    const current = senderVolume.get(sender) ?? { buyUsd: 0, sellUsd: 0, buyCount: 0, sellCount: 0 };
+    const volume = numeric(item.volume_in_usd);
+    if (item.kind === "buy") {
+      current.buyCount += 1;
+      if (volume !== null) current.buyUsd += volume;
+    } else if (item.kind === "sell") {
+      current.sellCount += 1;
+      if (volume !== null) current.sellUsd += volume;
+    }
+    senderVolume.set(sender, current);
+  }
+  const traderVolumes = [...senderVolume.values()];
+  const sellersByVolume = traderVolumes.filter((item) => item.sellCount > 0).sort((a, b) => b.sellUsd - a.sellUsd);
+  const buyersByVolume = traderVolumes.filter((item) => item.buyCount > 0).sort((a, b) => b.buyUsd - a.buyUsd);
+  const topSellerShare = sellVolumeUsd > 0 && sellersByVolume.length
+    ? Number((sellersByVolume[0].sellUsd / sellVolumeUsd).toFixed(4))
+    : null;
+  const topFiveSellerShare = sellVolumeUsd > 0 && sellersByVolume.length
+    ? Number((sellersByVolume.slice(0, 5).reduce((sum, item) => sum + item.sellUsd, 0) / sellVolumeUsd).toFixed(4))
+    : null;
+  const topFiveBuyerShare = buyVolumeUsd > 0 && buyersByVolume.length
+    ? Number((buyersByVolume.slice(0, 5).reduce((sum, item) => sum + item.buyUsd, 0) / buyVolumeUsd).toFixed(4))
+    : null;
+  const senderCoverage = tradeRows.length ? Number((tradesWithSender / tradeRows.length).toFixed(3)) : 0;
   const tradePagination = record(byKey.get("trades")?.pagination);
   const tradePaginationComplete = tradePagination.complete === true;
   const activity = {
@@ -354,6 +384,11 @@ export async function investigateToken(
     uniqueTraders: uniqueTraders.size,
     uniquePools: uniqueTradePools.size,
     providerFlaggedAnomalousTrades: tradeAttributes.filter((item) => item.is_anomalous === true).length,
+    topSellerShare,
+    topFiveSellerShare,
+    topFiveBuyerShare,
+    senderCoverage,
+    senderConcentrationSampleComplete: tradePaginationComplete,
     paginationComplete: tradePaginationComplete,
     recordsTruncated: tradePagination.hasMore === true,
   };
