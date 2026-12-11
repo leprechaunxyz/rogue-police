@@ -412,6 +412,7 @@ export default function InvestigationConsole() {
     event.preventDefault();
     setError("");
     setResult(null);
+    setWalletResult(null);
     if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint.trim())) {
       setError("Enter a valid Solana mint address (32–44 base58 characters).");
       return;
@@ -436,6 +437,7 @@ export default function InvestigationConsole() {
     event.preventDefault();
     setWalletError("");
     setWalletResult(null);
+    setResult(null);
     const address = walletAddress.trim();
     if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(address)) {
       setWalletError("Enter a valid Solana wallet address (32–44 base58 characters).");
@@ -476,6 +478,7 @@ export default function InvestigationConsole() {
       } else {
         const data = await request("/api/scan/" + encodeURIComponent(id));
         setResult(data.result);
+        setWalletResult(null);
         setMint(data.result.token.address);
       }
       window.scrollTo({ top: 0, behavior: "smooth" });
