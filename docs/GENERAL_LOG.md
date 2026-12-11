@@ -572,3 +572,9 @@ For each substantive work session, record:
 
 - Follow-up review of the D1 atomicity refactor identified an audit payload compatibility change: the pre-transaction subject ID had been replaced by a subject type/address object. Preserved the established `subjectEntityId` field without reintroducing pre-batch writes by resolving it with a scalar subquery inside the transactional audit-event INSERT (`json_object`).
 - Added a regression assertion for the JSON payload construction and subject lookup bindings. Commits: `11ec324e337b37c54d455b5be01eb9a56664b6ac`, `fdccc058a9a8e9748647bb990d11742bf32c3a90`. CI and staging deployment pending.
+
+
+### Security and trade-window correction CI verification — 2026-12-11
+
+- CI runs `48888523524` (run 459), `48888543817` (run 460), `48888564085` (run 461), and latest docs run `48888429816` (run 458) completed successfully. The session bootstrap rate limiter, unverified token trade-window evidence wording, audit-payload compatibility, and frontend caption all pass unit tests, typecheck, lint, Worker bundle and frontend build.
+- Latest API staging build `3bb6b100-cd12-4b92-b17f-19b7b7cf12ac` is queued for commit `fdccc058a9a8e9748647bb990d11742bf32c3a90`; latest frontend build `fcc4a164-9aca-44a1-b4b5-0f4f5b04e6bb` is running for the same code state. Deployment and runtime verification pending.
