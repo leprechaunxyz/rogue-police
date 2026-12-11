@@ -73,6 +73,15 @@ if (wallet?.investigationId) {
   }
 }
 
+const walletObservations = walletCasePayload?.result?.observations ?? [];
+const walletSnapshot = walletCasePayload?.result?.snapshots?.at(-1);
+const walletSnapshotPayload = walletSnapshot?.payload ?? {};
+const persistedWalletAnnotations = Array.isArray(walletSnapshotPayload.report?.annotations)
+  ? walletSnapshotPayload.report.annotations
+  : [];
+const walletAnnotationEvidence = (walletCasePayload?.result?.evidence ?? [])
+  .filter((item) => item.evidence_class === "annotation");
+
 const primaryCaseId = token?.investigationId ?? wallet?.investigationId ?? null;
 let casePayload = null;
 let historyPayload = null;
@@ -191,14 +200,6 @@ if (!token || !["complete", "partial"].includes(token.status)) {
   throw new Error("Token investigation did not produce a persisted partial/complete case (HTTP " + (tokenPayload.__httpStatus ?? 200) + ", " + (tokenPayload.__error?.code ?? "NO_RESULT") + ").");
 }
 
-const walletObservations = walletCasePayload?.result?.observations ?? [];
-const walletSnapshot = walletCasePayload?.result?.snapshots?.at(-1);
-const walletSnapshotPayload = walletSnapshot?.payload ?? {};
-const persistedWalletAnnotations = Array.isArray(walletSnapshotPayload.report?.annotations)
-  ? walletSnapshotPayload.report.annotations
-  : [];
-const walletAnnotationEvidence = (walletCasePayload?.result?.evidence ?? [])
-  .filter((item) => item.evidence_class === "annotation");
 if (
   !Array.isArray(wallet.annotations) ||
   wallet.annotations.length === 0 ||
