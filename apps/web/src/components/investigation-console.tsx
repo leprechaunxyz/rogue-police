@@ -136,7 +136,22 @@ type TokenHistory = {
   tokenAddress: string;
   entryCount: number;
   interpretation: string;
-  change: { methodologyComparable: boolean | null; verdictChanged: boolean | null; riskScoreDelta: number | null; coverageDelta: number | null };
+  change: {
+    methodologyComparable: boolean | null;
+    verdictChanged: boolean | null;
+    riskScoreDelta: number | null;
+    coverageDelta: number | null;
+    metrics: {
+      priceChangePct: number | null;
+      marketCapDeltaUsd: number | null;
+      liquidityDeltaUsd: number | null;
+      volume24hDeltaUsd: number | null;
+      tradeCountDelta: number | null;
+      uniqueTradersDelta: number | null;
+      uniquePoolsDelta: number | null;
+      anomalyFlagDelta: number | null;
+    };
+  };
   entries: Array<{
     investigationId: string;
     verdict: string | null;
@@ -889,6 +904,22 @@ export default function InvestigationConsole() {
                     <article className="metric-card"><p className="micro-label">RISK SCORE DELTA</p><strong>{tokenHistory.change.riskScoreDelta == null ? "—" : `${tokenHistory.change.riskScoreDelta > 0 ? "+" : ""}${tokenHistory.change.riskScoreDelta} pts`}</strong><p>Latest minus previous; not a price forecast.</p></article>
                     <article className="metric-card"><p className="micro-label">COVERAGE DELTA</p><strong>{tokenHistory.change.coverageDelta == null ? "—" : `${tokenHistory.change.coverageDelta > 0 ? "+" : ""}${Math.round(tokenHistory.change.coverageDelta * 100)} pp`}</strong><p>Change in eligible evidence coverage.</p></article>
                   </div>
+                )}
+                {tokenHistory.entries.length > 1 && (
+                  <>
+                    <div className="section-heading"><span>OBSERVED MARKET / ACTIVITY CHANGES</span><span>LATEST MINUS PREVIOUS SNAPSHOT</span></div>
+                    <div className="metric-grid">
+                      <article className="metric-card"><p className="micro-label">OBSERVED PRICE CHANGE</p><strong>{tokenHistory.change.metrics.priceChangePct == null ? "—" : `${tokenHistory.change.metrics.priceChangePct > 0 ? "+" : ""}${tokenHistory.change.metrics.priceChangePct}%`}</strong><p>Between saved investigation snapshots.</p></article>
+                      <article className="metric-card"><p className="micro-label">LIQUIDITY DELTA</p><strong>{tokenHistory.change.metrics.liquidityDeltaUsd == null ? "—" : `${tokenHistory.change.metrics.liquidityDeltaUsd > 0 ? "+" : ""}${money(tokenHistory.change.metrics.liquidityDeltaUsd)}`}</strong><p>Reported pooled liquidity field.</p></article>
+                      <article className="metric-card"><p className="micro-label">MARKET CAP DELTA</p><strong>{tokenHistory.change.metrics.marketCapDeltaUsd == null ? "—" : `${tokenHistory.change.metrics.marketCapDeltaUsd > 0 ? "+" : ""}${money(tokenHistory.change.metrics.marketCapDeltaUsd)}`}</strong><p>Reported market-cap field.</p></article>
+                      <article className="metric-card"><p className="micro-label">24H VOLUME DELTA</p><strong>{tokenHistory.change.metrics.volume24hDeltaUsd == null ? "—" : `${tokenHistory.change.metrics.volume24hDeltaUsd > 0 ? "+" : ""}${money(tokenHistory.change.metrics.volume24hDeltaUsd)}`}</strong><p>Reported 24-hour volume field.</p></article>
+                      <article className="metric-card"><p className="micro-label">OBSERVED TRADES DELTA</p><strong>{tokenHistory.change.metrics.tradeCountDelta == null ? "—" : (tokenHistory.change.metrics.tradeCountDelta > 0 ? "+" : "") + tokenHistory.change.metrics.tradeCountDelta}</strong><p>Returned trade sample count.</p></article>
+                      <article className="metric-card"><p className="micro-label">UNIQUE TRADERS DELTA</p><strong>{tokenHistory.change.metrics.uniqueTradersDelta == null ? "—" : (tokenHistory.change.metrics.uniqueTradersDelta > 0 ? "+" : "") + tokenHistory.change.metrics.uniqueTradersDelta}</strong><p>Distinct transaction senders in returned trades.</p></article>
+                      <article className="metric-card"><p className="micro-label">UNIQUE POOLS DELTA</p><strong>{tokenHistory.change.metrics.uniquePoolsDelta == null ? "—" : (tokenHistory.change.metrics.uniquePoolsDelta > 0 ? "+" : "") + tokenHistory.change.metrics.uniquePoolsDelta}</strong><p>Distinct pools in returned trades.</p></article>
+                      <article className="metric-card"><p className="micro-label">PROVIDER ANOMALY FLAG DELTA</p><strong>{tokenHistory.change.metrics.anomalyFlagDelta == null ? "—" : (tokenHistory.change.metrics.anomalyFlagDelta > 0 ? "+" : "") + tokenHistory.change.metrics.anomalyFlagDelta}</strong><p>CoinGecko flags, not independent proof of manipulation.</p></article>
+                    </div>
+                    <p className="muted">These are observed field differences, not causal explanations or predictions. Missing values are left uncomputed.</p>
+                  </>
                 )}
                 {tokenHistory.entries.map((entry) => (
                   <div className="detail-row" key={entry.investigationId}>
