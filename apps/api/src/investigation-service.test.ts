@@ -57,6 +57,7 @@ function ohlcvPayload(points = 30) {
 }
 
 function healthyClient(): CoinGeckoTokenSource {
+  let tradeRangeCalls = 0;
   return {
     getToken: vi.fn(async () => ({
       data: {
@@ -106,14 +107,23 @@ function healthyClient(): CoinGeckoTokenSource {
     getHoldersChart: vi.fn(async () => holderChartPayload()),
     getTokenOhlcv: vi.fn(async () => ohlcvPayload()),
     getPoolOhlcv: vi.fn(async () => ohlcvPayload()),
-    getTokenTrades: vi.fn(async () => ({
-      data: [
-        { attributes: { kind: "buy", volume_in_usd: "120", tx_from_address: "22222222222222222222222222222222", pool_address: "POOL-1", is_anomalous: false } },
-        { attributes: { kind: "sell", volume_in_usd: "250", tx_from_address: "33333333333333333333333333333333", pool_address: "POOL-2", is_anomalous: true } },
-      ],
-      meta: { next_cursor: null },
-    })),
+    getTokenTrades: vi.fn(async () => ({ data: [], meta: { next_cursor: null } })),
+    getTokenTradesRange: vi.fn(async () => {
+      if (tradeRangeCalls++ > 0) return { data: [], meta: { next_cursor: null } };
+      return {
+        data: [
+          { attributes: { kind: "buy", volume_in_usd: "120", tx_from_address: "22222222222222222222222222222222", pool_address: "POOL-1", is_anomalous: false } },
+          { attributes: { kind: "sell", volume_in_usd: "250", tx_from_address: "33333333333333333333333333333333", pool_address: "POOL-2", is_anomalous: true } },
+        ],
+        meta: { next_cursor: null },
+      };
+    }),
   };
+}
+
+function firstTradeRange(payload: unknown) {
+  let calls = 0;
+  return vi.fn(async () => calls++ === 0 ? payload : { data: [], meta: { next_cursor: null } });
 }
 
 describe("investigateToken", () => {
@@ -315,6 +325,7 @@ describe("investigateToken", () => {
       getTokenOhlcv: vi.fn(async () => ohlcvPayload()),
       getPoolOhlcv: vi.fn(async () => ohlcvPayload()),
       getTokenTrades: vi.fn(async () => ({ data: [], meta: { next_cursor: null } })),
+      getTokenTradesRange: vi.fn(async () => ({ data: [], meta: { next_cursor: null } })),
     };
     const result = await investigateToken(db, client, MINT);
 
