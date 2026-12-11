@@ -22,7 +22,11 @@ function fakeDatabase() {
 
 function walletClient(): CoinGeckoWalletSource {
   return {
-    getWalletBalances: vi.fn(async () => ({ data: [{ attributes: { value_usd: "100" } }] })),
+    getWalletBalances: vi.fn(async () => ({ data: { attributes: {
+      wallet_address: WALLET,
+      total_holdings: 1,
+      balances: [{ network: "solana", address: "TOKEN", symbol: "TEST", value_usd: "100" }],
+    } } })),
     getWalletTrades: vi.fn(async () => ({ data: [
       { attributes: {
         kind: "buy", volume_in_usd: "50", from_token_address: "USDC",
@@ -99,10 +103,41 @@ describe("independent wallet investigations", () => {
     expect(result.behavior.losingPnlTokenCount).toBe(1);
     expect(result.provider.pnlPaginationComplete).toBe(true);
     expect(batch).toHaveBeenCalledOnce();
-    expect(client.getWalletBalances).toHaveBeenCalledWith(WALLET);
+    expect(client.getWalletBalances).toHaveBeenCalledWith(WALLET, { page: 1, perPage: 25 });
+    expect(result.provider.balancePages).toBe(1);
+    expect(result.provider.balanceRecords).toBe(1);
+    expect(result.provider.balancePaginationComplete).toBe(true);
     expect(client.getWalletTrades).toHaveBeenCalledWith(WALLET, expect.objectContaining({ perPage: 25, from: expect.any(String), to: expect.any(String) }));
     expect(client.getWalletTransfers).toHaveBeenCalledWith(WALLET, expect.objectContaining({ perPage: 25, from: expect.any(String), to: expect.any(String) }));
     expect(client.getWalletPnl).toHaveBeenCalledWith(WALLET, { page: 1, perPage: 50 });
+  });
+
+  it("paginates wallet balances until the provider-declared holding total is reached", async () => {
+    const { db } = fakeDatabase();
+    const client = walletClient();
+    const balances = vi.fn(async (_address: string, options?: { page: number; perPage: number }) =>
+      options?.page === 1
+        ? { data: { attributes: {
+            total_holdings: 26,
+            balances: Array.from({ length: 25 }, (_, index) => ({ address: `token-${index}` })),
+          } } }
+        : { data: { attributes: {
+            total_holdings: 26,
+            balances: [{ address: "token-25" }],
+          } } },
+    );
+    client.getWalletBalances = balances;
+
+    const result = await investigateWallet(db, client, WALLET);
+
+    expect(balances).toHaveBeenCalledTimes(2);
+    expect(balances.mock.calls[0]?.[1]).toEqual({ page: 1, perPage: 25 });
+    expect(balances.mock.calls[1]?.[1]).toEqual({ page: 2, perPage: 25 });
+    expect(result.wallet.balanceAssetCount).toBe(26);
+    expect(result.provider.balancePages).toBe(2);
+    expect(result.provider.balanceRecords).toBe(26);
+    expect(result.provider.balancePaginationComplete).toBe(true);
+    expect(result.provider.balanceRecordsTruncated).toBe(false);
   });
 
   it("preserves missing trade USD values as unknown in wallet behaviour", async () => {
