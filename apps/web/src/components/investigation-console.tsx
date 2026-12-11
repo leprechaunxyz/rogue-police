@@ -54,6 +54,7 @@ type Investigation = {
   api_version?: "v2";
   investigationId?: string;
   provider_coverage?: number;
+  provider?: V2TokenResult["provider"];
   related_wallets?: number;
   evidence_coverage?: number;
   independent_domains?: number;
@@ -274,6 +275,7 @@ function v2Display(result: V2TokenResult): Investigation {
   }
   return {
     activity,
+    provider,
     token: {
       address: token.address,
       name: token.name ?? "Unknown token",
