@@ -340,3 +340,14 @@ For each substantive work session, record:
 - Important qualification: this review confirms deployment metadata, schema presence and source-level session implementation. It does not by itself prove a fresh browser cookie round-trip or complete customer authentication; those remain separate runtime/product acceptance checks.
 - No files, D1 rows, secrets, production Workers or production databases were changed during this audit. No tests or builds were run in this review, so no new CI/deployment success is claimed.
 - Next engineering focus: validate the latest full web-to-Worker smoke result, inspect evidence/finding generation and wallet behavioural assessment, then close remaining forensic and UI gaps with regression tests. Continue dual-writing progress and outcomes to this log and Notion Project HQ.
+
+
+### Token pool pagination and bounded top-holder coverage implemented — 2026-12-11
+
+- Live D1 inspection of the latest token smoke case found that the pool collector persisted only page 1 (20 pools), while token trades reached the five-page cap and the holder endpoint returned a bounded 40-holder sample. The previous pool observation was therefore marked partial even when more pages could be collected.
+- Added a page collector for CoinGecko top pools: 20 records/page, up to 10 pages, stop when a short page proves the returned set is complete, otherwise mark the set partial at the page ceiling or on a later-page error. All retrieved pool pages are retained in the case observation and their reserves feed the pool-level fallback calculation.
+- Added explicit holder-sample metadata using the provider's total holder count and the Solana top-holder cap of 40. The observation is complete only when the returned sample covers the entire provider-reported holder set; otherwise it is labelled as a bounded top-holder sample, not a full holder ledger.
+- Persisted provider pagination/sample metrics in the case snapshot and added them to the UI, including the distinction between pool-page completeness and top-holder sample coverage.
+- Added regression tests for multi-page pool collection, the ten-page ceiling, and holder-sample metadata. CI run `48875940491` (run 370, commit `ddb3f08c165d0c3c0105dbd44a1d217e25462d97`) passed: 70 API tests, TypeScript checks, lint and frontend build. The prior run on the API-only commit failed solely because the UI type did not yet expose the new provider fields; corrected in the follow-up commit and verified.
+- Cloudflare staging API build `4b7226ca-effa-4cf0-9bc3-2aae8a2fe34d` and frontend build `01888c4e-7fcf-4b40-9fe8-cb361374d79c` are queued. No deployment or live verification is claimed yet.
+- Next: verify both staging builds, run token smoke, inspect all persisted pool pages and holder sample counts, and ensure the UI clearly labels the holder sample and trade-window uncertainty. Production remains untouched.
