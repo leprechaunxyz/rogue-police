@@ -48,6 +48,28 @@ describe("CoinGeckoClient", () => {
     expect(urls[3].searchParams.get("days")).toBe("365");
   });
 
+  it("uses cursor pagination for wallet activity and page pagination for wallet PnL", async () => {
+    const fetchImpl = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
+      new Response(JSON.stringify({ data: [] }), { status: 200 }),
+    );
+    const client = new CoinGeckoClient({ apiKey: "test", fetchImpl });
+    await client.getWalletTrades("wallet-address", { perPage: 100, cursor: "trade-cursor" });
+    await client.getWalletTransfers("wallet-address", { perPage: 75, cursor: "transfer-cursor" });
+    await client.getWalletPnl("wallet-address", { page: 2, perPage: 300 });
+
+    const urls = fetchImpl.mock.calls.map(([url]) => new URL(String(url)));
+    expect(urls[0].pathname).toContain("/networks/solana/wallets/wallet-address/trades");
+    expect(urls[0].searchParams.get("per_page")).toBe("100");
+    expect(urls[0].searchParams.get("cursor")).toBe("trade-cursor");
+    expect(urls[1].pathname).toContain("/networks/solana/wallets/wallet-address/transfers");
+    expect(urls[1].searchParams.get("per_page")).toBe("75");
+    expect(urls[1].searchParams.get("cursor")).toBe("transfer-cursor");
+    expect(urls[2].pathname).toContain("/wallets/wallet-address/pnl");
+    expect(urls[2].searchParams.get("networks")).toBe("solana");
+    expect(urls[2].searchParams.get("page")).toBe("2");
+    expect(urls[2].searchParams.get("per_page")).toBe("300");
+  });
+
   it("returns a structured rate-limit error without leaking provider response bodies", async () => {
     const fetchImpl = vi.fn(async () =>
       new Response("private provider detail", {
