@@ -73,7 +73,19 @@ describe("independent wallet investigations", () => {
     expect(result.behavior.sellCount).toBe(1);
     expect(result.behavior.buyVolumeUsd).toBe(50);
     expect(result.behavior.sellVolumeUsd).toBe(150);
+    expect(result.behavior.buyVolumeCoverage).toBe(1);
+    expect(result.behavior.sellVolumeCoverage).toBe(1);
+    expect(result.behavior.pricedTradeCoverage).toBe(1);
     expect(result.behavior.netSellVolumeUsd).toBe(100);
+    expect(result.behavioralDna.activityStyle).toBe("two-sided");
+    expect(result.behavioralDna.tradeIntensityPerActiveDay).toBe(1);
+    expect(result.behavioralDna.sellVolumeShare).toBe(0.75);
+    expect(result.behavioralDna.largestSellShare).toBe(1);
+    expect(result.behavioralDna.poolDiversity).toBe(1);
+    expect(result.behavioralDna.tokenBreadth).toBe(1);
+    expect(result.behavioralDna.transferCounterpartyDiversity).toBe(1);
+    expect(result.behavioralDna.pnlWinRate).toBe(0.5);
+    expect(result.behavioralDna.pricedTradeCoverage).toBe(1);
     expect(result.behavior.sellToBuyVolumeRatio).toBe(3);
     expect(result.behavior.largestSellUsd).toBe(150);
     expect(result.behavior.activeTradeDays).toBe(2);
@@ -91,6 +103,28 @@ describe("independent wallet investigations", () => {
     expect(client.getWalletTrades).toHaveBeenCalledWith(WALLET, expect.objectContaining({ perPage: 100, from: expect.any(String), to: expect.any(String) }));
     expect(client.getWalletTransfers).toHaveBeenCalledWith(WALLET, expect.objectContaining({ perPage: 100, from: expect.any(String), to: expect.any(String) }));
     expect(client.getWalletPnl).toHaveBeenCalledWith(WALLET, { page: 1, perPage: 300 });
+  });
+
+  it("preserves missing trade USD values as unknown in wallet behaviour", async () => {
+    const { db } = fakeDatabase();
+    const client = walletClient();
+    client.getWalletTrades = vi.fn(async () => ({
+      data: [
+        { attributes: { kind: "buy", from_token_address: "USDC", to_token_address: "TOKEN", pool_address: "POOL-1" } },
+        { attributes: { kind: "sell", volume_in_usd: "10", from_token_address: "TOKEN", to_token_address: "USDC", pool_address: "POOL-2" } },
+      ],
+      meta: { next_cursor: null },
+    }));
+    const result = await investigateWallet(db, client, WALLET);
+
+    expect(result.behavior.buyVolumeUsd).toBeNull();
+    expect(result.behavior.sellVolumeUsd).toBe(10);
+    expect(result.behavior.buyVolumeCoverage).toBe(0);
+    expect(result.behavior.sellVolumeCoverage).toBe(1);
+    expect(result.behavior.netSellVolumeUsd).toBeNull();
+    expect(result.behavior.pricedTradeCoverage).toBe(0.5);
+    expect(result.behavior.averageTradeUsd).toBe(10);
+    expect(result.behavioralDna.sellVolumeShare).toBe(1);
   });
 
   it("records unavailable wallet endpoints as partial coverage", async () => {
