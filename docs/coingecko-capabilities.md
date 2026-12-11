@@ -74,3 +74,15 @@ The returned trade records included transaction senders, pool addresses, trade k
 This confirms that the staging credential is accepted for these token endpoint calls. It does **not** establish production-key entitlement, full cursor/page coverage, historical depth, or wallet endpoint entitlement. The four wallet endpoint families below still require their own live staging tests before wallet completeness can be claimed.
 
 The successful requests followed a code correction to bind the Worker global `fetch` receiver correctly. The pre-fix failed case remains in staging as diagnostic history; later successful cases are separately persisted. No production Worker or production D1 data was changed.
+
+
+## Storage-aware collection bounds
+
+High-activity Solana assets can return raw trade and transfer pages large enough to exceed D1's per-observation JSON safety bound. The collector now uses bounded page sizes to keep evidence payloads within the persisted-observation envelope:
+
+- Token trades: 25 records per page, at most 5 cursor pages.
+- Wallet trades and transfers: 25 records per page, at most 5 cursor pages each.
+- Wallet PnL: 50 token-stat records per page, at most 5 pages.
+- Raw observation payload guard: 1 MiB per observation. The guard fails closed rather than silently truncating source evidence.
+
+These are collection ceilings, not claims of complete history. Cursor exhaustion, returned record counts, effective time windows and endpoint completeness remain explicitly recorded. A bounded sample must not be presented as the full token or wallet history.
