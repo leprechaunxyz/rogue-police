@@ -89,6 +89,11 @@ describe("persistInvestigationCase", () => {
     expect(batch.mock.calls[0][0]).toHaveLength(8);
     expect(prepared[0]?.sql).toContain("INSERT INTO entities");
     expect(batch.mock.calls[0][0][0]).toBeDefined();
+    const audit = prepared.find((item) => item.sql.includes("INSERT INTO audit_events"));
+    expect(audit?.sql).toContain("json_object");
+    expect(audit?.sql).toContain("'subjectEntityId'");
+    expect(audit?.values).toContain("token");
+    expect(audit?.values).toContain("So11111111111111111111111111111111111111112");
     expect(statement.first).toHaveBeenCalledOnce();
   });
 
