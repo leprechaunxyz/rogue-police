@@ -110,6 +110,58 @@ describe("Worker API v2", () => {
     expect((await response.json() as { error: { code: string } }).error.code).toBe("INVALID_CLIENT");
   });
 
+  it("blocks exhausted scan quotas before calling CoinGecko", async () => {
+    const limitedDb = {
+      prepare: () => ({
+        bind() { return this; },
+        first: async () => null,
+        all: async () => ({ success: true, results: [] }),
+        run: async () => ({ success: true }),
+      }),
+      batch: async () => [],
+    } as unknown as D1Database;
+    const response = await worker.fetch(
+      new Request("https://api.example.test/api/v2/investigations/token", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-RP-Client": "12345678-1234-1234-1234-123456789abc",
+          "CF-Connecting-IP": "203.0.113.10",
+        },
+        body: JSON.stringify({ mint: "So11111111111111111111111111111111111111112" }),
+      }),
+      { DB: limitedDb, COINGECKO_API_KEY: "test" },
+    );
+    expect(response.status).toBe(429);
+    expect(response.headers.get("retry-after")).toBeTruthy();
+    expect((await response.json() as { error: { code: string } }).error.code).toBe("RATE_LIMITED");
+  });
+
+  it("fails closed when the rate-limit database check errors", async () => {
+    const brokenDb = {
+      prepare: () => ({
+        bind() { return this; },
+        first: async () => { throw new Error("D1 unavailable"); },
+        all: async () => ({ success: true, results: [] }),
+        run: async () => ({ success: true }),
+      }),
+      batch: async () => [],
+    } as unknown as D1Database;
+    const response = await worker.fetch(
+      new Request("https://api.example.test/api/v2/investigations/token", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-RP-Client": "12345678-1234-1234-1234-123456789abc",
+        },
+        body: JSON.stringify({ mint: "So11111111111111111111111111111111111111112" }),
+      }),
+      { DB: brokenDb, COINGECKO_API_KEY: "test" },
+    );
+    expect(response.status).toBe(503);
+    expect((await response.json() as { error: { code: string } }).error.code).toBe("RATE_LIMIT_UNAVAILABLE");
+  });
+
   it("fails closed when CoinGecko credentials are not configured", async () => {
     const response = await worker.fetch(
       new Request("https://api.example.test/api/v2/investigations/token", {
