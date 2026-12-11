@@ -79,7 +79,7 @@ describe("Worker API v2", () => {
     expect(response.status).toBe(429);
     expect(response.headers.get("retry-after")).toBeTruthy();
     expect((await response.json() as { error: { code: string } }).error.code).toBe("SESSION_RATE_LIMITED");
-    expect(first).toHaveBeenCalledTimes(2);
+    expect(first).toHaveBeenCalledOnce();
   });
 
   it("does not trust a spoofed X-RP-Client header", async () => {
