@@ -217,7 +217,7 @@ async function captureTokenTrades(
   address: string,
   client: CoinGeckoTokenSource,
 ): Promise<ProviderCall> {
-  const endpoint = `/onchain/networks/solana/tokens/${address}/trades?trading_period=30d&per_page=100&include_anomalous=true`;
+  const endpoint = `/onchain/networks/solana/tokens/${address}/trades?trading_period=30d&per_page=25&include_anomalous=true`;
   const pages: unknown[] = [];
   let cursor: string | undefined;
   let complete = false;
@@ -228,7 +228,7 @@ async function captureTokenTrades(
   for (let page = 0; page < 5; page += 1) {
     try {
       const payload = await client.getTokenTrades(address, {
-        perPage: 100,
+        perPage: 25,
         cursor,
         tradingPeriod: "30d",
         includeAnomalous: true,
@@ -268,7 +268,7 @@ async function captureTokenTrades(
     errorMessage: failure instanceof Error ? failure.message : failure ? "Token trade request failed." : undefined,
     pagination: {
       pageCount: pages.length,
-      pageSize: 100,
+      pageSize: 25,
       pageLimit: 5,
       requestedWindowDays: 30,
       complete,
