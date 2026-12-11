@@ -84,6 +84,39 @@ describe("Worker API v2", () => {
     expect(await response.json()).toEqual({ items: [] });
   });
 
+  it("returns only the current session's saved wallet graph", async () => {
+    const response = await worker.fetch(
+      new Request("https://api.example.test/api/v2/graph/wallet/11111111111111111111111111111111", {
+        headers: { "X-RP-Client": "12345678-1234-1234-1234-123456789abc" },
+      }),
+      { DB: healthyDb },
+    );
+    const body = await response.json() as { result: { walletAddress: string; connectionCount: number } };
+    expect(response.status).toBe(200);
+    expect(body.result.walletAddress).toBe("11111111111111111111111111111111");
+    expect(body.result.connectionCount).toBe(0);
+  });
+
+  it("rejects malformed wallet graph addresses", async () => {
+    const response = await worker.fetch(
+      new Request("https://api.example.test/api/v2/graph/wallet/not-a-wallet", {
+        headers: { "X-RP-Client": "12345678-1234-1234-1234-123456789abc" },
+      }),
+      { DB: healthyDb },
+    );
+    expect(response.status).toBe(400);
+    expect((await response.json() as { error: { code: string } }).error.code).toBe("INVALID_WALLET");
+  });
+
+  it("requires a browser session for wallet graph reads", async () => {
+    const response = await worker.fetch(
+      new Request("https://api.example.test/api/v2/graph/wallet/11111111111111111111111111111111"),
+      { DB: healthyDb },
+    );
+    expect(response.status).toBe(400);
+    expect((await response.json() as { error: { code: string } }).error.code).toBe("INVALID_CLIENT");
+  });
+
   it("does not disclose investigations to a different browser session", async () => {
     const response = await worker.fetch(
       new Request("https://api.example.test/api/v2/investigations/case-123", {
