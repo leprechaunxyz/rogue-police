@@ -605,9 +605,29 @@ function v2WalletCaseDisplay(data: V2Case): WalletInvestigation {
       })
     : [];
 
+  const annotations = Array.isArray(report.annotations)
+    ? report.annotations.flatMap((item) => {
+        const annotation = asRecord(item);
+        const sourceKey = annotation.sourceKey;
+        if (
+          sourceKey !== "balances" &&
+          sourceKey !== "trades" &&
+          sourceKey !== "transfers" &&
+          sourceKey !== "pnl"
+        ) return [];
+        return [{
+          id: String(annotation.id ?? ""),
+          title: String(annotation.title ?? "Observed sample note"),
+          detail: String(annotation.detail ?? ""),
+          sourceKey,
+        }];
+      })
+    : [];
+
   return {
     investigationId: String(investigation.id ?? ""),
     status: investigation.status === "failed" ? "failed" : "partial",
+    annotations,
     wallet: {
       address: String(wallet.address ?? subject.address ?? ""),
       balanceAssetCount: asNumber(wallet.balanceAssetCount) ?? 0,
