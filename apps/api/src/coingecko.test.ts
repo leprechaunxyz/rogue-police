@@ -36,12 +36,16 @@ describe("CoinGeckoClient", () => {
       new Response(JSON.stringify({ data: [] }), { status: 200 }),
     );
     const client = new CoinGeckoClient({ apiKey: "test", fetchImpl });
-    await client.getTokenTrades("mint-address");
+    await client.getTokenTrades("mint-address", { perPage: 100, cursor: "trade-cursor", tradingPeriod: "30d", includeAnomalous: true });
     await client.getTokenOhlcv("mint-address", "hour", 5, 2000);
     await client.getPoolTrades("pool-address");
     await client.getHoldersChart("mint-address", 500);
     const urls = fetchImpl.mock.calls.map(([url]) => new URL(String(url)));
     expect(urls[0].pathname).toContain("/tokens/mint-address/trades");
+    expect(urls[0].searchParams.get("per_page")).toBe("100");
+    expect(urls[0].searchParams.get("trading_period")).toBe("30d");
+    expect(urls[0].searchParams.get("include_anomalous")).toBe("true");
+    expect(urls[0].searchParams.get("cursor")).toBe("trade-cursor");
     expect(urls[1].searchParams.get("aggregate")).toBe("5");
     expect(urls[1].searchParams.get("limit")).toBe("1000");
     expect(urls[2].pathname).toContain("/pools/pool-address/trades");
