@@ -23,10 +23,10 @@ The current collector fetches the first pool page and up to 40 top holders, but 
 |---|---|---|
 | Distribution | Top 10% of supply controls at least 60% | Risk severity 70 |
 | Distribution | Top 10% of supply controls at most 20% | Reassuring severity 60 |
-| Authority | Mint authority is a known non-null address | Risk severity 65 |
-| Authority | Mint authority is explicitly null | Reassuring severity 60 |
-| Authority | Freeze authority is a known non-null address | Risk severity 70 |
-| Authority | Freeze authority is explicitly null | Reassuring severity 60 |
+| Authority | Mint authority is a concrete non-sentinel address string | Risk severity 65 |
+| Authority | Mint authority is explicitly null or CoinGecko's `no` / no-authority sentinel | Reassuring severity 60 |
+| Authority | Freeze authority is a concrete non-sentinel address string | Risk severity 70 |
+| Authority | Freeze authority is explicitly null or CoinGecko's `no` / no-authority sentinel | Reassuring severity 60 |
 | Token security | CoinGecko provider flag says honeypot=true | Risk severity 90 |
 | Token security | Provider flag says honeypot=false | Reassuring severity 55 |
 | Liquidity | Total reserve / market cap below 1% | Risk severity 65 |
@@ -38,7 +38,7 @@ The 20–60% top-holder range and 1–10% liquidity ratio are not forced into a 
 
 - CoinGecko holder distribution is beta. The distribution includes exchange and treasury wallets. Concentration is a distribution fact, not proof of common ownership, coordination, insider status or manipulation.
 - An active mint or freeze authority is an administrative control risk, not proof that the authority has been abused.
-- A null authority is treated as revoked only when the field is explicitly present and null. Missing or `unknown` values are unresolved.
+- CoinGecko returns the literal string `no` as well as `null` for absent/revoked authorities. `no`, `none`, `null`, `false` and `0` are provider sentinel values, not addresses. Missing, empty or `unknown` values are unresolved. Only a concrete non-sentinel address string is treated as active.
 - CoinGecko's honeypot flag is preserved as a provider observation. A false flag does not establish safety or guarantee sellability.
 - Liquidity-to-market-cap is a coarse depth indicator. It is not an exit simulation and cannot guarantee execution at a given size.
 - Top-holder wallet addresses are stored as observed token-to-wallet graph relationships. A holder relationship alone is neutral and does not add risk.
