@@ -131,6 +131,14 @@ This is the version-controlled companion to the **Rogue Police — Project HQ** 
 - Cloudflare API build `e81d1fc9-fbf6-4e9d-b96d-b7acc9ba5cf1` and web build `a68e90c3-cfe2-40ca-a176-aea29170db63` were queued for the same source commit. Both include the aggregator fix and corrected tests.
 - No new deployment claimed yet.
 
+## 2026-12-11 — Cloudflare CoinGecko secret inventory verified
+
+- Checked Cloudflare's Worker secret-binding inventory directly for `rogue-police-api` (production) and `rogue-police-api-staging` (staging).
+- Production `rogue-police-api` has a `secret_text` binding named `COINGECKO_API_KEY`. This confirms the CoinGecko key is already configured on the production API Worker.
+- Staging `rogue-police-api-staging` currently has no secret bindings. Therefore staging provider calls remain unconfigured.
+- Cloudflare exposes the secret binding name/type but does not return the secret value through the list operation. The production value cannot be read back or copied programmatically; it must be securely re-entered into staging by an authorized operator (Cloudflare dashboard or secure secret-management workflow). Do not paste it into chat, source code, Notion, or GitHub.
+- No secret values were accessed, changed, rotated, or logged. No production or staging configuration was mutated during this audit.
+
 ## Entry template
 
 For each substantive work session, record:
