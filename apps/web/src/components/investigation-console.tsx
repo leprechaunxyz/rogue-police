@@ -449,7 +449,7 @@ export default function InvestigationConsole() {
     }
     setWalletLoading(true);
     try {
-      const data = await request("/api/wallet-investigation", {
+      const data = await request(v2Available ? "/api/v2/investigations/wallet" : "/api/wallet-investigation", {
         method: "POST",
         body: JSON.stringify({ address }),
       });
@@ -510,11 +510,12 @@ export default function InvestigationConsole() {
         <p className="eyebrow">INVESTIGATE BEHAVIOUR. CONNECT THE EVIDENCE.</p>
         <h1>Look beyond the token.<br /><span>Follow the behaviour.</span></h1>
         <p className="intro">Investigate Solana tokens through liquidity, holder distribution and wallet history. Every conclusion carries its evidence, confidence and known limitations.</p>
+        {v2Available && !coinGeckoReady && <div className="error-banner" role="status">CoinGecko data access is not configured in this Cloudflare environment. Token and wallet investigations are paused until the COINGECKO_API_KEY Worker secret is provisioned.</div>}
         <form className="search-panel" onSubmit={investigate}>
           <label htmlFor="mint">SOLANA TOKEN MINT ADDRESS</label>
           <div className="search-row">
             <input id="mint" autoComplete="off" spellCheck={false} value={mint} onChange={(event) => setMint(event.target.value)} placeholder="Paste token mint address…" />
-            <button type="submit" disabled={loading}>{loading ? "INVESTIGATING…" : "INVESTIGATE ↗"}</button>
+            <button type="submit" disabled={loading || (v2Available && !coinGeckoReady)}>{loading ? "INVESTIGATING…" : "INVESTIGATE ↗"}</button>
           </div>
           <div className="form-foot"><span>CoinGecko-exclusive data</span><span>No wallet connection required</span><span>Read-only investigation</span></div>
         </form>
