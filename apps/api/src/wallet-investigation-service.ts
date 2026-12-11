@@ -33,8 +33,10 @@ type EndpointKey = "balances" | "trades" | "transfers" | "pnl";
 const ADDRESS_PATTERN = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const PAGE_SIZE = 25;
 const BALANCE_PAGE_SIZE = 25;
-const PNL_PAGE_SIZE = 50;
-const MAX_PAGES = 5;
+const PNL_PAGE_SIZE = 300;
+const MAX_BALANCE_PAGES = 5;
+const MAX_ACTIVITY_PAGES = 10;
+const MAX_PNL_PAGES = 5;
 const DEFAULT_ACTIVITY_WINDOW_DAYS = 30;
 
 interface PaginationSummary extends Record<string, unknown> {
@@ -98,6 +100,22 @@ function rowAttributes(row: unknown): Record<string, unknown> {
   return record(record(row).attributes);
 }
 
+function timestampMilliseconds(value: unknown): number | null {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return value < 1_000_000_000_000 ? value * 1000 : value;
+  }
+  if (typeof value === "string" && value.trim()) {
+    const trimmed = value.trim();
+    if (/^\\d+(?:\\.\\d+)?$/.test(trimmed)) {
+      const numeric = Number(trimmed);
+      return numeric < 1_000_000_000_000 ? numeric * 1000 : numeric;
+    }
+    const parsed = Date.parse(trimmed);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+  return null;
+}
+
 function rounded(value: number | null): number | null {
   return value === null ? null : Math.round(value * 100) / 100;
 }
@@ -154,7 +172,7 @@ async function captureBalances(
   let complete = false;
   let failure: ReturnType<typeof errorDetails> | undefined;
 
-  for (let page = 1; page <= MAX_PAGES; page += 1) {
+  for (let page = 1; page <= MAX_BALANCE_PAGES; page += 1) {
     let payload: unknown;
     try {
       payload = await runPage({ page, perPage: BALANCE_PAGE_SIZE });
@@ -185,7 +203,7 @@ async function captureBalances(
     complete: complete && !failure,
     nextCursor: null,
     pageSize: BALANCE_PAGE_SIZE,
-    pageLimit: MAX_PAGES,
+    pageLimit: MAX_BALANCE_PAGES,
     windowDays: 0,
     mode: "page",
     totalRecords,
@@ -216,7 +234,7 @@ async function capturePaged(
   let returnedRecordCount = 0;
   let failure: ReturnType<typeof errorDetails> | undefined;
 
-  for (let pageNumber = 1; pageNumber <= MAX_PAGES; pageNumber += 1) {
+  for (let pageNumber = 1; pageNumber <= MAX_ACTIVITY_PAGES; pageNumber += 1) {
     let payload: unknown;
     try {
       payload = await runPage({ perPage: PAGE_SIZE, ...window, ...(cursor ? { cursor } : {}) });
@@ -254,7 +272,7 @@ async function capturePaged(
     complete: complete && !failure,
     nextCursor,
     pageSize: PAGE_SIZE,
-    pageLimit: MAX_PAGES,
+    pageLimit: MAX_ACTIVITY_PAGES,
     windowDays: DEFAULT_ACTIVITY_WINDOW_DAYS,
     windowStart: window.from,
     windowEnd: window.to,
@@ -282,7 +300,7 @@ async function capturePnl(
   let complete = false;
   let failure: ReturnType<typeof errorDetails> | undefined;
 
-  for (let page = 1; page <= MAX_PAGES; page += 1) {
+  for (let page = 1; page <= MAX_PNL_PAGES; page += 1) {
     let payload: unknown;
     try {
       payload = await runPage({ page, perPage: PNL_PAGE_SIZE });
@@ -316,7 +334,7 @@ async function capturePnl(
     complete: complete && !failure,
     nextCursor: null,
     pageSize: PNL_PAGE_SIZE,
-    pageLimit: MAX_PAGES,
+    pageLimit: MAX_PNL_PAGES,
     windowDays: 0,
     mode: "page",
     totalRecords,
@@ -335,7 +353,8 @@ async function capturePnl(
 
 /**
  * Independent wallet profile. Trade and transfer cursors are followed within
- * a bounded five-page / 30-day window; PnL token statistics are page-paginated.
+ * a bounded ten-page / 30-day window; PnL token statistics are paginated in
+ * five provider-maximum pages of 300 token rows.
  * This service still emits no behavioural
  * safety verdict until evidence semantics and historical coverage are audited.
  */
@@ -392,8 +411,8 @@ export async function investigateWallet(
   const sellVolumeCoverage = sellTrades.length ? sellVolumeValues.length / sellTrades.length : 0;
   const pricedTradeCoverage = totalDirectionalTrades ? pricedTradeCount / totalDirectionalTrades : 0;
   const activeTradeDays = uniqueStrings(tradeAttributes.map((item) => {
-    const timestamp = typeof item.block_timestamp === "string" ? Date.parse(item.block_timestamp) : NaN;
-    return Number.isFinite(timestamp) ? new Date(timestamp).toISOString().slice(0, 10) : "";
+    const timestamp = timestampMilliseconds(item.block_timestamp);
+    return timestamp !== null ? new Date(timestamp).toISOString().slice(0, 10) : "";
   }));
   const uniqueTradedTokens = uniqueStrings(tradeAttributes.map((item) => {
     if (item.kind === "buy") return item.to_token_address;
@@ -513,26 +532,31 @@ export async function investigateWallet(
     activityRecordsTruncated: tradesPagination.hasMore === true || transfersPagination.hasMore === true,
     pnlPages: pnlPagination.pageCount ?? 0,
     pnlRecords: pnlStats.length,
+    pnlTotalRecords: pnlPagination.totalRecords ?? null,
     pnlPaginationComplete: pnlPagination.complete === true,
+    pnlRecordsTruncated: pnlPagination.hasMore === true,
   };
 
   const persisted = await persistInvestigationCase(db, {
     subject: { type: "wallet", address },
     status: successful.length === 0 ? "failed" : "partial",
     assessment,
-    methodologyVersion: "rp-wallet-observation-v5",
-    methodologyDescription: "Independent Solana wallet source capture with bounded CoinGecko cursor pagination and a descriptive multi-dimensional behavioural fingerprint. No identity, intent or behavioural risk conclusion is inferred.",
+    methodologyVersion: "rp-wallet-observation-v6",
+    methodologyDescription: "Independent Solana wallet source capture with ten-page CoinGecko activity cursor pagination, bounded 300-row PnL pages, and a descriptive multi-dimensional behavioural fingerprint. No identity, intent or behavioural risk conclusion is inferred.",
     methodologyConfiguration: {
-      version: "rp-wallet-observation-v5",
+      version: "rp-wallet-observation-v6",
       provider: "CoinGecko",
       network: "solana",
       pageSize: PAGE_SIZE,
-      maxPagesPerActivityEndpoint: MAX_PAGES,
+      maxPagesPerActivityEndpoint: MAX_ACTIVITY_PAGES,
+      pnlPageSize: PNL_PAGE_SIZE,
+      maxPnlPages: MAX_PNL_PAGES,
       activityWindowDays: DEFAULT_ACTIVITY_WINDOW_DAYS,
       verdictPolicy: "INSUFFICIENT DATA until behavioural evidence and source coverage are validated",
       limitations: [
         "Trades and transfers use the provider's explicit 30-day activity window.",
-        "Cursor pagination is bounded to five pages per activity endpoint; a remaining cursor means the response is partial.",
+        "Trade and transfer cursor pagination is bounded to ten pages per activity endpoint; a remaining cursor means the response is partial.",
+        "PnL token statistics are bounded to five pages of 300 rows; the provider total is retained and a larger total remains partial.",
         "Balances and PnL are current provider snapshots, not a historical balance ledger.",
         "PnL is descriptive and is not, by itself, evidence of manipulation.",
         "CoinGecko PnL coverage is limited to tokens traded on supported GeckoTerminal DEXs; native SOL is not covered and gas fees are excluded.",
