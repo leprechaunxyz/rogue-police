@@ -432,6 +432,20 @@ export default function InvestigationConsole() {
           <article className="metric-card"><p className="micro-label">OBSERVED TRADES</p><strong>{walletResult.wallet.observedTradeCount}</strong><p>Returned trades from the explicit {walletResult.provider.activityWindowDays}-day window.</p></article>
           <article className="metric-card"><p className="micro-label">OBSERVED TRANSFERS</p><strong>{walletResult.wallet.observedTransferCount}</strong><p>Returned transfers from the explicit {walletResult.provider.activityWindowDays}-day window.</p></article>
         </div>
+        <div className="section-heading"><span>30-DAY OBSERVED BEHAVIOUR</span><span>DESCRIPTIVE ONLY</span></div>
+        <div className="metric-grid">
+          <article className="metric-card"><p className="micro-label">BUY VOLUME</p><strong>{money(walletResult.behavior.buyVolumeUsd)}</strong><p>{walletResult.behavior.buyCount} observed buys.</p></article>
+          <article className="metric-card"><p className="micro-label">SELL VOLUME</p><strong>{money(walletResult.behavior.sellVolumeUsd)}</strong><p>{walletResult.behavior.sellCount} observed sells.</p></article>
+          <article className="metric-card"><p className="micro-label">NET SELL FLOW</p><strong>{money(walletResult.behavior.netSellVolumeUsd)}</strong><p>Sell volume minus buy volume; not market impact.</p></article>
+          <article className="metric-card"><p className="micro-label">SELL / BUY RATIO</p><strong>{walletResult.behavior.sellToBuyVolumeRatio == null ? "—" : walletResult.behavior.sellToBuyVolumeRatio.toFixed(2) + "×"}</strong><p>Unavailable when no buy volume was observed.</p></article>
+        </div>
+        <div className="metric-grid two">
+          <article className="metric-card"><p className="micro-label">LARGEST OBSERVED SELL</p><strong>{money(walletResult.behavior.largestSellUsd)}</strong><p>Largest single sell in the retrieved window.</p></article>
+          <article className="metric-card"><p className="micro-label">ACTIVE TRADE DAYS</p><strong>{walletResult.behavior.activeTradeDays}</strong><p>Distinct UTC dates with returned trades.</p></article>
+          <article className="metric-card"><p className="micro-label">TRANSFER COUNTERPARTIES</p><strong>{walletResult.behavior.uniqueTransferCounterparties}</strong><p>Distinct addresses observed on incoming/outgoing transfers; not ownership links.</p></article>
+          <article className="metric-card"><p className="micro-label">TRADED TOKENS / POOLS</p><strong>{walletResult.behavior.uniqueTradedTokens} / {walletResult.behavior.uniquePools}</strong><p>Distinct target tokens and pools in returned trades.</p></article>
+        </div>
+        <p className="muted">These are descriptive aggregates from CoinGecko-observed activity. They do not establish intent, common ownership, manipulation, causation or price impact.</p>
         <div className="metric-grid two">
           <article className="metric-card"><p className="micro-label">REALISED PnL (PROVIDER)</p><strong>{money(walletResult.wallet.realizedPnlUsd)}</strong><p>Provider-reported PnL across supported DEX tokens; native SOL and gas are excluded.</p></article>
           <article className="metric-card"><p className="micro-label">UNREALISED PnL (PROVIDER)</p><strong>{money(walletResult.wallet.unrealizedPnlUsd)}</strong><p>Unrealised value for the provider&apos;s supported Solana token set; not a full balance ledger.</p></article>
