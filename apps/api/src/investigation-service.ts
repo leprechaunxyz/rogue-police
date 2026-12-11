@@ -316,6 +316,11 @@ export async function investigateToken(
   const poolAttrs = poolRows.map((item) => record(record(item).attributes));
   const holdersPayload = byKey.get("top_holders")?.payload;
   const holders = extractTopHolders(holdersPayload);
+  const topTenHolders = holders.slice(0, 10);
+  const top10HolderConcentrationPct = topTenHolders.length === 10 &&
+    topTenHolders.every((holder) => numeric(holder.percentage) !== null)
+    ? Number(topTenHolders.reduce((sum, holder) => sum + (numeric(holder.percentage) ?? 0), 0).toFixed(3))
+    : null;
   const tradePages = array(record(byKey.get("trades")?.payload).pages);
   const tradeRows = tradePages.flatMap((page) => array(record(page).data));
   const tradeAttributes = tradeRows.map((row) => record(record(row).attributes));
@@ -658,6 +663,8 @@ export async function investigateToken(
         fdvUsd: numeric(tokenAttrs.fdv_usd),
         liquidityUsd: liquidity,
         volume24hUsd: numeric(record(tokenAttrs.volume_usd).h24),
+        top10HolderConcentrationPct,
+        topHoldersSampled: holders.length,
       },
       activity,
       relatedWallets: new Set(evidence
