@@ -130,6 +130,10 @@ type WalletInvestigation = {
     tradePages: number;
     transferPages: number;
     activityRecordsTruncated: boolean;
+    balancePages: number;
+    balanceRecords: number;
+    balancePaginationComplete: boolean;
+    balanceRecordsTruncated: boolean;
     pnlPages: number;
     pnlRecords: number;
     pnlPaginationComplete: boolean;
@@ -504,6 +508,10 @@ function v2WalletCaseDisplay(data: V2Case): WalletInvestigation {
       tradePages: asNumber(provider.tradePages) ?? 0,
       transferPages: asNumber(provider.transferPages) ?? 0,
       activityRecordsTruncated: provider.activityRecordsTruncated === true,
+      balancePages: asNumber(provider.balancePages) ?? 0,
+      balanceRecords: asNumber(provider.balanceRecords) ?? asNumber(wallet.balanceAssetCount) ?? 0,
+      balancePaginationComplete: provider.balancePaginationComplete === true,
+      balanceRecordsTruncated: provider.balanceRecordsTruncated === true,
       pnlPages: asNumber(provider.pnlPages) ?? 0,
       pnlRecords: asNumber(provider.pnlRecords) ?? 0,
       pnlPaginationComplete: provider.pnlPaginationComplete === true,
@@ -814,7 +822,7 @@ export default function InvestigationConsole() {
           <div className="asset-price"><strong>{walletResult.assessment.verdict}</strong><span>No safety verdict inferred</span></div>
         </article>
         <div className="metric-grid">
-          <article className="metric-card"><p className="micro-label">TOKEN BALANCES</p><strong>{walletResult.wallet.balanceAssetCount}</strong><p>Assets returned in the current response.</p></article>
+          <article className="metric-card"><p className="micro-label">TOKEN BALANCES</p><strong>{walletResult.wallet.balanceAssetCount}</strong><p>Assets returned across the current balance snapshot.</p></article>
           <article className="metric-card"><p className="micro-label">OBSERVED TRADES</p><strong>{walletResult.wallet.observedTradeCount}</strong><p>Returned trades from the explicit {walletResult.provider.activityWindowDays}-day window.</p></article>
           <article className="metric-card"><p className="micro-label">OBSERVED TRANSFERS</p><strong>{walletResult.wallet.observedTransferCount}</strong><p>Returned transfers from the explicit {walletResult.provider.activityWindowDays}-day window.</p></article>
         </div>
@@ -853,6 +861,7 @@ export default function InvestigationConsole() {
           <div className="panel-heading"><h3>Source coverage and limitations</h3><span>{walletResult.provider.successfulEndpoints.length}/4 endpoints responded</span></div>
           <div className="detail-row"><span>Activity window</span><b>{walletResult.provider.activityWindowDays > 0 ? `Explicit ${walletResult.provider.activityWindowDays}-day range` : "Unknown range"}; not lifetime history</b></div>
           <div className="detail-row"><span>Exact UTC range</span><b>{formatUnixSeconds(walletResult.provider.activityWindowStart)} — {formatUnixSeconds(walletResult.provider.activityWindowEnd)}</b></div>
+          <div className="detail-row"><span>Balance snapshot</span><b>{walletResult.provider.balanceRecords} assets across {walletResult.provider.balancePages} pages · {walletResult.provider.balancePaginationComplete ? "complete for provider-declared total" : walletResult.provider.balanceRecordsTruncated ? "page limit reached; more holdings remain" : "partial or unverified"}</b></div>
           <div className="detail-row"><span>History completeness</span><b>{walletResult.provider.historyCompleteness.replaceAll("_", " ")}</b></div>
           <div className="detail-row"><span>Cursor pagination</span><b>{walletResult.provider.paginationComplete ? "Complete within the 30-day range" : walletResult.provider.activityRecordsTruncated ? "Page limit reached; more records remain" : "Incomplete or unverified"}</b></div>
           <div className="detail-row"><span>Pages retrieved</span><b>{walletResult.provider.tradePages} trades · {walletResult.provider.transferPages} transfers</b></div>
