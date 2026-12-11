@@ -879,3 +879,11 @@ For each substantive work session, record:
 - CI run `48894965279` (run 543) passed all stages for API reason/test correction. CI run `48894994333` (run 544) passed all stages for UI singular/plural labels.
 - Test fixture correctly has one of ten windows with a cursor; live smoke had all ten. Diagnostics now pluralize both cases correctly.
 - Cloudflare API build `de4a98bf-117d-45f9-8fb4-b3ee754d51b4` and web build `9ea85d12-f5fb-4acc-90cc-eb63b822ea37` queued. Current versions remain API `4a55d81b-eeff-489e-9b9f-0c3f460b90d7`, web `47ea6002-fc9f-461b-ba4e-8b6b9269813a` until builds complete. No scoring changes.
+
+
+### Sell-impact pool selection refined from staging observations — 2026-12-11
+
+- Read-only staging D1 inspection shows 200 token pools across Raydium CLMM, Orca, Raydium, Meteora, PumpSwap, ZeroFi, PancakeSwap v3, and Meteora DAMM v2. Top trade pools by count are ZeroFi/PancakeSwap (not supported by liquidity_events), so blindly selecting the top pool would fail.
+- Supported PumpSwap pools with observed sells exist. `FnzKY6x7entQ1eR3D225dQyT7ybfka4PskBMQhb8L3CC` (ANSEM/SOL) was created 2026-06-16 and has one sampled sell; it can support a 30-day history. `45YzTFoNHrkgvg2UDmCGGALhYcarVXutu3C3Y4bwBkWX` (TA/SOL) has four sampled sells but was created hours before the smoke, so it cannot provide 30 days of history.
+- Selection should weigh DEX support, pool age, and sell count: prefer supported PumpSwap/Meteora DAMM v2 pools with at least one sell and >=29 days of existence; otherwise select best supported pool and report age/coverage limitation. Unsupported DEXes must not be used for liquidity events.
+- Pool OHLCV works across DEXes; liquidity events are limited to PumpSwap and Meteora DAMM v2. Keep price and liquidity observations separate so OHLCV can still be captured when liquidity events are unavailable.
