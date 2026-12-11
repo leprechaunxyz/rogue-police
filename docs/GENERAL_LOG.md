@@ -407,3 +407,17 @@ For each substantive work session, record:
 - Live token case remains `partial` / `INSUFFICIENT DATA`: 2 of 6 source observations complete, 4 incomplete, none unavailable. The pool collector returned 200 records across 10 pages and reports more may remain; the top-holder endpoint returned 40 of 3,921,601 holders; trade pagination remains bounded. The wallet smoke case has 4/4 successful sources and a complete one-page balance snapshot, but remains `INSUFFICIENT DATA` because wallet risk rules are not calibrated.
 - The first smoke attempt raced the API deployment and saw the previous response shape; rerunning after the active API version changed passed. Production Worker/D1 and Vercel remain untouched.
 - Next: improve token trade pagination coverage without exceeding the D1 observation-size guard; audit the provider's remaining pool/trade limits and wallet PnL sample representation; continue calibrating wallet evidence before enabling risk scoring.
+
+
+### Trade sample time-span visibility and adaptive D1 payload budget — 2026-12-11
+
+- The live 375-record token-trade sample spanned only one second for Wrapped SOL. The report now exposes the actual sampled timestamp range/span so a `trading_period=30d` request cannot be mistaken for 30 days of retrieved history.
+- Expanded the cursor collector to 75 records/page and up to 10 pages, with a 900,000-byte observation payload budget. If the next raw page would exceed the budget, it is not persisted; the cursor remains resumable and the observation is marked partial. Regression test verifies the byte-budget stop.
+- Live staging now retrieves 750 trade records across 10 pages, with a 5-second sampled span. The persisted D1 observation is 783,842 bytes, below the 900,000-byte budget and the 1 MiB storage guard; cursor remains, so the 30-day window is still unverified.
+- Added `sampleStart`, `sampleEnd`, `sampleSpanSeconds`, `payloadBytes`, `sizeLimitReached`, and `returnedRecordCount` to pagination metadata and snapshot provider coverage. UI shows record count, page count, sampled span, byte-budget status, and the unverified 30-day window.
+- CI run `48880392714` (run 395, commit `7fe2d146d6f64192134d8770832aee5534e9950b`) passed: 72 API tests, lint, typecheck, Worker bundle and frontend build.
+- Staging API build `71b3f05c-d401-440c-9370-f335ab9431c5` deployed API version `ebb4ed7f-580d-4870-af51-875560894471`; frontend build `2a405687-6b75-4485-861a-6409450ebcfa` deployed web version `d98862bd-ae31-45e1-ad23-466b5147d891`. Both are at 100% staging traffic.
+- Staging smoke run `48880095147` (run 16, attempt 2) passed, including persisted pagination metadata and session isolation. Token case remains `partial` / `INSUFFICIENT DATA`: 2/6 source observations complete, 4 incomplete, none unavailable. Pools remain capped at 200; top holders are 40 of 3,921,623; holder chart is 27/30 beta points and excluded from scoring.
+- The wallet smoke case has four successful sources and a complete one-page balance snapshot, but still returns `INSUFFICIENT DATA` because wallet risk methodology is not calibrated.
+- Production Worker/D1 and Vercel remain untouched.
+- Next: inspect CoinGecko's daily pool OHLCV capability for a true 30-day aggregate time series; continue wallet PnL sample coverage and evidence calibration.
