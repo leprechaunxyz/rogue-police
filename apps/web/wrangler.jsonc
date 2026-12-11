@@ -21,6 +21,11 @@
   "vars": {
     "ROGUE_POLICE_API_URL": "https://rogue-police-api-staging.leprechaunxyz.workers.dev"
   },
+  "previews": {
+    "vars": {
+      "ROGUE_POLICE_API_URL": "https://rogue-police-api-staging.leprechaunxyz.workers.dev"
+    }
+  },
   "observability": {
     "enabled": true
   }
