@@ -349,7 +349,6 @@ describe("investigateToken", () => {
     }));
 
     const result = await investigateToken(db, client, MINT);
-    const tradeObservation = result.evidence.length > 0 ? undefined : undefined;
 
     expect(client.getTokenTradesRange).toHaveBeenCalledOnce();
     expect(client.getTokenTrades).toHaveBeenCalledOnce();
@@ -357,7 +356,6 @@ describe("investigateToken", () => {
     expect(result.provider.tradeWindowVerified).toBe(false);
     expect(result.provider.tradeSampleWindowCount).toBe(0);
     expect(result.activity.tradeCount).toBe(1);
-    expect(tradeObservation).toBeUndefined();
   });
 
   it("does not coerce missing token trade volume into zero", async () => {
