@@ -1,0 +1,12 @@
+{
+  "name": "rogue-police",
+  "private": true,
+  "packageManager": "pnpm@10.11.0",
+  "engines": { "node": ">=20.9.0" },
+  "scripts": {
+    "dev": "pnpm --filter @rogue-police/web dev",
+    "build": "pnpm --filter @rogue-police/web build",
+    "lint": "pnpm --filter @rogue-police/web lint",
+    "typecheck": "pnpm --filter @rogue-police/web typecheck"
+  }
+}
