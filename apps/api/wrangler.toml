@@ -1,0 +1,10 @@
+name = "rogue-police-api-staging"
+main = "src/index.ts"
+compatibility_date = "2026-12-11"
+compatibility_flags = ["nodejs_compat"]
+
+[observability]
+enabled = true
+
+# Staging deliberately has no production D1 binding or CoinGecko secret.
+# Add non-production resources only after their isolation is verified.
