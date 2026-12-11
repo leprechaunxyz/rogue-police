@@ -113,7 +113,7 @@ if (token?.investigationId) {
 }
 
 const tokenTraderEvidence = (casePayload?.result?.evidence ?? [])
-  .filter((item) => item.domain === "wallet_graph");
+  .filter((item) => String(item.title ?? "").startsWith("Observed token trader #"));
 const tokenAuditEvent = (casePayload?.result?.auditEvents ?? [])
   .find((item) => item.action === "investigation.persisted");
 const tokenSubjectEntityId = casePayload?.result?.investigation?.subject_entity_id;
