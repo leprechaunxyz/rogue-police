@@ -70,6 +70,10 @@ describe("independent wallet investigations", () => {
     expect(result.wallet.realizedPnlUsd).toBe(12.5);
     expect(result.wallet.unrealizedPnlUsd).toBe(4.25);
     expect(result.assessment.verdict).toBe("INSUFFICIENT DATA");
+    expect(result.assessment.riskScore).toBeNull();
+    expect(result.annotations).toHaveLength(4);
+    expect(result.annotations.map((item) => item.sourceKey)).toEqual(["balances", "trades", "transfers", "pnl"]);
+    expect(result.annotations.every((item) => item.detail.length > 20)).toBe(true);
     expect(result.provider.paginationComplete).toBe(true);
     expect(result.provider.historyCompleteness).toBe("complete_for_30_day_window");
     expect(result.provider.coverage).toBe(1);
@@ -320,6 +324,9 @@ describe("independent wallet investigations", () => {
     expect(result.provider.pnlTotalRecords).toBe(6895);
     expect(result.provider.pnlPaginationComplete).toBe(false);
     expect(result.provider.pnlRecordsTruncated).toBe(true);
+    expect(result.annotations.find((item) => item.id === "wallet-pnl-sample")?.detail).toContain("1500 sampled rows of 6895");
+    expect(result.assessment.verdict).toBe("INSUFFICIENT DATA");
+    expect(result.assessment.riskScore).toBeNull();
   });
 
   it("rejects invalid wallet addresses before any provider request", async () => {
