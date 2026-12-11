@@ -164,6 +164,9 @@ export async function persistInvestigationCase(
          evidence.observationIndex >= input.observations.length)) {
       throw new Error("Evidence references an invalid observation index.");
     }
+    if (evidence.observationId !== undefined && evidence.observationIndex === undefined) {
+      throw new Error("Evidence must reference an observation from the current investigation.");
+    }
   }
   for (const finding of input.findings) {
     for (const index of [...finding.evidenceIndexes, ...finding.counterEvidenceIndexes]) {
