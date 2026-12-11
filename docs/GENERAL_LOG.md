@@ -99,6 +99,14 @@ This is the version-controlled companion to the **Rogue Police — Project HQ** 
 - Recommended remediation: server-issued opaque session token backed by a high-entropy signing secret (or a proper external identity provider), HttpOnly/Secure/SameSite cookie or equivalent secure transport, rotation/expiry/revocation strategy, and authorization checks using only verified server-side identity. Do not accept `X-RP-Client` as proof of identity.
 - Staging currently has no CoinGecko secret and no session-signing secret. User intervention will be required to provision secrets securely once the code path is ready; do not request secret values in chat.
 
+## 2026-12-11 — Verdict aggregator zero-strength evidence correction
+
+- Code review of `packages/forensics/src/aggregate.ts` found that supported observed/derived risk findings with zero effective strength (for example, confidence `0`) were still considered scorable. Such findings could add zero to the risk-dependency average and dilute genuinely supported risk signals. They could also inflate dependency coverage when grouped with a positive-strength finding.
+- Corrected scoring so only supported observed/derived risk or reassuring findings with positive effective strength contribute to scorable evidence, risk presence, and coverage. Hypotheses, annotations, neutral observations, and zero-strength evidence remain excluded from standard scoring.
+- Implementation commits: `68f6b46a224758cfb46d1005b3fd90dd659ea9ec` and `d017bd50c00875087e8ccafb01dfd39490af7688`.
+- Regression test commits: `2dda496bb454d6f2ec7de588843258c1e6eceb77` and `75d44273c7c59d85cc2be1cd7466d6965dbf6e90`.
+- CI and Cloudflare staging builds for this aggregator change are pending; no deployment claimed.
+
 ## Entry template
 
 For each substantive work session, record:
