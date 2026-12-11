@@ -74,6 +74,16 @@ describe("CoinGeckoClient", () => {
     expect(urls[2].searchParams.get("per_page")).toBe("300");
   });
 
+  it("rejects one-sided wallet activity ranges before making a request", async () => {
+    const fetchImpl = vi.fn();
+    const client = new CoinGeckoClient({ apiKey: "test", fetchImpl });
+    await expect(client.getWalletTrades("wallet-address", { from: "1000" }))
+      .rejects.toThrow("requires both from and to");
+    await expect(client.getWalletTransfers("wallet-address", { to: "2000" }))
+      .rejects.toThrow("requires both from and to");
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
   it("returns a structured rate-limit error without leaking provider response bodies", async () => {
     const fetchImpl = vi.fn(async () =>
       new Response("private provider detail", {
