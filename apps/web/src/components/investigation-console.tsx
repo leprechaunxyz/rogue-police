@@ -61,6 +61,8 @@ type WalletInvestigation = {
     historyCompleteness: string;
     paginationComplete: boolean;
     activityWindowDays: number;
+    activityWindowStart: string;
+    activityWindowEnd: string;
     tradePages: number;
     transferPages: number;
     activityRecordsTruncated: boolean;
@@ -427,8 +429,8 @@ export default function InvestigationConsole() {
         </article>
         <div className="metric-grid">
           <article className="metric-card"><p className="micro-label">TOKEN BALANCES</p><strong>{walletResult.wallet.balanceAssetCount}</strong><p>Assets returned in the current response.</p></article>
-          <article className="metric-card"><p className="micro-label">OBSERVED TRADES</p><strong>{walletResult.wallet.observedTradeCount}</strong><p>Returned trades from the provider&apos;s {walletResult.provider.activityWindowDays}-day default window.</p></article>
-          <article className="metric-card"><p className="micro-label">OBSERVED TRANSFERS</p><strong>{walletResult.wallet.observedTransferCount}</strong><p>Returned transfers from the provider&apos;s {walletResult.provider.activityWindowDays}-day default window.</p></article>
+          <article className="metric-card"><p className="micro-label">OBSERVED TRADES</p><strong>{walletResult.wallet.observedTradeCount}</strong><p>Returned trades from the explicit {walletResult.provider.activityWindowDays}-day window.</p></article>
+          <article className="metric-card"><p className="micro-label">OBSERVED TRANSFERS</p><strong>{walletResult.wallet.observedTransferCount}</strong><p>Returned transfers from the explicit {walletResult.provider.activityWindowDays}-day window.</p></article>
         </div>
         <div className="metric-grid two">
           <article className="metric-card"><p className="micro-label">REALISED PnL (PROVIDER)</p><strong>{money(walletResult.wallet.realizedPnlUsd)}</strong><p>Provider-reported PnL across supported DEX tokens; native SOL and gas are excluded.</p></article>
@@ -436,7 +438,8 @@ export default function InvestigationConsole() {
         </div>
         <article className="panel evidence-panel">
           <div className="panel-heading"><h3>Source coverage and limitations</h3><span>{walletResult.provider.successfulEndpoints.length}/4 endpoints responded</span></div>
-          <div className="detail-row"><span>Activity window</span><b>Default {walletResult.provider.activityWindowDays}-day window; not lifetime history</b></div>
+          <div className="detail-row"><span>Activity window</span><b>Explicit {walletResult.provider.activityWindowDays}-day range; not lifetime history</b></div>
+          <div className="detail-row"><span>Exact UTC range</span><b>{new Date(Number(walletResult.provider.activityWindowStart) * 1000).toISOString()} — {new Date(Number(walletResult.provider.activityWindowEnd) * 1000).toISOString()}</b></div>
           <div className="detail-row"><span>History completeness</span><b>{walletResult.provider.historyCompleteness.replaceAll("_", " ")}</b></div>
           <div className="detail-row"><span>Cursor pagination</span><b>{walletResult.provider.paginationComplete ? "Complete within the default window" : walletResult.provider.activityRecordsTruncated ? "Page limit reached; more records remain" : "Incomplete or unverified"}</b></div>
           <div className="detail-row"><span>Pages retrieved</span><b>{walletResult.provider.tradePages} trades · {walletResult.provider.transferPages} transfers</b></div>
