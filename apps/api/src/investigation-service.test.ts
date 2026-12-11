@@ -76,8 +76,8 @@ function healthyClient(): CoinGeckoTokenSource {
     })),
     getTokenTrades: vi.fn(async () => ({
       data: [
-        { attributes: { kind: "buy", volume_in_usd: "120", tx_from_address: "Trader-A", pool_address: "POOL-1", is_anomalous: false } },
-        { attributes: { kind: "sell", volume_in_usd: "250", tx_from_address: "Trader-B", pool_address: "POOL-2", is_anomalous: true } },
+        { attributes: { kind: "buy", volume_in_usd: "120", tx_from_address: "22222222222222222222222222222222", pool_address: "POOL-1", is_anomalous: false } },
+        { attributes: { kind: "sell", volume_in_usd: "250", tx_from_address: "33333333333333333333333333333333", pool_address: "POOL-2", is_anomalous: true } },
       ],
       meta: { next_cursor: null },
     })),
@@ -109,8 +109,8 @@ describe("investigateToken", () => {
     expect(result.provider.tradePages).toBe(1);
     expect(result.provider.tradeRecords).toBe(2);
     expect(result.provider.tradePaginationComplete).toBe(true);
-    expect(result.relatedWallets).toBe(1);
-    expect(result.evidence).toHaveLength(6);
+    expect(result.relatedWallets).toBe(3);
+    expect(result.evidence).toHaveLength(8);
     expect(result.evidence.find((item) => item.relatedEntityAddress === HOLDER)?.polarity).toBe("neutral");
     expect(result.provider.successfulEndpoints).toHaveLength(3);
     expect(batch).toHaveBeenCalledOnce();
