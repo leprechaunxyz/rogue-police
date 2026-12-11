@@ -218,14 +218,16 @@ export async function investigateToken(
     endpoint: call.endpoint,
     retrievedAt: new Date().toISOString(),
     payload: call.ok ? call.payload : { error: { status: call.errorStatus ?? 0, message: call.errorMessage ?? "Unavailable" } },
-    pagination: call.key === "pools" ? { page: 1 } : call.key === "top_holders" ? { holders: 40 } : {},
+    pagination: call.key === "pools"
+      ? { page: 1, paginationComplete: false }
+      : call.key === "top_holders"
+        ? { holders: 40, paginationComplete: false }
+        : {},
     completeness: !call.ok
       ? "unavailable"
-      : (call.key === "pools" && poolRows.length === 0) ||
-        (call.key === "top_holders" && holders.length === 0) ||
-        ((call.key === "token" || call.key === "info") && Object.keys(attributes(call.payload)).length === 0)
-        ? "partial"
-        : "complete",
+      : (call.key === "token" || call.key === "info") && Object.keys(attributes(call.payload)).length > 0
+        ? "complete"
+        : "partial",
   }));
   const observationIndex = new Map(calls.map((call, index) => [call.key, index]));
 
@@ -261,14 +263,14 @@ export async function investigateToken(
   if (top10 !== null) {
     if (top10 >= 60) {
       addEvidence(
-        finding("holder-top10-concentration", "distribution", "top10-holder-concentration", 70, 0.68, 0.72, "risk"),
+        finding("holder-top10-concentration", "distribution", "top10-holder-concentration", 70, 0.68, 0.45, "risk"),
         "High top-holder concentration",
         `CoinGecko reports the top 10% of holders control ${top10.toFixed(2)}% of supply. Holder data is beta and includes exchange and treasury wallets; this is concentration evidence, not proof of collusion.`,
         "info",
       );
     } else if (top10 <= 20) {
       addEvidence(
-        finding("holder-top10-distribution", "distribution", "top10-holder-concentration", 60, 0.68, 0.72, "reassuring"),
+        finding("holder-top10-distribution", "distribution", "top10-holder-concentration", 60, 0.68, 0.45, "reassuring"),
         "Broad top-holder distribution",
         `CoinGecko reports the top 10% of holders control ${top10.toFixed(2)}% of supply. Holder data is beta and does not establish beneficial ownership.`,
         "info",
@@ -325,14 +327,14 @@ export async function investigateToken(
     const ratio = liquidity / marketCap;
     if (ratio < 0.01) {
       addEvidence(
-        finding("liquidity-depth-low", "liquidity", "liquidity-to-marketcap", 65, 0.78, 0.85, "risk"),
+        finding("liquidity-depth-low", "liquidity", "liquidity-to-marketcap", 65, 0.78, 0.45, "risk"),
         "Thin liquidity relative to market value",
         `Observed pool reserves are ${(ratio * 100).toFixed(2)}% of market capitalisation. This is a depth/exit-risk indicator, not a guarantee of sell failure.`,
         tokenLiquidity !== null ? "token" : "pools",
       );
     } else if (ratio >= 0.1) {
       addEvidence(
-        finding("liquidity-depth-strong", "liquidity", "liquidity-to-marketcap", 60, 0.78, 0.85, "reassuring"),
+        finding("liquidity-depth-strong", "liquidity", "liquidity-to-marketcap", 60, 0.78, 0.45, "reassuring"),
         "Liquidity is substantial relative to market value",
         `Observed pool reserves are ${(ratio * 100).toFixed(2)}% of market capitalisation. Actual exit slippage still depends on trade size and pool state.`,
         tokenLiquidity !== null ? "token" : "pools",
