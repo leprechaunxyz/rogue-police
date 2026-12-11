@@ -250,6 +250,13 @@ type V2TokenResult = {
     holderHistoryPoints: number;
     holderHistoryComplete: boolean;
     holderHistoryDaysRequested: number;
+    tradePages: number;
+    tradeRecords: number;
+    tradePaginationComplete: boolean;
+    tradeRecordsTruncated: boolean;
+    tradeCursorCycleDetected: boolean;
+    tradeWindowDaysRequested: number;
+    tradeWindowVerified: boolean;
   };
   relatedWallets: number;
   evidence: Array<{ id: string; domain: string; title: string; detail: string; polarity: string; severity: number; confidence: number; evidenceClass: string; relatedEntityAddress: string | null }>;
@@ -457,6 +464,13 @@ function v2CaseDisplay(data: V2Case): Investigation {
     holderHistoryPoints: asNumber(reportProvider.holderHistoryPoints) ?? asNumber(asRecord(data.observations.find((item) => item.endpoint.includes("/holders_chart"))?.pagination).returnedPoints) ?? 0,
     holderHistoryComplete: reportProvider.holderHistoryComplete === true || asRecord(data.observations.find((item) => item.endpoint.includes("/holders_chart"))?.pagination).complete === true,
     holderHistoryDaysRequested: asNumber(reportProvider.holderHistoryDaysRequested) ?? asNumber(asRecord(data.observations.find((item) => item.endpoint.includes("/holders_chart"))?.pagination).requestedDays) ?? 30,
+    tradePages: asNumber(reportProvider.tradePages) ?? 0,
+    tradeRecords: asNumber(reportProvider.tradeRecords) ?? 0,
+    tradePaginationComplete: reportProvider.tradePaginationComplete === true,
+    tradeRecordsTruncated: reportProvider.tradeRecordsTruncated === true,
+    tradeCursorCycleDetected: reportProvider.tradeCursorCycleDetected === true,
+    tradeWindowDaysRequested: asNumber(reportProvider.tradeWindowDaysRequested) ?? 30,
+    tradeWindowVerified: reportProvider.tradeWindowVerified === true,
   };
   return v2Display({
     investigationId: String(data.investigation.id ?? ""),
