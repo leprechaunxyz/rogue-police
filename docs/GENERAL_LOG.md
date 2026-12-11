@@ -809,3 +809,11 @@ For each substantive work session, record:
 - Evidence title adds `— recurring seller (sample)` when qualified. Wallet metadata records observed sell-window count, sampling mode, sample span/window limits, and role flag. Evidence explicitly disclaims beneficial ownership, control, coordination, intent, wrongdoing, and price impact.
 - Legacy cursor fallback never receives a recurrence role because cursor pages are not independent time windows. The role is neutral and does not affect token verdict or risk scoring.
 - Added tests for positive recurrence and no role under legacy fallback. API commit `e6da9bc485a9f8045f9c305ee3a4ff3d3450619b`; tests commit `77edb75d579bec768f312bbfd9cf700824860b3f`. CI and staging deployment pending.
+
+
+### Exact-range UI copy fix deployed — 2026-12-11
+
+- Cloudflare web build `739bfbb9-4c4a-4503-a366-7657668b0e60` succeeded; frontend staging version `db7f12fd-f648-4df6-a32b-10382c0a3511` is at 100% traffic.
+- Removed stale wording that said exact-range entitlement was unconfirmed. UI now reports exact-range vs legacy fallback mode, time-stratified window count, and whether full temporal coverage is verified, while retaining the non-causal/price-impact disclaimer.
+- GitHub CI run `48892843263` (run 522) passed all stages. No new runtime smoke required because this was UI copy only.
+- Recurring-seller API implementation/tests are queued for staging builds. API remains `dd8295e0-7093-438e-8433-cfae403e0d4b` at 100% until those builds complete.
