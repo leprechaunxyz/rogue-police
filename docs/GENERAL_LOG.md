@@ -61,6 +61,16 @@ This is the version-controlled companion to the **Rogue Police — Project HQ** 
 - Active API Worker version: `892a7a42-92ca-4157-8d41-1c77bc4af996`. Binding shown in deployment logs: `DB` points to `rogue-police-staging-db` only. No CoinGecko secret was present in the logged bindings; authenticated provider calls remain unconfigured.
 - Frontend and API staging Workers are now both deployed from the same source commit. This does not yet prove live HTTP end-to-end behaviour; smoke testing remains open.
 
+## 2026-12-11 — Storage evidence-reference integrity hardening
+
+- Review of `persistInvestigationCase` found that `EvidenceInput.observationId` could be supplied without an `observationIndex`. The persistence layer would then attach an arbitrary pre-existing observation ID to evidence in a newly created investigation. The FK only proves the observation exists; it does not prove that the observation belongs to this investigation. This could create cross-case provenance contamination.
+- Fixed by requiring evidence observation references to use `observationIndex`, which is validated against the current input case before any entity resolution or writes. A caller supplying a standalone `observationId` is rejected with an explicit error.
+- Implementation commit: `af15076b3223060415c5a763132ca90b3bfed2c8` (`fix(storage): prevent cross-investigation observation references`).
+- Regression test commit: `15b324280f4131d2d8ce73db76f8ef105de6e8b0` (`test(storage): reject cross-investigation observation references`).
+- CI and Cloudflare staging deployment for these commits are pending verification.
+- Separate known limitation remains: entity upserts occur before the case D1 batch, so a failed case batch can leave newly created/updated entity rows behind. This issue is not addressed by this patch and remains an open atomicity improvement.
+- Staging schema audit confirmed all ten application tables, including the observation-to-investigation scope column and indexes, exist in `rogue-police-staging-db`. No production schema changes were made.
+
 ## Entry template
 
 For each substantive work session, record:
