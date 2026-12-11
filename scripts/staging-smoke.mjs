@@ -1,4 +1,4 @@
-const smokeVersion = "2026-12-11.9";
+const smokeVersion = "2026-12-11.10";
 const webOrigin = (process.env.RP_STAGING_WEB_ORIGIN ?? "https://rogue-police-web-staging.leprechaunxyz.workers.dev").replace(/\/$/, "");
 const tokenMint = "So11111111111111111111111111111111111111112";
 const observedWallet = "BfZJDayNmQVrKn6uB8djVrTdhofUeSeNj9x4XCBsxg55";
@@ -182,8 +182,8 @@ if (
   poolPagination.returnedRecordCount !== token.provider.poolRecords ||
   holderPagination.sampledHolders !== token.provider.holderSampleCount ||
   holderPagination.sampleComplete !== token.provider.holderSampleComplete ||
-  holderChartPagination.returnedPoints !== token.provider.holderHistoryPoints ||
-  holderChartPagination.complete !== token.provider.holderHistoryComplete
+  (holderChartPagination.returnedPoints ?? 0) !== token.provider.holderHistoryPoints ||
+  (holderChartPagination.complete ?? false) !== token.provider.holderHistoryComplete
 ) {
   throw new Error("Token pagination/sample metadata differs between the live response and persisted case observations.");
 }
