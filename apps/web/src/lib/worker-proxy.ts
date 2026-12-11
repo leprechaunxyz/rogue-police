@@ -7,17 +7,17 @@ function jsonError(message: string, status: number) {
 export async function proxyWorker(
   request: Request,
   path: string,
-  options: { requiresClient?: boolean; method?: "GET" | "POST" } = {},
+  options: { requiresSession?: boolean; method?: "GET" | "POST" } = {},
 ): Promise<Response> {
   const method = options.method ?? "GET";
   const headers = new Headers({ Accept: "application/json" });
-  if (options.requiresClient) {
-    const client = request.headers.get("X-RP-Client") ?? "";
-    if (!/^[a-zA-Z0-9-]{20,80}$/.test(client)) {
-      return jsonError("Client session missing or invalid. Refresh and try again.", 400);
-    }
-    headers.set("X-RP-Client", client);
+  const sessionCookie = (request.headers.get("Cookie") ?? "")
+    .split(";").map((part) => part.trim())
+    .find((part) => /^rp_session=[A-Za-z0-9_-]{40,50}$/.test(part));
+  if (options.requiresSession && !sessionCookie) {
+    return jsonError("Secure browser session missing or expired. Refresh and try again.", 401);
   }
+  if (sessionCookie) headers.set("Cookie", sessionCookie);
 
   let body: string | undefined;
   if (method === "POST") {
@@ -45,6 +45,7 @@ export async function proxyWorker(
         "Content-Type": upstream.headers.get("Content-Type") ?? "application/json; charset=utf-8",
         "Cache-Control": "no-store",
         "X-Content-Type-Options": "nosniff",
+        ...(upstream.headers.get("Set-Cookie") ? { "Set-Cookie": upstream.headers.get("Set-Cookie") as string } : {}),
       },
     });
   } catch {
