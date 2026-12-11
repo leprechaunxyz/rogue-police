@@ -258,3 +258,9 @@ For each substantive work session, record:
 - The final test correction changed the bounded PnL fixture's token-count assertion from 301 to the actual 51 returned records for its 50+1 two-page fixture (commit `f7e8a3c34476b09d93ffc6588ecdd70902bb9609`).
 - Cloudflare queued API staging build `1280746a-0513-4a57-8914-3b52e8de0bc2` and frontend staging build `e6c5d513-eceb-43d5-80be-3f372961789b` for the same commit. Both are queued states; no deployment is claimed yet.
 - Next: allow staging builds to deploy, then rerun the automated smoke to validate high-activity token and wallet persistence under the new 1 MiB observation bound. Production remains untouched.
+
+### Frontend wallet proxy route gap found and fixed
+
+- Review of the actual React console request paths found that the UI calls `POST /api/v2/investigations/wallet`, but the Next.js API route tree did not contain a corresponding proxy handler. The backend Worker route existed, which is why direct API smoke tests did not catch the frontend integration gap.
+- Added `apps/web/src/app/api/v2/investigations/wallet/route.ts`, forwarding POST requests through `proxyWorker` with the secure session requirement. Commit `0f671528d224f8efd16c5f7f27497dce6f35e1e4`.
+- This closes the missing frontend-to-API route, but it is not yet deployed or runtime-verified. The current staging frontend remains on the previous version until the next build completes.
