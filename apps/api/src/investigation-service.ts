@@ -23,6 +23,14 @@ export interface CoinGeckoTokenSource {
     tradingPeriod?: "1d" | "7d" | "30d";
     includeAnomalous?: boolean;
   }): Promise<unknown>;
+  getTokenTradesRange(address: string, options: {
+    from: string;
+    to: string;
+    perPage?: number;
+    cursor?: string;
+    includeAnomalous?: boolean;
+    tradeVolumeInUsdGreaterThan?: number;
+  }): Promise<unknown>;
 }
 
 interface ProviderCall {
@@ -546,9 +554,10 @@ async function captureTokenOhlcv(
   };
 }
 
-async function captureTokenTrades(
+async function captureLegacyTokenTrades(
   address: string,
   client: CoinGeckoTokenSource,
+  rangeFallbackStatus?: number,
 ): Promise<ProviderCall> {
   const pageSize = 75;
   const pageLimit = 10;
@@ -635,6 +644,118 @@ async function captureTokenTrades(
       hasMore,
       cursorCycleDetected,
       nextCursor: cursor ?? null,
+      samplingMode: "legacy_cursor",
+      sampleWindowCount: 0,
+      sampleWindowDays: 0,
+      sampleWindowsWithMore: 0,
+      rangeEndpointFallbackStatus: rangeFallbackStatus ?? null,
+    },
+    completeness: !ok ? "unavailable" : complete ? "complete" : "partial",
+  };
+}
+
+async function captureTokenTrades(
+  address: string,
+  client: CoinGeckoTokenSource,
+): Promise<ProviderCall> {
+  const pageSize = 75;
+  const sampleWindowCount = 10;
+  const sampleWindowDays = 3;
+  const sampleWindowSeconds = sampleWindowDays * 24 * 60 * 60;
+  const payloadByteBudget = 900_000;
+  const rangeEndSeconds = Math.floor(Date.now() / 1000) - 5;
+  const rangeStartSeconds = rangeEndSeconds - sampleWindowCount * sampleWindowSeconds;
+  const endpoint = `/onchain/networks/solana/tokens/${address}/trades/range?window_days=30&sample_windows=10&per_page=${pageSize}`;
+  const pages: unknown[] = [];
+  let sampleWindowsWithMore = 0;
+  let sizeLimitReached = false;
+  let failure: unknown = null;
+  let payloadBytes = 0;
+
+  for (let window = 0; window < sampleWindowCount; window += 1) {
+    const fromSeconds = rangeStartSeconds + window * sampleWindowSeconds;
+    const toSeconds = fromSeconds + sampleWindowSeconds - 1;
+    try {
+      const payload = await client.getTokenTradesRange(address, {
+        from: String(fromSeconds),
+        to: String(toSeconds),
+        perPage: pageSize,
+        includeAnomalous: true,
+      });
+      const root = record(payload);
+      const meta = record(root.meta);
+      if (!Array.isArray(root.data) || !hasOwn(meta, "next_cursor")) {
+        throw new Error("CoinGecko range-trade response is missing data or cursor metadata.");
+      }
+      const normalizedPage = {
+        ...root,
+        range: { from: String(fromSeconds), to: String(toSeconds) },
+      };
+      const candidatePayload = { pages: [...pages, normalizedPage], sizeLimitReached: false };
+      const candidateBytes = new TextEncoder().encode(JSON.stringify(candidatePayload)).length;
+      if (candidateBytes > payloadByteBudget) {
+        sizeLimitReached = true;
+        break;
+      }
+      pages.push(normalizedPage);
+      payloadBytes = candidateBytes;
+      if (text(meta.next_cursor)) sampleWindowsWithMore += 1;
+    } catch (error) {
+      if (
+        window === 0 &&
+        error instanceof CoinGeckoError &&
+        (error.status === 401 || error.status === 403)
+      ) {
+        // Preserve the established 30-day cursor path on plans that cannot access the range endpoint.
+        return captureLegacyTokenTrades(address, client, error.status);
+      }
+      failure = error;
+      break;
+    }
+  }
+
+  const ok = pages.length > 0;
+  const returnedRecordCount = pages.reduce<number>((total, payload) => total + array(record(payload).data).length, 0);
+  const sampleRange = tradeSampleRange(pages);
+  const complete = pages.length === sampleWindowCount &&
+    sampleWindowsWithMore === 0 &&
+    !sizeLimitReached &&
+    !failure;
+  const hasMore = !complete;
+  return {
+    key: "trades",
+    endpoint,
+    ok,
+    payload: ok ? { pages, sizeLimitReached } : null,
+    errorStatus: failure instanceof CoinGeckoError ? failure.status : failure ? 0 : undefined,
+    errorMessage: failure instanceof Error
+      ? failure.message
+      : failure
+        ? "Token trade range request failed."
+        : !ok && sizeLimitReached
+          ? "Token trade range sample exceeded the 900 KB observation budget before any window could be persisted."
+          : undefined,
+    pagination: {
+      pageCount: pages.length,
+      pageSize,
+      pageLimit: sampleWindowCount,
+      requestedWindowDays: 30,
+      returnedRecordCount,
+      payloadBytes,
+      sizeLimitReached,
+      sampleStart: sampleRange.start,
+      sampleEnd: sampleRange.end,
+      sampleSpanSeconds: sampleRange.spanSeconds,
+      complete,
+      hasMore,
+      cursorCycleDetected: false,
+      nextCursor: null,
+      samplingMode: "time_stratified_range",
+      sampleWindowCount: pages.length,
+      sampleWindowDays,
+      sampleWindowsWithMore,
+      rangeStart: new Date(rangeStartSeconds * 1000).toISOString(),
+      rangeEnd: new Date(rangeEndSeconds * 1000).toISOString(),
     },
     completeness: !ok ? "unavailable" : complete ? "complete" : "partial",
   };
