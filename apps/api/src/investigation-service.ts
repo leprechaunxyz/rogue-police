@@ -101,6 +101,10 @@ export interface TokenInvestigationResult {
     tradeCursorCycleDetected: boolean;
     tradeWindowDaysRequested: number;
     tradeWindowVerified: boolean;
+    tradeSamplingMode: "time_stratified_range" | "legacy_cursor";
+    tradeSampleWindowCount: number;
+    tradeSampleWindowDays: number;
+    tradeSampleWindowsWithMore: number;
     tradeSampleStart: string | null;
     tradeSampleEnd: string | null;
     tradeSampleSpanSeconds: number | null;
@@ -201,7 +205,7 @@ const METHODOLOGY_CONFIGURATION = {
     "Liquidity ratio is not a sellability guarantee.",
     "A negative provider honeypot flag is not proof of safety.",
     "Missing fields and unavailable endpoints never count as reassuring evidence.",
-    "CoinGecko Analyst plan or above is required for 30-day token-trade lookback and cursor pagination; effective lookback is unverified until account entitlement is confirmed.",
+    "CoinGecko exact-range token trades are plan-gated; the 30-day sample is verified only when all ten time-stratified windows are complete and observed timestamps span at least 29 days.",
     "Historical holder chart data is beta; holder-count change is descriptive and does not independently establish manipulation, ownership or risk.",
     "30-day OHLCV is sourced from CoinGecko's most-liquid token pool or a top-pool fallback; it is descriptive market history, not a standalone risk verdict.",
   ],
@@ -928,13 +932,30 @@ export async function investigateToken(
   const tradePagination = record(byKey.get("trades")?.pagination);
   const tradePaginationComplete = tradePagination.complete === true;
   const tradeSampleSpanSeconds = numeric(tradePagination.sampleSpanSeconds);
-  const tradeWindowContext = tradeSampleSpanSeconds === null
-    ? "A 30-day activity window was requested, but the returned sample's time span is unavailable and the 30-day window is not verified."
-    : `A 30-day activity window was requested; the returned sample spans ${tradeSampleSpanSeconds} seconds, so the 30-day window is not verified.`;
+  const tradeSamplingMode = tradePagination.samplingMode === "time_stratified_range"
+    ? "time_stratified_range"
+    : "legacy_cursor";
+  const tradeSampleWindowCount = numeric(tradePagination.sampleWindowCount) ?? 0;
+  const tradeSampleWindowDays = numeric(tradePagination.sampleWindowDays) ?? 0;
+  const tradeSampleWindowsWithMore = numeric(tradePagination.sampleWindowsWithMore) ?? 0;
+  const tradeWindowVerified = tradeSamplingMode === "time_stratified_range" &&
+    tradePaginationComplete &&
+    tradeSampleWindowCount === 10 &&
+    tradeSampleSpanSeconds !== null &&
+    tradeSampleSpanSeconds >= 29 * 24 * 60 * 60;
+  const tradeWindowContext = tradeSamplingMode === "time_stratified_range"
+    ? tradeSampleSpanSeconds === null
+      ? `A 30-day token-trade range was queried in ${tradeSampleWindowCount} time-stratified windows, but the returned sample has no usable timestamps; full temporal coverage is not verified.`
+      : tradeWindowVerified
+        ? `The requested 30-day token-trade range was sampled across ${tradeSampleWindowCount} non-overlapping ${tradeSampleWindowDays}-day windows; observed timestamps span ${tradeSampleSpanSeconds} seconds and all windows are complete.`
+        : `The requested 30-day token-trade range was sampled across ${tradeSampleWindowCount} non-overlapping ${tradeSampleWindowDays}-day windows; observed timestamps span ${tradeSampleSpanSeconds} seconds, but ${tradeSampleWindowsWithMore} windows contain additional cursor pages or the bounded sample is otherwise incomplete, so full temporal coverage is not verified.`
+    : tradeSampleSpanSeconds === null
+      ? "The legacy relative 30-day token-trade endpoint returned a bounded sample without usable timestamps; full 30-day coverage is not verified."
+      : `The legacy relative 30-day token-trade endpoint returned a bounded sample spanning ${tradeSampleSpanSeconds} seconds; full 30-day coverage is not verified.`;
   const activity = {
     tradeCount: tradeRows.length,
     requestedWindowDays: 30,
-    windowVerified: false,
+    windowVerified: tradeWindowVerified,
     buyCount: buyTrades.length,
     sellCount: sellTrades.length,
     buyVolumeUsd: buyVolumeValues.length ? Number(buyVolumeUsd.toFixed(2)) : null,
@@ -1084,6 +1105,9 @@ export async function investigateToken(
             requestedActivityWindowDays: 30,
             activityWindowVerified: false,
             observedTradeSampleSpanSeconds: tradeSampleSpanSeconds,
+            observedTradeSamplingMode: tradeSamplingMode,
+            observedTradeSampleWindowCount: tradeSampleWindowCount,
+            observedTradeSampleWindowsWithMore: tradeSampleWindowsWithMore,
           },
         },
         observationIndex: tradeObservationIndex,
@@ -1321,7 +1345,11 @@ export async function investigateToken(
         tradeRecordsTruncated: tradePagination.hasMore === true,
         tradeCursorCycleDetected: tradePagination.cursorCycleDetected === true,
         tradeWindowDaysRequested: 30,
-        tradeWindowVerified: false,
+        tradeWindowVerified,
+        tradeSamplingMode,
+        tradeSampleWindowCount,
+        tradeSampleWindowDays,
+        tradeSampleWindowsWithMore,
         tradeSampleStart: text(tradePagination.sampleStart),
         tradeSampleEnd: text(tradePagination.sampleEnd),
         tradeSampleSpanSeconds: numeric(tradePagination.sampleSpanSeconds),
@@ -1368,7 +1396,11 @@ export async function investigateToken(
       tradeRecordsTruncated: tradePagination.hasMore === true,
       tradeCursorCycleDetected: tradePagination.cursorCycleDetected === true,
       tradeWindowDaysRequested: 30,
-      tradeWindowVerified: false,
+      tradeWindowVerified,
+      tradeSamplingMode,
+      tradeSampleWindowCount,
+      tradeSampleWindowDays,
+      tradeSampleWindowsWithMore,
       tradeSampleStart: text(tradePagination.sampleStart),
       tradeSampleEnd: text(tradePagination.sampleEnd),
       tradeSampleSpanSeconds: numeric(tradePagination.sampleSpanSeconds),
