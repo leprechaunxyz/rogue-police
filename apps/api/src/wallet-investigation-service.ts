@@ -314,6 +314,11 @@ export async function investigateWallet(
   const buyVolumeUsd = buyTrades.reduce((sum, item) => sum + (number(item.volume_in_usd) ?? 0), 0);
   const sellVolumeUsd = sellTrades.reduce((sum, item) => sum + (number(item.volume_in_usd) ?? 0), 0);
   const totalTradeVolumeUsd = buyVolumeUsd + sellVolumeUsd;
+  const pricedTradeCount = tradeAttributes.filter((item) =>
+    (item.kind === "buy" || item.kind === "sell") && number(item.volume_in_usd) !== null,
+  ).length;
+  const sellVolumeValues = sellTrades.map((item) => number(item.volume_in_usd))
+    .filter((value): value is number => value !== null);
   const activeTradeDays = uniqueStrings(tradeAttributes.map((item) => {
     const timestamp = typeof item.block_timestamp === "string" ? Date.parse(item.block_timestamp) : NaN;
     return Number.isFinite(timestamp) ? new Date(timestamp).toISOString().slice(0, 10) : "";
@@ -392,10 +397,8 @@ export async function investigateWallet(
       sellVolumeUsd: rounded(sellVolumeUsd) ?? 0,
       netSellVolumeUsd: rounded(sellVolumeUsd - buyVolumeUsd) ?? 0,
       sellToBuyVolumeRatio: buyVolumeUsd > 0 ? rounded(sellVolumeUsd / buyVolumeUsd) : null,
-      largestSellUsd: sellTrades.length
-        ? rounded(Math.max(...sellTrades.map((item) => number(item.volume_in_usd) ?? 0)))
-        : null,
-      averageTradeUsd: tradeRows.length ? rounded(totalTradeVolumeUsd / tradeRows.length) : null,
+      largestSellUsd: sellVolumeValues.length ? rounded(Math.max(...sellVolumeValues)) : null,
+      averageTradeUsd: pricedTradeCount ? rounded(totalTradeVolumeUsd / pricedTradeCount) : null,
       activeTradeDays: activeTradeDays.size,
       uniquePools: uniquePools.size,
       uniqueTradedTokens: uniqueTradedTokens.size,
