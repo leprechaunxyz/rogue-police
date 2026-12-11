@@ -704,3 +704,10 @@ For each substantive work session, record:
 - Frontend build `69297323-a90b-490e-925b-10ad23caaaa7` succeeded; web Worker version `d84a5cf9-3f0f-4d81-9f71-bf5f47be9b22` is active at 100% with Retry-After forwarding.
 - API Worker version `e715bf0d-bd5c-4f57-a73d-0cb518128b79` remains active at 100%; no API runtime code changed in the proxy-header fix. API test suite and CI runs 489–490 passed.
 - Run 28 failed before the quota assertion because the previous smoke run had already exhausted the same ingress-IP minute quota. This was a cooldown collision, not a new code failure. The rate-limit window rolled over; smoke harness advanced to `2026-12-11.23` (commit `f51095b271b8450e035c4e7461ce205d4c452b69`) to rerun the full quota test through the newly deployed proxy.
+
+
+### Session quota smoke passed through deployed proxy — 2026-12-11
+
+- Staging runtime smoke run `48890895989` (run 29, harness `2026-12-11.23`, commit `f51095b271b8450e035c4e7461ce205d4c452b69`) passed against web Worker `d84a5cf9-3f0f-4d81-9f71-bf5f47be9b22` and API Worker `e715bf0d-bd5c-4f57-a73d-0cb518128b79`.
+- The full quota test passed through the real frontend proxy: five new session bootstraps allowed, sixth rejected with HTTP 429, stable `SESSION_RATE_LIMITED` code and forwarded `Retry-After`; a second independent session still passed isolation.
+- Token and wallet forensic smoke assertions also passed, including audit subject linkage, explicitly unverified token trade window, partial-data verdicts, and neutral wallet annotations. CI run `48890896018` (run 496) had unit tests passed and typecheck running at log time.
