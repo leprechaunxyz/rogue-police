@@ -457,6 +457,8 @@ export default function InvestigationConsole() {
   const [walletGraph, setWalletGraph] = useState<WalletGraph | null>(null);
   const [tokenHistory, setTokenHistory] = useState<TokenHistory | null>(null);
   const [tokenHistoryLoading, setTokenHistoryLoading] = useState(false);
+  const [exportingCaseId, setExportingCaseId] = useState<string | null>(null);
+  const [exportError, setExportError] = useState("");
   const [v2Available, setV2Available] = useState(false);
   const [coinGeckoReady, setCoinGeckoReady] = useState(false);
 
@@ -629,6 +631,43 @@ export default function InvestigationConsole() {
     } finally { setLoading(false); }
   }
 
+  async function exportCase(investigationId: string) {
+    setExportError("");
+    setExportingCaseId(investigationId);
+    try {
+      const response = await request("/api/v2/investigations/" + encodeURIComponent(investigationId));
+      const payload = {
+        schema: "rogue-police.case-export.v1",
+        exportedAt: new Date().toISOString(),
+        case: response.result as V2Case,
+      };
+      const canonical = JSON.stringify(payload);
+      const digest = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(canonical));
+      const sha256 = Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
+      const exportDocument = {
+        ...payload,
+        integrity: {
+          algorithm: "SHA-256",
+          digest: sha256,
+          scope: "SHA-256 covers the schema, exportedAt and case fields before the integrity object is added.",
+        },
+      };
+      const blob = new Blob([JSON.stringify(exportDocument, null, 2)], { type: "application/json" });
+      const objectUrl = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = objectUrl;
+      anchor.download = `rogue-police-case-${investigationId}.json`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+    } catch (cause) {
+      setExportError(cause instanceof Error ? cause.message : "The evidence case export could not be generated.");
+    } finally {
+      setExportingCaseId(null);
+    }
+  }
+
   const verdictClass = useMemo(() => {
     if (!result) return "";
     if (result.verdict === "AVOID" || result.verdict === "HIGH RISK") return "danger";
@@ -673,7 +712,8 @@ export default function InvestigationConsole() {
       </section>
 
       {walletResult && <section className="results" aria-live="polite">
-        <div className="section-heading"><div><p className="eyebrow">INDEPENDENT WALLET CASE / {walletResult.investigationId}</p><h2>Wallet intelligence profile</h2></div><span className="coverage-tag">{Math.round(walletResult.provider.coverage * 100)}% endpoint response coverage</span></div>
+        <div className="section-heading"><div><p className="eyebrow">INDEPENDENT WALLET CASE / {walletResult.investigationId}</p><h2>Wallet intelligence profile</h2></div><div className="header-actions"><span className="coverage-tag">{Math.round(walletResult.provider.coverage * 100)}% endpoint response coverage</span><button type="button" className="refresh-button" disabled={exportingCaseId === walletResult.investigationId} onClick={() => void exportCase(walletResult.investigationId)}>{exportingCaseId === walletResult.investigationId ? "EXPORTING…" : "EXPORT EVIDENCE JSON ↓"}</button></div></div>
+        {exportError && <p className="error-text">{exportError}</p>}
         <article className="asset-card">
           <div><p className="micro-label">WALLET UNDER INVESTIGATION</p><h3>Solana wallet</h3><p className="address">{walletResult.wallet.address}</p></div>
           <div className="asset-price"><strong>{walletResult.assessment.verdict}</strong><span>No safety verdict inferred</span></div>
@@ -739,7 +779,8 @@ export default function InvestigationConsole() {
         </article>
       </section>}
       {result && <section className="results" aria-live="polite">
-        <div className="section-heading"><div><p className="eyebrow">CASE FILE / {new Date(result.scanned_at).toLocaleString()}</p><h2>Investigation results</h2></div><span className="coverage-tag">{result.confidence} confidence{result.provider_coverage == null ? "" : ` · ${Math.round(result.provider_coverage * 100)}% provider coverage`}</span></div>
+        <div className="section-heading"><div><p className="eyebrow">CASE FILE / {new Date(result.scanned_at).toLocaleString()}</p><h2>Investigation results</h2></div><div className="header-actions"><span className="coverage-tag">{result.confidence} confidence{result.provider_coverage == null ? "" : ` · ${Math.round(result.provider_coverage * 100)}% provider coverage`}</span>{result.investigationId && <button type="button" className="refresh-button" disabled={exportingCaseId === result.investigationId} onClick={() => void exportCase(result.investigationId!)}>{exportingCaseId === result.investigationId ? "EXPORTING…" : "EXPORT EVIDENCE JSON ↓"}</button>}</div></div>
+        {exportError && <p className="error-text">{exportError}</p>}
         <div className="asset-card">
           <div><p className="micro-label">ASSET UNDER INVESTIGATION</p><h3>{result.token.name} <span>{result.token.symbol}</span></h3><p className="address">{result.token.address}</p></div>
           <div className="asset-price"><strong>{money(result.token.price_usd)}</strong><span>Current observed price</span></div>
