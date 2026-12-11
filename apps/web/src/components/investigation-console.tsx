@@ -283,6 +283,10 @@ type V2TokenResult = {
     tradeCursorCycleDetected: boolean;
     tradeWindowDaysRequested: number;
     tradeWindowVerified: boolean;
+    tradeSamplingMode: "time_stratified_range" | "legacy_cursor";
+    tradeSampleWindowCount: number;
+    tradeSampleWindowDays: number;
+    tradeSampleWindowsWithMore: number;
     tradeSampleStart: string | null;
     tradeSampleEnd: string | null;
     tradeSampleSpanSeconds: number | null;
@@ -345,7 +349,7 @@ function v2Display(result: V2TokenResult): Investigation {
     issues.push(`Historical holder chart is beta and excluded from the verdict score. ${holderTrend.points}/${holderTrend.requestedDays} daily points returned; ${currentMatch}.`);
   }
   if (provider.tradePages > 0) {
-    issues.push(`Token trade sample: ${provider.tradeRecords} records across ${provider.tradePages} pages, spanning ${provider.tradeSampleSpanSeconds ?? "an unknown number of"} seconds; ${provider.tradePaginationComplete ? "cursor pagination complete" : "cursor remains or page/byte cap reached"}. The requested 30-day window remains unverified.`);
+    issues.push(`Token trade sample: ${provider.tradeRecords} records across ${provider.tradeSamplingMode === "time_stratified_range" ? `${provider.tradeSampleWindowCount} time-stratified ${provider.tradeSampleWindowDays}-day windows` : `${provider.tradePages} legacy cursor pages`}, spanning ${provider.tradeSampleSpanSeconds ?? "an unknown number of"} seconds; ${provider.tradeSampleWindowsWithMore} sampled windows have additional cursor pages; ${provider.tradeWindowVerified ? "the requested 30-day window is verified" : "full 30-day coverage remains unverified"}.`);
   }
   if (marketHistory.points > 0 && !marketHistory.complete) {
     issues.push(`Reference-pool OHLCV: ${marketHistory.points}/${marketHistory.requestedDays} daily candles from ${marketHistory.source}; full 30-day history is not verified.`);
@@ -532,6 +536,10 @@ function v2CaseDisplay(data: V2Case): Investigation {
     tradeCursorCycleDetected: reportProvider.tradeCursorCycleDetected === true,
     tradeWindowDaysRequested: asNumber(reportProvider.tradeWindowDaysRequested) ?? 30,
     tradeWindowVerified: reportProvider.tradeWindowVerified === true,
+    tradeSamplingMode: reportProvider.tradeSamplingMode === "time_stratified_range" ? "time_stratified_range" : "legacy_cursor",
+    tradeSampleWindowCount: asNumber(reportProvider.tradeSampleWindowCount) ?? 0,
+    tradeSampleWindowDays: asNumber(reportProvider.tradeSampleWindowDays) ?? 0,
+    tradeSampleWindowsWithMore: asNumber(reportProvider.tradeSampleWindowsWithMore) ?? 0,
     tradeSampleStart: asString(reportProvider.tradeSampleStart),
     tradeSampleEnd: asString(reportProvider.tradeSampleEnd),
     tradeSampleSpanSeconds: asNumber(reportProvider.tradeSampleSpanSeconds),
@@ -1131,7 +1139,7 @@ export default function InvestigationConsole() {
             </div>
             <p className="muted">Transaction senders are not verified beneficial owners. Concentration alone does not establish common control, coordination, manipulation or intent.</p>
             <div className="metric-grid two">
-              <article className="metric-card"><p className="micro-label">LARGEST OBSERVED SELL</p><strong>{money(result.activity.largestSellUsd)}</strong><p>Largest priced sell in the returned trade sample; the requested 30-day window is unverified.</p></article>
+              <article className="metric-card"><p className="micro-label">LARGEST OBSERVED SELL</p><strong>{money(result.activity.largestSellUsd)}</strong><p>Largest priced sell in the returned sample; {result.provider?.tradeWindowVerified ? "the 30-day window is verified" : "the full 30-day window is not verified"}.</p></article>
               <article className="metric-card"><p className="micro-label">PROVIDER-FLAGGED ANOMALIES</p><strong>{result.activity.providerFlaggedAnomalousTrades}</strong><p>CoinGecko anomaly flags; not independent proof of manipulation.</p></article>
             </div>
             <p className="muted">Trade aggregates are descriptive. They do not establish price impact, manipulation, wash trading, intent or common ownership. Cursor coverage: {result.activity.paginationComplete ? "pagination exhausted for the returned response" : result.activity.recordsTruncated ? "bounded page limit reached; more trades remain" : "partial or unavailable"}. The {result.activity.requestedWindowDays}-day lookback is requested, not verified; CoinGecko Analyst-or-higher entitlement is required for extended lookback and cursor pagination.</p>
@@ -1197,7 +1205,7 @@ export default function InvestigationConsole() {
             <div className="detail-row"><span>Holder sample coverage</span><b>{result.provider?.holderSampleCount ?? result.token.top_holders_sampled ?? 0} / {result.provider?.holderTotalCount ?? "unknown"} total holders · {result.provider?.holderSampleComplete ? "full holder set" : "bounded top-holder sample"}</b></div>
             <div className="detail-row"><span>Pool coverage</span><b>{result.provider?.poolRecords ?? 0} pools across {result.provider?.poolPages ?? 0} pages · {result.provider?.poolPaginationComplete ? "complete" : "partial / bounded"}</b></div>
             <div className="detail-row"><span>30-day holder-count trend (beta; not scored)</span><b>{result.holderTrend?.change == null ? "Change unavailable" : `${result.holderTrend.change > 0 ? "+" : ""}${result.holderTrend.change} holders (${result.holderTrend.changePct == null ? "—" : `${result.holderTrend.changePct > 0 ? "+" : ""}${result.holderTrend.changePct.toFixed(2)}%`})`} · ${result.holderTrend?.points ?? 0}/30 daily points · {result.holderTrend?.latestCountMatchesCurrentInfo === true ? "latest point matches current count" : result.holderTrend?.latestCountMatchesCurrentInfo === false ? "latest point differs from current count" : "current count not comparable"} · {result.holderTrend?.complete ? "complete" : "partial / unverified"}</b></div>
-            <div className="detail-row"><span>Token trade sample</span><b>{result.provider?.tradeRecords ?? 0} records across {result.provider?.tradePages ?? 0} pages · {result.provider?.tradeSampleSpanSeconds ?? "unknown"}s sampled span · {result.provider?.tradePayloadSizeLimitReached ? "storage budget reached" : result.provider?.tradePaginationComplete ? "complete" : "partial / cursor remains"} · 30-day window unverified</b></div>
+            <div className="detail-row"><span>Token trade sample</span><b>{result.provider?.tradeRecords ?? 0} records · {result.provider?.tradeSamplingMode === "time_stratified_range" ? `${result.provider?.tradeSampleWindowCount ?? 0} × ${result.provider?.tradeSampleWindowDays ?? 0}-day windows` : `${result.provider?.tradePages ?? 0} legacy pages`} · {result.provider?.tradeSampleSpanSeconds ?? "unknown"}s span · {result.provider?.tradeSampleWindowsWithMore ?? 0} windows with more · {result.provider?.tradePayloadSizeLimitReached ? "storage budget reached" : result.provider?.tradePaginationComplete ? "sample pagination complete" : "sample partial"} · {result.provider?.tradeWindowVerified ? "30-day range verified" : "30-day range unverified"}</b></div>
             <div className="detail-row"><span>30-day reference-pool OHLCV</span><b>{result.marketHistory?.totalVolumeUsd == null ? "Volume unavailable" : `${result.marketHistory.totalVolumeUsd.toLocaleString()}`} volume · {result.marketHistory?.priceChangePct == null ? "price change unavailable" : `${result.marketHistory.priceChangePct > 0 ? "+" : ""}${result.marketHistory.priceChangePct.toFixed(2)}%`} · {result.marketHistory?.points ?? 0}/30 candles · {result.marketHistory?.source === "pool_fallback" ? "top-pool fallback" : result.marketHistory?.source === "token_ohlcv" ? "first returned token pool" : "unavailable"} · {result.marketHistory?.complete ? "complete" : "partial / unverified"}</b></div>
           </div>
         )}
