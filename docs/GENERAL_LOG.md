@@ -578,3 +578,12 @@ For each substantive work session, record:
 
 - CI runs `48888523524` (run 459), `48888543817` (run 460), `48888564085` (run 461), and latest docs run `48888429816` (run 458) completed successfully. The session bootstrap rate limiter, unverified token trade-window evidence wording, audit-payload compatibility, and frontend caption all pass unit tests, typecheck, lint, Worker bundle and frontend build.
 - Latest API staging build `3bb6b100-cd12-4b92-b17f-19b7b7cf12ac` is queued for commit `fdccc058a9a8e9748647bb990d11742bf32c3a90`; latest frontend build `fcc4a164-9aca-44a1-b4b5-0f4f5b04e6bb` is running for the same code state. Deployment and runtime verification pending.
+
+
+### Session bootstrap rate limit and provenance corrections deployed — 2026-12-11
+
+- API build `3bb6b100-cd12-4b92-b17f-19b7b7cf12ac` completed successfully for commit `fdccc058a9a8e9748647bb990d11742bf32c3a90`; API Worker version `51dd30dd-ae00-456c-8cee-3f09cf2264b3` is active at 100% traffic with staging D1 binding.
+- Frontend build `fcc4a164-9aca-44a1-b4b5-0f4f5b04e6bb` completed successfully; frontend Worker version `5e54d23a-4029-423c-824f-0c13d2db0e05` is active at 100% traffic.
+- API build ran 82 tests successfully, including the session bootstrap rate-limit tests, atomic entity writes, audit subject-reference preservation, and unverified token trade-window evidence wording. CI runs 459–461 also passed.
+- Updated runtime smoke harness to version `2026-12-11.20` (commit `a535bd5be835b6e8a4a6f999f8edb75b2f6e831f`) to verify token trader evidence does not claim a verified 30-day sample and that the atomic audit event retains the subject entity ID. New runtime smoke pending.
+- Production Worker/D1 and Vercel remain untouched.
