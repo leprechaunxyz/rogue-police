@@ -444,3 +444,12 @@ For each substantive work session, record:
 - CI run `48882590837` (run 411, commit `3b8b5e321be88d9aca3b1620c77a1ad6a9a020ee`) passed: 76 API tests, lint, typecheck, staging bundle and frontend build.
 - Cloudflare staging API build `8b227c48-ed82-47a5-a5dc-357774f0dd28` was queued for commit `3b8b5e321be88d9aca3b1620c77a1ad6a9a020ee`; deployment verification is pending. Frontend staging build will follow the API build. Production Worker/D1 and Vercel remain untouched.
 - Known limitation: wallet PnL reports an all-token provider total but the stored per-token detail is capped at 1,500 rows; positive/negative token counts and PnL win-rate must be interpreted as sample-level, not lifetime-complete.
+
+
+### OHLCV empty-response fallback and deployment hardening — 2026-12-11
+
+- Found an edge case in the new 30-day OHLCV collector: a successful token-level response containing an empty candle list did not invoke the pool fallback (the fallback only ran on thrown errors). Changed empty/invalid candle samples to trigger the same bounded fallback to the first returned pool.
+- Added a regression test verifying empty token OHLCV uses the pool endpoint and returns a complete daily sample when available.
+- CI run `48883295892` (run 416, commit `8a996503258439e3aab5ea1be6c4e30b008ddf3e`) passed. Staging API build `a16d9ace-43dd-444e-b2b4-411c7650c0b3` is queued for this final API fix; deployment verification is pending.
+- Staging frontend version `b3446107-7a1b-4af6-9227-b8ed691ff5e6` is deployed at 100% traffic with historical OHLCV hydration and sample-level PnL labels. API version `d708ecd3-29e1-4cb4-aff5-a901af99410a` is currently active until the queued fix deploys.
+- Production Worker/D1 and Vercel remain untouched.
