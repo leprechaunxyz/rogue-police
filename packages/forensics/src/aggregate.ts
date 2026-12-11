@@ -88,10 +88,10 @@ export function assessFindings(
     };
   });
 
-  const totalCoverage = effective.length
-    ? effective.reduce((sum, item) => sum + item.coverage, 0) / effective.length
-    : 0;
   const scorable = effective.filter((item) => item.scorable);
+  const totalCoverage = scorable.length
+    ? scorable.reduce((sum, item) => sum + item.coverage, 0) / scorable.length
+    : 0;
   const riskRows = scorable.filter((item) => item.hasRisk);
   const hasReassuringEvidence = scorable.some((item) => item.hasReassuring);
   const hasStandardEvidence = scorable.length > 0;
