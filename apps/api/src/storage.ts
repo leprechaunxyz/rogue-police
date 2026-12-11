@@ -321,18 +321,23 @@ export async function persistInvestigationCase(
   statements.push(db.prepare(
     `INSERT INTO audit_events
       (id, investigation_id, action, actor_id, payload_json, created_at)
-     VALUES (?, ?, 'investigation.persisted', ?, ?, ?)`,
+     VALUES (?, ?, 'investigation.persisted', ?, json_object(
+       'subjectEntityId', (SELECT id FROM entities WHERE chain = 'solana' AND entity_type = ? AND address = ?),
+       'observationCount', ?,
+       'evidenceCount', ?,
+       'findingCount', ?,
+       'methodologyVersion', ?
+     ), ?)`,
   ).bind(
     id(),
     investigationId,
     input.actorId ?? null,
-    json({
-      subject: { type: input.subject.type, address: input.subject.address },
-      observationCount: observationIds.length,
-      evidenceCount: evidenceIds.length,
-      findingCount: input.findings.length,
-      methodologyVersion: input.methodologyVersion,
-    }),
+    input.subject.type,
+    input.subject.address,
+    observationIds.length,
+    evidenceIds.length,
+    input.findings.length,
+    input.methodologyVersion,
     timestamp,
   ));
 
