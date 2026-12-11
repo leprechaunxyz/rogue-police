@@ -84,6 +84,30 @@ describe("Worker API v2", () => {
     expect(await response.json()).toEqual({ items: [] });
   });
 
+  it("returns actor-scoped token risk history", async () => {
+    const response = await worker.fetch(
+      new Request("https://api.example.test/api/v2/history/token/So11111111111111111111111111111111111111112", {
+        headers: { "X-RP-Client": "12345678-1234-1234-1234-123456789abc" },
+      }),
+      { DB: healthyDb },
+    );
+    const body = await response.json() as { result: { tokenAddress: string; entryCount: number } };
+    expect(response.status).toBe(200);
+    expect(body.result.tokenAddress).toBe("So11111111111111111111111111111111111111112");
+    expect(body.result.entryCount).toBe(0);
+  });
+
+  it("rejects malformed token history addresses", async () => {
+    const response = await worker.fetch(
+      new Request("https://api.example.test/api/v2/history/token/not-a-mint", {
+        headers: { "X-RP-Client": "12345678-1234-1234-1234-123456789abc" },
+      }),
+      { DB: healthyDb },
+    );
+    expect(response.status).toBe(400);
+    expect((await response.json() as { error: { code: string } }).error.code).toBe("INVALID_MINT");
+  });
+
   it("returns only the current session's saved wallet graph", async () => {
     const response = await worker.fetch(
       new Request("https://api.example.test/api/v2/graph/wallet/11111111111111111111111111111111", {
