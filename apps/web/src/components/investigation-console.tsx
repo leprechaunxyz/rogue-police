@@ -443,6 +443,25 @@ function v2CaseDisplay(data: V2Case): Investigation {
       : null,
     complete: holderTrendRecord.complete === true,
   };
+  const marketHistoryRecord = asRecord(report.marketHistory);
+  const marketHistory: MarketHistory = {
+    requestedDays: asNumber(marketHistoryRecord.requestedDays) ?? 30,
+    points: asNumber(marketHistoryRecord.points) ?? 0,
+    source: marketHistoryRecord.source === "token_ohlcv" || marketHistoryRecord.source === "pool_fallback"
+      ? marketHistoryRecord.source
+      : "unavailable",
+    startDate: asString(marketHistoryRecord.startDate),
+    endDate: asString(marketHistoryRecord.endDate),
+    spanDays: asNumber(marketHistoryRecord.spanDays),
+    totalVolumeUsd: asNumber(marketHistoryRecord.totalVolumeUsd),
+    averageDailyVolumeUsd: asNumber(marketHistoryRecord.averageDailyVolumeUsd),
+    maxDailyVolumeUsd: asNumber(marketHistoryRecord.maxDailyVolumeUsd),
+    zeroVolumeDays: asNumber(marketHistoryRecord.zeroVolumeDays) ?? 0,
+    firstCloseUsd: asNumber(marketHistoryRecord.firstCloseUsd),
+    lastCloseUsd: asNumber(marketHistoryRecord.lastCloseUsd),
+    priceChangePct: asNumber(marketHistoryRecord.priceChangePct),
+    complete: marketHistoryRecord.complete === true,
+  };
   const activity: TokenActivity | undefined = Object.keys(activityRecord).length ? {
     tradeCount: asNumber(activityRecord.tradeCount) ?? 0,
     requestedWindowDays: asNumber(activityRecord.requestedWindowDays) ?? 30,
