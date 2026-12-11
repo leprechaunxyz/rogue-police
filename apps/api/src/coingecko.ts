@@ -1,0 +1,88 @@
+export interface CoinGeckoClientOptions {
+  apiKey: string;
+  fetchImpl?: typeof fetch;
+  baseUrl?: string;
+}
+
+export class CoinGeckoError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly retryAfterSeconds?: number,
+  ) {
+    super(message);
+    this.name = "CoinGeckoError";
+  }
+}
+
+export class CoinGeckoClient {
+  private readonly apiKey: string;
+  private readonly fetchImpl: typeof fetch;
+  private readonly baseUrl: string;
+
+  constructor(options: CoinGeckoClientOptions) {
+    if (!options.apiKey.trim()) throw new Error("CoinGecko API key is required.");
+    this.apiKey = options.apiKey;
+    this.fetchImpl = options.fetchImpl ?? fetch;
+    this.baseUrl = (options.baseUrl ?? "https://pro-api.coingecko.com/api/v3").replace(/\/$/, "");
+  }
+
+  private async get<T>(path: string): Promise<T> {
+    if (!path.startsWith("/onchain/") || path.includes("..")) {
+      throw new Error("Only approved CoinGecko Onchain endpoints are allowed.");
+    }
+
+    const response = await this.fetchImpl(this.baseUrl + path, {
+      method: "GET",
+      headers: {
+        accept: "application/json",
+        "x-cg-pro-api-key": this.apiKey,
+      },
+    });
+
+    if (!response.ok) {
+      const retryAfter = Number(response.headers.get("retry-after"));
+      throw new CoinGeckoError(
+        `CoinGecko request failed with HTTP ${response.status}.`,
+        response.status,
+        Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined,
+      );
+    }
+
+    return await response.json() as T;
+  }
+
+  getToken(address: string) {
+    return this.get<unknown>(`/onchain/networks/solana/tokens/${encodeURIComponent(address)}`);
+  }
+
+  getTokenInfo(address: string) {
+    return this.get<unknown>(`/onchain/networks/solana/tokens/${encodeURIComponent(address)}/info`);
+  }
+
+  getPools(address: string, page = 1) {
+    const query = new URLSearchParams({ page: String(Math.max(1, Math.floor(page))) });
+    return this.get<unknown>(`/onchain/networks/solana/tokens/${encodeURIComponent(address)}/pools?${query}`);
+  }
+
+  getTopHolders(address: string, page = 1) {
+    const query = new URLSearchParams({ page: String(Math.max(1, Math.floor(page))) });
+    return this.get<unknown>(`/onchain/networks/solana/tokens/${encodeURIComponent(address)}/top_holders?${query}`);
+  }
+
+  getWalletBalances(address: string) {
+    return this.get<unknown>(`/onchain/wallets/${encodeURIComponent(address)}/balances?networks=solana`);
+  }
+
+  getWalletTrades(address: string) {
+    return this.get<unknown>(`/onchain/networks/solana/wallets/${encodeURIComponent(address)}/trades`);
+  }
+
+  getWalletTransfers(address: string) {
+    return this.get<unknown>(`/onchain/networks/solana/wallets/${encodeURIComponent(address)}/transfers`);
+  }
+
+  getWalletPnl(address: string) {
+    return this.get<unknown>(`/onchain/wallets/${encodeURIComponent(address)}/pnl?networks=solana`);
+  }
+}
