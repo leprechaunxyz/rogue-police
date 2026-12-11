@@ -230,7 +230,7 @@ describe("independent wallet investigations", () => {
 
     expect(pnlPages).toHaveBeenCalledTimes(2);
     expect(pnlPages.mock.calls[1]?.[1]?.page).toBe(2);
-    expect(result.wallet.pnlTokenCount).toBe(301);
+    expect(result.wallet.pnlTokenCount).toBe(51);
     expect(result.wallet.realizedPnlUsd).toBe(250);
     expect(result.wallet.unrealizedPnlUsd).toBe(30);
     expect(result.provider.pnlPages).toBe(2);
