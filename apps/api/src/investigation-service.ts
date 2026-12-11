@@ -329,6 +329,47 @@ export async function investigateToken(
     recordsTruncated: tradePagination.hasMore === true,
   };
 
+  // Trader links are graph observations only. A transaction sender is not assumed
+  // to be the beneficial owner, deployer, or controller of the signing wallet.
+  const traderStats = new Map<string, {
+    tradeCount: number;
+    buyCount: number;
+    sellCount: number;
+    buyVolumeUsd: number;
+    sellVolumeUsd: number;
+    pricedBuyCount: number;
+    pricedSellCount: number;
+    pools: Set<string>;
+    anomalousCount: number;
+  }>();
+  for (const trade of tradeAttributes) {
+    const address = walletAddress(trade.tx_from_address);
+    if (!address) continue;
+    const current = traderStats.get(address) ?? {
+      tradeCount: 0, buyCount: 0, sellCount: 0,
+      buyVolumeUsd: 0, sellVolumeUsd: 0,
+      pricedBuyCount: 0, pricedSellCount: 0,
+      pools: new Set<string>(), anomalousCount: 0,
+    };
+    current.tradeCount += 1;
+    const kind = trade.kind;
+    const volume = numeric(trade.volume_in_usd);
+    if (kind === "buy") {
+      current.buyCount += 1;
+      if (volume !== null) { current.buyVolumeUsd += volume; current.pricedBuyCount += 1; }
+    } else if (kind === "sell") {
+      current.sellCount += 1;
+      if (volume !== null) { current.sellVolumeUsd += volume; current.pricedSellCount += 1; }
+    }
+    const pool = text(trade.pool_address);
+    if (pool) current.pools.add(pool);
+    if (trade.is_anomalous === true) current.anomalousCount += 1;
+    traderStats.set(address, current);
+  }
+  const observedTraders = [...traderStats.entries()]
+    .sort((a, b) => b[1].sellVolumeUsd - a[1].sellVolumeUsd || b[1].tradeCount - a[1].tradeCount)
+    .slice(0, 20);
+
   const observations: ObservationInput[] = calls.map((call) => ({
     entity: { type: "token", address: mint },
     endpoint: call.endpoint,
@@ -392,6 +433,60 @@ export async function investigateToken(
         "info",
       );
     }
+  }
+
+  // Link the most active observed transaction senders to the token case.
+  // These neutral graph edges never contribute to the token verdict.
+  const tradeObservationIndex = observationIndex.get("trades");
+  if (byKey.get("trades")?.ok && tradeObservationIndex !== undefined) {
+    observedTraders.forEach(([address, stats], index) => {
+      const evidenceIndex = evidence.length;
+      const direction = stats.buyCount > 0 && stats.sellCount > 0
+        ? "bidirectional"
+        : stats.buyCount > 0 ? "inbound" : "outbound";
+      const detail = `CoinGecko returned this address as a transaction sender in ${stats.tradeCount} trades in the retrieved 30-day sample (${stats.buyCount} buys, ${stats.sellCount} sells; ${stats.pools.size} pools). Priced volume coverage: ${stats.pricedBuyCount}/${stats.buyCount} buys and ${stats.pricedSellCount}/${stats.sellCount} sells. Provider anomaly flags: ${stats.anomalousCount}. This is a transaction-participation link only; it does not establish beneficial ownership, control, coordination or wrongdoing.`;
+      evidence.push({
+        entity: {
+          type: "wallet",
+          address,
+          metadata: {
+            tokenTradeCount: stats.tradeCount,
+            tokenBuyCount: stats.buyCount,
+            tokenSellCount: stats.sellCount,
+            tokenBuyVolumeUsd: stats.pricedBuyCount ? Number(stats.buyVolumeUsd.toFixed(2)) : null,
+            tokenSellVolumeUsd: stats.pricedSellCount ? Number(stats.sellVolumeUsd.toFixed(2)) : null,
+            tokenBuyVolumePricedCount: stats.pricedBuyCount,
+            tokenSellVolumePricedCount: stats.pricedSellCount,
+            tokenPoolCount: stats.pools.size,
+            tokenProviderAnomalyFlags: stats.anomalousCount,
+            activityWindowDays: 30,
+          },
+        },
+        observationIndex: tradeObservationIndex,
+        relationshipType: "traded_token",
+        direction,
+        finding: finding(
+          `token-trader-${index + 1}`,
+          "wallet_graph",
+          `token-trader:${address}`,
+          0,
+          0.95,
+          0,
+          "neutral",
+          "observed",
+        ),
+        title: `Observed token trader #${index + 1}`,
+        detail,
+      });
+      findings.push({
+        domain: "wallet_graph",
+        title: `Observed token trader #${index + 1}`,
+        status: "supported",
+        summary: detail,
+        evidenceIndexes: [evidenceIndex],
+        counterEvidenceIndexes: [],
+      });
+    });
   }
 
   // Mint and freeze authorities are independent controls; null is affirmative revocation.
