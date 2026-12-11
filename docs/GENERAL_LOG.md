@@ -465,3 +465,9 @@ For each substantive work session, record:
 - Smoke run `48884084985` (run 18) also passed the base web/API/ownership checks. The enhanced run 19 additionally verified persisted wallet trade/transfer/PnL pagination metadata.
 - Latest pool-vs-token OHLCV comparison change: CI run `48884372916` (run 421, commit `b3e2d5a4f6023c73663efc78a819c4ed539ad861`) passed; staging API build is queued.
 - Production Worker/D1 and Vercel remain untouched.
+
+
+### Wallet PnL D1 payload-size verification — 2026-12-11
+
+- Read-only staging D1 verification confirms the 1,500-row PnL sample persists as an 856,688-byte observation across five pages of 300, with provider total 6,895, `hasMore=true`, and `complete=false`. This remains below the 1 MiB per-observation guard; no truncation or storage failure occurred.
+- Two smoke-run investigations produced the same bounded sample, confirming repeatability of pagination and persistence.
