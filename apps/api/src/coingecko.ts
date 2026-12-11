@@ -4,6 +4,11 @@ export interface CoinGeckoClientOptions {
   baseUrl?: string;
 }
 
+export interface WalletPaginationOptions {
+  perPage?: number;
+  cursor?: string;
+}
+
 export class CoinGeckoError extends Error {
   constructor(
     message: string,
@@ -118,12 +123,20 @@ export class CoinGeckoClient {
     return this.get<unknown>(`/onchain/wallets/${encodeURIComponent(address)}/balances?networks=solana`);
   }
 
-  getWalletTrades(address: string) {
-    return this.get<unknown>(`/onchain/networks/solana/wallets/${encodeURIComponent(address)}/trades`);
+  getWalletTrades(address: string, options: WalletPaginationOptions = {}) {
+    const query = new URLSearchParams({
+      per_page: String(Math.min(100, Math.max(1, Math.floor(options.perPage ?? 100)))),
+    });
+    if (options.cursor) query.set("cursor", options.cursor);
+    return this.get<unknown>(`/onchain/networks/solana/wallets/${encodeURIComponent(address)}/trades?${query}`);
   }
 
-  getWalletTransfers(address: string) {
-    return this.get<unknown>(`/onchain/networks/solana/wallets/${encodeURIComponent(address)}/transfers`);
+  getWalletTransfers(address: string, options: WalletPaginationOptions = {}) {
+    const query = new URLSearchParams({
+      per_page: String(Math.min(100, Math.max(1, Math.floor(options.perPage ?? 100)))),
+    });
+    if (options.cursor) query.set("cursor", options.cursor);
+    return this.get<unknown>(`/onchain/networks/solana/wallets/${encodeURIComponent(address)}/transfers?${query}`);
   }
 
   getWalletPnl(address: string) {
