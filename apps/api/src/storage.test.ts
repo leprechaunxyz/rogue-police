@@ -77,7 +77,7 @@ function fakeDatabase(entityIds = ["entity-token"], batchSuccess = true) {
 
 describe("persistInvestigationCase", () => {
   it("resolves the subject once and atomically persists all case records", async () => {
-    const { db, batch, statement } = fakeDatabase();
+    const { db, batch, statement, prepared } = fakeDatabase();
     const result = await persistInvestigationCase(db, sampleCase());
 
     expect(result.subjectEntityId).toBe("entity-token");
@@ -86,7 +86,9 @@ describe("persistInvestigationCase", () => {
     expect(result.observationIds).toHaveLength(1);
     expect(result.evidenceIds).toHaveLength(1);
     expect(batch).toHaveBeenCalledOnce();
-    expect(batch.mock.calls[0][0]).toHaveLength(7);
+    expect(batch.mock.calls[0][0]).toHaveLength(8);
+    expect(prepared[0]?.sql).toContain("INSERT INTO entities");
+    expect(batch.mock.calls[0][0][0]).toBeDefined();
     expect(statement.first).toHaveBeenCalledOnce();
   });
 
@@ -114,9 +116,10 @@ describe("persistInvestigationCase", () => {
     const result = await persistInvestigationCase(db, input);
 
     expect(result.subjectEntityId).toBe("entity-token");
-    expect(statement.first).toHaveBeenCalledTimes(2);
+    expect(statement.first).toHaveBeenCalledOnce();
     expect(batch).toHaveBeenCalledOnce();
-    expect(batch.mock.calls[0][0]).toHaveLength(8);
+    expect(batch.mock.calls[0][0]).toHaveLength(9);
+    expect(prepared.filter((item) => item.sql.includes("INSERT INTO entities"))).toHaveLength(2);
   });
 
   it("rejects invalid observation references before any D1 writes", async () => {
@@ -152,9 +155,12 @@ describe("persistInvestigationCase", () => {
     expect(batch).not.toHaveBeenCalled();
   });
 
-  it("fails closed when D1 reports a partial batch failure", async () => {
-    const { db } = fakeDatabase(["entity-token"], false);
+  it("keeps entity upserts inside the failed case transaction", async () => {
+    const { db, batch, statement, prepared } = fakeDatabase(["entity-token"], false);
     await expect(persistInvestigationCase(db, sampleCase())).rejects.toThrow("did not commit every investigation record");
+    expect(prepared[0]?.sql).toContain("INSERT INTO entities");
+    expect(batch).toHaveBeenCalledOnce();
+    expect(statement.first).not.toHaveBeenCalled();
   });
 
   it("writes provenance-backed evidence links for related wallet entities", async () => {
@@ -165,17 +171,18 @@ describe("persistInvestigationCase", () => {
     };
     input.evidence[0].relationshipType = "top_holder";
     input.evidence[0].direction = "outbound";
-    const { db, prepared, batch } = fakeDatabase(["entity-token", "entity-wallet"]);
+    const { db, prepared, batch } = fakeDatabase(["entity-token"]);
 
     const result = await persistInvestigationCase(db, input);
 
     const link = prepared.find((item) => item.sql.includes("INSERT INTO evidence_links"));
     expect(link).toBeTruthy();
     expect(link?.values[1]).toBe(result.evidenceIds[0]);
-    expect(link?.values[2]).toBe("entity-wallet");
-    expect(link?.values[3]).toBe("top_holder");
-    expect(link?.values[4]).toBe("outbound");
-    expect(JSON.parse(String(link?.values[6]))).toMatchObject({
+    expect(link?.values[2]).toBe("wallet");
+    expect(link?.values[3]).toBe("11111111111111111111111111111111");
+    expect(link?.values[4]).toBe("top_holder");
+    expect(link?.values[5]).toBe("outbound");
+    expect(JSON.parse(String(link?.values[7]))).toMatchObject({
       findingId: "finding-1",
       observationId: result.observationIds[0],
       methodologyVersion: "rp-evidence-v1",
