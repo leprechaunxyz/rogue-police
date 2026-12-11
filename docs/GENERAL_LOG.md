@@ -628,3 +628,9 @@ For each substantive work session, record:
 
 - The first proxy test file was placed under the web workspace, which does not depend on Vitest; the web TypeScript check correctly rejected that import. Moved the same two tests into the API Vitest suite, importing the proxy module directly. No application code change was needed.
 - Commits: test move `39a7039ab0dd8643aecce368139944f4b342e336`; API Vitest test `2128f3dea0b373e3066a422aa3cc88f638a0ea4c`. CI pending.
+
+
+### Session quota integration-test assertion correction — 2026-12-11
+
+- The route-level quota test correctly received HTTP 429, but its call-count assertion expected an extra database lookup even when no session cookie was supplied. The implementation intentionally skips session lookup for absent cookies; corrected the test to expect only the rate-limit reservation query.
+- Test correction commit: `f51c2f7a8efc04775c0f3cf9975570f3c11ed41c`. CI pending.
