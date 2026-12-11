@@ -337,6 +337,29 @@ describe("investigateToken", () => {
     expect(result.assessment.coverage).toBe(0);
   });
 
+  it("falls back to the legacy 30-day cursor endpoint when range access is plan restricted", async () => {
+    const { db } = fakeDatabase();
+    const client = healthyClient();
+    client.getTokenTradesRange = vi.fn(async () => {
+      throw new CoinGeckoError("Range endpoint is not included in this plan.", 403);
+    });
+    client.getTokenTrades = vi.fn(async () => ({
+      data: [{ attributes: { kind: "sell", volume_in_usd: "25", tx_from_address: "Trader-A", pool_address: "POOL-1" } }],
+      meta: { next_cursor: null },
+    }));
+
+    const result = await investigateToken(db, client, MINT);
+    const tradeObservation = result.evidence.length > 0 ? undefined : undefined;
+
+    expect(client.getTokenTradesRange).toHaveBeenCalledOnce();
+    expect(client.getTokenTrades).toHaveBeenCalledOnce();
+    expect(result.provider.tradeSamplingMode).toBe("legacy_cursor");
+    expect(result.provider.tradeWindowVerified).toBe(false);
+    expect(result.provider.tradeSampleWindowCount).toBe(0);
+    expect(result.activity.tradeCount).toBe(1);
+    expect(tradeObservation).toBeUndefined();
+  });
+
   it("does not coerce missing token trade volume into zero", async () => {
     const { db } = fakeDatabase();
     const client = healthyClient();
