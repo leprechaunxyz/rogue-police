@@ -1,4 +1,4 @@
-const smokeVersion = "2026-12-11.19";
+const smokeVersion = "2026-12-11.20";
 const webOrigin = (process.env.RP_STAGING_WEB_ORIGIN ?? "https://rogue-police-web-staging.leprechaunxyz.workers.dev").replace(/\/$/, "");
 const tokenMint = "So11111111111111111111111111111111111111112";
 const observedWallet = "BfZJDayNmQVrKn6uB8djVrTdhofUeSeNj9x4XCBsxg55";
@@ -112,6 +112,29 @@ if (token?.investigationId) {
   }
 }
 
+const tokenTraderEvidence = (casePayload?.result?.evidence ?? [])
+  .filter((item) => item.domain === "wallet_graph");
+const tokenAuditEvent = (casePayload?.result?.auditEvents ?? [])
+  .find((item) => item.action === "investigation.persisted");
+const tokenSubjectEntityId = casePayload?.result?.investigation?.subject_entity_id;
+if (
+  !tokenAuditEvent ||
+  tokenAuditEvent.payload?.subjectEntityId !== tokenSubjectEntityId
+) {
+  throw new Error("Atomic audit event did not retain the persisted subject entity reference.");
+}
+if (
+  tokenTraderEvidence.length > 0 &&
+  (token.provider?.tradeWindowVerified !== false ||
+    tokenTraderEvidence.some((item) =>
+      item.detail?.includes("retrieved 30-day sample") ||
+      !item.detail?.includes("A 30-day activity window was requested") ||
+      !item.detail?.includes("not verified")
+    ))
+) {
+  throw new Error("Token trader graph evidence overstates the requested but unverified 30-day trade window.");
+}
+
 const secondCookie = await createSession();
 const isolatedHistory = await apiRequest("/api/v2/history", secondCookie);
 if (!Array.isArray(isolatedHistory.items) || (primaryCaseId && isolatedHistory.items.some((item) => item.id === primaryCaseId))) {
@@ -146,6 +169,9 @@ const summary = {
     tradeSampleSpanSeconds: token?.provider?.tradeSampleSpanSeconds ?? null,
     tradePayloadBytes: token?.provider?.tradePayloadBytes ?? 0,
     tradePayloadSizeLimitReached: token?.provider?.tradePayloadSizeLimitReached ?? false,
+    tradeWindowVerified: token?.provider?.tradeWindowVerified ?? null,
+    traderEvidenceCount: tokenTraderEvidence.length,
+    auditSubjectReferenceMatches: tokenAuditEvent?.payload?.subjectEntityId === tokenSubjectEntityId,
     ohlcvPoints: token?.provider?.ohlcvPoints ?? 0,
     ohlcvComplete: token?.provider?.ohlcvComplete ?? false,
     ohlcvSource: token?.provider?.ohlcvSource ?? "unavailable",
