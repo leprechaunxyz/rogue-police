@@ -227,3 +227,11 @@ For each substantive work session, record:
 
 - GitHub Actions CI run `48870655695` (run 318, commit `b7d883b8ad4b149e6a6ada38517490afae687a38`) completed successfully: all 64 API tests passed, forensics tests passed, TypeScript checks passed, staging Worker bundle passed, lint passed, and the Next.js production build passed.
 - Cloudflare automatically queued API staging build `b2ed9e9c-bc74-4d11-baa6-05d117767464` and started frontend staging build `0577c549-21cd-4cbf-b63c-99b340eaf83e` for the same commit. At latest check, API remained queued and frontend remained running. The secure-session code is not yet deployed; do not claim runtime validation until both Worker deployments and a browser-session request are verified.
+
+### Secure-session staging deployment completed — 2026-12-11
+
+- Cloudflare frontend build `0577c549-21cd-4cbf-b63c-99b340eaf83e` completed successfully for commit `b7d883b8ad4b149e6a6ada38517490afae687a38`; `rogue-police-web-staging` is active at version `ef60b94e-9ce0-4de7-8293-2a6c2bfaf1a2` with 100% traffic. The build output includes the new `/api/v2/session` route.
+- Cloudflare API build `b2ed9e9c-bc74-4d11-baa6-05d117767464` completed successfully for the same commit; `rogue-police-api-staging` is active at version `aa5757bb-32bd-4fc7-bbdb-df16c3971cf0` with 100% traffic. Build logs confirm 64/64 API tests, 14/14 forensics tests, lint, TypeScript and deploy passed. D1 binding is `rogue-police-staging-db`.
+- The `browser_sessions` table and expiry index were already applied to staging D1 before this deployment. No production Worker or production D1 changes occurred.
+- No `/api/v2/session` request has yet appeared in post-deployment observability, so the deployed browser cookie round-trip is not yet runtime-verified. Deployment success is not being conflated with end-to-end browser verification.
+- Expanded `README.md` with setup, routes, architecture, data limits and staging operations (commit `1cbb7f62b54931dd422ed33f4c2ec0f508411746`). Updated `docs/coingecko-capabilities.md` with the live staging result: token and info endpoints complete; pools, top-holder sample and trade pagination partial; wallet endpoint family still awaits its own live staging audit (commit `09f99a84e31646b8e7744d124728c6e024a9001a`).
