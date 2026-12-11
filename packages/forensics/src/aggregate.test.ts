@@ -152,6 +152,27 @@ describe("assessFindings", () => {
     expect(result.verdict).toBe("INSUFFICIENT DATA");
   });
 
+  it("does not let zero-confidence risk observations dilute supported risk", () => {
+    const result = assessFindings([
+      finding({ id: "supported-risk", severity: 85, confidence: 0.95, dependencyKey: "risk-a" }),
+      finding({ id: "zero-confidence", severity: 100, confidence: 0, dependencyKey: "risk-b" }),
+    ]);
+
+    expect(result.verdict).toBe("HIGH RISK");
+    expect(result.riskScore).toBe(81);
+    expect(result.coverage).toBe(0.9);
+  });
+
+  it("returns insufficient data when all otherwise scorable evidence has zero strength", () => {
+    const result = assessFindings([
+      finding({ confidence: 0, severity: 100, coverage: 1 }),
+    ]);
+
+    expect(result.verdict).toBe("INSUFFICIENT DATA");
+    expect(result.riskScore).toBeNull();
+    expect(result.coverage).toBe(0);
+  });
+
   it("does not let hypotheses alone create a high-risk verdict", () => {
     const result = assessFindings([
       finding({ evidenceClass: "hypothesis", severity: 100, critical: true }),
