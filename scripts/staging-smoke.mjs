@@ -1,4 +1,4 @@
-const smokeVersion = "2026-12-11.21";
+const smokeVersion = "2026-12-11.22";
 const webOrigin = (process.env.RP_STAGING_WEB_ORIGIN ?? "https://rogue-police-web-staging.leprechaunxyz.workers.dev").replace(/\/$/, "");
 const tokenMint = "So11111111111111111111111111111111111111112";
 const observedWallet = "BfZJDayNmQVrKn6uB8djVrTdhofUeSeNj9x4XCBsxg55";
@@ -36,6 +36,39 @@ async function apiRequest(path, cookie, init = {}) {
   return body;
 }
 
+async function assertSessionBootstrapQuota() {
+  let secondCookie = null;
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const response = await fetch(webOrigin + "/api/v2/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+      cache: "no-store",
+      signal: AbortSignal.timeout(20_000),
+    });
+    const body = await readJson(response);
+    if (attempt < 4) {
+      if (!response.ok || body.ok !== true) {
+        throw new Error("Session bootstrap quota exhausted before the configured limit (HTTP " + response.status + ").");
+      }
+      const setCookie = response.headers.get("set-cookie") ?? "";
+      const cookie = setCookie.split(";").map((part) => part.trim()).find((part) => part.startsWith("rp_session="));
+      if (!cookie) throw new Error("An allowed session bootstrap did not return its HttpOnly cookie.");
+      if (attempt === 0) secondCookie = cookie;
+      continue;
+    }
+    if (
+      response.status !== 429 ||
+      !response.headers.get("retry-after") ||
+      body?.error?.code !== "SESSION_RATE_LIMITED"
+    ) {
+      throw new Error("The sixth session bootstrap did not return the expected 429 quota response.");
+    }
+  }
+  if (!secondCookie) throw new Error("Could not capture a second isolated browser session.");
+  return secondCookie;
+}
+
 const webResponse = await fetch(webOrigin + "/", { cache: "no-store", signal: AbortSignal.timeout(20_000) });
 const html = await webResponse.text();
 if (!webResponse.ok || !html.toLowerCase().includes("rogue police")) {
@@ -52,6 +85,7 @@ if (!healthResponse.ok || health.databaseReachable !== true || health.coinGeckoC
 }
 
 const cookie = await createSession();
+const secondCookie = await assertSessionBootstrapQuota();
 const tokenPayload = await apiRequest("/api/v2/investigations/token", cookie, {
   method: "POST",
   headers: { "Content-Type": "application/json" },
@@ -135,7 +169,6 @@ if (
   throw new Error("Token trader graph evidence overstates the requested but unverified 30-day trade window.");
 }
 
-const secondCookie = await createSession();
 const isolatedHistory = await apiRequest("/api/v2/history", secondCookie);
 if (!Array.isArray(isolatedHistory.items) || (primaryCaseId && isolatedHistory.items.some((item) => item.id === primaryCaseId))) {
   throw new Error("Session isolation failed: a second browser session could see the first session's case.");
@@ -208,6 +241,7 @@ const summary = {
     persistedAnnotationCount: persistedWalletAnnotations.length,
     annotationEvidenceCount: walletAnnotationEvidence.length,
   },
+  sessionBootstrapQuota: "passed",
   sessionIsolation: "passed",
 };
 console.log("STAGING_RUNTIME_SMOKE " + JSON.stringify({ version: smokeVersion, ...summary }));
