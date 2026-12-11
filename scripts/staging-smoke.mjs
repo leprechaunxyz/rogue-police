@@ -1,4 +1,4 @@
-const smokeVersion = "2026-12-11.17";
+const smokeVersion = "2026-12-11.18";
 const webOrigin = (process.env.RP_STAGING_WEB_ORIGIN ?? "https://rogue-police-web-staging.leprechaunxyz.workers.dev").replace(/\/$/, "");
 const tokenMint = "So11111111111111111111111111111111111111112";
 const observedWallet = "BfZJDayNmQVrKn6uB8djVrTdhofUeSeNj9x4XCBsxg55";
@@ -239,6 +239,13 @@ const poolPagination = poolObservation?.pagination ?? {};
 const holderPagination = holderObservation?.pagination ?? {};
 const holderChartPagination = holderChartObservation?.pagination ?? {};
 const tradePagination = tradeObservation?.pagination ?? {};
+console.log("STAGING_OHLCV_CANDIDATES " + JSON.stringify({
+  source: ohlcvPagination.source ?? token.provider.ohlcvSource,
+  returnedPoints: ohlcvPagination.returnedPoints ?? token.provider.ohlcvPoints,
+  poolFallbackAttempt: ohlcvPagination.poolFallbackAttempt ?? null,
+  tokenEndpointCandidate: ohlcvPagination.tokenEndpointCandidate ?? null,
+  tokenEndpointError: ohlcvPagination.tokenEndpointError ?? null,
+}));
 if (
   poolPagination.pageCount !== token.provider.poolPages ||
   poolPagination.returnedRecordCount !== token.provider.poolRecords ||
