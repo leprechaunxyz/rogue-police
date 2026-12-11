@@ -587,3 +587,9 @@ For each substantive work session, record:
 - API build ran 82 tests successfully, including the session bootstrap rate-limit tests, atomic entity writes, audit subject-reference preservation, and unverified token trade-window evidence wording. CI runs 459–461 also passed.
 - Updated runtime smoke harness to version `2026-12-11.20` (commit `a535bd5be835b6e8a4a6f999f8edb75b2f6e831f`) to verify token trader evidence does not claim a verified 30-day sample and that the atomic audit event retains the subject entity ID. New runtime smoke pending.
 - Production Worker/D1 and Vercel remain untouched.
+
+
+### Runtime smoke filter correction — 2026-12-11
+
+- The first post-deployment smoke run reached the new evidence checks and failed because the harness selected every `wallet_graph` evidence item, which includes top-holder relationships as well as token trader relationships. The actual trader records were correctly worded; the assertion was overbroad.
+- Narrowed the smoke filter to titles beginning `Observed token trader #`, retaining the checks for requested/unverified trade windows. Corrected smoke harness commit: `c8e155a404056f984ad12fdf59532f1275584f5b`. Rerun pending.
