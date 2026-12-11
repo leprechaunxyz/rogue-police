@@ -64,3 +64,6 @@ Staging bundle publication is automated after the full CI suite passes; the gene
 - IP addresses are SHA-256 hashed before storage. Expired quota windows are removed by an hourly Worker cron.
 - `X-RP-Client` is an opaque browser namespace used for quota and history scoping; it is **not authentication** and can be regenerated. Current Vercel deployment protection/SSO is an additional access boundary. A public multi-user launch requires real account authentication and a server-verified identity before exposing case history or expensive investigations.
 - Rate-limit database failures fail closed; no CoinGecko request starts when quota cannot be verified.
+
+
+Staging v2 API validation now includes independent wallet source capture, atomic request quotas, and scheduled quota retention cleanup.
