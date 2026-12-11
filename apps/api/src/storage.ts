@@ -146,7 +146,7 @@ export async function persistInvestigationCase(
 
   for (const observation of input.observations) {
     assertText(observation.endpoint, "CoinGecko endpoint", 512);
-    assertJsonSize(observation.payload, "Observation payload");
+    assertJsonSize(observation.payload, "Observation payload", 1_048_576);
   }
   for (const evidence of input.evidence) {
     assertText(evidence.title, "evidence title");
