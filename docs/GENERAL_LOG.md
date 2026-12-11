@@ -711,3 +711,12 @@ For each substantive work session, record:
 - Staging runtime smoke run `48890895989` (run 29, harness `2026-12-11.23`, commit `f51095b271b8450e035c4e7461ce205d4c452b69`) passed against web Worker `d84a5cf9-3f0f-4d81-9f71-bf5f47be9b22` and API Worker `e715bf0d-bd5c-4f57-a73d-0cb518128b79`.
 - The full quota test passed through the real frontend proxy: five new session bootstraps allowed, sixth rejected with HTTP 429, stable `SESSION_RATE_LIMITED` code and forwarded `Retry-After`; a second independent session still passed isolation.
 - Token and wallet forensic smoke assertions also passed, including audit subject linkage, explicitly unverified token trade window, partial-data verdicts, and neutral wallet annotations. CI run `48890896018` (run 496) had unit tests passed and typecheck running at log time.
+
+
+### Staging runtime smoke passed after Retry-After fix — 2026-12-11
+
+- Staging runtime smoke run `48890895989` (run 29, harness `2026-12-11.23`, commit `f51095b271b8450e035c4e7461ce205d4c452b69`) passed end-to-end against the deployed staging frontend/API.
+- Confirmed web HTTP 200, API health HTTP 200, D1 reachable, CoinGecko configured. The session bootstrap IP quota test passed: first five session bootstraps allowed, sixth returned HTTP 429 with `Retry-After` and `SESSION_RATE_LIMITED`; a second session remained isolated from the first.
+- Token case persisted and reopened: partial, verdict `INSUFFICIENT DATA`, coverage 0.286; 2 successful / 5 incomplete endpoints; 200 pools across 10 pages (truncated); 40 sampled holders of 3,922,000; 27 holder-history points; 750 trades across 10 pages; sample span 3 seconds; payload 782,004 bytes; 20 trader evidence records correctly mark the 30-day window unverified; audit subject entity reference matches; 3 token OHLCV candles remain partial, source `token_ohlcv`, no redundant pool fallback.
+- Wallet case persisted and reopened: partial, coverage 1.0, 4 successful endpoints; 250 trades and 250 transfers; 1,500 of 6,895 PnL rows across 5 pages (bounded/truncated); 4 neutral annotations persisted as 4 neutral evidence items.
+- This closes the immediate security release smoke. Data coverage remains intentionally partial; no false completeness claims. API staging version `e715bf0d-bd5c-4f57-a73d-0cb518128b79`; frontend staging version `d84a5cf9-3f0f-4d81-9f71-bf5f47be9b22`, each 100%. Production untouched.
