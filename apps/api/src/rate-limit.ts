@@ -3,7 +3,7 @@ import type { D1Database } from "./storage";
 export interface RateLimitResult {
   allowed: boolean;
   retryAfterSeconds: number;
-  limitedBy?: "client-minute" | "client-hour" | "ip-minute";
+  limitedBy?: "client-minute" | "client-hour" | "ip-minute" | "session-ip-minute" | "session-ip-hour";
 }
 
 async function hash(value: string): Promise<string> {
@@ -64,5 +64,24 @@ export async function enforceScanRateLimit(
     if (!ipMinute.allowed) return { ...ipMinute, limitedBy: "ip-minute" };
   }
 
+  return { allowed: true, retryAfterSeconds: 0 };
+}
+
+/**
+ * Limits anonymous session creation by a one-way hash of Cloudflare's client IP.
+ * Existing sessions are checked before this reservation, so normal page refreshes
+ * do not consume the bootstrap quota.
+ */
+export async function enforceSessionCreationRateLimit(
+  db: D1Database,
+  ipAddress?: string | null,
+  nowMs = Date.now(),
+): Promise<RateLimitResult> {
+  if (!ipAddress || !ipAddress.trim()) return { allowed: true, retryAfterSeconds: 0 };
+  const subjectHash = "session-ip:" + await hash(ipAddress.trim());
+  const minute = await reserve(db, subjectHash, nowMs, 60_000, 5);
+  if (!minute.allowed) return { ...minute, limitedBy: "session-ip-minute" };
+  const hour = await reserve(db, subjectHash, nowMs, 3_600_000, 30);
+  if (!hour.allowed) return { ...hour, limitedBy: "session-ip-hour" };
   return { allowed: true, retryAfterSeconds: 0 };
 }
