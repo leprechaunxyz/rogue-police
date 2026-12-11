@@ -125,6 +125,12 @@ This is the version-controlled companion to the **Rogue Police — Project HQ** 
 - Corrected the legacy zero-severity test to expect `INSUFFICIENT DATA` with null score/zero coverage, and corrected the two weighted-score expectations to 73.
 - Test correction commit: `c3e130654c40df4212aa35f35dd86d9e0a4e9100` (`test(forensics): align zero-strength expectations with weighted coverage`). CI and staging builds for this correction are pending.
 
+### Latest corrected aggregator CI and Cloudflare builds queued — 2026-12-11
+
+- GitHub Actions run `48860145567` (run 279) was created for test correction commit `c3e130654c40df4212aa35f35dd86d9e0a4e9100`; currently in progress.
+- Cloudflare API build `e81d1fc9-fbf6-4e9d-b96d-b7acc9ba5cf1` and web build `a68e90c3-cfe2-40ca-a176-aea29170db63` were queued for the same source commit. Both include the aggregator fix and corrected tests.
+- No new deployment claimed yet.
+
 ## Entry template
 
 For each substantive work session, record:
