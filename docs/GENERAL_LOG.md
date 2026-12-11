@@ -433,3 +433,14 @@ For each substantive work session, record:
 - CI run `48881460761` (run 401, commit `43e34aa80ba1272850a898017751498645f83dba`) passed all tests, lint, typecheck, and frontend build.
 - Cloudflare staging API and frontend builds were queued for commit `43e34aa80ba1272850a898017751498645f83dba`; deployment verification is pending. Production Worker/D1 and Vercel remain untouched.
 - Official CoinGecko wallet PnL method note: PnL covers supported GeckoTerminal DEX tokens; native SOL is excluded and provider current token balances can differ from onchain balances. API pagination reference reports `per_page` valid values 1–300. References: https://support.coingecko.com/articles/5738866888-methodology-for-wallet-pnl and https://skmtc.dev/coingecko/apis/coingecko-api/docs/onchain/wallets/%3Aaddress/pnl/get
+
+
+### 30-day daily OHLCV intelligence and wallet pagination hardening — 2026-12-11
+
+- Added 30-day daily OHLCV capture to token investigations. The service requests token OHLCV first and falls back to the first pool returned by CoinGecko when token-level OHLCV is unavailable; it reports source, candle count, observed date span, total/average/maximum volume, zero-volume days, close-to-close price change, and completeness. These metrics remain descriptive and are not used as a standalone risk verdict.
+- Exposed `marketHistory` on the token investigation API response as well as in persisted snapshots. Fixed historical-case hydration so the React console restores OHLCV details from the saved report. The UI avoids presenting missing or partial candle history as complete.
+- Hardened wallet balances and PnL pagination to continue when a provider page is shorter than the requested page size but the provider-declared total has not yet been reached. Empty pages stop safely; page caps remain explicit.
+- Added regression coverage for short balance pages, numeric timestamps, 1,500-row PnL samples against a larger provider-declared total, OHLCV fallback, and the provider error constructor. Corrected the OHLCV test's daily aggregate expectation.
+- CI run `48882590837` (run 411, commit `3b8b5e321be88d9aca3b1620c77a1ad6a9a020ee`) passed: 76 API tests, lint, typecheck, staging bundle and frontend build.
+- Cloudflare staging API build `8b227c48-ed82-47a5-a5dc-357774f0dd28` was queued for commit `3b8b5e321be88d9aca3b1620c77a1ad6a9a020ee`; deployment verification is pending. Frontend staging build will follow the API build. Production Worker/D1 and Vercel remain untouched.
+- Known limitation: wallet PnL reports an all-token provider total but the stored per-token detail is capped at 1,500 rows; positive/negative token counts and PnL win-rate must be interpreted as sample-level, not lifetime-complete.
