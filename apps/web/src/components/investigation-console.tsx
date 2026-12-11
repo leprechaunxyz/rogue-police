@@ -441,7 +441,7 @@ export default function InvestigationConsole() {
           <div className="detail-row"><span>Activity window</span><b>Explicit {walletResult.provider.activityWindowDays}-day range; not lifetime history</b></div>
           <div className="detail-row"><span>Exact UTC range</span><b>{new Date(Number(walletResult.provider.activityWindowStart) * 1000).toISOString()} — {new Date(Number(walletResult.provider.activityWindowEnd) * 1000).toISOString()}</b></div>
           <div className="detail-row"><span>History completeness</span><b>{walletResult.provider.historyCompleteness.replaceAll("_", " ")}</b></div>
-          <div className="detail-row"><span>Cursor pagination</span><b>{walletResult.provider.paginationComplete ? "Complete within the default window" : walletResult.provider.activityRecordsTruncated ? "Page limit reached; more records remain" : "Incomplete or unverified"}</b></div>
+          <div className="detail-row"><span>Cursor pagination</span><b>{walletResult.provider.paginationComplete ? "Complete within the 30-day range" : walletResult.provider.activityRecordsTruncated ? "Page limit reached; more records remain" : "Incomplete or unverified"}</b></div>
           <div className="detail-row"><span>Pages retrieved</span><b>{walletResult.provider.tradePages} trades · {walletResult.provider.transferPages} transfers</b></div>
           <div className="detail-row"><span>PnL token statistics</span><b>{walletResult.provider.pnlRecords} records across {walletResult.provider.pnlPages} pages · {walletResult.provider.pnlPaginationComplete ? "complete" : "partial or unknown"}</b></div>
           <div className="detail-row"><span>Verdict</span><b>INSUFFICIENT DATA — behavioural analysis is not yet calibrated</b></div>
