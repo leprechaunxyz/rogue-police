@@ -61,8 +61,12 @@ export interface TokenInvestigationResult {
     tradeCount: number;
     buyCount: number;
     sellCount: number;
-    buyVolumeUsd: number;
-    sellVolumeUsd: number;
+    buyVolumeUsd: number | null;
+    sellVolumeUsd: number | null;
+    buyVolumePricedCount: number;
+    sellVolumePricedCount: number;
+    buyVolumeCoverage: number;
+    sellVolumeCoverage: number;
     largestSellUsd: number | null;
     uniqueTraders: number;
     uniquePools: number;
@@ -297,10 +301,12 @@ export async function investigateToken(
   const tradeAttributes = tradeRows.map((row) => record(record(row).attributes));
   const buyTrades = tradeAttributes.filter((item) => item.kind === "buy");
   const sellTrades = tradeAttributes.filter((item) => item.kind === "sell");
-  const buyVolumeUsd = buyTrades.reduce((sum, item) => sum + (numeric(item.volume_in_usd) ?? 0), 0);
-  const sellVolumeUsd = sellTrades.reduce((sum, item) => sum + (numeric(item.volume_in_usd) ?? 0), 0);
+  const buyVolumeValues = buyTrades.map((item) => numeric(item.volume_in_usd))
+    .filter((value): value is number => value !== null);
   const sellValues = sellTrades.map((item) => numeric(item.volume_in_usd))
     .filter((value): value is number => value !== null);
+  const buyVolumeUsd = buyVolumeValues.reduce((sum, value) => sum + value, 0);
+  const sellVolumeUsd = sellValues.reduce((sum, value) => sum + value, 0);
   const uniqueTraders = new Set(tradeAttributes.map((item) => text(item.tx_from_address)).filter((value): value is string => value !== null));
   const uniqueTradePools = new Set(tradeAttributes.map((item) => text(item.pool_address)).filter((value): value is string => value !== null));
   const tradePagination = record(byKey.get("trades")?.pagination);
@@ -309,8 +315,12 @@ export async function investigateToken(
     tradeCount: tradeRows.length,
     buyCount: buyTrades.length,
     sellCount: sellTrades.length,
-    buyVolumeUsd: Number(buyVolumeUsd.toFixed(2)),
-    sellVolumeUsd: Number(sellVolumeUsd.toFixed(2)),
+    buyVolumeUsd: buyVolumeValues.length ? Number(buyVolumeUsd.toFixed(2)) : null,
+    sellVolumeUsd: sellValues.length ? Number(sellVolumeUsd.toFixed(2)) : null,
+    buyVolumePricedCount: buyVolumeValues.length,
+    sellVolumePricedCount: sellValues.length,
+    buyVolumeCoverage: buyTrades.length ? Number((buyVolumeValues.length / buyTrades.length).toFixed(3)) : 0,
+    sellVolumeCoverage: sellTrades.length ? Number((sellValues.length / sellTrades.length).toFixed(3)) : 0,
     largestSellUsd: sellValues.length ? Number(Math.max(...sellValues).toFixed(2)) : null,
     uniqueTraders: uniqueTraders.size,
     uniquePools: uniqueTradePools.size,
