@@ -1,4 +1,4 @@
-import type { Assessment, EvidenceClass, EvidencePolarity, EvidenceStatus, Finding } from "@rogue-police/forensics";
+import type { Assessment, EvidenceClass, EvidencePolarity, Finding } from "@rogue-police/forensics";
 
 export interface D1Result<T = unknown> {
   success: boolean;
@@ -25,8 +25,7 @@ export interface EntityInput {
 }
 
 export interface ObservationInput {
-  entityAddress: string;
-  entityType: EntityInput["type"];
+  entity: EntityInput;
   endpoint: string;
   eventAt?: string | null;
   retrievedAt?: string;
@@ -37,7 +36,8 @@ export interface ObservationInput {
 }
 
 export interface EvidenceInput {
-  entityAddress?: string;
+  entity?: EntityInput;
+  observationIndex?: number;
   observationId?: string;
   finding: Finding;
   title: string;
@@ -47,7 +47,7 @@ export interface EvidenceInput {
 export interface FindingInput {
   domain: string;
   title: string;
-  status: EvidenceStatus;
+  status: "supported" | "contradicted" | "unresolved";
   summary: string;
   evidenceIds: string[];
   counterEvidenceIds: string[];
@@ -74,10 +74,7 @@ export interface PersistedCase {
 
 const now = () => new Date().toISOString();
 const id = () => crypto.randomUUID();
-
-function json(value: unknown): string {
-  return JSON.stringify(value ?? null);
-}
+const json = (value: unknown): string => JSON.stringify(value ?? null);
 
 function assertText(value: string, field: string, max = 512): void {
   if (!value.trim() || value.length > max) throw new Error(`Invalid ${field}.`);
@@ -89,32 +86,19 @@ function assertJsonSize(value: unknown, field: string, maxBytes = 262_144): void
   }
 }
 
-/**
- * Persists a complete, provenance-linked investigation case.
- * Entity identity is resolved first; all case records are then committed
- * together in a D1 batch so an incomplete case is not silently published.
- */
-export async function persistInvestigationCase(
+function entityKey(entity: EntityInput): string {
+  return entity.type + "::" + entity.address;
+}
+
+async function resolveEntity(
   db: D1Database,
-  input: InvestigationCaseInput,
-): Promise<PersistedCase> {
-  assertText(input.subject.address, "subject address", 128);
-  assertText(input.methodologyVersion, "methodology version", 128);
-  assertJsonSize(input.subject.metadata, "Entity metadata", 65_536);
-
-  for (const observation of input.observations) {
-    assertText(observation.entityAddress, "observation entity address", 128);
-    assertText(observation.endpoint, "CoinGecko endpoint", 512);
-    assertJsonSize(observation.payload, "Observation payload");
-  }
-  for (const evidence of input.evidence) {
-    assertText(evidence.title, "evidence title");
-    assertText(evidence.detail, "evidence detail", 8_192);
-  }
-
-  const timestamp = now();
-  const subjectEntityId = id();
-  const entityRow = await db.prepare(
+  entity: EntityInput,
+  timestamp: string,
+): Promise<string> {
+  assertText(entity.address, "entity address", 128);
+  assertJsonSize(entity.metadata, "Entity metadata", 65_536);
+  const entityId = id();
+  const row = await db.prepare(
     `INSERT INTO entities
       (id, chain, entity_type, address, metadata_json, first_seen_at, last_seen_at, created_at, updated_at)
      VALUES (?, 'solana', ?, ?, ?, ?, ?, ?, ?)
@@ -124,18 +108,63 @@ export async function persistInvestigationCase(
        updated_at = excluded.updated_at
      RETURNING id`,
   ).bind(
-    subjectEntityId,
-    input.subject.type,
-    input.subject.address,
-    json(input.subject.metadata),
+    entityId,
+    entity.type,
+    entity.address,
+    json(entity.metadata),
     timestamp,
     timestamp,
     timestamp,
     timestamp,
   ).first<{ id: string }>();
 
-  if (!entityRow?.id) throw new Error("Could not resolve the subject entity.");
-  const resolvedEntityId = entityRow.id;
+  if (!row?.id) throw new Error(`Could not resolve ${entity.type} entity.`);
+  return row.id;
+}
+
+/**
+ * Persists a complete, provenance-linked investigation case.
+ * Entity identities are resolved before the case batch. The investigation,
+ * observations, evidence, findings, snapshot and audit event are then written
+ * together so a partial case is not silently published.
+ */
+export async function persistInvestigationCase(
+  db: D1Database,
+  input: InvestigationCaseInput,
+): Promise<PersistedCase> {
+  assertText(input.methodologyVersion, "methodology version", 128);
+  assertJsonSize(input.assessment, "Assessment", 65_536);
+
+  for (const observation of input.observations) {
+    assertText(observation.endpoint, "CoinGecko endpoint", 512);
+    assertJsonSize(observation.payload, "Observation payload");
+  }
+  for (const evidence of input.evidence) {
+    assertText(evidence.title, "evidence title");
+    assertText(evidence.detail, "evidence detail", 8_192);
+    if (evidence.observationIndex !== undefined &&
+        (!Number.isInteger(evidence.observationIndex) ||
+         evidence.observationIndex < 0 ||
+         evidence.observationIndex >= input.observations.length)) {
+      throw new Error("Evidence references an invalid observation index.");
+    }
+  }
+
+  const timestamp = now();
+  const entityIds = new Map<string, string>();
+  const resolve = async (entity: EntityInput): Promise<string> => {
+    const key = entityKey(entity);
+    const existing = entityIds.get(key);
+    if (existing) return existing;
+    const resolved = await resolveEntity(db, entity, timestamp);
+    entityIds.set(key, resolved);
+    return resolved;
+  };
+
+  const subjectEntityId = await resolve(input.subject);
+  for (const observation of input.observations) await resolve(observation.entity);
+  for (const evidence of input.evidence) if (evidence.entity) await resolve(evidence.entity);
+
   const investigationId = id();
   const snapshotId = id();
   const observationIds = input.observations.map(() => id());
@@ -148,7 +177,7 @@ export async function persistInvestigationCase(
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).bind(
     investigationId,
-    resolvedEntityId,
+    subjectEntityId,
     input.status,
     input.assessment.verdict,
     input.assessment.riskScore,
@@ -162,35 +191,13 @@ export async function persistInvestigationCase(
   ));
 
   input.observations.forEach((observation, index) => {
-    const observationEntityId = observation.entityAddress === input.subject.address
-      && observation.entityType === input.subject.type
-      ? resolvedEntityId
-      : id();
-    if (observationEntityId !== resolvedEntityId) {
-      statements.push(db.prepare(
-        `INSERT INTO entities
-          (id, chain, entity_type, address, metadata_json, first_seen_at, last_seen_at, created_at, updated_at)
-         VALUES (?, 'solana', ?, ?, '{}', ?, ?, ?, ?)
-         ON CONFLICT(chain, entity_type, address) DO UPDATE SET
-           last_seen_at = excluded.last_seen_at,
-           updated_at = excluded.updated_at`,
-      ).bind(
-        observationEntityId,
-        observation.entityType,
-        observation.entityAddress,
-        timestamp,
-        timestamp,
-        timestamp,
-        timestamp,
-      ));
-    }
     statements.push(db.prepare(
       `INSERT INTO observations
         (id, entity_id, provider, endpoint, event_at, retrieved_at, payload_json, pagination_json, completeness, request_fingerprint, created_at)
        VALUES (?, ?, 'coingecko', ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).bind(
       observationIds[index],
-      observationEntityId,
+      entityIds.get(entityKey(observation.entity)),
       observation.endpoint,
       observation.eventAt ?? null,
       observation.retrievedAt ?? timestamp,
@@ -203,7 +210,10 @@ export async function persistInvestigationCase(
   });
 
   input.evidence.forEach((item, index) => {
-    const observationId = item.observationId ?? null;
+    const relatedEntityId = item.entity ? entityIds.get(entityKey(item.entity)) ?? null : subjectEntityId;
+    const observationId = item.observationIndex === undefined
+      ? item.observationId ?? null
+      : observationIds[item.observationIndex];
     statements.push(db.prepare(
       `INSERT INTO evidence
         (id, investigation_id, entity_id, observation_id, evidence_class, polarity, status, dependency_key, domain, severity, confidence, coverage, recency, critical, title, detail, methodology_version, created_at)
@@ -211,7 +221,7 @@ export async function persistInvestigationCase(
     ).bind(
       evidenceIds[index],
       investigationId,
-      item.entityAddress === input.subject.address ? resolvedEntityId : null,
+      relatedEntityId,
       observationId,
       item.finding.evidenceClass,
       item.finding.polarity,
@@ -273,7 +283,7 @@ export async function persistInvestigationCase(
     investigationId,
     input.actorId ?? null,
     json({
-      subjectEntityId: resolvedEntityId,
+      subjectEntityId,
       observationCount: observationIds.length,
       evidenceCount: evidenceIds.length,
       findingCount: input.findings.length,
@@ -283,11 +293,11 @@ export async function persistInvestigationCase(
   ));
 
   const results = await db.batch(statements);
-  if (results.some((result) => !result.success)) {
+  if (results.length !== statements.length || results.some((result) => !result.success)) {
     throw new Error("D1 batch did not commit every investigation record.");
   }
 
-  return { investigationId, subjectEntityId: resolvedEntityId, snapshotId, observationIds, evidenceIds };
+  return { investigationId, subjectEntityId, snapshotId, observationIds, evidenceIds };
 }
 
 export function isSupportedEvidenceClass(value: string): value is EvidenceClass {
