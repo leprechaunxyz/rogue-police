@@ -28,7 +28,7 @@ function corsHeaders(request: Request, env: WorkerEnv): HeadersInit {
   return {
     "access-control-allow-origin": origin,
     "access-control-allow-methods": "GET,POST,OPTIONS",
-    "access-control-allow-headers": "Content-Type,Authorization,X-RP-Client",
+    "access-control-allow-headers": "Content-Type,Authorization,Cookie",
     "access-control-max-age": "600",
     vary: "Origin",
   };
@@ -44,6 +44,40 @@ async function databaseHealth(db?: D1Database): Promise<boolean> {
   }
 }
 
+
+const SESSION_COOKIE = "rp_session";
+const SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
+
+function readSessionCookie(request: Request): string | null {
+  const cookie = request.headers.get("Cookie") ?? "";
+  const match = cookie.split(";").map((part) => part.trim())
+    .find((part) => part.startsWith(SESSION_COOKIE + "="));
+  const token = match?.slice(SESSION_COOKIE.length + 1) ?? "";
+  return /^[A-Za-z0-9_-]{40,50}$/.test(token) ? token : null;
+}
+
+async function hashSessionToken(token: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function resolveSessionActor(request: Request, db?: D1Database): Promise<string | null> {
+  if (!db) return null;
+  const token = readSessionCookie(request);
+  if (!token) return null;
+  const tokenHash = await hashSessionToken(token);
+  const row = await db.prepare(
+    "SELECT actor_id FROM browser_sessions WHERE token_hash = ? AND expires_at > ? LIMIT 1",
+  ).bind(tokenHash, new Date().toISOString()).first<{ actor_id: string }>();
+  return typeof row?.actor_id === "string" && row.actor_id ? row.actor_id : null;
+}
+
+function createSessionToken(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  const binary = Array.from(bytes, (byte) => String.fromCharCode(byte)).join("");
+  return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+}
+
 const worker = {
   async scheduled(_controller: unknown, env: WorkerEnv): Promise<void> {
     if (!env.DB) return;
@@ -57,6 +91,34 @@ const worker = {
 
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: cors });
+    }
+
+    if (url.pathname === "/api/v2/session" && request.method === "POST") {
+      if (!env.DB) {
+        return json({ error: { code: "DATABASE_UNAVAILABLE", message: "Session storage is not configured." } }, 503, cors);
+      }
+      try {
+        const existingActor = await resolveSessionActor(request, env.DB);
+        if (existingActor) return json({ ok: true, session: "active" }, 200, cors);
+        const token = createSessionToken();
+        const actorId = crypto.randomUUID();
+        const createdAt = new Date();
+        const expiresAt = new Date(createdAt.getTime() + SESSION_TTL_SECONDS * 1000);
+        const result = await env.DB.prepare(
+          "INSERT INTO browser_sessions (token_hash, actor_id, created_at, expires_at, last_seen_at) VALUES (?, ?, ?, ?, ?)",
+        ).bind(
+          await hashSessionToken(token),
+          actorId,
+          createdAt.toISOString(),
+          expiresAt.toISOString(),
+          createdAt.toISOString(),
+        ).run();
+        if (!result.success) throw new Error("Session record was not stored.");
+        const cookie = SESSION_COOKIE + "=" + token + "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=" + SESSION_TTL_SECONDS;
+        return json({ ok: true, session: "created" }, 200, { ...cors, "set-cookie": cookie });
+      } catch {
+        return json({ error: { code: "SESSION_UNAVAILABLE", message: "A secure browser session could not be created." } }, 503, cors);
+      }
     }
 
     if (url.pathname === "/api/v2/health" && request.method === "GET") {
@@ -84,9 +146,9 @@ const worker = {
       if (!env.DB) {
         return json({ error: { code: "DATABASE_UNAVAILABLE", message: "Investigation storage is not configured." } }, 503, cors);
       }
-      const clientId = request.headers.get("X-RP-Client") ?? "";
-      if (!/^[a-zA-Z0-9-]{20,80}$/.test(clientId)) {
-        return json({ error: { code: "INVALID_CLIENT", message: "Client session missing or invalid." } }, 400, cors);
+      const clientId = await resolveSessionActor(request, env.DB);
+      if (!clientId) {
+        return json({ error: { code: "INVALID_CLIENT", message: "Secure browser session missing or expired. Refresh the application." } }, 401, cors);
       }
       if (!isValidSolanaWallet(graphWalletAddress)) {
         return json({ error: { code: "INVALID_WALLET", message: "Enter a valid Solana wallet address." } }, 400, cors);
@@ -109,9 +171,9 @@ const worker = {
       if (!env.DB) {
         return json({ error: { code: "DATABASE_UNAVAILABLE", message: "Investigation storage is not configured." } }, 503, cors);
       }
-      const clientId = request.headers.get("X-RP-Client") ?? "";
-      if (!/^[a-zA-Z0-9-]{20,80}$/.test(clientId)) {
-        return json({ error: { code: "INVALID_CLIENT", message: "Client session missing or invalid." } }, 400, cors);
+      const clientId = await resolveSessionActor(request, env.DB);
+      if (!clientId) {
+        return json({ error: { code: "INVALID_CLIENT", message: "Secure browser session missing or expired. Refresh the application." } }, 401, cors);
       }
       if (!isValidSolanaMint(historyMint)) {
         return json({ error: { code: "INVALID_MINT", message: "Enter a valid Solana mint address." } }, 400, cors);
@@ -130,9 +192,9 @@ const worker = {
       if (!env.DB) {
         return json({ error: { code: "DATABASE_UNAVAILABLE", message: "Investigation storage is not configured." } }, 503, cors);
       }
-      const clientId = request.headers.get("X-RP-Client") ?? "";
-      if (!/^[a-zA-Z0-9-]{20,80}$/.test(clientId)) {
-        return json({ error: { code: "INVALID_CLIENT", message: "Client session missing or invalid." } }, 400, cors);
+      const clientId = await resolveSessionActor(request, env.DB);
+      if (!clientId) {
+        return json({ error: { code: "INVALID_CLIENT", message: "Secure browser session missing or expired. Refresh the application." } }, 401, cors);
       }
       const requestedLimit = Number(url.searchParams.get("limit") ?? 20);
       const limit = Number.isFinite(requestedLimit) ? Math.min(100, Math.max(1, Math.floor(requestedLimit))) : 20;
@@ -152,9 +214,9 @@ const worker = {
       if (!env.DB) {
         return json({ error: { code: "DATABASE_UNAVAILABLE", message: "Investigation storage is not configured." } }, 503, cors);
       }
-      const clientId = request.headers.get("X-RP-Client") ?? "";
-      if (!/^[a-zA-Z0-9-]{20,80}$/.test(clientId)) {
-        return json({ error: { code: "INVALID_CLIENT", message: "Client session missing or invalid." } }, 400, cors);
+      const clientId = await resolveSessionActor(request, env.DB);
+      if (!clientId) {
+        return json({ error: { code: "INVALID_CLIENT", message: "Secure browser session missing or expired. Refresh the application." } }, 401, cors);
       }
       try {
         const result = await getInvestigationCase(env.DB, investigationId);
@@ -173,9 +235,9 @@ const worker = {
         return json({ error: { code: "DATABASE_UNAVAILABLE", message: "Investigation storage is not configured." } }, 503, cors);
       }
 
-      const clientId = request.headers.get("X-RP-Client") ?? "";
-      if (!/^[a-zA-Z0-9-]{20,80}$/.test(clientId)) {
-        return json({ error: { code: "INVALID_CLIENT", message: "Client session missing or invalid." } }, 400, cors);
+      const clientId = await resolveSessionActor(request, env.DB);
+      if (!clientId) {
+        return json({ error: { code: "INVALID_CLIENT", message: "Secure browser session missing or expired. Refresh the application." } }, 401, cors);
       }
 
       const contentType = request.headers.get("Content-Type") ?? "";
@@ -236,9 +298,9 @@ const worker = {
       if (!env.DB) {
         return json({ error: { code: "DATABASE_UNAVAILABLE", message: "Investigation storage is not configured." } }, 503, cors);
       }
-      const clientId = request.headers.get("X-RP-Client") ?? "";
-      if (!/^[a-zA-Z0-9-]{20,80}$/.test(clientId)) {
-        return json({ error: { code: "INVALID_CLIENT", message: "Client session missing or invalid." } }, 400, cors);
+      const clientId = await resolveSessionActor(request, env.DB);
+      if (!clientId) {
+        return json({ error: { code: "INVALID_CLIENT", message: "Secure browser session missing or expired. Refresh the application." } }, 401, cors);
       }
       const contentType = request.headers.get("Content-Type") ?? "";
       if (!contentType.toLowerCase().includes("application/json")) {
