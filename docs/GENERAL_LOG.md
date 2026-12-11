@@ -608,3 +608,11 @@ For each substantive work session, record:
 - CI run `48889270505` (run 465, commit `c8e155a404056f984ad12fdf59532f1275584f5b`) completed successfully: unit tests, TypeScript, Worker bundle, lint, and frontend build all passed.
 - Staging runtime smoke run `48889270573` (run 25) also passed after correcting the smoke harness to distinguish trader links from top-holder links.
 - The currently active staging versions remain API `51dd30dd-ae00-456c-8cee-3f09cf2264b3` and web `5e54d23a-4029-423c-824f-0c13d2db0e05`, both 100% traffic.
+
+
+### Preserve visitor IP through the frontend Worker proxy — 2026-12-11
+
+- Security review of the new IP-based session bootstrap quota found that the Next.js Worker proxy forwarded only the session cookie and JSON body, not Cloudflare's trusted ingress IP. Cloudflare documents that same-zone Worker subrequests derive `CF-Connecting-IP` from `x-real-ip`; without preserving that value, the API could rate-limit on an internal/ambiguous address rather than the visitor.
+- The proxy now copies the incoming Cloudflare-generated `CF-Connecting-IP` into `x-real-ip` on the same-zone API subrequest. The API continues to hash the IP before storage; raw IP is not persisted. No caller-supplied `X-Forwarded-For` value is trusted.
+- Added proxy tests for forwarding the trusted IP and not inventing one when the Cloudflare header is absent. Implementation `ae72c5f979648a7082ad6b3ba8ce47bb4964719f`; tests `25c28b6b3265a7219e36e041749dbc86d7d36c43`. CI and staging deployment pending.
+- Reference: Cloudflare HTTP headers, “CF-Connecting-IP in Worker subrequests” — https://developers.cloudflare.com/fundamentals/reference/http-headers/
