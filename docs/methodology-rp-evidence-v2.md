@@ -15,6 +15,8 @@ The first token investigation collects four CoinGecko Onchain resources:
 
 Every request is stored as a CoinGecko observation with endpoint, retrieval timestamp, event timestamp when available, completeness state, raw payload and pagination metadata. Failed requests are stored as unavailable observations with status and a sanitized error message. No provider key is stored in observations.
 
+The current collector fetches the first pool page and up to 40 top holders, but has not yet verified cursor/page exhaustion. Those two observations are therefore marked partial even when the request succeeds. Their distribution and liquidity findings carry reduced coverage, and the initial implementation cannot produce a HEALTHY verdict from this incomplete collection alone.
+
 ## Implemented signals
 
 | Domain | Signal | Provisional treatment |
