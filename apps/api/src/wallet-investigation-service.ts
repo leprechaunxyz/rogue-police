@@ -8,6 +8,8 @@ import {
 export interface WalletPageOptions {
   perPage: number;
   cursor?: string;
+  from: string;
+  to: string;
 }
 
 export interface WalletPnlPageOptions {
@@ -26,7 +28,7 @@ type EndpointKey = "balances" | "trades" | "transfers" | "pnl";
 const ADDRESS_PATTERN = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const PAGE_SIZE = 100;
 const MAX_PAGES = 5;
-const DEFAULT_ACTIVITY_WINDOW_DAYS = 7;
+const DEFAULT_ACTIVITY_WINDOW_DAYS = 30;
 
 interface PaginationSummary extends Record<string, unknown> {
   pageCount: number;
@@ -39,6 +41,8 @@ interface PaginationSummary extends Record<string, unknown> {
   windowDays: number;
   mode?: "cursor" | "page";
   totalRecords?: number | null;
+  windowStart?: string;
+  windowEnd?: string;
 }
 
 interface WalletCall {
@@ -124,6 +128,7 @@ async function captureSingle(
 async function capturePaged(
   key: "trades" | "transfers",
   endpoint: string,
+  window: { from: string; to: string },
   runPage: (options: WalletPageOptions) => Promise<unknown>,
 ): Promise<WalletCall> {
   const pages: unknown[] = [];
@@ -137,7 +142,7 @@ async function capturePaged(
   for (let pageNumber = 1; pageNumber <= MAX_PAGES; pageNumber += 1) {
     let payload: unknown;
     try {
-      payload = await runPage({ perPage: PAGE_SIZE, ...(cursor ? { cursor } : {}) });
+      payload = await runPage({ perPage: PAGE_SIZE, ...window, ...(cursor ? { cursor } : {}) });
     } catch (error) {
       failure = errorDetails(error);
       break;
@@ -174,6 +179,9 @@ async function capturePaged(
     pageSize: PAGE_SIZE,
     pageLimit: MAX_PAGES,
     windowDays: DEFAULT_ACTIVITY_WINDOW_DAYS,
+    windowStart: window.from,
+    windowEnd: window.to,
+    mode: "cursor",
   };
   const ok = pages.length > 0;
   return {
@@ -250,7 +258,7 @@ async function capturePnl(
 
 /**
  * Independent wallet profile. Trade and transfer cursors are followed within
- * a bounded five-page / 7-day window; PnL token statistics are page-paginated.
+ * a bounded five-page / 30-day window; PnL token statistics are page-paginated.
  * This service still emits no behavioural
  * safety verdict until evidence semantics and historical coverage are audited.
  */
@@ -262,10 +270,13 @@ export async function investigateWallet(
 ) {
   if (!ADDRESS_PATTERN.test(address)) throw new Error("Invalid Solana wallet address.");
 
+  const windowEnd = Math.floor(Date.now() / 1000);
+  const windowStart = windowEnd - DEFAULT_ACTIVITY_WINDOW_DAYS * 24 * 60 * 60;
+  const activityWindow = { from: String(windowStart), to: String(windowEnd) };
   const calls = await Promise.all([
     captureSingle("balances", `/onchain/wallets/${address}/balances?networks=solana`, () => client.getWalletBalances(address)),
-    capturePaged("trades", `/onchain/networks/solana/wallets/${address}/trades?per_page=${PAGE_SIZE}`, (options) => client.getWalletTrades(address, options)),
-    capturePaged("transfers", `/onchain/networks/solana/wallets/${address}/transfers?per_page=${PAGE_SIZE}`, (options) => client.getWalletTransfers(address, options)),
+    capturePaged("trades", `/onchain/networks/solana/wallets/${address}/trades?from=${activityWindow.from}&to=${activityWindow.to}&per_page=${PAGE_SIZE}`, activityWindow, (options) => client.getWalletTrades(address, options)),
+    capturePaged("transfers", `/onchain/networks/solana/wallets/${address}/transfers?from=${activityWindow.from}&to=${activityWindow.to}&per_page=${PAGE_SIZE}`, activityWindow, (options) => client.getWalletTransfers(address, options)),
     capturePnl(`/onchain/wallets/${address}/pnl?networks=solana&per_page=300`, (options) => client.getWalletPnl(address, options)),
   ]);
 
@@ -295,10 +306,10 @@ export async function investigateWallet(
     subject: { type: "wallet", address },
     status: successful.length === 0 ? "failed" : "partial",
     assessment,
-    methodologyVersion: "rp-wallet-observation-v3",
+    methodologyVersion: "rp-wallet-observation-v4",
     methodologyDescription: "Independent Solana wallet source capture with bounded CoinGecko cursor pagination. Descriptive metrics only; no behavioural risk conclusion until source fields, full historical coverage and inference methods are validated.",
     methodologyConfiguration: {
-      version: "rp-wallet-observation-v3",
+      version: "rp-wallet-observation-v4",
       provider: "CoinGecko",
       network: "solana",
       pageSize: PAGE_SIZE,
@@ -306,7 +317,7 @@ export async function investigateWallet(
       defaultActivityWindowDays: DEFAULT_ACTIVITY_WINDOW_DAYS,
       verdictPolicy: "INSUFFICIENT DATA until behavioural evidence and source coverage are validated",
       limitations: [
-        "Trades and transfers use the provider's default seven-day activity window.",
+        "Trades and transfers use the provider's explicit 30-day activity window.",
         "Cursor pagination is bounded to five pages per activity endpoint; a remaining cursor means the response is partial.",
         "Balances and PnL are current provider snapshots, not a historical balance ledger.",
         "PnL is descriptive and is not, by itself, evidence of manipulation.",
@@ -343,7 +354,9 @@ export async function investigateWallet(
       })),
       coverage: Number((successful.length / calls.length).toFixed(3)),
       activityWindowDays: DEFAULT_ACTIVITY_WINDOW_DAYS,
-      historyCompleteness: paginationComplete ? "complete_for_default_7_day_window" : "partial_or_unknown_default_7_day_window",
+      activityWindowStart: activityWindow.from,
+      activityWindowEnd: activityWindow.to,
+      historyCompleteness: paginationComplete ? "complete_for_30_day_window" : "partial_or_unknown_30_day_window",
       paginationComplete,
       tradePages: tradesPagination.pageCount ?? 0,
       transferPages: transfersPagination.pageCount ?? 0,
