@@ -219,7 +219,7 @@ describe("Worker API v2", () => {
     const limitedDb = {
       prepare: () => ({
         bind() { return this; },
-        first: async () => null,
+        first: async (columnName?: string) => ({ actor_id: "server-issued-test-actor" }),
         all: async () => ({ success: true, results: [] }),
         run: async () => ({ success: true }),
       }),
@@ -272,7 +272,7 @@ describe("Worker API v2", () => {
     const brokenDb = {
       prepare: () => ({
         bind() { return this; },
-        first: async () => { throw new Error("D1 unavailable"); },
+        first: async (columnName?: string) => { if (columnName === "actor_id") return { actor_id: "server-issued-test-actor" }; throw new Error("D1 unavailable"); },
         all: async () => ({ success: true, results: [] }),
         run: async () => ({ success: true }),
       }),
