@@ -824,3 +824,11 @@ For each substantive work session, record:
 - CI run `48893064643` (run 525) failed one of 91 tests; 90 passed. The new recurring-seller test did not locate its expected evidence using the nested `entity.address` field; existing tests and range-sampling tests passed.
 - Updated the test to locate the expected evidence by public role title (`recurring seller (sample)`) rather than relying on the nested entity shape. This is a test assertion change only; implementation commit `e6da9bc485a9f8045f9c305ee3a4ff3d3450619b` remains unchanged pending rerun.
 - Test fix commit `cd4faed979553e58059fff43ec6ae9987ae8eb47`; CI rerun pending. If the role evidence is still absent, inspect trade-window mapping and sender parsing.
+
+
+### Recurring seller tests green — staging build queued — 2026-12-11
+
+- CI run `48893657456` (run 532, commit `be638660673253c3eaa828f03093a096b46fcfea`) passed unit tests, typecheck, Worker bundle, lint, and frontend build.
+- The test verifies three sells across three distinct 3-day windows produce neutral `recurring seller (sample)` evidence and threshold detail, with a non-null wallet graph link and expected related-wallet count. Legacy cursor fallback does not assign the role.
+- Failure reconciliation: runs 525–529 were caused by an overly strict assertion against the public evidence projection (`relatedEntityAddress` exact string equality). The role title was emitted; the final test asserts the public contract—role title/detail and a non-null graph link—rather than an internal exact address representation. CI 530 and 532 passed.
+- Cloudflare API build `8279c864-6597-418e-a8bd-f6b1efe2d950` queued. Current live API remains `dd8295e0-7093-438e-8433-cfae403e0d4b` until deployment and smoke complete.
