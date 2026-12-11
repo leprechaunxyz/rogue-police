@@ -134,6 +134,27 @@ describe("investigateToken", () => {
     expect(result.assessment.coverage).toBe(0);
   });
 
+  it("does not coerce missing token trade volume into zero", async () => {
+    const { db } = fakeDatabase();
+    const client = healthyClient();
+    client.getTokenTrades = vi.fn(async () => ({
+      data: [
+        { attributes: { kind: "buy", tx_from_address: "Trader-A", pool_address: "POOL-1" } },
+        { attributes: { kind: "sell", volume_in_usd: "25", tx_from_address: "Trader-B", pool_address: "POOL-2" } },
+      ],
+      meta: { next_cursor: null },
+    }));
+    const result = await investigateToken(db, client, MINT);
+
+    expect(result.activity.buyCount).toBe(1);
+    expect(result.activity.buyVolumeUsd).toBeNull();
+    expect(result.activity.buyVolumePricedCount).toBe(0);
+    expect(result.activity.buyVolumeCoverage).toBe(0);
+    expect(result.activity.sellVolumeUsd).toBe(25);
+    expect(result.activity.sellVolumePricedCount).toBe(1);
+    expect(result.activity.sellVolumeCoverage).toBe(1);
+  });
+
   it("caps token trade cursor pagination and reports truncated coverage", async () => {
     const { db } = fakeDatabase();
     const client = healthyClient();
