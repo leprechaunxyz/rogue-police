@@ -20,3 +20,11 @@ head_sampling_rate = 1
 
 [triggers]
 crons = ["0 * * * *"]
+
+# Worker Previews use a separate D1 database from both staging and production.
+[previews]
+[[previews.d1_databases]]
+binding = "DB"
+database_name = "rogue-police-preview-db"
+database_id = "552ecff0-0fe1-4170-9185-dec4bbb135de"
+migrations_dir = "migrations"
