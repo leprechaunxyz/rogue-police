@@ -1,4 +1,4 @@
-const smokeVersion = "2026-12-11.13";
+const smokeVersion = "2026-12-11.14";
 const webOrigin = (process.env.RP_STAGING_WEB_ORIGIN ?? "https://rogue-police-web-staging.leprechaunxyz.workers.dev").replace(/\/$/, "");
 const tokenMint = "So11111111111111111111111111111111111111112";
 const observedWallet = "BfZJDayNmQVrKn6uB8djVrTdhofUeSeNj9x4XCBsxg55";
@@ -190,12 +190,15 @@ const tradePagination = tradeObservation?.pagination ?? {};
 if (
   poolPagination.pageCount !== token.provider.poolPages ||
   poolPagination.returnedRecordCount !== token.provider.poolRecords ||
-  holderPagination.sampledHolders !== token.provider.holderSampleCount ||
-  holderPagination.sampleComplete !== token.provider.holderSampleComplete ||
+  (holderPagination.sampledHolders ?? 0) !== token.provider.holderSampleCount ||
+  (holderPagination.sampleComplete ?? false) !== token.provider.holderSampleComplete ||
   (holderChartPagination.returnedPoints ?? 0) !== token.provider.holderHistoryPoints ||
   (typeof token.provider.holderHistoryComplete === "boolean" &&
     (holderChartPagination.complete ?? false) !== token.provider.holderHistoryComplete) ||
-  (token.provider.holderHistoryComplete === null && holderChartObservation?.completeness !== "unavailable")
+  (token.provider.holderHistoryComplete === null && holderChartObservation?.completeness !== "unavailable") ||
+  (tradePagination.pageCount ?? 0) !== token.provider.tradePages ||
+  (tradePagination.returnedRecordCount ?? 0) !== token.provider.tradeRecords ||
+  (tradePagination.complete ?? false) !== token.provider.tradePaginationComplete
 ) {
   throw new Error("Token pagination/sample metadata differs between the live response and persisted case observations.");
 }
