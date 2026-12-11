@@ -283,7 +283,10 @@ export default function InvestigationConsole() {
     let active = true;
     request("/api/v2/health")
       .then((data) => {
-        if (active) setV2Available(data.databaseReachable === true);
+        if (active) {
+          setV2Available(data.databaseReachable === true);
+          setCoinGeckoReady(data.coinGeckoConfigured === true);
+        }
       })
       .catch(() => { if (active) setV2Available(false); });
     return () => { active = false; };
@@ -415,7 +418,7 @@ export default function InvestigationConsole() {
         </article>
         <div className="metric-grid">
           <article className="metric-card"><p className="micro-label">TOKEN BALANCES</p><strong>{walletResult.wallet.balanceAssetCount}</strong><p>Assets returned in the current response.</p></article>
-          <article className="metric-card"><p className="micro-label">OBSERVED TRADES</p><strong>{walletResult.wallet.observedTradeCount}</strong><p>Returned trades from the provider's {walletResult.provider.activityWindowDays}-day default window.</p></article>
+          <article className="metric-card"><p className="micro-label">OBSERVED TRADES</p><strong>{walletResult.wallet.observedTradeCount}</strong><p>Returned trades from the provider&apos;s {walletResult.provider.activityWindowDays}-day default window.</p></article>
           <article className="metric-card"><p className="micro-label">OBSERVED TRANSFERS</p><strong>{walletResult.wallet.observedTransferCount}</strong><p>Returned transfers from the provider's {walletResult.provider.activityWindowDays}-day default window.</p></article>
         </div>
         <div className="metric-grid two">
