@@ -71,9 +71,9 @@ The staging Worker has now completed real requests using the provisioned staging
 
 The returned trade records included transaction senders, pool addresses, trade kinds, timestamps, USD price/volume fields and CoinGecko anomaly flags. The collector records the requested 30-day period separately from the unverified effective lookback and does not treat provider anomaly flags as proof of manipulation.
 
-This confirms that the staging credential is accepted for these token endpoint calls. It does **not** establish production-key entitlement, full cursor/page coverage, historical depth, or wallet endpoint entitlement. The four wallet endpoint families below still require their own live staging tests before wallet completeness can be claimed.
+This confirms that the staging credential is accepted for these token endpoint calls. It does **not** establish production-key entitlement, full cursor/page coverage, historical depth, or wallet endpoint entitlement. The four wallet endpoint families have now returned successful staging responses; the returned samples remain bounded and partial as described below.
 
-The successful requests followed a code correction to bind the Worker global `fetch` receiver correctly. The pre-fix failed case remains in staging as diagnostic history; later successful cases are separately persisted. No production Worker or production D1 data was changed.
+The successful requests followed a code correction to bind the Worker global `fetch` receiver correctly. A subsequent end-to-end smoke through the Next.js proxy also verified all four wallet source families: balances, trades, transfers and PnL. The sampled wallet returned 125 trades, 125 transfers and 250 PnL token records while the provider reported 6,895 PnL records; all paginated sources therefore remain partial. The balances response had unknown completeness metadata. These results confirm staging endpoint access, not full history coverage. The pre-fix failed case remains as diagnostic history; later successful cases are separately persisted. No production Worker or production D1 data was changed.
 
 
 ## Storage-aware collection bounds
