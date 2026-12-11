@@ -176,3 +176,10 @@ CI run 395 passed 72 API tests and all build/type/lint checks. Staging smoke run
 Token investigations now collect 30 daily OHLCV candles from CoinGecko's token OHLCV endpoint, with a fallback to the first returned token pool's OHLCV when the token endpoint is restricted. The report records source, candle count, date span, aggregate and average daily volume, maximum daily volume, zero-volume days, close-to-close price change and completeness. The series is descriptive; it is not independently treated as proof of manipulation or as a verdict input.
 
 Wallet balances and PnL pagination now continue across short pages when the provider-declared total proves more rows remain. PnL requests 300 rows per page with a five-page cap. The full provider token total is preserved, while up to 1,500 per-token rows are sampled. Sample-level profitable/losing token counts and win rate must not be read as lifetime-complete if the provider total exceeds the sampled rows.
+
+
+## Live staging verification — December 11, 2026
+
+Staging smoke run 19 verified token and wallet investigation persistence, saved-case reopening, and session isolation. The Wrapped SOL token-level daily OHLCV endpoint returned only three candles for the requested 30-day window; this is displayed as partial. The next implementation compares that sample with the first returned pool's OHLCV and selects the more complete of the two when the token series is incomplete.
+
+The live wallet smoke returned 250 trades and 250 transfers across ten pages each. PnL returned 1,500 token rows of a provider-declared 6,895; the report retains the total and labels the per-token sample partial. The one-page balance snapshot was complete. The wallet verdict remains insufficient data until behavioural risk rules are calibrated.
