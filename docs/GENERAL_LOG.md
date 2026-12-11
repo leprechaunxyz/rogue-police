@@ -766,3 +766,12 @@ For each substantive work session, record:
 - Updated the investigation UI to display time-stratified window count/size, observed span, windows with more records, and true 30-day verification state. The largest-sell card now uses the actual verification flag instead of hardcoded unverified wording.
 - Cloudflare API staging build `24d3d9e5-c29d-483c-b092-2469e8f4c559` queued; web build `2c0dec9a-1dc2-4038-b513-c2e26f1e260f` running; follow-up UI build `d1206721-cc79-401b-8f4e-a442ebd25696` queued.
 - Live staging smoke pending both Worker deployments. Production untouched.
+
+
+### Time-stratified trade sampler deployed to API staging — 2026-12-11
+
+- Cloudflare API build `24d3d9e5-c29d-483c-b092-2469e8f4c559` succeeded: 90 tests, lint, workspace typechecks, Wrangler dry-run, and deployment passed.
+- API staging version `dd8295e0-7093-438e-8433-cfae403e0d4b` is at 100% traffic with `rogue-police-staging-db` binding.
+- Frontend proxy-compatible version `9d165890-f31e-4e60-a990-9940530c711e` is at 100% and includes Retry-After forwarding. UI coverage display build `d1206721-cc79-401b-8f4e-a442ebd25696` queued separately.
+- Updated smoke harness to `2026-12-11.24` in commit `3fac2d28c44ef47d3af0e7946aeabbbc7b8f6b9c`. Staging smoke run `48892498285` (run 30) and CI run `48892498240` (run 518) queued.
+- Smoke will verify live range endpoint entitlement, ten-window metadata consistency, evidence wording, and session quota/isolation. Production Worker/D1 untouched.
