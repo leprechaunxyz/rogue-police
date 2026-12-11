@@ -10,5 +10,5 @@ export async function GET(
   if (!/^[a-zA-Z0-9-]{1,80}$/.test(id)) {
     return Response.json({ error: "Invalid investigation ID." }, { status: 400 });
   }
-  return proxyWorker(request, "/api/scan/" + encodeURIComponent(id), { requiresClient: true });
+  return proxyWorker(request, "/api/scan/" + encodeURIComponent(id), { requiresSession: true });
 }
