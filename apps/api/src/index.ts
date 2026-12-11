@@ -1,6 +1,10 @@
+import { CoinGeckoClient } from "./coingecko";
+import { investigateToken, isValidSolanaMint } from "./investigation-service";
+import type { D1Database } from "./storage";
+
 export interface WorkerEnv {
   APP_ORIGIN?: string;
-  DB?: unknown;
+  DB?: D1Database;
   COINGECKO_API_KEY?: string;
 }
 
@@ -22,10 +26,20 @@ function corsHeaders(request: Request, env: WorkerEnv): HeadersInit {
   return {
     "access-control-allow-origin": origin,
     "access-control-allow-methods": "GET,POST,OPTIONS",
-    "access-control-allow-headers": "Content-Type,Authorization",
+    "access-control-allow-headers": "Content-Type,Authorization,X-RP-Client",
     "access-control-max-age": "600",
     vary: "Origin",
   };
+}
+
+async function databaseHealth(db?: D1Database): Promise<boolean> {
+  if (!db) return false;
+  try {
+    const result = await db.prepare("SELECT 1 AS ok").first<{ ok: number }>();
+    return result?.ok === 1;
+  } catch {
+    return false;
+  }
 }
 
 const worker = {
@@ -38,18 +52,67 @@ const worker = {
     }
 
     if (url.pathname === "/api/v2/health" && request.method === "GET") {
+      const databaseReachable = await databaseHealth(env.DB);
       return json(
         {
-          ok: true,
+          ok: databaseReachable,
           service: "rogue-police-api",
           apiVersion: "v2",
           databaseConfigured: Boolean(env.DB),
+          databaseReachable,
           coinGeckoConfigured: Boolean(env.COINGECKO_API_KEY),
           externalDataProvider: "CoinGecko",
         },
-        200,
+        databaseReachable ? 200 : 503,
         cors,
       );
+    }
+
+    if (url.pathname === "/api/v2/investigations/token" && request.method === "POST") {
+      if (!env.DB) {
+        return json({ error: { code: "DATABASE_UNAVAILABLE", message: "Investigation storage is not configured." } }, 503, cors);
+      }
+
+      const clientId = request.headers.get("X-RP-Client") ?? "";
+      if (!/^[a-zA-Z0-9-]{20,80}$/.test(clientId)) {
+        return json({ error: { code: "INVALID_CLIENT", message: "Client session missing or invalid." } }, 400, cors);
+      }
+
+      const contentType = request.headers.get("Content-Type") ?? "";
+      if (!contentType.toLowerCase().includes("application/json")) {
+        return json({ error: { code: "UNSUPPORTED_MEDIA_TYPE", message: "Content-Type must be application/json." } }, 415, cors);
+      }
+
+      const rawBody = await request.text();
+      if (rawBody.length > 16_384) {
+        return json({ error: { code: "BODY_TOO_LARGE", message: "Request body is too large." } }, 413, cors);
+      }
+
+      let body: unknown;
+      try {
+        body = JSON.parse(rawBody);
+      } catch {
+        return json({ error: { code: "INVALID_JSON", message: "Request body must be valid JSON." } }, 400, cors);
+      }
+
+      const mint = typeof (body as Record<string, unknown>)?.mint === "string"
+        ? (body as Record<string, string>).mint.trim()
+        : "";
+      if (!isValidSolanaMint(mint)) {
+        return json({ error: { code: "INVALID_MINT", message: "Enter a valid Solana mint address." } }, 400, cors);
+      }
+
+      if (!env.COINGECKO_API_KEY) {
+        return json({ error: { code: "PROVIDER_NOT_CONFIGURED", message: "CoinGecko credentials are not configured." } }, 503, cors);
+      }
+
+      try {
+        const client = new CoinGeckoClient({ apiKey: env.COINGECKO_API_KEY });
+        const result = await investigateToken(env.DB, client, mint, clientId);
+        return json({ result }, 200, cors);
+      } catch {
+        return json({ error: { code: "INVESTIGATION_FAILED", message: "The investigation could not be persisted. No verdict was produced." } }, 500, cors);
+      }
     }
 
     return json(
