@@ -60,6 +60,28 @@ describe("Worker API v2", () => {
     expect(response.headers.get("access-control-allow-headers")).toContain("X-RP-Client");
   });
 
+  it("returns actor-scoped investigation history", async () => {
+    const response = await worker.fetch(
+      new Request("https://api.example.test/api/v2/history", {
+        headers: { "X-RP-Client": "12345678-1234-1234-1234-123456789abc" },
+      }),
+      { DB: healthyDb },
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ items: [] });
+  });
+
+  it("does not disclose investigations to a different browser session", async () => {
+    const response = await worker.fetch(
+      new Request("https://api.example.test/api/v2/investigations/case-123", {
+        headers: { "X-RP-Client": "12345678-1234-1234-1234-123456789abc" },
+      }),
+      { DB: healthyDb },
+    );
+    expect(response.status).toBe(404);
+    expect((await response.json() as { error: { code: string } }).error.code).toBe("NOT_FOUND");
+  });
+
   it("rejects malformed mint addresses before provider access", async () => {
     const response = await worker.fetch(
       new Request("https://api.example.test/api/v2/investigations/token", {
