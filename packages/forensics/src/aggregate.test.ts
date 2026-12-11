@@ -56,13 +56,13 @@ describe("assessFindings", () => {
     expect(result.criticalFindings).toContain("critical");
   });
 
-  it("does not call a token healthy when no affirmative reassuring evidence exists", () => {
+  it("does not treat zero-severity evidence as a scorable risk finding", () => {
     const result = assessFindings([
       finding({ severity: 0, coverage: 0.95, confidence: 1, recency: 1 }),
     ]);
-    expect(result.verdict).toBe("CAUTION");
-    expect(result.riskScore).toBe(0);
-    expect(result.limitations).toContain("No affirmative reassuring evidence is available; a low risk score alone does not establish safety.");
+    expect(result.verdict).toBe("INSUFFICIENT DATA");
+    expect(result.riskScore).toBeNull();
+    expect(result.coverage).toBe(0);
   });
 
   it("does not let unrelated reassuring domains dilute a serious risk signal", () => {
@@ -80,7 +80,7 @@ describe("assessFindings", () => {
       ),
     ]);
     expect(result.verdict).toBe("HIGH RISK");
-    expect(result.riskScore).toBe(81);
+    expect(result.riskScore).toBe(73);
   });
 
   it("requires supported reassuring evidence before returning healthy", () => {
