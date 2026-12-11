@@ -713,7 +713,7 @@ export default function InvestigationConsole() {
 
       {walletResult && <section className="results" aria-live="polite">
         <div className="section-heading"><div><p className="eyebrow">INDEPENDENT WALLET CASE / {walletResult.investigationId}</p><h2>Wallet intelligence profile</h2></div><div className="header-actions"><span className="coverage-tag">{Math.round(walletResult.provider.coverage * 100)}% endpoint response coverage</span><button type="button" className="refresh-button" disabled={exportingCaseId === walletResult.investigationId} onClick={() => void exportCase(walletResult.investigationId)}>{exportingCaseId === walletResult.investigationId ? "EXPORTING…" : "EXPORT EVIDENCE JSON ↓"}</button></div></div>
-        {exportError && <p className="error-text">{exportError}</p>}
+        {exportError && <p className="error-banner">{exportError}</p>}
         <article className="asset-card">
           <div><p className="micro-label">WALLET UNDER INVESTIGATION</p><h3>Solana wallet</h3><p className="address">{walletResult.wallet.address}</p></div>
           <div className="asset-price"><strong>{walletResult.assessment.verdict}</strong><span>No safety verdict inferred</span></div>
@@ -780,7 +780,7 @@ export default function InvestigationConsole() {
       </section>}
       {result && <section className="results" aria-live="polite">
         <div className="section-heading"><div><p className="eyebrow">CASE FILE / {new Date(result.scanned_at).toLocaleString()}</p><h2>Investigation results</h2></div><div className="header-actions"><span className="coverage-tag">{result.confidence} confidence{result.provider_coverage == null ? "" : ` · ${Math.round(result.provider_coverage * 100)}% provider coverage`}</span>{result.investigationId && <button type="button" className="refresh-button" disabled={exportingCaseId === result.investigationId} onClick={() => void exportCase(result.investigationId!)}>{exportingCaseId === result.investigationId ? "EXPORTING…" : "EXPORT EVIDENCE JSON ↓"}</button>}</div></div>
-        {exportError && <p className="error-text">{exportError}</p>}
+        {exportError && <p className="error-banner">{exportError}</p>}
         <div className="asset-card">
           <div><p className="micro-label">ASSET UNDER INVESTIGATION</p><h3>{result.token.name} <span>{result.token.symbol}</span></h3><p className="address">{result.token.address}</p></div>
           <div className="asset-price"><strong>{money(result.token.price_usd)}</strong><span>Current observed price</span></div>
