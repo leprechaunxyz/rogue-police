@@ -1,4 +1,4 @@
-const smokeVersion = "2026-12-11.24";
+const smokeVersion = "2026-12-11.25";
 const webOrigin = (process.env.RP_STAGING_WEB_ORIGIN ?? "https://rogue-police-web-staging.leprechaunxyz.workers.dev").replace(/\/$/, "");
 const tokenMint = "So11111111111111111111111111111111111111112";
 const observedWallet = "BfZJDayNmQVrKn6uB8djVrTdhofUeSeNj9x4XCBsxg55";
@@ -186,6 +186,26 @@ if (
   throw new Error("Token trader graph evidence overstates the sampled 30-day trade range.");
 }
 
+const linkedTraderEvidenceCount = tokenTraderEvidence.filter(
+  (item) => typeof item.relatedEntityAddress === "string" && item.relatedEntityAddress.length > 0,
+).length;
+const recurringSellerEvidence = tokenTraderEvidence.filter(
+  (item) => item.title?.includes("recurring seller (sample)"),
+);
+if (linkedTraderEvidenceCount !== tokenTraderEvidence.length) {
+  throw new Error("A token trader evidence item is missing its wallet graph address link.");
+}
+if (
+  recurringSellerEvidence.some((item) =>
+    tradeSamplingMode !== "time_stratified_range" ||
+    !item.detail?.includes("this meets the descriptive recurring-seller threshold") ||
+    !item.detail?.includes("does not establish beneficial ownership") ||
+    !item.detail?.includes("price impact")
+  )
+) {
+  throw new Error("Recurring-seller evidence is missing its time-window basis or neutral attribution disclaimers.");
+}
+
 const isolatedHistory = await apiRequest("/api/v2/history", secondCookie);
 if (!Array.isArray(isolatedHistory.items) || (primaryCaseId && isolatedHistory.items.some((item) => item.id === primaryCaseId))) {
   throw new Error("Session isolation failed: a second browser session could see the first session's case.");
@@ -226,6 +246,8 @@ const summary = {
     tradeWindowVerified: token?.provider?.tradeWindowVerified ?? null,
     incompleteEndpointDetails: token?.provider?.incompleteEndpoints ?? [],
     traderEvidenceCount: tokenTraderEvidence.length,
+    linkedTraderEvidenceCount,
+    recurringSellerEvidenceCount: recurringSellerEvidence.length,
     auditSubjectReferenceMatches: tokenAuditEvent?.payload?.subjectEntityId === tokenSubjectEntityId,
     ohlcvPoints: token?.provider?.ohlcvPoints ?? 0,
     ohlcvComplete: token?.provider?.ohlcvComplete ?? false,
