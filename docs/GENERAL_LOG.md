@@ -748,3 +748,12 @@ For each substantive work session, record:
 - Planned change: replace ten consecutive 75-record cursor pages with ten non-overlapping 3-day range slices, 75 records per slice (750 max total, same ten provider requests and existing 900 KB observation budget). Persist per-slice range and cursor/truncation metadata. This gives bounded temporal stratification, not complete trade history.
 - `tradeWindowVerified` remains false unless all ten slices have no next cursor, no size-budget truncation, and observed timestamps span at least 29 days. Otherwise expose sample span and number of slices with more data; never imply full 30-day coverage.
 - Next: add client/service tests, update staging smoke to assert sampling mode and temporal span, and verify the exact-range endpoint against the configured CoinGecko plan in staging. This is data-quality groundwork for independent sell-impact analysis, not a causal claim. No code change/deployment yet.
+
+
+### Time-stratified 30-day token trade sampling — implementation and CI reconciliation — 2026-12-11
+
+- Added CoinGecko's exact-range token trades client (`/onchain/networks/solana/tokens/{mint}/trades/range`) and replaced ten sequential recent cursor pages with ten non-overlapping 3-day windows, 75 records per window. Maximum sample remains 750 trades and the existing 900 KB D1 observation budget is unchanged.
+- Each persisted page includes its `from`/`to` range. Pagination records windows with a `next_cursor`. `tradeWindowVerified` is true only if all ten windows complete and observed timestamps span at least 29 days. A 401/403 on the range endpoint falls back to the existing relative 30-day cursor endpoint, explicitly marked `legacy_cursor` and unverified.
+- Added tests for exact range URL/query, range boundaries, time-stratified sampling, incomplete windows, full-window verification, payload budget, and plan-restricted fallback.
+- Initial CI runs 506–511 repeated one new client-test failure (88/89 passed): `getTokenTradesRange` threw synchronously for invalid boundaries while the test expected the Promise contract. Made the method `async` so validation errors reject the returned Promise. Fix commit `a9b89aa6841a35b80efef53ca1f8228bfc707f42`; run 514 pending.
+- Staging smoke has not yet been updated or run against this API build. The currently deployed API still uses the prior sequential sample until green CI and a new staging deployment complete.
