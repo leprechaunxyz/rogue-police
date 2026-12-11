@@ -390,7 +390,12 @@ export async function getInvestigationCase(
   if (!subject) return null;
 
   const [observationsResult, evidenceResult, linksResult, findingsResult, snapshotsResult, auditResult] = await Promise.all([
-    db.prepare("SELECT * FROM observations WHERE entity_id = ? ORDER BY retrieved_at ASC").bind(subject.id).all<Record<string, unknown>>(),
+    db.prepare(
+      `SELECT DISTINCT o.* FROM observations o
+       LEFT JOIN evidence ev ON ev.observation_id = o.id
+       WHERE o.entity_id = ? OR ev.investigation_id = ?
+       ORDER BY o.retrieved_at ASC`,
+    ).bind(subject.id, investigationId).all<Record<string, unknown>>(),
     db.prepare("SELECT * FROM evidence WHERE investigation_id = ? ORDER BY created_at ASC").bind(investigationId).all<Record<string, unknown>>(),
     db.prepare(
       `SELECT l.*, e.entity_type AS related_entity_type, e.address AS related_entity_address
@@ -431,4 +436,43 @@ export async function getInvestigationCase(
       payload: parseJsonColumn(row.payload_json),
     })),
   };
+}
+
+
+export async function listInvestigationCases(
+  db: D1Database,
+  actorId: string,
+  limit = 20,
+): Promise<Array<Record<string, unknown>>> {
+  assertText(actorId, "actor ID", 80);
+  const safeLimit = Math.min(100, Math.max(1, Math.floor(limit)));
+  const result = await db.prepare(
+    `SELECT
+       i.id,
+       i.status,
+       i.verdict,
+       i.risk_score,
+       i.confidence,
+       i.coverage,
+       i.methodology_version,
+       i.created_at,
+       i.completed_at,
+       e.entity_type AS subject_type,
+       e.address AS subject_address,
+       e.metadata_json AS subject_metadata_json
+     FROM investigations i
+     JOIN entities e ON e.id = i.subject_entity_id
+     WHERE EXISTS (
+       SELECT 1 FROM audit_events a
+       WHERE a.investigation_id = i.id
+         AND a.actor_id = ?
+         AND a.action = 'investigation.persisted'
+     )
+     ORDER BY i.created_at DESC
+     LIMIT ?`,
+  ).bind(actorId, safeLimit).all<Record<string, unknown>>();
+  return (result.results ?? []).map((row) => ({
+    ...row,
+    subjectMetadata: parseJsonColumn(row.subject_metadata_json),
+  }));
 }
