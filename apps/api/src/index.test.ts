@@ -173,7 +173,7 @@ describe("Worker API v2", () => {
       new Request("https://api.example.test/api/v2/graph/wallet/11111111111111111111111111111111"),
       { DB: healthyDb },
     );
-    expect(response.status).toBe(400);
+    expect(response.status).toBe(401);
     expect((await response.json() as { error: { code: string } }).error.code).toBe("INVALID_CLIENT");
   });
 
@@ -212,7 +212,7 @@ describe("Worker API v2", () => {
       }),
       { DB: healthyDb, COINGECKO_API_KEY: "test" },
     );
-    expect(response.status).toBe(400);
+    expect(response.status).toBe(401);
     expect((await response.json() as { error: { code: string } }).error.code).toBe("INVALID_CLIENT");
   });
 
