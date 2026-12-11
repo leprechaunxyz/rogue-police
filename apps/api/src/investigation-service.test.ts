@@ -137,7 +137,7 @@ describe("investigateToken", () => {
   it("caps token trade cursor pagination and reports truncated coverage", async () => {
     const { db } = fakeDatabase();
     const client = healthyClient();
-    const getTokenTrades = vi.fn(async () => ({
+    const getTokenTrades = vi.fn(async (_address: string, _options?: { cursor?: string }) => ({
       data: [{ attributes: { kind: "sell", volume_in_usd: "10", tx_from_address: "Trader-A", pool_address: "POOL-1" } }],
       meta: { next_cursor: "next-page" },
     }));
