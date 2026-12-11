@@ -660,6 +660,10 @@ export async function investigateToken(
         volume24hUsd: numeric(record(tokenAttrs.volume_usd).h24),
       },
       activity,
+      relatedWallets: new Set(evidence
+        .filter((item) => item.entity?.type === "wallet")
+        .map((item) => item.entity?.address)
+        .filter((address): address is string => Boolean(address))).size,
     },
     observations,
     evidence,
