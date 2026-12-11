@@ -104,7 +104,7 @@ describe("investigateToken", () => {
     };
     const result = await investigateToken(db, client, MINT);
 
-    expect(result.status).toBe("complete");
+    expect(result.status).toBe("partial");
     expect(result.assessment.verdict).toBe("INSUFFICIENT DATA");
     expect(result.assessment.riskScore).toBeNull();
     expect(result.assessment.coverage).toBe(0);
