@@ -558,21 +558,26 @@ export async function investigateToken(
     });
   }
 
-  // Mint and freeze authorities are independent controls; null is affirmative revocation.
+  // CoinGecko uses both null and the literal string "no" to represent a revoked/absent authority.
+  // Treat provider sentinel values as no authority; only a concrete non-sentinel string is active.
   for (const [field, domain, label, severity] of [
     ["mint_authority", "mint_authority", "Mint authority", 65],
     ["freeze_authority", "freeze_authority", "Freeze authority", 70],
   ] as const) {
     if (!hasOwn(infoAttrs, field)) continue;
     const value = infoAttrs[field];
-    if (value === null) {
+    const normalized = typeof value === "string" ? value.trim().toLowerCase() : "";
+    const revoked = value === null || value === false || ["no", "none", "null", "false", "0"].includes(normalized);
+    if (revoked) {
       addEvidence(
         finding(`${domain}-revoked`, "authority", domain, 60, 0.92, 0.95, "reassuring", "observed"),
         `${label} revoked`,
-        `CoinGecko reports that the ${label.toLowerCase()} is null (revoked) in the returned token metadata.`,
+        value === null
+          ? `CoinGecko reports that the ${label.toLowerCase()} is null (revoked) in the returned token metadata.`
+          : `CoinGecko reports "${String(value)}" for the ${label.toLowerCase()}, its no-authority marker.`,
         "info",
       );
-    } else if (typeof value === "string" && value.trim() && value.toLowerCase() !== "unknown") {
+    } else if (typeof value === "string" && normalized && normalized !== "unknown") {
       addEvidence(
         finding(`${domain}-active`, "authority", domain, severity, 0.9, 0.95, "risk", "observed"),
         `${label} remains active`,
