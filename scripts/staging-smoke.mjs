@@ -1,4 +1,4 @@
-const smokeVersion = "2026-12-11.16";
+const smokeVersion = "2026-12-11.17";
 const webOrigin = (process.env.RP_STAGING_WEB_ORIGIN ?? "https://rogue-police-web-staging.leprechaunxyz.workers.dev").replace(/\/$/, "");
 const tokenMint = "So11111111111111111111111111111111111111112";
 const observedWallet = "BfZJDayNmQVrKn6uB8djVrTdhofUeSeNj9x4XCBsxg55";
@@ -65,6 +65,13 @@ const walletPayload = await apiRequest("/api/v2/investigations/wallet", cookie, 
   body: JSON.stringify({ address: observedWallet }),
 });
 const wallet = walletPayload.result ?? null;
+let walletCasePayload = null;
+if (wallet?.investigationId) {
+  walletCasePayload = await apiRequest("/api/v2/investigations/" + encodeURIComponent(wallet.investigationId), cookie);
+  if (!walletCasePayload.result?.investigation || !Array.isArray(walletCasePayload.result.observations)) {
+    throw new Error("The originating session could not reopen its wallet investigation.");
+  }
+}
 
 const primaryCaseId = token?.investigationId ?? wallet?.investigationId ?? null;
 let casePayload = null;
@@ -153,6 +160,15 @@ const summary = {
     balanceRecords: wallet?.provider?.balanceRecords ?? 0,
     balancePaginationComplete: wallet?.provider?.balancePaginationComplete ?? null,
     balanceRecordsTruncated: wallet?.provider?.balanceRecordsTruncated ?? null,
+    tradePages: wallet?.provider?.tradePages ?? 0,
+    transferPages: wallet?.provider?.transferPages ?? 0,
+    observedTradeCount: wallet?.wallet?.observedTradeCount ?? 0,
+    observedTransferCount: wallet?.wallet?.observedTransferCount ?? 0,
+    pnlPages: wallet?.provider?.pnlPages ?? 0,
+    pnlRecords: wallet?.provider?.pnlRecords ?? 0,
+    pnlTotalRecords: wallet?.provider?.pnlTotalRecords ?? null,
+    pnlPaginationComplete: wallet?.provider?.pnlPaginationComplete ?? null,
+    pnlRecordsTruncated: wallet?.provider?.pnlRecordsTruncated ?? null,
   },
   sessionIsolation: "passed",
 };
