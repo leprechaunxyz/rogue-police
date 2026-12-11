@@ -364,3 +364,14 @@ For each substantive work session, record:
 - Cloudflare staging API build `839855e5-beea-42bc-b28d-184dc86dcecf` is queued; frontend build `490ec88e-a393-4b17-b0dc-b645dc9ed6a5` is running. The earlier build on commit `cbeaf980` failed because it preceded the API return/persistence fix; that omission is fixed and covered by the passing CI run. No new deployment claimed yet.
 - Official provider reference: [Historical Token Holders Chart by Token Address](https://docs.coingecko.com/reference/token-holders-chart-token-address). CoinGecko marks the chart beta and defines `days=30` as daily intervals; its holder-data guide states Analyst tier or above is required.
 - Next: complete staging builds, rerun smoke v9, verify persisted 30-day points and ensure no risk verdict is driven by beta trend data.
+
+
+### Staging smoke assertion correction — unavailable holder-chart metadata — 2026-12-11
+
+- Latest staging smoke run `48877599943` (run 10, commit `c39d04551c225d1bb9219591cca8cdff1e40b0a0`) failed after the live requests completed. The failure was in the smoke script's metadata assertion, not a Worker HTTP failure: the CoinGecko holder-chart request was unavailable, correctly yielding zero points and `holderHistoryComplete: null`, but the assertion incorrectly required a boolean.
+- The same run confirms staging web and health HTTP 200, D1 reachable, CoinGecko configured, wallet investigation persisted with all four endpoint families successful, one balance page complete, and browser-session isolation passed.
+- Token investigation persisted as partial / `INSUFFICIENT DATA`, with 2 successful and 3 incomplete endpoint families. Pool collection reached its ten-page ceiling (200 records) and correctly reported truncation; top-holder data was a bounded sample (40 of provider-declared 3,921,601), not a complete holder ledger. These are source coverage limitations and remain visible, not silently treated as complete.
+- Corrected `scripts/staging-smoke.mjs` to accept a null holder-history completeness value only when zero points were returned and the persisted holder-chart observation is explicitly unavailable. A present chart with a boolean completeness value is still checked against persisted metadata.
+- Smoke assertion correction commit: `a6ec5ac51e5c44ff045441594c5c31b2784a887a`. The follow-up smoke run and its outcome are pending; no pass is claimed yet.
+- Wallet behavioural risk assessment intentionally remains `INSUFFICIENT DATA`: the service currently produces descriptive behavioural metrics / DNA but calls `assessFindings([])` and persists no wallet findings. Do not convert raw sell/buy ratios, PnL or counterparty counts into risk findings without a validated methodology and tests. Numeric timestamp parsing is also a small robustness gap: active-day counting currently accepts only string `block_timestamp` values.
+- No production Worker/D1 changes and no Vercel usage.
