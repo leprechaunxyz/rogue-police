@@ -720,3 +720,10 @@ For each substantive work session, record:
 - Token case persisted and reopened: partial, verdict `INSUFFICIENT DATA`, coverage 0.286; 2 successful / 5 incomplete endpoints; 200 pools across 10 pages (truncated); 40 sampled holders of 3,922,000; 27 holder-history points; 750 trades across 10 pages; sample span 3 seconds; payload 782,004 bytes; 20 trader evidence records correctly mark the 30-day window unverified; audit subject entity reference matches; 3 token OHLCV candles remain partial, source `token_ohlcv`, no redundant pool fallback.
 - Wallet case persisted and reopened: partial, coverage 1.0, 4 successful endpoints; 250 trades and 250 transfers; 1,500 of 6,895 PnL rows across 5 pages (bounded/truncated); 4 neutral annotations persisted as 4 neutral evidence items.
 - This closes the immediate security release smoke. Data coverage remains intentionally partial; no false completeness claims. API staging version `e715bf0d-bd5c-4f57-a73d-0cb518128b79`; frontend staging version `d84a5cf9-3f0f-4d81-9f71-bf5f47be9b22`, each 100%. Production untouched.
+
+
+### Quota proxy CI and smoke final verification — 2026-12-11
+
+- CI run `48890896018` (run 496, commit `f51095b271b8450e035c4e7461ce205d4c452b69`) completed successfully: unit tests, typecheck, API Worker bundle, lint, and frontend build passed.
+- Runtime smoke run `48890895989` (run 29) completed successfully, including the live five-allowed/sixth-rejected session quota check through the deployed frontend proxy.
+- The frontend proxy now preserves the API's `Retry-After` header on HTTP 429 responses; the user-facing error body and status were already forwarded.
