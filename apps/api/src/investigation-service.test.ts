@@ -89,6 +89,8 @@ describe("investigateToken", () => {
     expect(result.assessment.verdict).toBe("HEALTHY");
     expect(result.assessment.coverage).toBeGreaterThanOrEqual(0.75);
     expect(result.relatedWallets).toBe(1);
+    expect(result.evidence).toHaveLength(6);
+    expect(result.evidence.find((item) => item.relatedEntityAddress === HOLDER)?.polarity).toBe("neutral");
     expect(result.provider.successfulEndpoints).toHaveLength(4);
     expect(batch).toHaveBeenCalledOnce();
     expect(client.getTopHolders).toHaveBeenCalledWith(MINT, 40, false);
