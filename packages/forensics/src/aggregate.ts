@@ -13,11 +13,13 @@ const validFinding = (finding: Finding) =>
 function strength(finding: Finding): number {
   if (finding.status !== "supported") return 0;
   if (finding.evidenceClass === "annotation") return 0;
+  const classWeight = finding.evidenceClass === "hypothesis" ? 0.2 : 1;
   return (
     finding.severity *
     clamp(finding.confidence) *
     clamp(finding.coverage) *
-    clamp(finding.recency)
+    clamp(finding.recency) *
+    classWeight
   );
 }
 
