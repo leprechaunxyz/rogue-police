@@ -632,6 +632,17 @@ export async function getWalletGraph(
 }
 
 
+export interface TokenHistoryMetrics {
+  priceUsd: number | null;
+  marketCapUsd: number | null;
+  liquidityUsd: number | null;
+  volume24hUsd: number | null;
+  tradeCount: number | null;
+  uniqueTraders: number | null;
+  uniquePools: number | null;
+  providerFlaggedAnomalousTrades: number | null;
+}
+
 export interface TokenHistoryEntry {
   investigationId: string;
   verdict: string | null;
@@ -642,6 +653,7 @@ export interface TokenHistoryEntry {
   createdAt: string;
   snapshotNumber: number | null;
   snapshotCreatedAt: string | null;
+  metrics: TokenHistoryMetrics;
 }
 
 export interface TokenHistoryRecord {
@@ -653,6 +665,16 @@ export interface TokenHistoryRecord {
     verdictChanged: boolean | null;
     riskScoreDelta: number | null;
     coverageDelta: number | null;
+    metrics: {
+      priceChangePct: number | null;
+      marketCapDeltaUsd: number | null;
+      liquidityDeltaUsd: number | null;
+      volume24hDeltaUsd: number | null;
+      tradeCountDelta: number | null;
+      uniqueTradersDelta: number | null;
+      uniquePoolsDelta: number | null;
+      anomalyFlagDelta: number | null;
+    };
   };
   interpretation: string;
 }
@@ -678,6 +700,7 @@ export async function getTokenHistory(
        i.created_at,
        s.snapshot_number,
        s.created_at AS snapshot_created_at,
+       s.payload_json AS snapshot_payload_json,
        s.risk_score AS snapshot_risk_score,
        s.coverage AS snapshot_coverage,
        s.verdict AS snapshot_verdict
@@ -703,21 +726,60 @@ export async function getTokenHistory(
      LIMIT ?`,
   ).bind(tokenAddress, actorId, safeLimit).all<Record<string, unknown>>();
 
-  const entries: TokenHistoryEntry[] = (result.results ?? []).map((row) => ({
-    investigationId: String(row.investigation_id ?? ""),
-    verdict: typeof row.snapshot_verdict === "string" ? row.snapshot_verdict : typeof row.verdict === "string" ? row.verdict : null,
-    riskScore: typeof row.snapshot_risk_score === "number" ? row.snapshot_risk_score : typeof row.risk_score === "number" ? row.risk_score : null,
-    confidence: typeof row.confidence === "string" ? row.confidence : null,
-    coverage: typeof row.snapshot_coverage === "number" ? row.snapshot_coverage : typeof row.coverage === "number" ? row.coverage : null,
-    methodologyVersion: String(row.methodology_version ?? ""),
-    createdAt: String(row.created_at ?? ""),
-    snapshotNumber: typeof row.snapshot_number === "number" ? row.snapshot_number : null,
-    snapshotCreatedAt: typeof row.snapshot_created_at === "string" ? row.snapshot_created_at : null,
-  }));
+  const entries: TokenHistoryEntry[] = (result.results ?? []).map((row) => {
+    const snapshotPayload = parseJsonColumn(row.snapshot_payload_json);
+    const payload = snapshotPayload !== null && typeof snapshotPayload === "object" && !Array.isArray(snapshotPayload)
+      ? snapshotPayload as Record<string, unknown>
+      : {};
+    const reportValue = payload.report;
+    const report = reportValue !== null && typeof reportValue === "object" && !Array.isArray(reportValue)
+      ? reportValue as Record<string, unknown>
+      : {};
+    const tokenValue = report.token;
+    const token = tokenValue !== null && typeof tokenValue === "object" && !Array.isArray(tokenValue)
+      ? tokenValue as Record<string, unknown>
+      : {};
+    const activityValue = report.activity;
+    const activity = activityValue !== null && typeof activityValue === "object" && !Array.isArray(activityValue)
+      ? activityValue as Record<string, unknown>
+      : {};
+    const metric = (value: unknown): number | null => {
+      if (typeof value === "number" && Number.isFinite(value)) return value;
+      if (typeof value === "string" && value.trim() && Number.isFinite(Number(value))) return Number(value);
+      return null;
+    };
+    return {
+      investigationId: String(row.investigation_id ?? ""),
+      verdict: typeof row.snapshot_verdict === "string" ? row.snapshot_verdict : typeof row.verdict === "string" ? row.verdict : null,
+      riskScore: typeof row.snapshot_risk_score === "number" ? row.snapshot_risk_score : typeof row.risk_score === "number" ? row.risk_score : null,
+      confidence: typeof row.confidence === "string" ? row.confidence : null,
+      coverage: typeof row.snapshot_coverage === "number" ? row.snapshot_coverage : typeof row.coverage === "number" ? row.coverage : null,
+      methodologyVersion: String(row.methodology_version ?? ""),
+      createdAt: String(row.created_at ?? ""),
+      snapshotNumber: typeof row.snapshot_number === "number" ? row.snapshot_number : null,
+      snapshotCreatedAt: typeof row.snapshot_created_at === "string" ? row.snapshot_created_at : null,
+      metrics: {
+        priceUsd: metric(token.priceUsd),
+        marketCapUsd: metric(token.marketCapUsd),
+        liquidityUsd: metric(token.liquidityUsd),
+        volume24hUsd: metric(token.volume24hUsd),
+        tradeCount: metric(activity.tradeCount),
+        uniqueTraders: metric(activity.uniqueTraders),
+        uniquePools: metric(activity.uniquePools),
+        providerFlaggedAnomalousTrades: metric(activity.providerFlaggedAnomalousTrades),
+      },
+    };
+  });
   const latest = entries[0];
   const previous = entries[1];
   const methodologyComparable = latest && previous
     ? latest.methodologyVersion === previous.methodologyVersion
+    : null;
+  const delta = (current: number | null, prior: number | null): number | null =>
+    current !== null && prior !== null ? Number((current - prior).toFixed(4)) : null;
+  const priceChangePct = latest?.metrics.priceUsd !== null && latest?.metrics.priceUsd !== undefined &&
+    previous?.metrics.priceUsd !== null && previous?.metrics.priceUsd !== undefined && previous.metrics.priceUsd > 0
+    ? Number(((latest.metrics.priceUsd - previous.metrics.priceUsd) / previous.metrics.priceUsd * 100).toFixed(2))
     : null;
   return {
     tokenAddress,
@@ -738,6 +800,16 @@ export async function getTokenHistory(
         previous.coverage !== null && previous.coverage !== undefined
         ? Number((latest.coverage - previous.coverage).toFixed(3))
         : null,
+      metrics: {
+        priceChangePct,
+        marketCapDeltaUsd: latest && previous ? delta(latest.metrics.marketCapUsd, previous.metrics.marketCapUsd) : null,
+        liquidityDeltaUsd: latest && previous ? delta(latest.metrics.liquidityUsd, previous.metrics.liquidityUsd) : null,
+        volume24hDeltaUsd: latest && previous ? delta(latest.metrics.volume24hUsd, previous.metrics.volume24hUsd) : null,
+        tradeCountDelta: latest && previous ? delta(latest.metrics.tradeCount, previous.metrics.tradeCount) : null,
+        uniqueTradersDelta: latest && previous ? delta(latest.metrics.uniqueTraders, previous.metrics.uniqueTraders) : null,
+        uniquePoolsDelta: latest && previous ? delta(latest.metrics.uniquePools, previous.metrics.uniquePools) : null,
+        anomalyFlagDelta: latest && previous ? delta(latest.metrics.providerFlaggedAnomalousTrades, previous.metrics.providerFlaggedAnomalousTrades) : null,
+      },
     },
     interpretation: "This compares saved investigation snapshots for this browser session. Verdict, risk-score and coverage deltas are only calculated when the latest two cases use the same methodology version; changes are not a prediction of future price or risk.",
   };
