@@ -190,7 +190,7 @@ export async function investigateToken(
     capture("token", `/onchain/networks/solana/tokens/${mint}`, () => client.getToken(mint)),
     capture("info", `/onchain/networks/solana/tokens/${mint}/info`, () => client.getTokenInfo(mint)),
     capture("pools", `/onchain/networks/solana/tokens/${mint}/pools?page=1`, () => client.getPools(mint, 1)),
-    capture("top_holders", `/onchain/networks/solana/tokens/${mint}/top_holders?holders=40&include_pnl_details=true`, () => client.getTopHolders(mint, 40, true)),
+    capture("top_holders", `/onchain/networks/solana/tokens/${mint}/top_holders?holders=40&include_pnl_details=false`, () => client.getTopHolders(mint, 40, false)),
   ];
   const calls = await Promise.all(endpoints);
   const byKey = new Map(calls.map((call) => [call.key, call]));
