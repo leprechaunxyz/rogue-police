@@ -41,6 +41,14 @@ This is the version-controlled companion to the **Rogue Police — Project HQ** 
 - Cloudflare web build `c7b3fd81-257e-45d0-bc1e-8778340f2e15` passed its build command: all 59 tests passed, lint and typechecks passed, and OpenNext completed the Next.js production bundle. Its deploy command has started and Wrangler is uploading static assets. The build remains `running`; no successful deployment/version ID has been confirmed yet.
 - Cloudflare API build `aeacbca7-417b-4dd5-8eae-7082a460ce1e` remains `queued`. No API deployment is claimed.
 
+### Frontend staging deployment succeeded — 2026-12-11
+
+- Cloudflare web build `c7b3fd81-257e-45d0-bc1e-8778340f2e15` completed with `build_outcome: success` for commit `a96eeb13859bc23eeabd43480cece3a17ea0f3f2`.
+- Cloudflare confirmed deployment of Worker `rogue-police-web-staging` at `https://rogue-police-web-staging.leprechaunxyz.workers.dev`.
+- Active frontend Worker version: `4a4ba293-158e-4fd5-b056-8ac7ee55b5ad` (100% traffic; deployment record `7255f70f-9bb1-4bd2-9c21-c1574ff9b59c`).
+- The deployment log confirmed the `ROGUE_POLICE_API_URL` environment variable points to the isolated staging API hostname. This confirms configuration only, not a successful end-to-end HTTP request.
+- API build `aeacbca7-417b-4dd5-8eae-7082a460ce1e` was still queued at the latest status check; API deployment remains pending.
+
 ## Entry template
 
 For each substantive work session, record:
