@@ -169,3 +169,10 @@ CI run 395 passed 72 API tests and all build/type/lint checks. Staging smoke run
 - CoinGecko's PnL methodology says coverage is limited to tokens traded on supported GeckoTerminal DEXs; native SOL is not covered, gas fees are excluded, and provider current token balances can differ from actual onchain balances, particularly for transferred-in tokens.
 - Wallet trades/transfers are explicitly bounded to a 30-day window and ten cursor pages per endpoint. A remaining cursor is a partial sample, not a complete history.
 - References: [CoinGecko PnL methodology](https://support.coingecko.com/articles/5738866888-methodology-for-wallet-pnl) (updated December 7, 2026); [wallet PnL pagination reference](https://skmtc.dev/coingecko/apis/coingecko-api/docs/onchain/wallets/%3Aaddress/pnl/get) (per_page 1–300); [CoinGecko wallet endpoint availability notice](https://status.coingecko.com/info_notices/401614).
+
+
+## Token daily OHLCV and wallet sample bounds — December 11, 2026
+
+Token investigations now collect 30 daily OHLCV candles from CoinGecko's token OHLCV endpoint, with a fallback to the first returned token pool's OHLCV when the token endpoint is restricted. The report records source, candle count, date span, aggregate and average daily volume, maximum daily volume, zero-volume days, close-to-close price change and completeness. The series is descriptive; it is not independently treated as proof of manipulation or as a verdict input.
+
+Wallet balances and PnL pagination now continue across short pages when the provider-declared total proves more rows remain. PnL requests 300 rows per page with a five-page cap. The full provider token total is preserved, while up to 1,500 per-token rows are sampled. Sample-level profitable/losing token counts and win rate must not be read as lifetime-complete if the provider total exceeds the sampled rows.
