@@ -62,7 +62,7 @@ describe("assessFindings", () => {
     ]);
     expect(result.verdict).toBe("CAUTION");
     expect(result.riskScore).toBe(0);
-    expect(result.limitations).toContain("No affirmative reassuring evidence is available; absence of risk findings is not evidence of safety.");
+    expect(result.limitations).toContain("No affirmative reassuring evidence is available; a low risk score alone does not establish safety.");
   });
 
   it("does not let unrelated reassuring domains dilute a serious risk signal", () => {
