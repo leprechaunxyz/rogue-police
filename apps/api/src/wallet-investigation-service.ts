@@ -295,10 +295,10 @@ export async function investigateWallet(
     subject: { type: "wallet", address },
     status: successful.length === 0 ? "failed" : "partial",
     assessment,
-    methodologyVersion: "rp-wallet-observation-v2",
+    methodologyVersion: "rp-wallet-observation-v3",
     methodologyDescription: "Independent Solana wallet source capture with bounded CoinGecko cursor pagination. Descriptive metrics only; no behavioural risk conclusion until source fields, full historical coverage and inference methods are validated.",
     methodologyConfiguration: {
-      version: "rp-wallet-observation-v2",
+      version: "rp-wallet-observation-v3",
       provider: "CoinGecko",
       network: "solana",
       pageSize: PAGE_SIZE,
