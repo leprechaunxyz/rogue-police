@@ -103,7 +103,10 @@ async function resolveEntity(
       (id, chain, entity_type, address, metadata_json, first_seen_at, last_seen_at, created_at, updated_at)
      VALUES (?, 'solana', ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(chain, entity_type, address) DO UPDATE SET
-       metadata_json = excluded.metadata_json,
+       metadata_json = CASE
+         WHEN excluded.metadata_json = '{}' THEN entities.metadata_json
+         ELSE excluded.metadata_json
+       END,
        last_seen_at = excluded.last_seen_at,
        updated_at = excluded.updated_at
      RETURNING id`,
@@ -111,7 +114,7 @@ async function resolveEntity(
     entityId,
     entity.type,
     entity.address,
-    json(entity.metadata),
+    json(entity.metadata ?? {}),
     timestamp,
     timestamp,
     timestamp,
@@ -209,7 +212,7 @@ export async function persistInvestigationCase(
       observation.eventAt ?? null,
       observation.retrievedAt ?? timestamp,
       json(observation.payload),
-      json(observation.pagination),
+      json(observation.pagination ?? {}),
       observation.completeness,
       observation.requestFingerprint ?? null,
       timestamp,
