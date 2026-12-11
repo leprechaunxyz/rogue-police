@@ -630,3 +630,106 @@ export async function getWalletGraph(
     interpretation: "Connections are limited to this browser session's saved investigations and reflect CoinGecko-observed relationships only. They do not establish beneficial ownership, common control, coordination, intent or wrongdoing.",
   };
 }
+
+
+export interface TokenHistoryEntry {
+  investigationId: string;
+  verdict: string | null;
+  riskScore: number | null;
+  confidence: string | null;
+  coverage: number | null;
+  methodologyVersion: string;
+  createdAt: string;
+  snapshotNumber: number | null;
+  snapshotCreatedAt: string | null;
+}
+
+export interface TokenHistoryRecord {
+  tokenAddress: string;
+  entryCount: number;
+  entries: TokenHistoryEntry[];
+  change: {
+    verdictChanged: boolean | null;
+    riskScoreDelta: number | null;
+    coverageDelta: number | null;
+  };
+  interpretation: string;
+}
+
+/** Returns only prior token cases owned by actorId, newest first. */
+export async function getTokenHistory(
+  db: D1Database,
+  tokenAddress: string,
+  actorId: string,
+  limit = 20,
+): Promise<TokenHistoryRecord> {
+  assertText(tokenAddress, "token address", 128);
+  assertText(actorId, "actor ID", 80);
+  const safeLimit = Number.isFinite(limit) ? Math.min(100, Math.max(1, Math.floor(limit))) : 20;
+  const result = await db.prepare(
+    `SELECT
+       i.id AS investigation_id,
+       i.verdict,
+       i.risk_score,
+       i.confidence,
+       i.coverage,
+       i.methodology_version,
+       i.created_at,
+       s.snapshot_number,
+       s.created_at AS snapshot_created_at,
+       s.risk_score AS snapshot_risk_score,
+       s.coverage AS snapshot_coverage,
+       s.verdict AS snapshot_verdict
+     FROM investigations i
+     JOIN entities token ON token.id = i.subject_entity_id
+     LEFT JOIN investigation_snapshots s
+       ON s.investigation_id = i.id
+       AND s.snapshot_number = (
+         SELECT MAX(s2.snapshot_number)
+         FROM investigation_snapshots s2
+         WHERE s2.investigation_id = i.id
+       )
+     WHERE token.chain = 'solana'
+       AND token.entity_type = 'token'
+       AND token.address = ?
+       AND EXISTS (
+         SELECT 1 FROM audit_events a
+         WHERE a.investigation_id = i.id
+           AND a.actor_id = ?
+           AND a.action = 'investigation.persisted'
+       )
+     ORDER BY i.created_at DESC
+     LIMIT ?`,
+  ).bind(tokenAddress, actorId, safeLimit).all<Record<string, unknown>>();
+
+  const entries: TokenHistoryEntry[] = (result.results ?? []).map((row) => ({
+    investigationId: String(row.investigation_id ?? ""),
+    verdict: typeof row.snapshot_verdict === "string" ? row.snapshot_verdict : typeof row.verdict === "string" ? row.verdict : null,
+    riskScore: typeof row.snapshot_risk_score === "number" ? row.snapshot_risk_score : typeof row.risk_score === "number" ? row.risk_score : null,
+    confidence: typeof row.confidence === "string" ? row.confidence : null,
+    coverage: typeof row.snapshot_coverage === "number" ? row.snapshot_coverage : typeof row.coverage === "number" ? row.coverage : null,
+    methodologyVersion: String(row.methodology_version ?? ""),
+    createdAt: String(row.created_at ?? ""),
+    snapshotNumber: typeof row.snapshot_number === "number" ? row.snapshot_number : null,
+    snapshotCreatedAt: typeof row.snapshot_created_at === "string" ? row.snapshot_created_at : null,
+  }));
+  const latest = entries[0];
+  const previous = entries[1];
+  return {
+    tokenAddress,
+    entryCount: entries.length,
+    entries,
+    change: {
+      verdictChanged: latest && previous ? latest.verdict !== previous.verdict : null,
+      riskScoreDelta: latest?.riskScore !== null && latest?.riskScore !== undefined &&
+        previous?.riskScore !== null && previous?.riskScore !== undefined
+        ? latest.riskScore - previous.riskScore
+        : null,
+      coverageDelta: latest?.coverage !== null && latest?.coverage !== undefined &&
+        previous?.coverage !== null && previous?.coverage !== undefined
+        ? Number((latest.coverage - previous.coverage).toFixed(3))
+        : null,
+    },
+    interpretation: "This is a comparison of saved investigation snapshots for this browser session. Changes reflect observed evidence and methodology versions; they are not a prediction of future price or risk.",
+  };
+}
