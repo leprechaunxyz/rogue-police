@@ -865,3 +865,10 @@ For each substantive work session, record:
 - Replaced generic incomplete-endpoint text for trades and OHLCV with explicit diagnostics. Trade output reports records, time-stratified window count/size, windows with additional cursor pages, observed span, and unverified 30-day status; OHLCV reports returned candle count against 30 days.
 - Added regression assertion for all ten 3-day windows and ten windows with more cursor data.
 - API commit `2342959ee5eddd5f79bd63a2c3b14e349d4edced`; test commit `93c665a6cb9c40c2186d26aacf2497502e9d469b`. CI/staging pending. No scoring or verdict logic change.
+
+
+### Coverage diagnostics test failure and grammar fix — 2026-12-11
+
+- CI runs `48894683111` (540) and `48894710052` (541) failed one test. The fixture returned a cursor in one of ten windows, but the assertion incorrectly expected ten windows with more data. API output correctly reported one.
+- Reconciled the test to expect `1 window has additional cursor pages`; improved singular/plural wording in API diagnostics and UI labels. No sampling/scoring logic changed.
+- Commits: API `821554772a334ba8c024b125c404ef679b283cb3`, test `91175e76e04fafbcc39378a91118e0a3210e1fd6`, UI `462cf9a53d4236e6217919bd003960fe445117b4`. CI/staging pending.
