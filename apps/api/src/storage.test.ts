@@ -50,20 +50,29 @@ const sampleCase = (): InvestigationCaseInput => ({
 
 function fakeDatabase(entityIds = ["entity-token"], batchSuccess = true) {
   let firstIndex = 0;
-  const statement = {
-    bind: vi.fn(() => statement),
-    first: vi.fn(async () => ({ id: entityIds[firstIndex++] })),
-    all: vi.fn(async () => ({ success: true, results: [] })),
-    run: vi.fn(async () => ({ success: true })),
-  };
+  const prepared: Array<{ sql: string; values: unknown[] }> = [];
+  const first = vi.fn(async () => ({ id: entityIds[firstIndex++] }));
+  const all = vi.fn(async () => ({ success: true, results: [] }));
+  const run = vi.fn(async () => ({ success: true }));
+  const prepare = vi.fn((sql: string) => {
+    const record = { sql, values: [] as unknown[] };
+    const statement = {
+      bind: vi.fn((...values: unknown[]) => {
+        record.values = values;
+        return statement;
+      }),
+      first,
+      all,
+      run,
+    };
+    prepared.push(record);
+    return statement;
+  });
   const batch = vi.fn(async (statements: D1PreparedStatement[]) =>
     statements.map(() => ({ success: batchSuccess })),
   );
-  const db = {
-    prepare: vi.fn(() => statement),
-    batch,
-  } as unknown as D1Database;
-  return { db, batch, statement };
+  const db = { prepare, batch } as unknown as D1Database;
+  return { db, batch, statement: { first }, prepared };
 }
 
 describe("persistInvestigationCase", () => {
@@ -79,6 +88,23 @@ describe("persistInvestigationCase", () => {
     expect(batch).toHaveBeenCalledOnce();
     expect(batch.mock.calls[0][0]).toHaveLength(7);
     expect(statement.first).toHaveBeenCalledOnce();
+  });
+
+  it("persists derived report data alongside the assessment in the immutable snapshot", async () => {
+    const input = sampleCase();
+    input.report = {
+      wallet: { address: "11111111111111111111111111111111" },
+      behavior: { buyCount: 2, sellCount: 1 },
+    };
+    const { db, prepared } = fakeDatabase();
+
+    await persistInvestigationCase(db, input);
+
+    const snapshot = prepared.find((item) => item.sql.includes("INSERT INTO investigation_snapshots"));
+    expect(snapshot).toBeTruthy();
+    const payload = JSON.parse(String(snapshot?.values[6]));
+    expect(payload.assessment).toEqual(input.assessment);
+    expect(payload.report).toEqual(input.report);
   });
 
   it("resolves each distinct related entity before writing evidence", async () => {
