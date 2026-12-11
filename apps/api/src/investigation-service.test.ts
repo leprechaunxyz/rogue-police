@@ -144,8 +144,8 @@ describe("investigateToken", () => {
     expect(result.provider.tradeWindowDaysRequested).toBe(30);
     expect(result.provider.tradeWindowVerified).toBe(false);
     const traderEvidence = result.evidence.find((item) => item.domain === "wallet_graph");
-    expect(traderEvidence?.detail).toContain("A 30-day activity window was requested");
-    expect(traderEvidence?.detail).toContain("returned sample's time span is unavailable");
+    expect(traderEvidence?.detail).toContain("A 30-day token-trade range was queried in 10 time-stratified windows");
+    expect(traderEvidence?.detail).toContain("returned sample has no usable timestamps");
     expect(traderEvidence?.detail).not.toContain("retrieved 30-day sample");
     expect(result.activity.buyCount).toBe(1);
     expect(result.activity.sellCount).toBe(1);
@@ -156,9 +156,11 @@ describe("investigateToken", () => {
     expect(result.activity.uniquePools).toBe(2);
     expect(result.activity.providerFlaggedAnomalousTrades).toBe(1);
     expect(result.activity.paginationComplete).toBe(true);
-    expect(result.provider.tradePages).toBe(1);
+    expect(result.provider.tradePages).toBe(10);
     expect(result.provider.tradeRecords).toBe(2);
     expect(result.provider.tradePaginationComplete).toBe(true);
+    expect(result.provider.tradeSamplingMode).toBe("time_stratified_range");
+    expect(result.provider.tradeSampleWindowCount).toBe(10);
     expect(result.relatedWallets).toBe(3);
     expect(result.evidence).toHaveLength(8);
     expect(result.evidence.find((item) => item.relatedEntityAddress === HOLDER)?.polarity).toBe("neutral");
@@ -338,13 +340,13 @@ describe("investigateToken", () => {
   it("does not coerce missing token trade volume into zero", async () => {
     const { db } = fakeDatabase();
     const client = healthyClient();
-    client.getTokenTrades = vi.fn(async () => ({
+    client.getTokenTradesRange = firstTradeRange({
       data: [
         { attributes: { kind: "buy", tx_from_address: "Trader-A", pool_address: "POOL-1" } },
         { attributes: { kind: "sell", volume_in_usd: "25", tx_from_address: "Trader-B", pool_address: "POOL-2" } },
       ],
       meta: { next_cursor: null },
-    }));
+    });
     const result = await investigateToken(db, client, MINT);
 
     expect(result.activity.buyCount).toBe(1);
@@ -359,7 +361,7 @@ describe("investigateToken", () => {
   it("measures transaction-sender buy and sell concentration without inferring ownership", async () => {
     const { db } = fakeDatabase();
     const client = healthyClient();
-    client.getTokenTrades = vi.fn(async () => ({
+    client.getTokenTradesRange = firstTradeRange({
       data: [
         { attributes: { kind: "sell", volume_in_usd: "60", tx_from_address: "Seller-A", pool_address: "POOL-1" } },
         { attributes: { kind: "sell", volume_in_usd: "30", tx_from_address: "Seller-B", pool_address: "POOL-1" } },
@@ -367,7 +369,7 @@ describe("investigateToken", () => {
         { attributes: { kind: "buy", volume_in_usd: "100", tx_from_address: "Buyer-D", pool_address: "POOL-2" } },
       ],
       meta: { next_cursor: null },
-    }));
+    });
 
     const result = await investigateToken(db, client, MINT);
 
