@@ -1,4 +1,4 @@
-const smokeVersion = "2026-12-11.25";
+const smokeVersion = "2026-12-11.26";
 const webOrigin = (process.env.RP_STAGING_WEB_ORIGIN ?? "https://rogue-police-web-staging.leprechaunxyz.workers.dev").replace(/\/$/, "");
 const tokenMint = "So11111111111111111111111111111111111111112";
 const observedWallet = "BfZJDayNmQVrKn6uB8djVrTdhofUeSeNj9x4XCBsxg55";
@@ -186,9 +186,18 @@ if (
   throw new Error("Token trader graph evidence overstates the sampled 30-day trade range.");
 }
 
-const linkedTraderEvidenceCount = tokenTraderEvidence.filter(
-  (item) => typeof item.relatedEntityAddress === "string" && item.relatedEntityAddress.length > 0,
-).length;
+const traderEvidenceIds = new Set(tokenTraderEvidence.map((item) => item.id));
+const linkedTraderEvidenceIds = new Set(
+  (casePayload?.result?.evidenceLinks ?? [])
+    .filter((link) =>
+      traderEvidenceIds.has(link.evidence_id) &&
+      link.related_entity_type === "wallet" &&
+      typeof link.related_entity_address === "string" &&
+      link.related_entity_address.length > 0
+    )
+    .map((link) => link.evidence_id),
+);
+const linkedTraderEvidenceCount = linkedTraderEvidenceIds.size;
 const recurringSellerEvidence = tokenTraderEvidence.filter(
   (item) => item.title?.includes("recurring seller (sample)"),
 );
