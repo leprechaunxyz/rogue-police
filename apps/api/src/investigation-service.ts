@@ -709,6 +709,8 @@ export async function investigateToken(
       fdvUsd: numeric(tokenAttrs.fdv_usd),
       liquidityUsd: liquidity,
       volume24hUsd: numeric(record(tokenAttrs.volume_usd).h24),
+      top10HolderConcentrationPct,
+      topHoldersSampled: holders.length,
     },
     assessment,
     provider: {
