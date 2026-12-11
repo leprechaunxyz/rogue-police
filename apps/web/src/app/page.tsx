@@ -1,8 +1,10 @@
+import Link from "next/link";
+
 export default function HomePage() {
   return (
     <main className="shell">
       <header className="topbar">
-        <a className="wordmark" href="/">ROGUE <span>POLICE</span></a>
+        <Link className="wordmark" href="/">ROGUE <span>POLICE</span></Link>
         <span className="status">SOLANA FORENSIC INTELLIGENCE</span>
       </header>
       <section className="hero">
