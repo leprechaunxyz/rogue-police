@@ -492,3 +492,141 @@ export async function listInvestigationCases(
     subjectMetadata: parseJsonColumn(row.subject_metadata_json),
   }));
 }
+
+
+export interface WalletGraphConnection {
+  investigationId: string;
+  subjectType: "token" | "wallet" | "pool";
+  subjectAddress: string;
+  subjectName: string | null;
+  subjectSymbol: string | null;
+  verdict: string | null;
+  confidence: string | null;
+  coverage: number | null;
+  createdAt: string;
+  relationships: Array<{
+    evidenceId: string;
+    relationshipType: string;
+    direction: string;
+    relationshipConfidence: number;
+    observedAt: string | null;
+    evidenceTitle: string;
+    evidenceDetail: string;
+    evidenceClass: string;
+    polarity: string;
+    evidenceConfidence: number;
+    sourceEndpoint: string | null;
+    retrievedAt: string | null;
+  }>;
+}
+
+export interface WalletGraphRecord {
+  walletAddress: string;
+  connectionCount: number;
+  connections: WalletGraphConnection[];
+  interpretation: string;
+}
+
+/**
+ * Returns only graph edges attached to investigations owned by actorId.
+ * Connections are observed relationships, not ownership or wrongdoing claims.
+ */
+export async function getWalletGraph(
+  db: D1Database,
+  walletAddress: string,
+  actorId: string,
+  limit = 100,
+): Promise<WalletGraphRecord> {
+  assertText(walletAddress, "wallet address", 128);
+  assertText(actorId, "actor ID", 80);
+  const safeLimit = Math.min(200, Math.max(1, Math.floor(limit)));
+  const result = await db.prepare(
+    `SELECT
+       i.id AS investigation_id,
+       i.verdict,
+       i.confidence AS investigation_confidence,
+       i.coverage AS investigation_coverage,
+       i.created_at AS investigation_created_at,
+       subject.entity_type AS subject_type,
+       subject.address AS subject_address,
+       subject.metadata_json AS subject_metadata_json,
+       l.id AS relationship_id,
+       l.relationship_type,
+       l.direction,
+       l.confidence AS relationship_confidence,
+       l.observed_at,
+       ev.id AS evidence_id,
+       ev.title AS evidence_title,
+       ev.detail AS evidence_detail,
+       ev.evidence_class,
+       ev.polarity,
+       ev.confidence AS evidence_confidence,
+       o.endpoint AS source_endpoint,
+       o.retrieved_at AS source_retrieved_at
+     FROM entities wallet
+     JOIN evidence_links l ON l.related_entity_id = wallet.id
+     JOIN evidence ev ON ev.id = l.evidence_id
+     JOIN investigations i ON i.id = ev.investigation_id
+     JOIN audit_events a
+       ON a.investigation_id = i.id
+       AND a.actor_id = ?
+       AND a.action = 'investigation.persisted'
+     JOIN entities subject ON subject.id = i.subject_entity_id
+     LEFT JOIN observations o ON o.id = ev.observation_id
+     WHERE wallet.chain = 'solana'
+       AND wallet.entity_type = 'wallet'
+       AND wallet.address = ?
+     ORDER BY i.created_at DESC, l.created_at DESC
+     LIMIT ?`,
+  ).bind(actorId, walletAddress, safeLimit).all<Record<string, unknown>>();
+
+  const grouped = new Map<string, WalletGraphConnection>();
+  for (const row of result.results ?? []) {
+    const investigationId = String(row.investigation_id ?? "");
+    if (!investigationId) continue;
+    let connection = grouped.get(investigationId);
+    if (!connection) {
+      const metadata = parseJsonColumn(row.subject_metadata_json);
+      const subjectMetadata = metadata !== null && typeof metadata === "object" && !Array.isArray(metadata)
+        ? metadata as Record<string, unknown>
+        : {};
+      connection = {
+        investigationId,
+        subjectType: row.subject_type === "wallet" || row.subject_type === "pool" ? row.subject_type : "token",
+        subjectAddress: String(row.subject_address ?? ""),
+        subjectName: typeof subjectMetadata.name === "string" ? subjectMetadata.name : null,
+        subjectSymbol: typeof subjectMetadata.symbol === "string" ? subjectMetadata.symbol : null,
+        verdict: typeof row.verdict === "string" ? row.verdict : null,
+        confidence: typeof row.investigation_confidence === "string" ? row.investigation_confidence : null,
+        coverage: typeof row.investigation_coverage === "number" ? row.investigation_coverage : null,
+        createdAt: String(row.investigation_created_at ?? ""),
+        relationships: [],
+      };
+      grouped.set(investigationId, connection);
+    }
+    if (typeof row.evidence_id === "string" && !connection.relationships.some((item) => item.evidenceId === row.evidence_id)) {
+      connection.relationships.push({
+        evidenceId: row.evidence_id,
+        relationshipType: String(row.relationship_type ?? "related"),
+        direction: String(row.direction ?? "outbound"),
+        relationshipConfidence: typeof row.relationship_confidence === "number" ? row.relationship_confidence : 0,
+        observedAt: typeof row.observed_at === "string" ? row.observed_at : null,
+        evidenceTitle: String(row.evidence_title ?? "Observed relationship"),
+        evidenceDetail: String(row.evidence_detail ?? ""),
+        evidenceClass: String(row.evidence_class ?? "observed"),
+        polarity: String(row.polarity ?? "neutral"),
+        evidenceConfidence: typeof row.evidence_confidence === "number" ? row.evidence_confidence : 0,
+        sourceEndpoint: typeof row.source_endpoint === "string" ? row.source_endpoint : null,
+        retrievedAt: typeof row.source_retrieved_at === "string" ? row.source_retrieved_at : null,
+      });
+    }
+  }
+
+  const connections = [...grouped.values()];
+  return {
+    walletAddress,
+    connectionCount: connections.length,
+    connections,
+    interpretation: "Connections are limited to this browser session's saved investigations and reflect CoinGecko-observed relationships only. They do not establish beneficial ownership, common control, coordination, intent or wrongdoing.",
+  };
+}
