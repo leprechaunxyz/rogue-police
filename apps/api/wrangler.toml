@@ -1,10 +1,17 @@
 name = "rogue-police-api-staging"
-main = "src/index.ts"
+main = "src/staging-smoke-worker.js"
 compatibility_date = "2026-12-11"
 compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "rogue-police-staging-db"
+database_id = "9b1aa79d-bc22-49a2-a4b9-9c5ac106356f"
+migrations_dir = "migrations"
 
 [observability]
 enabled = true
+head_sampling_rate = 1
 
-# Staging deliberately has no production D1 binding or CoinGecko secret.
-# Add non-production resources only after their isolation is verified.
+# No CoinGecko API key or production database binding is present in staging.
