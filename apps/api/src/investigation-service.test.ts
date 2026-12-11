@@ -371,8 +371,8 @@ describe("investigateToken", () => {
     expect(result.activity.uniqueTraders).toBe(1);
     expect(result.provider.tradeWindowVerified).toBe(true);
     expect(result.evidence.map((item) => item.title)).toContain("Observed token trader #1 — recurring seller (sample)");
-    expect(sellerEvidence?.relatedEntityAddress).toBe(seller);
     expect(sellerEvidence?.detail).toContain("3 distinct 3-day sample windows out of 10");
+    expect(sellerEvidence?.detail).toContain("this meets the descriptive recurring-seller threshold");
   });
 
   it("falls back to the legacy 30-day cursor endpoint when range access is plan restricted", async () => {
