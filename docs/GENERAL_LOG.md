@@ -501,3 +501,12 @@ For each substantive work session, record:
 - The live result remains 3 daily candles; no earlier candles were returned by the provider. The observation is partial and is not promoted to a 30-day series. The fallback is retained only for token-endpoint errors or empty/invalid responses.
 - CI run `48885986339` (run 429, same commit) passed unit tests, lint, typecheck and frontend build.
 - The latest staging token verdict remains `INSUFFICIENT DATA`; missing or incomplete source coverage is not treated as evidence of safety. Production Worker/D1 and Vercel remain untouched.
+
+
+### Latest staging API deployment — 2026-12-11
+
+- Cloudflare API staging build `5c0286f2-0f84-41f3-972e-fee9980f5ff2` completed successfully for commit `41ff6eb03e66740b5443d137099578578aca3237`; API Worker version `30d5a434-8454-4610-be03-a8321f224fe9` is deployed at 100% traffic.
+- Latest frontend staging build `26904a5c-ae5c-4585-bf13-76d7c7b7befe` succeeded for commit `1d7b22aff58f8a4a412d1060356ff5ca7eb73d9f`; frontend Worker version `f0dc64f9-0a78-4c38-86d8-5dd6596be899` is deployed at 100%.
+- API build passed 78 API tests, lint, typecheck and staging bundle/deploy. The code change removes a redundant pool OHLCV request when a valid token-level partial sample already exists; incomplete history remains explicitly partial.
+- Most recent full staging runtime smoke (run 20) passed before this no-retry optimization; no new runtime smoke has yet been executed against API version `30d5a434-8454-4610-be03-a8321f224fe9`.
+- Production Worker/D1 and Vercel remain untouched.
