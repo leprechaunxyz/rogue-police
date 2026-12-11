@@ -351,3 +351,16 @@ For each substantive work session, record:
 - Added regression tests for multi-page pool collection, the ten-page ceiling, and holder-sample metadata. CI run `48875940491` (run 370, commit `ddb3f08c165d0c3c0105dbd44a1d217e25462d97`) passed: 70 API tests, TypeScript checks, lint and frontend build. The prior run on the API-only commit failed solely because the UI type did not yet expose the new provider fields; corrected in the follow-up commit and verified.
 - Cloudflare staging API build `4b7226ca-effa-4cf0-9bc3-2aae8a2fe34d` and frontend build `01888c4e-7fcf-4b40-9fe8-cb361374d79c` are queued. No deployment or live verification is claimed yet.
 - Next: verify both staging builds, run token smoke, inspect all persisted pool pages and holder sample counts, and ensure the UI clearly labels the holder sample and trade-window uncertainty. Production remains untouched.
+
+
+### Historical holder trend integrated into token investigations — 2026-12-11
+
+- Integrated the existing CoinGecko `holders_chart` client method as a sixth token-investigation observation, requesting `days=30`.
+- Parses CoinGecko's `data.attributes.token_holders_list` tuples, sorts by timestamp, and reports the first/last holder count, absolute delta, percentage change, point count and date range.
+- A 30-day chart is marked complete only when at least 30 valid daily points are returned. Shorter charts are retained as partial (the token may be newer; full 30-day history is not asserted). Empty valid arrays are unknown; malformed responses are unavailable.
+- The trend is descriptive only and does not currently add risk findings or score weight because CoinGecko documents this endpoint as beta. Analyst-tier access is required; plan restriction is surfaced as an unavailable source, not fabricated data.
+- Persisted the holder trend in the investigation snapshot and exposed it in the React token case view. The smoke script now asserts the provider fields and persisted observation metadata.
+- CI run `48877272198` (run 377, commit `b1732852cad94a3b6229099eb9c3ced3a0a158de`) passed: 71 API tests, lint, typecheck, staging Worker bundle and frontend build.
+- Cloudflare staging API build `839855e5-beea-42bc-b28d-184dc86dcecf` is queued; frontend build `490ec88e-a393-4b17-b0dc-b645dc9ed6a5` is running. The earlier build on commit `cbeaf980` failed because it preceded the API return/persistence fix; that omission is fixed and covered by the passing CI run. No new deployment claimed yet.
+- Official provider reference: [Historical Token Holders Chart by Token Address](https://docs.coingecko.com/reference/token-holders-chart-token-address). CoinGecko marks the chart beta and defines `days=30` as daily intervals; its holder-data guide states Analyst tier or above is required.
+- Next: complete staging builds, rerun smoke v9, verify persisted 30-day points and ensure no risk verdict is driven by beta trend data.
