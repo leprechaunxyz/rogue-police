@@ -159,6 +159,28 @@ describe("investigateToken", () => {
     expect(result.activity.sellVolumeCoverage).toBe(1);
   });
 
+  it("measures transaction-sender buy and sell concentration without inferring ownership", async () => {
+    const { db } = fakeDatabase();
+    const client = healthyClient();
+    client.getTokenTrades = vi.fn(async () => ({
+      data: [
+        { attributes: { kind: "sell", volume_in_usd: "60", tx_from_address: "Seller-A", pool_address: "POOL-1" } },
+        { attributes: { kind: "sell", volume_in_usd: "30", tx_from_address: "Seller-B", pool_address: "POOL-1" } },
+        { attributes: { kind: "sell", volume_in_usd: "10", tx_from_address: "Seller-C", pool_address: "POOL-2" } },
+        { attributes: { kind: "buy", volume_in_usd: "100", tx_from_address: "Buyer-D", pool_address: "POOL-2" } },
+      ],
+      meta: { next_cursor: null },
+    }));
+
+    const result = await investigateToken(db, client, MINT);
+
+    expect(result.activity.topSellerShare).toBe(0.6);
+    expect(result.activity.topFiveSellerShare).toBe(1);
+    expect(result.activity.topFiveBuyerShare).toBe(1);
+    expect(result.activity.senderCoverage).toBe(1);
+    expect(result.activity.senderConcentrationSampleComplete).toBe(true);
+  });
+
   it("calculates top-ten holder concentration only from ten complete percentage records", async () => {
     const { db } = fakeDatabase();
     const client = healthyClient();
