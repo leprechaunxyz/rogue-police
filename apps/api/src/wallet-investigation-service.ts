@@ -10,11 +10,16 @@ export interface WalletPageOptions {
   cursor?: string;
 }
 
+export interface WalletPnlPageOptions {
+  page: number;
+  perPage: number;
+}
+
 export interface CoinGeckoWalletSource {
   getWalletBalances(address: string): Promise<unknown>;
   getWalletTrades(address: string, options?: WalletPageOptions): Promise<unknown>;
   getWalletTransfers(address: string, options?: WalletPageOptions): Promise<unknown>;
-  getWalletPnl(address: string): Promise<unknown>;
+  getWalletPnl(address: string, options?: WalletPnlPageOptions): Promise<unknown>;
 }
 
 type EndpointKey = "balances" | "trades" | "transfers" | "pnl";
@@ -32,6 +37,8 @@ interface PaginationSummary extends Record<string, unknown> {
   pageSize: number;
   pageLimit: number;
   windowDays: number;
+  mode?: "cursor" | "page";
+  totalRecords?: number | null;
 }
 
 interface WalletCall {
@@ -180,9 +187,71 @@ async function capturePaged(
   };
 }
 
+async function capturePnl(
+  endpoint: string,
+  runPage: (options: WalletPnlPageOptions) => Promise<unknown>,
+): Promise<WalletCall> {
+  const pages: unknown[] = [];
+  let totalRecords: number | null = null;
+  let returnedRecordCount = 0;
+  let complete = false;
+  let failure: ReturnType<typeof errorDetails> | undefined;
+
+  for (let page = 1; page <= MAX_PAGES; page += 1) {
+    let payload: unknown;
+    try {
+      payload = await runPage({ page, perPage: 300 });
+    } catch (error) {
+      failure = errorDetails(error);
+      break;
+    }
+
+    pages.push(payload);
+    const attrs = attributes(payload);
+    const stats = Array.isArray(attrs.token_stats) ? attrs.token_stats : null;
+    const declaredTotal = number(attrs.total_tokens);
+    if (totalRecords === null && declaredTotal !== null) totalRecords = declaredTotal;
+    if (!stats) break;
+    returnedRecordCount += stats.length;
+
+    if (totalRecords !== null && returnedRecordCount >= totalRecords) {
+      complete = true;
+      break;
+    }
+    if (stats.length < 300) {
+      complete = totalRecords === null || returnedRecordCount >= totalRecords;
+      break;
+    }
+  }
+
+  const pagination: PaginationSummary = {
+    pageCount: pages.length,
+    returnedRecordCount,
+    hasMore: !complete && (totalRecords === null || returnedRecordCount < totalRecords),
+    complete: complete && !failure,
+    nextCursor: null,
+    pageSize: 300,
+    pageLimit: MAX_PAGES,
+    windowDays: 0,
+    mode: "page",
+    totalRecords,
+  };
+  const ok = pages.length > 0;
+  return {
+    key: "pnl",
+    endpoint,
+    ok,
+    payload: ok ? { pages } : { error: failure ?? { reason: "No PnL page was returned." } },
+    pagination,
+    completeness: !ok ? "unavailable" : pagination.complete ? "complete" : "partial",
+    ...(failure ?? {}),
+  };
+}
+
 /**
  * Independent wallet profile. Trade and transfer cursors are followed within
- * a bounded five-page / 7-day window. This service still emits no behavioural
+ * a bounded five-page / 7-day window; PnL token statistics are page-paginated.
+ * This service still emits no behavioural
  * safety verdict until evidence semantics and historical coverage are audited.
  */
 export async function investigateWallet(
@@ -197,7 +266,7 @@ export async function investigateWallet(
     captureSingle("balances", `/onchain/wallets/${address}/balances?networks=solana`, () => client.getWalletBalances(address)),
     capturePaged("trades", `/onchain/networks/solana/wallets/${address}/trades?per_page=${PAGE_SIZE}`, (options) => client.getWalletTrades(address, options)),
     capturePaged("transfers", `/onchain/networks/solana/wallets/${address}/transfers?per_page=${PAGE_SIZE}`, (options) => client.getWalletTransfers(address, options)),
-    captureSingle("pnl", `/onchain/wallets/${address}/pnl?networks=solana`, () => client.getWalletPnl(address)),
+    capturePnl(`/onchain/wallets/${address}/pnl?networks=solana&per_page=300`, (options) => client.getWalletPnl(address, options)),
   ]);
 
   const observations: ObservationInput[] = calls.map((call) => ({
@@ -212,7 +281,10 @@ export async function investigateWallet(
   const balanceRows = rows(calls.find((call) => call.key === "balances")?.payload, ["token_balances", "balances"]);
   const tradeRows = rows(calls.find((call) => call.key === "trades")?.payload, ["trades"]);
   const transferRows = rows(calls.find((call) => call.key === "transfers")?.payload, ["transfers"]);
-  const pnlAttrs = attributes(calls.find((call) => call.key === "pnl")?.payload);
+  const pnlPayload = calls.find((call) => call.key === "pnl")?.payload;
+  const pnlPages = record(pnlPayload).pages;
+  const pnlAttrs = attributes(Array.isArray(pnlPages) ? pnlPages[0] : pnlPayload);
+  const pnlStats = rows(pnlPayload, ["token_stats"]);
   const successful = calls.filter((call) => call.ok);
   const tradesPagination = calls.find((call) => call.key === "trades")?.pagination as Partial<PaginationSummary>;
   const transfersPagination = calls.find((call) => call.key === "transfers")?.pagination as Partial<PaginationSummary>;
@@ -238,6 +310,8 @@ export async function investigateWallet(
         "Cursor pagination is bounded to five pages per activity endpoint; a remaining cursor means the response is partial.",
         "Balances and PnL are current provider snapshots, not a historical balance ledger.",
         "PnL is descriptive and is not, by itself, evidence of manipulation.",
+        "CoinGecko PnL coverage is limited to tokens traded on supported GeckoTerminal DEXs; native SOL is not covered and gas fees are excluded.",
+        "Provider PnL current token balances can differ from onchain balances, particularly where tokens were transferred into the wallet.",
         "Wallet similarity or shared counterparties do not establish common ownership.",
       ],
     },
@@ -274,6 +348,9 @@ export async function investigateWallet(
       tradePages: tradesPagination.pageCount ?? 0,
       transferPages: transfersPagination.pageCount ?? 0,
       activityRecordsTruncated: tradesPagination.hasMore === true || transfersPagination.hasMore === true,
+      pnlPages: (calls.find((call) => call.key === "pnl")?.pagination as Partial<PaginationSummary>).pageCount ?? 0,
+      pnlRecords: pnlStats.length,
+      pnlPaginationComplete: (calls.find((call) => call.key === "pnl")?.pagination as Partial<PaginationSummary>).complete === true,
     },
   };
 }
