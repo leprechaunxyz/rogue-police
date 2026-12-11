@@ -47,3 +47,11 @@ jobs:
             --title "Rogue Police staging Worker ${GITHUB_SHA}" \
             --notes "Generated staging Worker bundle from commit ${GITHUB_SHA}." \
             --prerelease
+      - name: Commit deployable bundle snapshot
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[deploy-staging]')
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps/api/dist/index.js
+          git commit -m "build(api): publish staging Worker bundle [skip ci]"
+          git push origin HEAD:main
