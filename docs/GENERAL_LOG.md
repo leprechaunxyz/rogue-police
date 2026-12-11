@@ -849,3 +849,12 @@ For each substantive work session, record:
 - Diagnosis: persisted GET `/api/v2/investigations/{id}` returns evidence rows in `result.evidence` and wallet links separately in `result.evidenceLinks`. The harness incorrectly expected `relatedEntityAddress` on each evidence row. Link rows expose `evidence_id`, `related_entity_type`, and `related_entity_address`.
 - This is a smoke-harness contract mismatch, not evidence of missing D1 links. The immediate POST result includes `relatedEntityAddress`; persisted GET requires joining `evidence.id` to `evidenceLinks.evidence_id`.
 - Update the smoke to count wallet links by joining both collections, retain the all-trader-evidence linked invariant, and rerun against API `4a55d81b-eeff-489e-9b9f-0c3f460b90d7`. No backend change.
+
+
+### Recurring seller role live smoke passed — 2026-12-11
+
+- Staging smoke run `48894501551` (run 32, harness `2026-12-11.26`, commit `119c5fecbacb04d041861fb687cc7e0f168bd6a6`) passed against API `4a55d81b-eeff-489e-9b9f-0c3f460b90d7` and frontend `47ea6002-fc9f-461b-ba4e-8b6b9269813a`.
+- Persisted trader evidence link join passed: 20/20 trader evidence items have a wallet `evidenceLinks` row. Three senders qualified for neutral `recurring seller (sample)` evidence. Smoke verified threshold basis and disclaimers; no risk score/verdict change.
+- Trade sample remains bounded: 10 × 3-day windows, 750 records, 780,149 bytes, all ten windows have additional cursor pages, observed span 2,332,800 seconds (27 days), `tradeWindowVerified=false`. Token remains `INSUFFICIENT DATA`, coverage 0.286, 2 successful / 5 incomplete endpoints.
+- Wallet smoke green: 250 trades, 250 transfers, 1,500/6,895 PnL records over five pages, four neutral annotations persisted. Session quota and cross-session isolation passed; audit subject reference matched. Production untouched.
+- Smoke harness mismatch in run 31 fixed by joining evidence rows to `evidenceLinks` on evidence ID. No backend change.
