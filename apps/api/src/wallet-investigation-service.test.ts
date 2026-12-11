@@ -23,12 +23,21 @@ function fakeDatabase() {
 function walletClient(): CoinGeckoWalletSource {
   return {
     getWalletBalances: vi.fn(async () => ({ data: [{ attributes: { value_usd: "100" } }] })),
-    getWalletTrades: vi.fn(async () => ({ data: [{ attributes: { kind: "buy", volume_in_usd: "50" } }] })),
-    getWalletTransfers: vi.fn(async () => ({ data: [{ attributes: { amount: "1" } }] })),
+    getWalletTrades: vi.fn(async () => ({ data: [{ attributes: {
+      kind: "buy", volume_in_usd: "50", from_token_address: "USDC",
+      to_token_address: "TOKEN", pool_address: "POOL", block_timestamp: "2026-12-01T00:00:00Z",
+    } }], meta: { next_cursor: null } })),
+    getWalletTransfers: vi.fn(async () => ({ data: [{ attributes: {
+      direction: "in", from_address: "sender-wallet", to_address: WALLET, token_address: "TOKEN", amount: "1",
+    } }], meta: { next_cursor: null } })),
     getWalletPnl: vi.fn(async () => ({ data: { attributes: {
       total_realized_pnl_usd: "12.50",
       total_unrealized_pnl_usd: "4.25",
       total_tokens: 2,
+      token_stats: [
+        { realized_pnl_usd: "10", unrealized_pnl_usd: "5" },
+        { realized_pnl_usd: "-3", unrealized_pnl_usd: "0" },
+      ],
     } } })),
   };
 }
@@ -46,8 +55,19 @@ describe("independent wallet investigations", () => {
     expect(result.wallet.realizedPnlUsd).toBe(12.5);
     expect(result.wallet.unrealizedPnlUsd).toBe(4.25);
     expect(result.assessment.verdict).toBe("INSUFFICIENT DATA");
-    expect(result.provider.paginationComplete).toBe(false);
+    expect(result.provider.paginationComplete).toBe(true);
+    expect(result.provider.historyCompleteness).toBe("complete_for_30_day_window");
     expect(result.provider.coverage).toBe(1);
+    expect(result.behavior.buyCount).toBe(1);
+    expect(result.behavior.sellCount).toBe(0);
+    expect(result.behavior.buyVolumeUsd).toBe(50);
+    expect(result.behavior.incomingTransferCount).toBe(1);
+    expect(result.behavior.uniqueTransferCounterparties).toBe(1);
+    expect(result.behavior.uniqueTradedTokens).toBe(1);
+    expect(result.behavior.uniquePools).toBe(1);
+    expect(result.behavior.profitablePnlTokenCount).toBe(1);
+    expect(result.behavior.losingPnlTokenCount).toBe(1);
+    expect(result.provider.pnlPaginationComplete).toBe(true);
     expect(batch).toHaveBeenCalledOnce();
     expect(client.getWalletBalances).toHaveBeenCalledWith(WALLET);
     expect(client.getWalletTrades).toHaveBeenCalledWith(WALLET, expect.objectContaining({ perPage: 100, from: expect.any(String), to: expect.any(String) }));
