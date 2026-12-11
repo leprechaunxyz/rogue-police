@@ -27,6 +27,11 @@ type TokenActivity = {
   uniqueTraders: number;
   uniquePools: number;
   providerFlaggedAnomalousTrades: number;
+  topSellerShare: number | null;
+  topFiveSellerShare: number | null;
+  topFiveBuyerShare: number | null;
+  senderCoverage: number;
+  senderConcentrationSampleComplete: boolean;
   paginationComplete: boolean;
   recordsTruncated: boolean;
 };
@@ -341,6 +346,11 @@ function v2CaseDisplay(data: V2Case): Investigation {
     uniqueTraders: asNumber(activityRecord.uniqueTraders) ?? 0,
     uniquePools: asNumber(activityRecord.uniquePools) ?? 0,
     providerFlaggedAnomalousTrades: asNumber(activityRecord.providerFlaggedAnomalousTrades) ?? 0,
+    topSellerShare: asNumber(activityRecord.topSellerShare),
+    topFiveSellerShare: asNumber(activityRecord.topFiveSellerShare),
+    topFiveBuyerShare: asNumber(activityRecord.topFiveBuyerShare),
+    senderCoverage: asNumber(activityRecord.senderCoverage) ?? 0,
+    senderConcentrationSampleComplete: activityRecord.senderConcentrationSampleComplete === true,
     paginationComplete: activityRecord.paginationComplete === true,
     recordsTruncated: activityRecord.recordsTruncated === true,
   } : undefined;
@@ -880,6 +890,14 @@ export default function InvestigationConsole() {
               <article className="metric-card"><p className="micro-label">BUY VOLUME (PRICED)</p><strong>{money(result.activity.buyVolumeUsd)}</strong><p>{result.activity.buyVolumePricedCount}/{result.activity.buyCount} buys priced · {Math.round(result.activity.buyVolumeCoverage * 100)}% coverage</p></article>
               <article className="metric-card"><p className="micro-label">SELL VOLUME (PRICED)</p><strong>{money(result.activity.sellVolumeUsd)}</strong><p>{result.activity.sellVolumePricedCount}/{result.activity.sellCount} sells priced · {Math.round(result.activity.sellVolumeCoverage * 100)}% coverage</p></article>
             </div>
+            <div className="section-heading"><span>TRANSACTION-SENDER CONCENTRATION</span><span>OBSERVED VOLUME SHARE · NOT OWNERSHIP</span></div>
+            <div className="metric-grid">
+              <article className="metric-card"><p className="micro-label">TOP SELLER SHARE</p><strong>{result.activity.topSellerShare == null ? "—" : Math.round(result.activity.topSellerShare * 100) + "%"}</strong><p>Largest sender's priced sell volume / all priced sell volume.</p></article>
+              <article className="metric-card"><p className="micro-label">TOP FIVE SELLERS SHARE</p><strong>{result.activity.topFiveSellerShare == null ? "—" : Math.round(result.activity.topFiveSellerShare * 100) + "%"}</strong><p>Top five observed senders by priced sell volume.</p></article>
+              <article className="metric-card"><p className="micro-label">TOP FIVE BUYERS SHARE</p><strong>{result.activity.topFiveBuyerShare == null ? "—" : Math.round(result.activity.topFiveBuyerShare * 100) + "%"}</strong><p>Top five observed senders by priced buy volume.</p></article>
+              <article className="metric-card"><p className="micro-label">SENDER COVERAGE</p><strong>{Math.round(result.activity.senderCoverage * 100)}%</strong><p>{result.activity.senderConcentrationSampleComplete ? "Pagination complete for the returned window." : "Partial trade sample; concentration may change with more pages."}</p></article>
+            </div>
+            <p className="muted">Transaction senders are not verified beneficial owners. Concentration alone does not establish common control, coordination, manipulation or intent.</p>
             <div className="metric-grid two">
               <article className="metric-card"><p className="micro-label">LARGEST OBSERVED SELL</p><strong>{money(result.activity.largestSellUsd)}</strong><p>Largest priced sell in the retrieved 30-day sample.</p></article>
               <article className="metric-card"><p className="micro-label">PROVIDER-FLAGGED ANOMALIES</p><strong>{result.activity.providerFlaggedAnomalousTrades}</strong><p>CoinGecko anomaly flags; not independent proof of manipulation.</p></article>
