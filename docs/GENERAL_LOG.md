@@ -793,3 +793,11 @@ For each substantive work session, record:
 - GitHub Actions CI run `48892498240` (run 518, smoke harness commit `3fac2d28c44ef47d3af0e7946aeabbbc7b8f6b9c`) completed successfully: tests, typecheck, staging bundle, lint, and frontend build all passed.
 - Staging runtime smoke run 30 passed against the range sampler and proxy-compatible frontend version. UI changes are covered by production build/typecheck; the smoke did not browser-assert the new label rendering.
 - Current data-quality truth: exact-range endpoint accessible; 750-record sample spans 27 days and all ten 3-day windows have additional cursor pages. Full 30-day completeness remains unverified. Token verdict remains `INSUFFICIENT DATA`; no sell-impact conclusion is generated from this sample. Production untouched.
+
+
+### Recurring seller role — implementation plan — 2026-12-11
+
+- The time-stratified trade sample retains a range/window index for each returned record. This enables descriptive wallet roles based on recurrence across distinct 3-day windows rather than raw page count or a recency-biased sample.
+- Proposed neutral `recurring_seller` role: same transaction-sender address has at least three observed sells in at least three distinct time-stratified windows. Evidence will state the number of windows and sample limits, and explicitly avoid beneficial-ownership, coordination, intent, wrongdoing, or price-impact claims.
+- Do not assign the role in legacy cursor fallback mode because cursor pages are not independent time windows. It remains neutral and does not affect token verdict/risk scoring.
+- Add evidence metadata and wallet graph title/detail plus tests for recurring and legacy cases. This is descriptive wallet-graph capability, not a sell-impact score; sell-impact remains gated on historical price/liquidity coverage.
