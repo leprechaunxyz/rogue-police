@@ -372,6 +372,8 @@ describe("investigateToken", () => {
     expect(result.provider.tradeWindowVerified).toBe(true);
     expect(result.evidence.map((item) => item.title)).toContain("Observed token trader #1 — recurring seller (sample)");
     expect(sellerEvidence?.detail).toContain("3 distinct 3-day sample windows out of 10");
+    expect(sellerEvidence?.relatedEntityAddress).toBeTruthy();
+    expect(result.relatedWallets).toBe(2);
     expect(sellerEvidence?.detail).toContain("this meets the descriptive recurring-seller threshold");
   });
 
