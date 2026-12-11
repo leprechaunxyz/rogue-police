@@ -1,6 +1,8 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type { FormEvent } from "react";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "https://rogue-police-api.leprechaunxyz.workers.dev";
 
@@ -36,7 +38,6 @@ function money(value: number | null | undefined) {
 function shorten(value: string) { return value.length > 16 ? value.slice(0, 8) + "…" + value.slice(-6) : value; }
 
 export default function InvestigationConsole() {
-  const [clientId, setClientId] = useState("");
   const [mint, setMint] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -44,14 +45,12 @@ export default function InvestigationConsole() {
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [historyLoading, setHistoryLoading] = useState(true);
 
-  useEffect(() => {
-    let id = window.localStorage.getItem("rp_client");
-    if (!id) { id = window.crypto.randomUUID(); window.localStorage.setItem("rp_client", id); }
-    setClientId(id);
-  }, []);
-
   const request = useCallback(async (path: string, init: RequestInit = {}) => {
-    if (!clientId) throw new Error("Initialising your private investigation session.");
+    let clientId = window.localStorage.getItem("rp_client");
+    if (!clientId) {
+      clientId = window.crypto.randomUUID();
+      window.localStorage.setItem("rp_client", clientId);
+    }
     const response = await fetch(API_BASE + path, {
       ...init,
       headers: { "Content-Type": "application/json", "X-RP-Client": clientId, ...init.headers },
@@ -60,19 +59,25 @@ export default function InvestigationConsole() {
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(payload.error ?? "The investigation request failed.");
     return payload;
-  }, [clientId]);
+  }, []);
 
   const loadHistory = useCallback(async () => {
-    if (!clientId) return;
     setHistoryLoading(true);
     try {
       const data = await request("/api/history");
       setHistory(data.items ?? []);
     } catch { setHistory([]); }
     finally { setHistoryLoading(false); }
-  }, [clientId, request]);
+  }, [request]);
 
-  useEffect(() => { void loadHistory(); }, [loadHistory]);
+  useEffect(() => {
+    let active = true;
+    request("/api/history")
+      .then((data) => { if (active) setHistory(data.items ?? []); })
+      .catch(() => { if (active) setHistory([]); })
+      .finally(() => { if (active) setHistoryLoading(false); });
+    return () => { active = false; };
+  }, [request]);
 
   async function investigate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -116,7 +121,7 @@ export default function InvestigationConsole() {
   return (
     <main className="console">
       <header className="topbar">
-        <a className="wordmark" href="/">ROGUE <span>POLICE</span></a>
+        <Link className="wordmark" href="/">ROGUE <span>POLICE</span></Link>
         <div className="top-meta"><span className="live-dot" /> SOLANA FORENSIC INTELLIGENCE <span className="version">BETA</span></div>
       </header>
 
@@ -128,7 +133,7 @@ export default function InvestigationConsole() {
           <label htmlFor="mint">SOLANA TOKEN MINT ADDRESS</label>
           <div className="search-row">
             <input id="mint" autoComplete="off" spellCheck={false} value={mint} onChange={(event) => setMint(event.target.value)} placeholder="Paste token mint address…" />
-            <button type="submit" disabled={loading || !clientId}>{loading ? "INVESTIGATING…" : "INVESTIGATE ↗"}</button>
+            <button type="submit" disabled={loading}>{loading ? "INVESTIGATING…" : "INVESTIGATE ↗"}</button>
           </div>
           <div className="form-foot"><span>CoinGecko-exclusive data</span><span>No wallet connection required</span><span>Read-only investigation</span></div>
         </form>
