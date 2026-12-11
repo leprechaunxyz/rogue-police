@@ -3,9 +3,9 @@ import worker from "./index";
 import type { D1Database } from "./storage";
 
 const healthyDb = {
-  prepare: () => ({
+  prepare: (sql: string) => ({
     bind() { return this; },
-    first: async () => ({ ok: 1 }),
+    first: async () => sql.startsWith("SELECT 1") ? ({ ok: 1 }) : ({ actor_id: "server-issued-test-actor" }),
     all: async () => ({ success: true, results: [] }),
     run: async () => ({ success: true }),
   }),
@@ -39,6 +39,32 @@ describe("Worker API v2", () => {
     expect(JSON.stringify(body)).not.toContain("must-not-be-returned");
   });
 
+
+  it("issues a high-entropy HttpOnly browser session cookie", async () => {
+    const response = await worker.fetch(
+      new Request("https://api.example.test/api/v2/session", { method: "POST" }),
+      { DB: healthyDb },
+    );
+    const cookie = response.headers.get("set-cookie") ?? "";
+    expect(response.status).toBe(200);
+    expect(cookie).toMatch(/^rp_session=[A-Za-z0-9_-]{40,50};/);
+    expect(cookie).toContain("HttpOnly");
+    expect(cookie).toContain("Secure");
+    expect(cookie).toContain("SameSite=Lax");
+    expect(cookie).not.toContain("server-issued-test-actor");
+  });
+
+  it("does not trust a spoofed X-RP-Client header", async () => {
+    const response = await worker.fetch(
+      new Request("https://api.example.test/api/v2/history", {
+        headers: { "X-RP-Client": "12345678-1234-1234-1234-123456789abc" },
+      }),
+      { DB: healthyDb },
+    );
+    expect(response.status).toBe(401);
+    expect((await response.json() as { error: { code: string } }).error.code).toBe("INVALID_CLIENT");
+  });
+
   it("rejects unknown routes with a stable error envelope", async () => {
     const response = await worker.fetch(
       new Request("https://api.example.test/api/v2/unknown"),
@@ -60,7 +86,7 @@ describe("Worker API v2", () => {
     expect(response.headers.get("access-control-allow-origin")).toBeNull();
   });
 
-  it("allows the configured frontend origin and custom client header", async () => {
+  it("allows the configured frontend origin without exposing a client identity header", async () => {
     const response = await worker.fetch(
       new Request("https://api.example.test/api/v2/health", {
         headers: { Origin: "https://rogue-police.example" },
@@ -70,13 +96,13 @@ describe("Worker API v2", () => {
     expect(response.headers.get("access-control-allow-origin")).toBe(
       "https://rogue-police.example",
     );
-    expect(response.headers.get("access-control-allow-headers")).toContain("X-RP-Client");
+    expect(response.headers.get("access-control-allow-headers")).not.toContain("X-RP-Client");
   });
 
   it("returns actor-scoped investigation history", async () => {
     const response = await worker.fetch(
       new Request("https://api.example.test/api/v2/history", {
-        headers: { "X-RP-Client": "12345678-1234-1234-1234-123456789abc" },
+        headers: { "Cookie": "rp_session=abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_" },
       }),
       { DB: healthyDb },
     );
@@ -96,7 +122,7 @@ describe("Worker API v2", () => {
   it("returns actor-scoped token risk history", async () => {
     const response = await worker.fetch(
       new Request("https://api.example.test/api/v2/history/token/So11111111111111111111111111111111111111112", {
-        headers: { "X-RP-Client": "12345678-1234-1234-1234-123456789abc" },
+        headers: { "Cookie": "rp_session=abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_" },
       }),
       { DB: healthyDb },
     );
@@ -109,7 +135,7 @@ describe("Worker API v2", () => {
   it("rejects malformed token history addresses", async () => {
     const response = await worker.fetch(
       new Request("https://api.example.test/api/v2/history/token/not-a-mint", {
-        headers: { "X-RP-Client": "12345678-1234-1234-1234-123456789abc" },
+        headers: { "Cookie": "rp_session=abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_" },
       }),
       { DB: healthyDb },
     );
@@ -120,7 +146,7 @@ describe("Worker API v2", () => {
   it("returns only the current session's saved wallet graph", async () => {
     const response = await worker.fetch(
       new Request("https://api.example.test/api/v2/graph/wallet/11111111111111111111111111111111", {
-        headers: { "X-RP-Client": "12345678-1234-1234-1234-123456789abc" },
+        headers: { "Cookie": "rp_session=abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_" },
       }),
       { DB: healthyDb },
     );
@@ -133,7 +159,7 @@ describe("Worker API v2", () => {
   it("rejects malformed wallet graph addresses", async () => {
     const response = await worker.fetch(
       new Request("https://api.example.test/api/v2/graph/wallet/not-a-wallet", {
-        headers: { "X-RP-Client": "12345678-1234-1234-1234-123456789abc" },
+        headers: { "Cookie": "rp_session=abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_" },
       }),
       { DB: healthyDb },
     );
@@ -153,7 +179,7 @@ describe("Worker API v2", () => {
   it("does not disclose investigations to a different browser session", async () => {
     const response = await worker.fetch(
       new Request("https://api.example.test/api/v2/investigations/case-123", {
-        headers: { "X-RP-Client": "12345678-1234-1234-1234-123456789abc" },
+        headers: { "Cookie": "rp_session=abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_" },
       }),
       { DB: healthyDb },
     );
@@ -165,7 +191,7 @@ describe("Worker API v2", () => {
     const response = await worker.fetch(
       new Request("https://api.example.test/api/v2/investigations/token", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "X-RP-Client": "12345678-1234-1234-1234-123456789abc" },
+        headers: { "Content-Type": "application/json", "Cookie": "rp_session=abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_" },
         body: JSON.stringify({ mint: "not-a-solana-address" }),
       }),
       { DB: healthyDb, COINGECKO_API_KEY: "test" },
@@ -176,7 +202,7 @@ describe("Worker API v2", () => {
     });
   });
 
-  it("rejects missing client session identifiers", async () => {
+  it("rejects caller-supplied client identifiers without a server-issued session", async () => {
     const response = await worker.fetch(
       new Request("https://api.example.test/api/v2/investigations/token", {
         method: "POST",
@@ -204,7 +230,7 @@ describe("Worker API v2", () => {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "X-RP-Client": "12345678-1234-1234-1234-123456789abc",
+          "Cookie": "rp_session=abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_",
           "CF-Connecting-IP": "203.0.113.10",
         },
         body: JSON.stringify({ mint: "So11111111111111111111111111111111111111112" }),
@@ -231,7 +257,7 @@ describe("Worker API v2", () => {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "X-RP-Client": "12345678-1234-1234-1234-123456789abc",
+          "Cookie": "rp_session=abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_",
           "CF-Connecting-IP": "203.0.113.10",
         },
         body: JSON.stringify({ address: "11111111111111111111111111111111" }),
@@ -257,7 +283,7 @@ describe("Worker API v2", () => {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "X-RP-Client": "12345678-1234-1234-1234-123456789abc",
+          "Cookie": "rp_session=abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_",
         },
         body: JSON.stringify({ mint: "So11111111111111111111111111111111111111112" }),
       }),
@@ -271,7 +297,7 @@ describe("Worker API v2", () => {
     const response = await worker.fetch(
       new Request("https://api.example.test/api/v2/investigations/token", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "X-RP-Client": "12345678-1234-1234-1234-123456789abc" },
+        headers: { "Content-Type": "application/json", "Cookie": "rp_session=abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_" },
         body: JSON.stringify({ mint: "So11111111111111111111111111111111111111112" }),
       }),
       { DB: healthyDb },
