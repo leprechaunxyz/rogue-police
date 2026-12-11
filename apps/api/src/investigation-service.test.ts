@@ -203,7 +203,7 @@ describe("investigateToken", () => {
     const result = await investigateToken(db, client, MINT);
 
     expect(result.activity.paginationComplete).toBe(false);
-    expect(result.provider.incompleteEndpoints.some((item) => item.endpoint.includes("/trades"))).toBe(true);
+    expect(result.provider.unavailableEndpoints.some((item) => item.endpoint.includes("/trades"))).toBe(true);
   });
 
   it("marks plan-restricted top-holder data unavailable without inventing holder wallets", async () => {
