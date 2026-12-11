@@ -887,3 +887,11 @@ For each substantive work session, record:
 - Supported PumpSwap pools with observed sells exist. `FnzKY6x7entQ1eR3D225dQyT7ybfka4PskBMQhb8L3CC` (ANSEM/SOL) was created 2026-06-16 and has one sampled sell; it can support a 30-day history. `45YzTFoNHrkgvg2UDmCGGALhYcarVXutu3C3Y4bwBkWX` (TA/SOL) has four sampled sells but was created hours before the smoke, so it cannot provide 30 days of history.
 - Selection should weigh DEX support, pool age, and sell count: prefer supported PumpSwap/Meteora DAMM v2 pools with at least one sell and >=29 days of existence; otherwise select best supported pool and report age/coverage limitation. Unsupported DEXes must not be used for liquidity events.
 - Pool OHLCV works across DEXes; liquidity events are limited to PumpSwap and Meteora DAMM v2. Keep price and liquidity observations separate so OHLCV can still be captured when liquidity events are unavailable.
+
+
+### Explicit provider coverage diagnostics deployed — smoke pending — 2026-12-11
+
+- Cloudflare API build `de4a98bf-117d-45f9-8fb4-b3ee754d51b4` succeeded; API staging version `eb1b532b-5e85-4be4-abbb-9d4bd3af11ca` at 100%.
+- Cloudflare web build `9ea85d12-f5fb-4acc-90cc-eb63b822ea37` succeeded; frontend staging version `380ba7a7-9958-40ba-9adb-c042606ba9d8` at 100%.
+- CI 543 (API) and 544 (UI) passed. API now reports exact sampled window count/size, cursor continuation count, observed span, and unverified 30-day status; OHLCV reports candle count. UI pluralization matches count.
+- Runtime smoke against these versions pending; production untouched.
