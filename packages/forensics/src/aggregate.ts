@@ -51,7 +51,9 @@ export function assessFindings(
     const strongestReassuring = Math.max(0, ...reassuring.map(strength));
     const candidate = risk.sort((a, b) => strength(b) - strength(a))[0];
     const scorable = supported.some(
-      (item) => item.evidenceClass === "observed" || item.evidenceClass === "derived",
+      (item) =>
+        (item.evidenceClass === "observed" || item.evidenceClass === "derived") &&
+        (item.polarity === "risk" || item.polarity === "reassuring"),
     );
     return {
       domain: group[0].domain,
