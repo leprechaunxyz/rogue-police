@@ -350,3 +350,85 @@ export function isSupportedEvidenceClass(value: string): value is EvidenceClass 
 export function isSupportedPolarity(value: string): value is EvidencePolarity {
   return value === "risk" || value === "reassuring" || value === "neutral";
 }
+
+
+export interface InvestigationRecord {
+  investigation: Record<string, unknown>;
+  subject: Record<string, unknown>;
+  observations: Array<Record<string, unknown>>;
+  evidence: Array<Record<string, unknown>>;
+  evidenceLinks: Array<Record<string, unknown>>;
+  findings: Array<Record<string, unknown>>;
+  snapshots: Array<Record<string, unknown>>;
+  auditEvents: Array<Record<string, unknown>>;
+}
+
+function parseJsonColumn(value: unknown): unknown {
+  if (typeof value !== "string") return value ?? null;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return null;
+  }
+}
+
+export async function getInvestigationCase(
+  db: D1Database,
+  investigationId: string,
+): Promise<InvestigationRecord | null> {
+  assertText(investigationId, "investigation ID", 80);
+  const investigation = await db.prepare(
+    "SELECT * FROM investigations WHERE id = ? LIMIT 1",
+  ).bind(investigationId).first<Record<string, unknown>>();
+  if (!investigation) return null;
+
+  const subject = await db.prepare(
+    `SELECT e.* FROM entities e
+     JOIN investigations i ON i.subject_entity_id = e.id
+     WHERE i.id = ? LIMIT 1`,
+  ).bind(investigationId).first<Record<string, unknown>>();
+  if (!subject) return null;
+
+  const [observationsResult, evidenceResult, linksResult, findingsResult, snapshotsResult, auditResult] = await Promise.all([
+    db.prepare("SELECT * FROM observations WHERE entity_id = ? ORDER BY retrieved_at ASC").bind(subject.id).all<Record<string, unknown>>(),
+    db.prepare("SELECT * FROM evidence WHERE investigation_id = ? ORDER BY created_at ASC").bind(investigationId).all<Record<string, unknown>>(),
+    db.prepare(
+      `SELECT l.*, e.entity_type AS related_entity_type, e.address AS related_entity_address
+       FROM evidence_links l
+       JOIN evidence ev ON ev.id = l.evidence_id
+       JOIN entities e ON e.id = l.related_entity_id
+       WHERE ev.investigation_id = ? ORDER BY l.created_at ASC`,
+    ).bind(investigationId).all<Record<string, unknown>>(),
+    db.prepare("SELECT * FROM findings WHERE investigation_id = ? ORDER BY created_at ASC").bind(investigationId).all<Record<string, unknown>>(),
+    db.prepare("SELECT * FROM investigation_snapshots WHERE investigation_id = ? ORDER BY snapshot_number ASC").bind(investigationId).all<Record<string, unknown>>(),
+    db.prepare("SELECT * FROM audit_events WHERE investigation_id = ? ORDER BY created_at ASC").bind(investigationId).all<Record<string, unknown>>(),
+  ]);
+
+  return {
+    investigation,
+    subject: { ...subject, metadata: parseJsonColumn(subject.metadata_json) },
+    observations: (observationsResult.results ?? []).map((row) => ({
+      ...row,
+      payload: parseJsonColumn(row.payload_json),
+      pagination: parseJsonColumn(row.pagination_json),
+    })),
+    evidence: (evidenceResult.results ?? []).map((row) => row),
+    evidenceLinks: (linksResult.results ?? []).map((row) => ({
+      ...row,
+      provenance: parseJsonColumn(row.provenance_json),
+    })),
+    findings: (findingsResult.results ?? []).map((row) => ({
+      ...row,
+      evidenceIds: parseJsonColumn(row.evidence_ids_json),
+      counterEvidenceIds: parseJsonColumn(row.counter_evidence_ids_json),
+    })),
+    snapshots: (snapshotsResult.results ?? []).map((row) => ({
+      ...row,
+      payload: parseJsonColumn(row.payload_json),
+    })),
+    auditEvents: (auditResult.results ?? []).map((row) => ({
+      ...row,
+      payload: parseJsonColumn(row.payload_json),
+    })),
+  };
+}
