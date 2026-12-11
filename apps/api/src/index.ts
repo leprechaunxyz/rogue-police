@@ -28,7 +28,7 @@ function corsHeaders(request: Request, env: WorkerEnv): HeadersInit {
   return {
     "access-control-allow-origin": origin,
     "access-control-allow-methods": "GET,POST,OPTIONS",
-    "access-control-allow-headers": "Content-Type,Authorization,Cookie",
+    "access-control-allow-headers": "Content-Type,Authorization",
     "access-control-max-age": "600",
     vary: "Origin",
   };
@@ -65,11 +65,15 @@ async function resolveSessionActor(request: Request, db?: D1Database): Promise<s
   if (!db) return null;
   const token = readSessionCookie(request);
   if (!token) return null;
-  const tokenHash = await hashSessionToken(token);
-  const row = await db.prepare(
-    "SELECT actor_id FROM browser_sessions WHERE token_hash = ? AND expires_at > ? LIMIT 1",
-  ).bind(tokenHash, new Date().toISOString()).first<{ actor_id: string }>();
-  return typeof row?.actor_id === "string" && row.actor_id ? row.actor_id : null;
+  try {
+    const tokenHash = await hashSessionToken(token);
+    const row = await db.prepare(
+      "SELECT actor_id FROM browser_sessions WHERE token_hash = ? AND expires_at > ? LIMIT 1",
+    ).bind(tokenHash, new Date().toISOString()).first<{ actor_id: string }>();
+    return typeof row?.actor_id === "string" && row.actor_id ? row.actor_id : null;
+  } catch {
+    return null;
+  }
 }
 
 function createSessionToken(): string {
