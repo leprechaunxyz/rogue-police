@@ -77,7 +77,7 @@ describe("persistInvestigationCase", () => {
     expect(result.observationIds).toHaveLength(1);
     expect(result.evidenceIds).toHaveLength(1);
     expect(batch).toHaveBeenCalledOnce();
-    expect(batch.mock.calls[0][0]).toHaveLength(8);
+    expect(batch.mock.calls[0][0]).toHaveLength(7);
     expect(statement.first).toHaveBeenCalledOnce();
   });
 
@@ -90,7 +90,7 @@ describe("persistInvestigationCase", () => {
     expect(result.subjectEntityId).toBe("entity-token");
     expect(statement.first).toHaveBeenCalledTimes(2);
     expect(batch).toHaveBeenCalledOnce();
-    expect(batch.mock.calls[0][0]).toHaveLength(7);
+    expect(batch.mock.calls[0][0]).toHaveLength(8);
   });
 
   it("rejects invalid observation references before any D1 writes", async () => {
