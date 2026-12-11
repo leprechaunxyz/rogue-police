@@ -619,7 +619,7 @@ function v2WalletCaseDisplay(data: V2Case): WalletInvestigation {
           id: String(annotation.id ?? ""),
           title: String(annotation.title ?? "Observed sample note"),
           detail: String(annotation.detail ?? ""),
-          sourceKey,
+          sourceKey: sourceKey as "balances" | "trades" | "transfers" | "pnl",
         }];
       })
     : [];
