@@ -915,6 +915,7 @@ export async function investigateToken(
         top10HolderConcentrationPct,
         topHoldersSampled: holders.length,
       },
+      holderTrend,
       activity,
       provider: {
         successfulEndpoints,
@@ -965,6 +966,7 @@ export async function investigateToken(
       top10HolderConcentrationPct,
       topHoldersSampled: holders.length,
     },
+    holderTrend,
     assessment,
     provider: {
       successfulEndpoints,
