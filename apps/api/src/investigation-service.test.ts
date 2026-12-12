@@ -370,16 +370,32 @@ describe("investigateToken", () => {
     expect(result.marketHistory.complete).toBe(false);
   });
 
-  it("keeps partial token OHLCV as partial without a redundant pool request", async () => {
+  it("prefers matching base-token pool OHLCV when it improves partial token history", async () => {
     const { db } = fakeDatabase();
     const client = healthyClient();
     client.getTokenOhlcv = vi.fn(async () => ohlcvPayload(3));
     client.getPoolOhlcv = vi.fn(async () => ohlcvPayload(30));
+
     const result = await investigateToken(db, client, MINT);
-    expect(client.getPoolOhlcv).not.toHaveBeenCalled();
+
+    expect(client.getPoolOhlcv).toHaveBeenCalledWith("POOL-1", "day", 1, 30, true);
+    expect(result.marketHistory.source).toBe("pool_fallback");
+    expect(result.marketHistory.points).toBe(30);
+    expect(result.marketHistory.complete).toBe(true);
+  });
+
+  it("retains token-level OHLCV when the matching pool fallback has worse coverage", async () => {
+    const { db } = fakeDatabase();
+    const client = healthyClient();
+    client.getTokenOhlcv = vi.fn(async () => ohlcvPayload(3));
+    client.getPoolOhlcv = vi.fn(async () => ohlcvPayload(2));
+
+    const result = await investigateToken(db, client, MINT);
+
     expect(result.marketHistory.source).toBe("token_ohlcv");
     expect(result.marketHistory.points).toBe(3);
     expect(result.marketHistory.complete).toBe(false);
+    expect(result.provider.ohlcvSource).toBe("token_ohlcv");
   });
 
   it("keeps a short holder chart partial and reports its observed change", async () => {
