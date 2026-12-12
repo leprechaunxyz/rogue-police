@@ -221,7 +221,7 @@ const METHODOLOGY_CONFIGURATION = {
   aggregation: {
     dependencyDeduplication: "strongest supported signal per domain and dependency key",
     riskAverage: "risk-bearing dependencies only",
-    healthyRequires: "affirmative reassuring evidence, >=0.75 coverage and at least three independent domains",
+    healthyRequires: "affirmative reassuring evidence, >=0.75 evidence coverage, >=0.75 complete provider-endpoint coverage and at least three independent domains",
     hypothesesAndAnnotations: "cannot independently establish a standard verdict",
   },
   caveats: [
@@ -1602,9 +1602,17 @@ export async function investigateToken(
     });
   }
 
-  const assessment = assessFindings(evidence.map((item) => item.finding));
-  const successful = calls.filter((call) => call.ok);
   const completeObservationCount = observations.filter((observation) => observation.completeness === "complete").length;
+  const providerCoverage = Number((completeObservationCount / calls.length).toFixed(3));
+  const assessment = assessFindings(evidence.map((item) => item.finding));
+  if (assessment.verdict === "HEALTHY" && providerCoverage < 0.75) {
+    assessment.verdict = "INSUFFICIENT DATA";
+    assessment.riskScore = null;
+    assessment.limitations.push(
+      `CoinGecko complete-endpoint coverage is ${Math.round(providerCoverage * 100)}%; a healthy verdict requires at least 75% provider coverage.`,
+    );
+  }
+  const successful = calls.filter((call) => call.ok);
   const poolRecords = poolRows.length;
   const poolPagesCount = poolPages.length;
   const poolRecordsTruncated = poolPagination.hasMore === true;
@@ -1643,7 +1651,6 @@ export async function investigateToken(
   const successfulEndpoints = calls
     .filter((call, index) => call.ok && observations[index].completeness === "complete")
     .map((call) => call.endpoint);
-  const providerCoverage = Number((completeObservationCount / calls.length).toFixed(3));
   const status = completeObservationCount === observations.length
     ? "complete"
     : successful.length > 0
