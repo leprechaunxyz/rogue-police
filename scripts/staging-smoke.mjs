@@ -231,15 +231,13 @@ const tradeCoverageReason = token.provider?.incompleteEndpoints?.find(
 const ohlcvCoverageReason = token.provider?.incompleteEndpoints?.find(
   (item) => item.endpoint?.includes("/ohlcv"),
 )?.reason;
-if (token.provider?.tradePaginationComplete === true) {
-  if (tradeCoverageReason || token.provider.tradeWindowVerified !== true) {
-    throw new Error("Trade history is marked complete while incomplete diagnostics remain or the 30-day window is unverified.");
-  }
-} else if (
-  !tradeCoverageReason ||
-  !/^Retrieved \d+ trades across (?:10|[1-9] of 10) time-stratified 3-day windows; \d+ windows? (?:has|have) additional cursor pages(?:; \d+ windows? were not sampled because the payload budget was reached)?; observed span (\d+|unknown) seconds; full 30-day coverage is not verified\.$/.test(tradeCoverageReason)
+if (
+  token.provider?.tradeWindowVerified === true
+    ? tradeCoverageReason || token.provider.tradePaginationComplete !== true || token.provider.tradeRecordsTruncated !== false
+    : !tradeCoverageReason ||
+      !/^Retrieved \d+ trades across (?:10|[1-9] of 10) time-stratified 3-day windows; \d+ windows? (?:has|have) additional cursor pages(?:; \d+ windows? were not sampled because the payload budget was reached)?; observed span (\d+|unknown) seconds; full 30-day coverage is not verified\.$/.test(tradeCoverageReason)
 ) {
-  throw new Error("Trade incomplete-endpoint diagnostics do not explain the live bounded sample: " + (tradeCoverageReason ?? "missing"));
+  throw new Error("Trade pagination and temporal-coverage diagnostics do not explain the live bounded sample: " + (tradeCoverageReason ?? "missing"));
 }
 if (token.provider?.ohlcvComplete === true) {
   if (ohlcvCoverageReason || token.provider.ohlcvPoints < 30) {
