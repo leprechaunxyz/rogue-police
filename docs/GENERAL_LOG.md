@@ -1224,3 +1224,11 @@ For each substantive work session, record:
 - The project has therefore not been Preview-only: main is configured as a Vercel production deployment branch. No further main pushes or Vercel production changes should be made until the intended production-vs-Preview release scope is explicitly confirmed. Cloudflare staging and Cloudflare production remain unchanged.
 - Note: the main-branch engineering log entry written at 09:21 said no production change occurred. That statement referred to Cloudflare; Vercel Git integration did create the production deployment above. This entry clarifies the platform-specific outcome.
 test edit from phone files change
+
+### Vercel Preview build failure diagnosed and corrected in source — 2026-12-12
+
+- Inspected failed Vercel Preview deployment for commit `33f837ac08f1f7af0228ac2bef00cffa2e4cdd94`. Next.js compilation succeeded, then TypeScript failed because `apps/web/src/lib/worker-proxy.test.ts` imports `vitest`, but the web workspace did not declare Vitest. Vercel also reported a non-fatal stale-cache comparison error for previous SHA `558e15e5`.
+- Corrected the workspace test setup on `vercel-preview-2026-12-12`: added `vitest ^3.2.4` and a `test: vitest run` script to `apps/web/package.json`, and excluded `**/*.test.ts` from the Next app's production TypeScript project so test-runner imports do not enter the Next build typecheck.
+- Commits: `6918e2dedcfd55e535cc279a8396c8581c0ba8f5` (web package test dependency/script) and `28ad1374291d670d06455b992a5538b6fa6a096f` (Next typecheck exclusion). PR #3 head verified at `28ad1374291d670d06455b992a5538b6fa6a096f`; both file changes are present.
+- Validation is pending: the five regression tests have not yet been confirmed by a fresh GitHub Actions run. A fresh Vercel deployment is also pending; the previous Vercel deployment hit the Hobby daily deployment quota. Do not claim the Preview build is fixed until a new build completes.
+- No merge, Vercel production promotion, Cloudflare deployment, or Cloudflare production change was performed.
