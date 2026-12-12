@@ -845,7 +845,9 @@ async function captureTokenTrades(
     sampleWindowsWithMore === 0 &&
     !sizeLimitReached &&
     !failure &&
-    !cursorCycleDetected;
+    !cursorCycleDetected &&
+    sampleRange.spanSeconds !== null &&
+    sampleRange.spanSeconds >= 29 * 24 * 60 * 60;
   const hasMore = !complete;
   return {
     key: "trades",
