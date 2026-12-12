@@ -1,3 +1,9 @@
+### Vercel production-target deployment scope clarified — 2026-12-12 09:04 UTC
+
+- Follow-up inspection of Vercel deployment metadata confirms the sticky-header commit `c7ffa0d8` was built as a Vercel `production` target deployment (`dpl_3SkatSDziHBN2JGR6FwH7HHdhBUJ`, READY). The subsequent main-branch documentation commit `a8bc3531` also produced a READY Vercel `production` deployment (`dpl_5hYCT696qzW4Jp4Dz26z7JwhfxgC`) with the project's production aliases listed.
+- This is separate from Cloudflare: no Cloudflare production Worker was changed or promoted. The earlier "production untouched" statement applies to Cloudflare Workers, not Vercel.
+- No new Vercel production deployment or promotion was performed during the Preview work. Vercel's current daily deployment API quota blocks creating a new Preview until reset or user-side plan resolution.
+
 ### Vercel Preview creation blocked by deployment quota — 2026-12-12 09:03 UTC
 
 - Created isolated branch `preview/sticky-topbar` from main and draft PR [#2](https://github.com/leprechaunxyz/rogue-police/pull/2) to request a Preview build without merging.
