@@ -1104,7 +1104,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           <div className="search-row">            <input id="mint" autoComplete="off" spellCheck={false} value={mint} onChange={(event) => setMint(event.target.value)} placeholder="Paste token mint address…" />
             <button type="submit" disabled={loading || !sessionReady || !healthChecked || (v2Available && !coinGeckoReady)}>{loading ? "INVESTIGATING…" : !sessionReady || !healthChecked ? "CONNECTING…" : "INVESTIGATE"}</button>
           </div>
-          <div className="form-foot"><span>CoinGecko-exclusive data</span><span>No wallet connection required</span><span>Read-only investigation</span><button type="button" className="refresh-button" onClick={() => setMint("8VLwJvZyp8pXQtHazQXXYx4U6doBpz3hrvTi9FHDTki5")}>LOAD DEMO MINT</button></div>
+          <div className="form-foot"><span>CoinGecko primary market data</span><span>No wallet connection required</span><span>Read-only investigation</span><button type="button" className="refresh-button" onClick={() => setMint("8VLwJvZyp8pXQtHazQXXYx4U6doBpz3hrvTi9FHDTki5")}>LOAD DEMO MINT</button></div>
         </form>}
         {activeTab === "wallet" && v2Available && <form className="search-panel wallet-search-panel" onSubmit={investigateWallet}>          <label htmlFor="wallet-address">INDEPENDENT SOLANA WALLET INVESTIGATION</label>
           <div className="search-row">
@@ -1249,7 +1249,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
 
       {activeTab === "token" && result && <section className="results" aria-live="polite">
         <div className="section-heading"><div><p className="eyebrow">CASE FILE / {new Date(result.scanned_at).toLocaleString()}</p><h2>Investigation results</h2></div><div className="header-actions"><span className="coverage-tag">{result.confidence} confidence{result.provider_coverage == null ? "" : ` · ${Math.round(result.provider_coverage * 100)}% provider coverage`}</span>{result.investigationId && <button type="button" className="refresh-button" disabled={exportingCaseId === result.investigationId} onClick={() => void exportCase(result.investigationId!)}>{exportingCaseId === result.investigationId ? "EXPORTING…" : "EXPORT EVIDENCE JSON"}</button>}</div></div>
-        <p className="attribution">Market and on-chain observations powered by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">CoinGecko API</a>.</p>
+        <p className="attribution">Primary market and token observations powered by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">CoinGecko API</a>.</p>
         {exportError && <p className="error-banner">{exportError}</p>}
         <div className="asset-card">
           <div><p className="micro-label">ASSET UNDER INVESTIGATION</p><h3>{result.token.name} <span>{result.token.symbol}</span></h3><p className="address">{result.token.address}</p></div>
