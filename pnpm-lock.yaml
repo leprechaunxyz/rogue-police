@@ -234,6 +234,9 @@ importers:
       typescript:
         specifier: ^5.8.3
         version: 5.9.3
+      vitest:
+        specifier: ^3.2.4
+        version: 3.2.7(@types/node@26.6.12)(supports-color@10.2.2)(terser@5.46.0)(yaml@2.9.1)
       wrangler:
         specifier: ^4.20.0
         version: 4.173.0(@types/node@22.20.8)
