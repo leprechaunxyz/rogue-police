@@ -1214,3 +1214,12 @@ For each substantive work session, record:
 - GitHub still did not create a new Actions run for the latest SHA. The duplicate PR #4 was closed without merging; original PR #3 remains open, ready for review, and unmerged.
 - The only check currently attached to latest head is the Vercel deployment-rate-limit failure. The five origin-selection tests remain unverified by CI. No code was merged and no Cloudflare deployment or production change occurred.
 - A fresh GitHub Actions run on the latest head now requires an event that actually triggers the workflow from the repository owner context; connector-created follow-up commits/PR state changes have not produced one. Do not merge as a workaround.
+
+
+### Vercel Git integration production target discovered — 2026-12-12 09:22 UTC
+
+- Vercel project inspection shows Git integration auto-deploys commits on `main` as `target=production`. The README documentation commit `0022a96f75165ef65f01fe7ccae4beda9a01b087` created READY deployment `dpl_8Cp8VbooAqEac26Gg9JPAXJPYva9` at `https://rogue-police-drm6zpuwr-leprechaunxyz-3113.vercel.app`, with aliases `rogue-police.vercel.app`, `rogue-police-leprechaunxyz-3113.vercel.app`, and `rogue-police-git-main-leprechaunxyz-3113.vercel.app`.
+- This production deployment was an automatic Git-integration side effect of a push to `main`, not a manual promotion. Its `/api/health` route returned HTTP 200 with database and CoinGecko configured. Its explicit `/api/staging-health` route also returned HTTP 200 with staging D1 reachable and CoinGecko configured. This verifies both health endpoints, not an end-to-end investigation.
+- The older Vercel Preview remains the only deployment on `vercel-preview-2026-12-12`, built from SHA `558e15e5`; its `/api/health` currently responds through the production API. It predates the Preview isolation guard and Preview-only staging URL, so it is not safe to use for investigations. Do not share it or treat it as the staging Preview.
+- The project has therefore not been Preview-only: main is configured as a Vercel production deployment branch. No further main pushes or Vercel production changes should be made until the intended production-vs-Preview release scope is explicitly confirmed. Cloudflare staging and Cloudflare production remain unchanged.
+- Note: the main-branch engineering log entry written at 09:21 said no production change occurred. That statement referred to Cloudflare; Vercel Git integration did create the production deployment above. This entry clarifies the platform-specific outcome.
