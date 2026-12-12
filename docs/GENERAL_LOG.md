@@ -1232,3 +1232,12 @@ test edit from phone files change
 - Commits: `6918e2dedcfd55e535cc279a8396c8581c0ba8f5` (web package test dependency/script) and `28ad1374291d670d06455b992a5538b6fa6a096f` (Next typecheck exclusion). PR #3 head verified at `28ad1374291d670d06455b992a5538b6fa6a096f`; both file changes are present.
 - Validation is pending: the five regression tests have not yet been confirmed by a fresh GitHub Actions run. A fresh Vercel deployment is also pending; the previous Vercel deployment hit the Hobby daily deployment quota. Do not claim the Preview build is fixed until a new build completes.
 - No merge, Vercel production promotion, Cloudflare deployment, or Cloudflare production change was performed.
+
+
+### Preview lockfile mismatch corrected; isolated Cloudflare build queued — 2026-12-12
+
+- Cloudflare Workers Builds for commits `6918e2d` and `28ad137` failed before project commands ran: `pnpm install --frozen-lockfile` rejected the web workspace because `vitest@^3.2.4` was missing from the `apps/web` importer in `pnpm-lock.yaml`.
+- Added the already-resolved Vitest 3.2.7 package reference to the web workspace importer. Lockfile commit: `6a832dff2cf715bed5b19f28c9c6f8ebe49e0230`.
+- Cloudflare Preview build `a1696304-4e9c-4152-90bf-e58b0a26d21e` was automatically queued for commit `6a832dff` on branch `vercel-preview-2026-12-12`. Its configured commands run unit tests, lint, typecheck, Cloudflare frontend build and the isolated Wrangler Preview deploy. At this log update the build is still queued; no tests or deployment are claimed as passed.
+- The latest Vercel deployment for the branch is still the failed build from `33f837a`; no fresh Vercel build exists for the dependency fixes because the Hobby daily deployment allowance was exhausted.
+- Cloudflare production and the main staging Worker versions remain untouched. No PR merge or production promotion was performed.
