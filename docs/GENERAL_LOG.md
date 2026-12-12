@@ -1253,3 +1253,12 @@ test edit from phone files change
 - GitHub Actions still has no new run attached to the latest PR head. The five new tests have nevertheless passed in the Cloudflare Preview build command; the GitHub Actions status remains unverified.
 - Vercel's latest deployment remains the earlier ERROR build from `33f837a`; the Hobby daily deployment quota prevents a fresh Vercel deployment. Vercel Preview is not yet rebuilt.
 - PR #3 remains open and unmerged. No Vercel production promotion, Cloudflare staging deployment, or Cloudflare production change was performed.
+
+
+### Vercel Git deployment scope restricted to the dedicated Preview branch — 2026-12-12
+
+- User's standing instruction is to keep Vercel Preview-only. The Vercel Hobby plan rejected account-level deployment policy controls with `pro_plan_required`; no account-level policy was changed.
+- Added root `vercel.json` on the Preview branch with `git.deploymentEnabled` rules: wildcard branches disabled, dedicated `vercel-preview-2026-12-12` explicitly enabled. Vercel's documented matching behavior allows a branch when at least one matching rule is true; this leaves the dedicated Preview enabled while blocking automatic Git deployments from `main` and other branches.
+- Commit: `c9c3dbb1c6b406596af276fe33cdd4729977d726`. This repository-level safeguard takes effect only after the PR is merged. PR #3 remains open and unmerged; no production branch or aliases were changed.
+- The current Vercel deployment quota still prevents validating a new Vercel Preview build. Do not describe Vercel Preview as rebuilt or the branch guard as active until merge and a fresh deployment check.
+- No Vercel production promotion, Cloudflare staging deployment, or Cloudflare production change was performed.
