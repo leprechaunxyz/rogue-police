@@ -1241,3 +1241,15 @@ test edit from phone files change
 - Cloudflare Preview build `a1696304-4e9c-4152-90bf-e58b0a26d21e` was automatically queued for commit `6a832dff` on branch `vercel-preview-2026-12-12`. Its configured commands run unit tests, lint, typecheck, Cloudflare frontend build and the isolated Wrangler Preview deploy. At this log update the build is still queued; no tests or deployment are claimed as passed.
 - The latest Vercel deployment for the branch is still the failed build from `33f837a`; no fresh Vercel build exists for the dependency fixes because the Hobby daily deployment allowance was exhausted.
 - Cloudflare production and the main staging Worker versions remain untouched. No PR merge or production promotion was performed.
+
+
+### Isolated Cloudflare Preview build succeeded — 2026-12-12
+
+- Cloudflare Preview build `a1696304-4e9c-4152-90bf-e58b0a26d21e` completed successfully for branch `vercel-preview-2026-12-12`, commit `6a832dff2cf715bed5b19f28c9c6f8ebe49e0230`.
+- Verified test results: web Preview-origin suite 5/5; forensics 14/14; API 111/111; 130 total tests passed.
+- Verified build steps: dependency installation with frozen lockfile succeeded; ESLint completed; all workspace TypeScript checks completed; OpenNext/Next.js Cloudflare production bundle completed; Wrangler Preview deploy command completed successfully.
+- Cloudflare returned branch Preview URL: `https://vercel-preview-2026-12-12-rogue-police-web-staging.leprechaunxyz.workers.dev`; unique deployment URL: `https://53b60ce0-rogue-police-web-staging.leprechaunxyz.workers.dev`. Cloudflare API confirms the Preview is registered to branch `vercel-preview-2026-12-12` and its latest build outcome is success.
+- This is an isolated Cloudflare Workers Preview, not a change to the canonical staging Worker or Cloudflare production. A separate HTTP/browser smoke test of the Preview URL remains outstanding: the web viewer could not access the hostname and Cloudflare Browser Rendering remains under its previously observed rate limit. Do not claim runtime UI/API behaviour verified from this build alone.
+- GitHub Actions still has no new run attached to the latest PR head. The five new tests have nevertheless passed in the Cloudflare Preview build command; the GitHub Actions status remains unverified.
+- Vercel's latest deployment remains the earlier ERROR build from `33f837a`; the Hobby daily deployment quota prevents a fresh Vercel deployment. Vercel Preview is not yet rebuilt.
+- PR #3 remains open and unmerged. No Vercel production promotion, Cloudflare staging deployment, or Cloudflare production change was performed.
