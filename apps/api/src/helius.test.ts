@@ -41,10 +41,10 @@ describe("getHeliusWalletGraph", () => {
   });
 
   it("marks the sample truncated when the page bound is reached", async () => {
-    const fetchImpl = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+    const fetchImpl = vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify({
       data: [],
       pagination: { hasMore: true, nextCursor: "next" },
-    }), { status: 200 }));
+    }), { status: 200 })));
     const result = await getHeliusWalletGraph(WALLET, "secret", fetchImpl);
     expect(result.pageCount).toBe(5);
     expect(result.paginationComplete).toBe(false);
