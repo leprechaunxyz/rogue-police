@@ -1103,3 +1103,14 @@ For each substantive work session, record:
 - GitHub CI run `48950806336` passed unit tests, TypeScript, API Worker bundle, lint and frontend production build for the tabs/monochrome/wallet-graph changes. DEX Screener adapter tests passed; API route build `48950927559` passed tests, typecheck, bundle, lint and frontend build. Combined DEX Screener UI run `48950960498` passed tests, typecheck and Worker bundle; lint/frontend build were still running at log time.
 - Cloudflare Workers Builds for API commit `83de0aaf` and web commit `ad4024ee` were queued at last check. Do not call these changes deployed until both builds succeed and active staging versions are verified.
 - Production remains untouched. Public staging still needs a fresh browser smoke test after deployment. Helius live graph still needs the optional API key secret provisioned.
+
+
+### UX data-gap summary validated — 2026-12-12 08:18 UTC
+
+- Added a single provider-gap summary near the top of token results. Repeated unavailable metric values now use neutral em dashes / “not scored” / “not returned” labels; the panel explains that retrieval gaps are not evidence of zero activity and lists endpoint status/reason once.
+- Moved the provider-gap summary into the token report (not the wallet report) after an initial TypeScript nullability failure; the corrected build passed.
+- GitHub CI run `48951376801` passed unit tests, TypeScript, API Worker bundle, lint and frontend production build for commit `58bbd49197f39450b7e22fa503f457272d5424d7`.
+- Cloudflare web staging build for `58bbd491` is queued. The currently active web version is `b53b7ba2-27fa-4276-b761-735fbc337d4c` at 100% traffic (from commit `130bd275`), which already includes bottom tabs, monochrome styling, the wallet action fix, Helius graph UI and DEX Screener snapshot UI. The consolidated data-gap panel is not yet deployed.
+- API staging active version is `0d610929-db06-49cd-a0fe-ab8d418b98a7` at 100% traffic (from commit `83de0aaf`), including Helius and DEX Screener API routes.
+- Helius secret remains unconfigured; live transfer graph requires user to add `HELIUS_API_KEY` to the staging Worker. DEX Screener requires no key.
+- No fresh browser-driven smoke test was possible after the earlier Cloudflare Browser Run rate limit; do not claim post-deploy UI interaction was re-verified. Production remains untouched.
