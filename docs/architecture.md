@@ -3,7 +3,10 @@
 ## Locked constraints
 
 - Solana only.
-- CoinGecko is the sole external data provider. No raw RPC, Helius, Solscan, Birdeye or substitute provider.
+- CoinGecko is the primary market/token intelligence provider and remains the source of scored token-market evidence.
+- DEX Screener is an optional, separately attributed current-pair snapshot only; it does not backfill CoinGecko history or contribute to the CoinGecko-derived risk score.
+- Helius Wallet API is an optional, separately attributed parsed-transfer/counterparty source; it does not replace CoinGecko wallet/market observations or affect the token risk score.
+- No raw RPC, Solscan, Birdeye or unlabelled provider substitution.
 - API: Cloudflare Workers.
 - Persistence: Cloudflare D1.
 - Product UI: Next.js + React, deployed independently from the Worker.
@@ -21,7 +24,7 @@
 
 The deployed Worker source and live D1 schema are preserved under `infra/baseline`. The baseline files are documentary snapshots, not migrations. Existing production D1 rows must remain intact. All schema changes must be additive and forward-only, tested against a non-production database before production application.
 
-The current production Worker still contains a legacy frontend. Do not deploy a replacement until the standalone Next.js frontend, API compatibility, smoke tests and rollback procedure are ready. Vercel is not part of this project deployment path; use Cloudflare and GitHub only.
+The current production Worker still contains a legacy frontend. Do not deploy a replacement until the standalone Next.js frontend, API compatibility, smoke tests and rollback procedure are ready. Cloudflare staging is the canonical live/demo environment. The linked Vercel project is being used only for an isolated Preview experiment pointed at the Cloudflare staging API; that Preview must not silently target production and is not considered usable until a fresh build and runtime smoke test are confirmed.
 
 ## Evidence model
 
@@ -49,7 +52,7 @@ Before enabling an analysis, verify the actual CoinGecko plan, endpoint access, 
 
 ## Deployment rule
 
-No production Worker deployment or production D1 migration until code is committed, deterministic tests pass, API compatibility is reviewed, production data preservation is verified and rollback is documented.
+No production Worker deployment or production D1 migration until code is committed, deterministic tests pass, API compatibility is reviewed, production data preservation is verified and rollback is documented. Preview work must remain isolated from production API origins and production aliases. A Vercel Preview build is not accepted as verified until its source SHA, Preview-only staging API URL, READY deployment state and runtime smoke test are all confirmed.
 
 
 ## Staging deployment boundary
