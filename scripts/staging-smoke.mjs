@@ -231,9 +231,13 @@ const tradeCoverageReason = token.provider?.incompleteEndpoints?.find(
 const ohlcvCoverageReason = token.provider?.incompleteEndpoints?.find(
   (item) => item.endpoint?.includes("/ohlcv"),
 )?.reason;
-if (
+if (token.provider?.tradePaginationComplete === true) {
+  if (tradeCoverageReason || token.provider.tradeWindowVerified !== true) {
+    throw new Error("Trade history is marked complete while incomplete diagnostics remain or the 30-day window is unverified.");
+  }
+} else if (
   !tradeCoverageReason ||
-  !/Retrieved \d+ trades across 10 time-stratified 3-day windows; \d+ windows? (?:has|have) additional cursor pages; observed span (\d+|unknown) seconds; full 30-day coverage is not verified\./.test(tradeCoverageReason)
+  !/^Retrieved \d+ trades across (?:10|[1-9] of 10) time-stratified 3-day windows; \d+ windows? (?:has|have) additional cursor pages(?:; \d+ windows? were not sampled because the payload budget was reached)?; observed span (\d+|unknown) seconds; full 30-day coverage is not verified\.$/.test(tradeCoverageReason)
 ) {
   throw new Error("Trade incomplete-endpoint diagnostics do not explain the live bounded sample: " + (tradeCoverageReason ?? "missing"));
 }
@@ -279,6 +283,9 @@ const summary = {
     tradeSamplingMode: token?.provider?.tradeSamplingMode ?? "unknown",
     tradeSampleWindowCount: token?.provider?.tradeSampleWindowCount ?? 0,
     tradeSampleWindowDays: token?.provider?.tradeSampleWindowDays ?? 0,
+    tradeSampleWindowPageLimit: token?.provider?.tradeSampleWindowPageLimit ?? 0,
+    tradeSampleWindowsQueried: token?.provider?.tradeSampleWindowsQueried ?? 0,
+    tradeSampleWindowsUnqueried: token?.provider?.tradeSampleWindowsUnqueried ?? 0,
     tradeSampleWindowsWithMore: token?.provider?.tradeSampleWindowsWithMore ?? 0,
     tradePaginationComplete: token?.provider?.tradePaginationComplete ?? null,
     tradeRecordsTruncated: token?.provider?.tradeRecordsTruncated ?? null,
@@ -508,6 +515,11 @@ if (
   (tradePagination.pageCount ?? 0) !== token.provider.tradePages ||
   (tradePagination.returnedRecordCount ?? 0) !== token.provider.tradeRecords ||
   (tradePagination.complete ?? false) !== token.provider.tradePaginationComplete ||
+  (tradePagination.pageLimitPerWindow ?? 1) !== token.provider.tradeSampleWindowPageLimit ||
+  (tradePagination.sampleWindowsQueried ?? 0) !== token.provider.tradeSampleWindowsQueried ||
+  (tradePagination.sampleWindowsUnqueried ?? 0) !== token.provider.tradeSampleWindowsUnqueried ||
+  (tradePagination.sampleWindowsWithMore ?? 0) !== token.provider.tradeSampleWindowsWithMore ||
+  (tradePagination.cursorCycleDetected ?? false) !== token.provider.tradeCursorCycleDetected ||
   (tradePagination.sampleSpanSeconds ?? null) !== token.provider.tradeSampleSpanSeconds ||
   (tradePagination.payloadBytes ?? 0) !== token.provider.tradePayloadBytes ||
   (tradePagination.sizeLimitReached ?? false) !== token.provider.tradePayloadSizeLimitReached ||
