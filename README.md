@@ -28,6 +28,8 @@ The mint is a reproducible demonstration input, not a pre-written verdict. CoinG
 
 ![Rogue Police live app with the judge demo mint preloaded](docs/assets/rogue-police-home.png)
 
+![Wallet investigation entry panel detail crop from the live app](docs/assets/rogue-police-wallet-form-detail.svg)
+
 ## How CoinGecko API is used
 
 CoinGecko is the product's exclusive external data provider. The server-side API calls CoinGecko Onchain endpoints for Solana token market data and metadata, pools, top holders, trades, OHLCV, historical holder counts, liquidity events, and wallet balances, trades, transfers and PnL. Each response is retained as a provenance-bearing observation with endpoint, retrieval time, payload, pagination and completeness metadata. Derived measurements and findings are linked to those observations; unavailable data is labelled unavailable rather than silently substituted or fabricated.
