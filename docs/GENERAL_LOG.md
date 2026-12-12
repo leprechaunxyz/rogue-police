@@ -1034,3 +1034,10 @@ For each substantive work session, record:
 - CI run `48943481601` passed all 103 unit tests (including 28 API investigation-service tests), then failed API TypeScript validation because the shared finding helper's evidence-class parameter excluded `annotation`. The failure was a type-contract mismatch; the new regression test itself passed.
 - Commit `d4470131935835a5873664ceb01e3e6e4569e0c3` widens the helper's evidence-class parameter to the existing `Finding` evidence classes (`observed`, `derived`, `hypothesis`, `annotation`). No scoring semantics were changed.
 - Follow-up CI run `48943558938` (run 620) was observed in progress after the correction. Its unit tests, typecheck, staging bundle, lint and frontend build remain unverified at this log update. No staging deployment is claimed.
+
+
+### Validation and staging gate — 2026-12-12
+
+- Follow-up GitHub Actions run `48943558938` (run 620) completed successfully: all 103 tests passed, all workspace TypeScript checks passed, the staging Worker bundle succeeded, lint passed, and the frontend production build passed. The optional GitHub prerelease-bundle steps were skipped because this commit did not carry the explicit `[deploy-staging]` marker; this is not a deployment.
+- Cloudflare Workers Builds automatically queued staging API build `276fe3dc-8918-4caf-914f-95e6a71391af` for commit `d4470131935835a5873664ceb01e3e6e4569e0c3`. At the latest check it remained `queued`, with no build outcome or deployment version yet. Its build configuration targets `rogue-police-api-staging` via the existing staging trigger. Active API staging version remains `e458077d-15e9-4957-83d3-ea42aeeb1ce5` at 100% traffic; production has not been touched.
+- Runtime verification of the supplied mint `8VLwJvZyp8pXQtHazQXXYx4U6doBpz3hrvTi9FHDTki5` is still pending. The staging D1 check previously found no existing investigation record, and no authenticated CoinGecko investigation has yet been run. Do not describe the feature as live until the queued staging build succeeds, the active Worker version changes, and a CoinGecko-only investigation response is inspected.
