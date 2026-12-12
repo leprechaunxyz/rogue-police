@@ -7,7 +7,7 @@ Rogue Police is an evidence-led Solana token and wallet forensic intelligence co
 **Hackathon track:** Long Tail — Analytics, Data & Media  
 **Repository:** https://github.com/leprechaunxyz/rogue-police  
 **Submission brief:** [Long Tail project description and checklist](docs/hackathon-submission.md)  
-**Demo video script:** [two-minute judge walkthrough](docs/demo-script.md). A public video URL still needs to be added before final submission.
+**Demo video script:** [2:45-minute judge walkthrough](docs/demo-script.md). A public video URL still needs to be added before final submission.
 
 ## Long Tail hackathon feature (built during 1–15 December 2026)
 
@@ -67,7 +67,9 @@ The final public demo video (maximum 3 minutes) will show: (1) opening the live 
 - **API:** Cloudflare Workers.
 - **Persistence:** Cloudflare D1.
 - **Source and engineering record:** GitHub and the existing Notion Project HQ.
-- **Deployment:** Cloudflare only. Vercel is not used.
+- **Cloudflare staging:** canonical judge demo environment, backed by isolated Cloudflare web/API Workers and staging D1.
+- **Vercel:** the linked Git integration currently treats `main` as its production branch; a push to `main` can automatically update Vercel production aliases. The current Vercel production deployment is READY and its API health check passes, but an end-to-end investigation has not been verified there.
+- **Vercel Preview:** the dedicated `vercel-preview-2026-12-12` branch has a Preview-only `ROGUE_POLICE_API_URL` targeting Cloudflare staging. Its currently deployed build is outdated and predates the Preview-to-production isolation guard, so it must not be used for investigations until a fresh Preview build and runtime smoke test are confirmed.
 
 CoinGecko supplies primary market/token observations; Helius optionally supplies labelled transfer observations for the wallet graph. Rogue Police owns the methodology, evidence model, derived metrics, persistence, investigation history and verdict logic.
 
@@ -210,5 +212,7 @@ Wallet and token analysis must never fabricate missing values or silently switch
 - Deploy and validate staging first.
 - Staging D1 and production D1 are separate.
 - No production Worker deployment or production D1 migration without an explicit production-readiness review, data-preservation check, and rollback plan.
-- Use Cloudflare + GitHub only; do not use Vercel.
+- Treat pushes to `main` as Vercel production releases because the linked Git integration auto-deploys that branch. Do not push unreviewed feature changes to `main`.
+- Keep Preview work on its dedicated branch and confirm its deployment source SHA, Preview-only staging API origin and runtime smoke test before use.
+- Never allow a Vercel Preview build to fall back to the production API. Do not manually promote a Preview or change production aliases as part of Preview validation.
 - Record every substantive implementation, test, build, deployment, defect and resolution in both `docs/GENERAL_LOG.md` and the existing Notion Project HQ.
