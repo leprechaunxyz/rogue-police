@@ -204,7 +204,7 @@ describe("investigateToken", () => {
     expect(result.provider.poolRecordsTruncated).toBe(false);
   });
 
-  it("caps top-pool pagination at ten pages and marks the pool set partial", async () => {
+  it("caps top-pool pagination at fifteen pages and marks the pool set partial", async () => {
     const { db } = fakeDatabase();
     const client = healthyClient();
     const getPools = vi.fn(async () => ({
@@ -216,9 +216,9 @@ describe("investigateToken", () => {
 
     const result = await investigateToken(db, client, MINT);
 
-    expect(getPools).toHaveBeenCalledTimes(10);
-    expect(result.provider.poolPages).toBe(10);
-    expect(result.provider.poolRecords).toBe(200);
+    expect(getPools).toHaveBeenCalledTimes(15);
+    expect(result.provider.poolPages).toBe(15);
+    expect(result.provider.poolRecords).toBe(300);
     expect(result.provider.poolPaginationComplete).toBe(false);
     expect(result.provider.poolRecordsTruncated).toBe(true);
     expect(result.provider.incompleteEndpoints.some((item) => item.endpoint.includes("/pools"))).toBe(true);
