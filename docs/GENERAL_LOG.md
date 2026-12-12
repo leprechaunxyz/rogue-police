@@ -1179,3 +1179,14 @@ For each substantive work session, record:
 - Latest UI commit CI run `48951502458` passed tests, typecheck, API bundle, lint and frontend build.
 - Demo script updated to a 2:45-minute walkthrough. Public recording remains pending.
 - Browser automation remains rate-limited, so deployment is verified but a new interactive browser smoke test has not been completed.
+
+
+### Vercel Preview deployment and API environment — 2026-12-12 09:06 UTC
+
+- Confirmed the existing Vercel project `rogue-police` is Git-linked to `leprechaunxyz/rogue-police` under team `leprechaunxyz-3113`. Production was not promoted or modified.
+- Created branch `vercel-preview-2026-12-12` from current `main` commit `558e15e5af411a246f9fa5b969bad056f391d947` and created Vercel Preview deployment `dpl_5nhhRcXKZBRpFyCfeDVmQKGNqqoF`.
+- Preview build reached `READY`; preview URL: https://rogue-police-git-vercel-preview-2026-12-12-leprechaunxyz-3113.vercel.app. HTTP fetch of the landing route returned 200, and the judge mint query was rendered into the input.
+- Runtime inspection showed the frontend remained in CONNECTING state because Vercel had no `ROGUE_POLICE_API_URL` environment variable. Added that non-secret URL, scoped only to Preview branch `vercel-preview-2026-12-12`, pointing at `https://rogue-police-api-staging.leprechaunxyz.workers.dev`. No API credentials were placed in frontend environment variables.
+- Redeployment to apply the new variable was rejected by Vercel with HTTP 402 `api-deployments-free-per-day` (retry after 86400 seconds). Do not claim this preview is fully API-connected until a fresh deployment after the quota window succeeds and the session/health flow is verified.
+- The initial build emitted a non-fatal `fatal: bad revision ''` from the configured Ignored Build Step check, then continued to a successful Next.js build. Review/fix this check separately so future Preview builds do not emit a misleading error.
+- Cloudflare staging and production remain unchanged. Next steps: once Vercel quota resets or the team plan/allowance is resolved, redeploy the same branch and verify API health, session creation, demo investigation, and sticky header behavior.
