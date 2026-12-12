@@ -291,7 +291,7 @@ function finding(
   confidence: number,
   coverage: number,
   polarity: "risk" | "reassuring" | "neutral",
-  evidenceClass: "observed" | "derived" = "derived",
+  evidenceClass: "observed" | "derived" | "hypothesis" | "annotation" = "derived",
 ): Finding {
   return {
     id,
