@@ -219,6 +219,21 @@ type WalletGraph = {
   walletAddress: string;
   connectionCount: number;
   interpretation: string;
+  source: "helius" | "saved_cases";
+  transferCount: number;
+  pageCount: number;
+  paginationComplete: boolean;
+  recordsTruncated: boolean;
+  nodes: Array<{ address: string; role: "wallet" | "counterparty"; transferCount: number }>;
+  edges: Array<{
+    counterparty: string;
+    transferCount: number;
+    incomingCount: number;
+    outgoingCount: number;
+    mints: string[];
+    symbols: string[];
+    lastSeen: number | null;
+  }>;
   connections: Array<{
     investigationId: string;
     subjectType: string;
@@ -347,8 +362,7 @@ function asString(value: unknown): string | null {
 }
 function v2Display(result: V2TokenResult): Investigation {
   const { token, assessment, provider, activity, holderTrend, marketHistory } = result;
-  const issues = [...provider.unavailableEndpoints, ...provider.incompleteEndpoints].map((item) =>    `${item.endpoint}: ${item.reason} (HTTP ${item.status || "unavailable"})`,  );
-  if (provider.poolPages > 0) {
+  const issues = [...provider.unavailableEndpoints, ...provider.incompleteEndpoints].map((item) =>    `${item.endpoint}: ${item.reason} (HTTP ${item.status || "unavailable"})`,  );  if (provider.poolPages > 0) {
     issues.push(`Top pools: ${provider.poolRecords} records across ${provider.poolPages} pages; ${provider.poolPaginationComplete ? "complete within the returned page set" : "partial or bounded by the 15-page limit"}.`);
   }
   if (provider.holderSampleCount > 0 || provider.holderTotalCount !== null) {
@@ -697,8 +711,7 @@ function v2WalletCaseDisplay(data: V2Case): WalletInvestigation {
       sellVolumeCoverage: asNumber(behavior.sellVolumeCoverage),
       pricedTradeCount: asNumber(behavior.pricedTradeCount),      pricedTradeCoverage: asNumber(behavior.pricedTradeCoverage),
       netSellVolumeUsd: asNumber(behavior.netSellVolumeUsd),      sellToBuyVolumeRatio: asNumber(behavior.sellToBuyVolumeRatio),
-      largestSellUsd: asNumber(behavior.largestSellUsd),
-      averageTradeUsd: asNumber(behavior.averageTradeUsd),
+      largestSellUsd: asNumber(behavior.largestSellUsd),      averageTradeUsd: asNumber(behavior.averageTradeUsd),
       activeTradeDays: asNumber(behavior.activeTradeDays) ?? 0,
       uniquePools: asNumber(behavior.uniquePools) ?? 0,
       uniqueTradedTokens: asNumber(behavior.uniqueTradedTokens) ?? 0,
@@ -1047,8 +1060,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         <h1>Look beyond the token.<br /><span>Follow the behaviour.</span></h1>
         <p className="intro">Investigate Solana tokens through liquidity, holder distribution and wallet history. Every conclusion carries its evidence, confidence and known limitations.</p>
         <p className="attribution">Market and on-chain data powered by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">CoinGecko API</a>.</p>
-        {sessionError && <div className="error-banner" role="alert">{sessionError}</div>}
-        {v2Available && !coinGeckoReady && <div className="error-banner" role="status">CoinGecko data access is not configured in this Cloudflare environment. Token and wallet investigations are paused until the COINGECKO_API_KEY Worker secret is provisioned.</div>}
+        {sessionError && <div className="error-banner" role="alert">{sessionError}</div>}        {v2Available && !coinGeckoReady && <div className="error-banner" role="status">CoinGecko data access is not configured in this Cloudflare environment. Token and wallet investigations are paused until the COINGECKO_API_KEY Worker secret is provisioned.</div>}
         {activeTab === "token" && <form className="search-panel" onSubmit={investigate}>
           <label htmlFor="mint">SOLANA TOKEN MINT ADDRESS</label>
           <div className="search-row">            <input id="mint" autoComplete="off" spellCheck={false} value={mint} onChange={(event) => setMint(event.target.value)} placeholder="Paste token mint address…" />
@@ -1143,28 +1155,60 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
       </section>}
       {activeTab === "graph" && walletResult && (walletGraph || walletGraphError) && <section className="results" aria-live="polite">
         <article className="panel evidence-panel">
-          <div className="panel-heading"><h3>Cross-token wallet exposure</h3><span>{walletGraph?.connectionCount ?? 0} saved case connections</span></div>
-          {walletGraphError && <p className="error-banner" role="alert">Wallet investigation completed, but saved graph links could not be loaded: {walletGraphError}</p>}{walletGraph && <><p className="muted">{walletGraph.interpretation}</p>
-          {walletGraph.connections.length ? walletGraph.connections.map((connection) => (
-            <div className="wallet-item" key={connection.investigationId}>
-              <div className="wallet-title">
-                <b>{connection.subjectName ?? connection.subjectSymbol ?? connection.subjectType} {connection.subjectSymbol ? `· ${connection.subjectSymbol}` : ""}</b>
-                <span>{connection.verdict ?? "NO VERDICT"}</span>
+          <div className="panel-heading"><h3>{walletGraph?.source === "helius" ? "Wallet transfer graph" : "Saved case links"}</h3><span>{walletGraph?.source === "helius" ? `${walletGraph.transferCount} transfers · ${walletGraph.connectionCount} counterparties` : `${walletGraph?.connectionCount ?? 0} saved case connections`}</span></div>
+          {walletGraphError && <p className="error-banner" role="alert">Wallet investigation completed, but the graph could not be loaded: {walletGraphError}</p>}
+          {walletGraph?.source === "helius" && <>
+            <p className="muted">Source: Helius Wallet API · on-chain transfer observations · not included in CoinGecko risk scoring. {walletGraph.paginationComplete ? "The returned transfer history is complete for the provider cursor." : "The returned history is bounded; more transfers may exist."}</p>
+            {walletGraph.edges.length ? <>
+              <div className="wallet-graph-visual">
+                <svg viewBox="0 0 720 440" role="img" aria-label="Wallet transfer network showing the investigated wallet and its observed transfer counterparties">
+                  {walletGraph.edges.slice(0, 12).map((edge, index, visible) => {
+                    const angle = -Math.PI / 2 + (Math.PI * 2 * index) / Math.max(visible.length, 1);
+                    const x = 360 + Math.cos(angle) * 238;
+                    const y = 218 + Math.sin(angle) * 150;
+                    return <g key={edge.counterparty}>
+                      <line x1="360" y1="218" x2={x} y2={y} stroke="#6876ad" strokeWidth={Math.min(6, 1.25 + Math.log2(edge.transferCount))} opacity=".8" />
+                      <circle cx={x} cy={y} r={Math.min(23, 11 + Math.log2(edge.transferCount) * 2)} fill="#a8b7ff" stroke="#f5f5f5" strokeWidth="1.5" />
+                      <text x={x} y={y + 36} textAnchor="middle" fill="#f5f5f5" fontSize="11">{shorten(edge.counterparty)}</text>
+                      <text x={x} y={y + 51} textAnchor="middle" fill="#a0a0a0" fontSize="9">{edge.transferCount} transfers</text>
+                    </g>;
+                  })}
+                  <circle cx="360" cy="218" r="34" fill="#f5f5f5" stroke="#a8b7ff" strokeWidth="3" />
+                  <text x="360" y="222" textAnchor="middle" fill="#080808" fontSize="10" fontWeight="700">WALLET</text>
+                  <text x="360" y="270" textAnchor="middle" fill="#a0a0a0" fontSize="10">{shorten(walletGraph.walletAddress)}</text>
+                </svg>
               </div>
-              <code>{connection.subjectAddress}</code>
-              <p>{connection.relationships.length} observed relationship records · {connection.confidence ?? "unknown"} confidence · {Math.round((connection.coverage ?? 0) * 100)}% coverage</p>
-              {connection.relationships.map((relationship) => (
-                <div className="detail-row" key={relationship.evidenceId}>
-                  <span>{relationship.relationshipType.replaceAll("_", " ")} · {relationship.evidenceTitle}</span>
-                  <b>{relationship.evidenceClass} · {relationship.polarity}</b>
+              <div className="section-heading"><span>TOP TRANSFER COUNTERPARTIES</span><span>{walletGraph.edges.length} observed addresses</span></div>
+              {walletGraph.edges.slice(0, 20).map((edge) => <div className="detail-row" key={edge.counterparty}>
+                <span><code>{shorten(edge.counterparty)}</code> · {edge.symbols.length ? edge.symbols.join(", ") : edge.mints.map(shorten).join(", ")}</span>
+                <b>{edge.transferCount} total · {edge.incomingCount} in / {edge.outgoingCount} out</b>
+              </div>)}
+              <p className="muted">Sample: {walletGraph.transferCount} transfers across {walletGraph.pageCount} pages. {walletGraph.recordsTruncated ? "The five-page retrieval cap was reached; additional history may remain." : "No further pages were reported by the provider."} Transfer amounts are not aggregated across different mints.</p>
+            </> : <p className="muted">No token transfers were returned for this wallet in the retrieved sample. This does not establish that the wallet has never transacted.</p>}
+          </>}
+          {walletGraph?.source === "saved_cases" && <>
+            <p className="muted">This is a cross-case lookup, not an on-chain transfer graph. It shows relationships recorded in previous Rogue Police investigations. Configure the optional Helius Wallet API to build a graph from actual transfer counterparties.</p>
+            {walletGraph.connections.length ? walletGraph.connections.map((connection) => (
+              <div className="wallet-item" key={connection.investigationId}>
+                <div className="wallet-title">
+                  <b>{connection.subjectName ?? connection.subjectSymbol ?? connection.subjectType} {connection.subjectSymbol ? `· ${connection.subjectSymbol}` : ""}</b>
+                  <span>{connection.verdict ?? "NO VERDICT"}</span>
                 </div>
-              ))}
-              <button type="button" className="refresh-button" onClick={() => void openHistory(connection.investigationId)}>OPEN TOKEN CASE ↗</button>
-            </div>
-          )) : <p className="muted">No prior saved token connections for this wallet in the current browser session.</p>}
-        </>}
+                <code>{connection.subjectAddress}</code>
+                <p>{connection.relationships.length} observed relationship records · {connection.confidence ?? "unknown"} confidence · {Math.round((connection.coverage ?? 0) * 100)}% coverage</p>
+                {connection.relationships.map((relationship) => (
+                  <div className="detail-row" key={relationship.evidenceId}>
+                    <span>{relationship.relationshipType.replaceAll("_", " ")} · {relationship.evidenceTitle}</span>
+                    <b>{relationship.evidenceClass} · {relationship.polarity}</b>
+                  </div>
+                ))}
+                <button type="button" className="refresh-button" onClick={() => void openHistory(connection.investigationId)}>OPEN TOKEN CASE ↗</button>
+              </div>
+            )) : <p className="muted">No prior saved token connections for this wallet in the current browser session.</p>}
+          </>}
         </article>
       </section>}
+
       {activeTab === "token" && result && <section className="results" aria-live="polite">
         <div className="section-heading"><div><p className="eyebrow">CASE FILE / {new Date(result.scanned_at).toLocaleString()}</p><h2>Investigation results</h2></div><div className="header-actions"><span className="coverage-tag">{result.confidence} confidence{result.provider_coverage == null ? "" : ` · ${Math.round(result.provider_coverage * 100)}% provider coverage`}</span>{result.investigationId && <button type="button" className="refresh-button" disabled={exportingCaseId === result.investigationId} onClick={() => void exportCase(result.investigationId!)}>{exportingCaseId === result.investigationId ? "EXPORTING…" : "EXPORT EVIDENCE JSON ↓"}</button>}</div></div>
         <p className="attribution">Market and on-chain observations powered by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">CoinGecko API</a>.</p>
