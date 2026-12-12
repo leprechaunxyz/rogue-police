@@ -9,3 +9,8 @@
 .bottom-tabs button:hover{color:#fff;background:#1d1d1d}
 .bottom-tabs button.active{background:#f2f2f2;color:#080808}
 @media(min-width:900px){.bottom-tabs{bottom:20px}}
+
+.wallet-graph-visual{width:100%;margin:18px 0;padding:12px;border:1px solid var(--line);border-radius:10px;background:#090909;overflow:hidden}
+.wallet-graph-visual svg{display:block;width:100%;height:auto;max-height:460px}
+.wallet-graph-visual text{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.wallet-graph-visual line{vector-effect:non-scaling-stroke}
