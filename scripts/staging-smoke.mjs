@@ -1,4 +1,4 @@
-const smokeVersion = "2026-12-12.28";
+const smokeVersion = "2026-12-12.29";
 const webOrigin = (process.env.RP_STAGING_WEB_ORIGIN ?? "https://rogue-police-web-staging.leprechaunxyz.workers.dev").replace(/\/$/, "");
 const tokenMint = "So11111111111111111111111111111111111111112";
 const observedWallet = "BfZJDayNmQVrKn6uB8djVrTdhofUeSeNj9x4XCBsxg55";
@@ -387,12 +387,61 @@ const poolObservation = casePayload?.result?.observations?.find((item) => item.e
 const holderObservation = casePayload?.result?.observations?.find((item) => item.endpoint?.includes("/top_holders"));
 const holderChartObservation = casePayload?.result?.observations?.find((item) => item.endpoint?.includes("/holders_chart"));
 const tradeObservation = casePayload?.result?.observations?.find((item) => item.endpoint?.includes("/trades"));
+const liquidityObservation = casePayload?.result?.observations?.find((item) => item.endpoint?.includes("/liquidity_events"));
+const liquidityPagination = liquidityObservation?.pagination ?? {};
+const liquidityEvents = token.provider?.liquidityEvents;
 const ohlcvObservation = casePayload?.result?.observations?.find((item) => item.endpoint?.includes("/ohlcv/"));
 const ohlcvPagination = ohlcvObservation?.pagination ?? {};
 const poolPagination = poolObservation?.pagination ?? {};
 const holderPagination = holderObservation?.pagination ?? {};
 const holderChartPagination = holderChartObservation?.pagination ?? {};
 const tradePagination = tradeObservation?.pagination ?? {};
+if (
+  !liquidityEvents ||
+  !Number.isInteger(liquidityEvents.pageCount) ||
+  liquidityEvents.pageCount < 0 ||
+  liquidityEvents.pageCount > 3 ||
+  !Number.isInteger(liquidityEvents.eventCount) ||
+  liquidityEvents.eventCount < 0 ||
+  liquidityEvents.eventCount > liquidityEvents.pageCount * 50 ||
+  !Number.isInteger(liquidityEvents.addCount) ||
+  !Number.isInteger(liquidityEvents.removeCount) ||
+  liquidityEvents.eventCount !== liquidityEvents.addCount + liquidityEvents.removeCount ||
+  typeof liquidityEvents.complete !== "boolean" ||
+  liquidityEvents.historyAvailableFrom !== "2026-05"
+) {
+  throw new Error("Liquidity-event summary is missing or violates the bounded cursor contract.");
+}
+if (liquidityEvents.poolAddress) {
+  if (
+    !["pumpswap", "meteora-damm-v2"].includes(liquidityEvents.dex) ||
+    !Number.isFinite(liquidityEvents.poolAgeDays) ||
+    !["supported_pool_with_29d_age_and_observed_sells", "oldest_supported_pool_with_observed_sells_age_limited"].includes(liquidityEvents.poolSelection) ||
+    !liquidityObservation ||
+    liquidityPagination.poolAddress !== liquidityEvents.poolAddress ||
+    liquidityPagination.pageCount !== liquidityEvents.pageCount ||
+    liquidityPagination.returnedRecordCount !== liquidityEvents.eventCount ||
+    (liquidityObservation.completeness === "complete" && !liquidityEvents.complete)
+  ) {
+    throw new Error("Liquidity-event pool selection or persisted observation differs from the live summary.");
+  }
+} else if (liquidityObservation || liquidityEvents.pageCount !== 0 || liquidityEvents.eventCount !== 0) {
+  throw new Error("Liquidity events were persisted without an eligible supported pool.");
+}
+console.log("STAGING_LIQUIDITY_EVENTS " + JSON.stringify({
+  poolAddress: liquidityEvents.poolAddress,
+  dex: liquidityEvents.dex,
+  poolAgeDays: liquidityEvents.poolAgeDays,
+  poolSelection: liquidityEvents.poolSelection,
+  pageCount: liquidityEvents.pageCount,
+  eventCount: liquidityEvents.eventCount,
+  addCount: liquidityEvents.addCount,
+  removeCount: liquidityEvents.removeCount,
+  totalVolumeUsd: liquidityEvents.totalVolumeUsd,
+  largestRemoveUsd: liquidityEvents.largestRemoveUsd,
+  complete: liquidityEvents.complete,
+  unavailable: token.provider?.unavailableEndpoints?.find((item) => item.endpoint?.includes("/liquidity_events")) ?? null,
+}));
 console.log("STAGING_OHLCV_CANDIDATES " + JSON.stringify({
   source: ohlcvPagination.source ?? token.provider.ohlcvSource,
   returnedPoints: ohlcvPagination.returnedPoints ?? token.provider.ohlcvPoints,
