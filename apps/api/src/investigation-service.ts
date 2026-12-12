@@ -230,7 +230,7 @@ const METHODOLOGY_CONFIGURATION = {
     "CoinGecko exact-range token trades are plan-gated; the 30-day sample is verified only when all ten time-stratified windows are complete and observed timestamps span at least 29 days.",
     "The recurring-seller role is descriptive only: at least three observed sells across at least three distinct 3-day time-stratified windows; it is unavailable in legacy cursor fallback and never contributes to risk scoring.",
     "Historical holder chart data is beta; holder-count change is descriptive and does not independently establish manipulation, ownership or risk.",
-    "30-day OHLCV is sourced from CoinGecko's most-liquid token pool or a top-pool fallback; it is descriptive market history, not a standalone risk verdict.",
+    "30-day OHLCV fallback uses the highest-liquidity discovered pool where the investigated mint is the base token; quote-side pools are excluded to prevent paired-asset price attribution. It is descriptive market history, not a standalone risk verdict.",
   ],
 };
 
