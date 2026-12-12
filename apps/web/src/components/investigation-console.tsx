@@ -764,8 +764,8 @@ function formatUnixSeconds(value: string) {
   return Number.isFinite(timestamp) && timestamp > 0 ? new Date(timestamp * 1000).toISOString() : "Unavailable";
 }
 
-export default function InvestigationConsole() {
-  const [mint, setMint] = useState("");
+export default function InvestigationConsole({ initialMint = "" }: { initialMint?: string }) {
+  const [mint, setMint] = useState(initialMint);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<Investigation | null>(null);
@@ -785,11 +785,6 @@ export default function InvestigationConsole() {
   const [sessionReady, setSessionReady] = useState(false);
   const [healthChecked, setHealthChecked] = useState(false);
   const [sessionError, setSessionError] = useState("");
-
-  useEffect(() => {
-    const requestedMint = new URLSearchParams(window.location.search).get("mint")?.trim() ?? "";
-    if (/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(requestedMint)) setMint(requestedMint);
-  }, []);
 
   const request = useCallback(async (path: string, init: RequestInit = {}) => {
     const response = await fetch(path, {
