@@ -347,8 +347,7 @@ function asString(value: unknown): string | null {
 }
 function v2Display(result: V2TokenResult): Investigation {
   const { token, assessment, provider, activity, holderTrend, marketHistory } = result;
-  const issues = [...provider.unavailableEndpoints, ...provider.incompleteEndpoints].map((item) =>
-    `${item.endpoint}: ${item.reason} (HTTP ${item.status || "unavailable"})`,
+  const issues = [...provider.unavailableEndpoints, ...provider.incompleteEndpoints].map((item) =>    `${item.endpoint}: ${item.reason} (HTTP ${item.status || "unavailable"})`,
   );
   if (provider.poolPages > 0) {
     issues.push(`Top pools: ${provider.poolRecords} records across ${provider.poolPages} pages; ${provider.poolPaginationComplete ? "complete within the returned page set" : "partial or bounded by the 15-page limit"}.`);
@@ -697,8 +696,7 @@ function v2WalletCaseDisplay(data: V2Case): WalletInvestigation {
       sellVolumePricedCount: asNumber(behavior.sellVolumePricedCount),
       buyVolumeCoverage: asNumber(behavior.buyVolumeCoverage),
       sellVolumeCoverage: asNumber(behavior.sellVolumeCoverage),
-      pricedTradeCount: asNumber(behavior.pricedTradeCount),
-      pricedTradeCoverage: asNumber(behavior.pricedTradeCoverage),
+      pricedTradeCount: asNumber(behavior.pricedTradeCount),      pricedTradeCoverage: asNumber(behavior.pricedTradeCoverage),
       netSellVolumeUsd: asNumber(behavior.netSellVolumeUsd),
       sellToBuyVolumeRatio: asNumber(behavior.sellToBuyVolumeRatio),
       largestSellUsd: asNumber(behavior.largestSellUsd),
@@ -784,6 +782,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
   const [walletError, setWalletError] = useState("");
   const [walletResult, setWalletResult] = useState<WalletInvestigation | null>(null);
   const [walletGraph, setWalletGraph] = useState<WalletGraph | null>(null);
+  const [walletGraphError, setWalletGraphError] = useState("");
   const [tokenHistory, setTokenHistory] = useState<TokenHistory | null>(null);
   const [tokenHistoryLoading, setTokenHistoryLoading] = useState(false);
   const [exportingCaseId, setExportingCaseId] = useState<string | null>(null);
@@ -905,14 +904,15 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
     } finally { setLoading(false); }
   }
 
-  async function investigateWallet(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function loadWallet(addressInput: string) {
+    const address = addressInput.trim();
+    setWalletAddress(address);
     setWalletError("");
+    setWalletGraphError("");
     setWalletResult(null);
     setWalletGraph(null);
     setTokenHistory(null);
     setResult(null);
-    const address = walletAddress.trim();
     if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(address)) {
       setWalletError("Enter a valid Solana wallet address (32–44 base58 characters).");
       return;
@@ -928,8 +928,9 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         try {
           const graph = await request(`/api/v2/graph/wallet/${encodeURIComponent(address)}`);
           setWalletGraph(graph.result as WalletGraph);
-        } catch {
+        } catch (cause) {
           setWalletGraph(null);
+          setWalletGraphError(cause instanceof Error ? cause.message : "Saved wallet connections could not be loaded.");
         }
       }
     } catch (cause) {
@@ -937,6 +938,11 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
     } finally {
       setWalletLoading(false);
     }
+  }
+
+  async function investigateWallet(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    await loadWallet(walletAddress);
   }
 
   async function openHistory(id: string) {
@@ -1047,8 +1053,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           </div>
           <div className="form-foot"><span>CoinGecko-exclusive data</span><span>No wallet connection required</span><span>Read-only investigation</span><button type="button" className="refresh-button" onClick={() => setMint("8VLwJvZyp8pXQtHazQXXYx4U6doBpz3hrvTi9FHDTki5")}>LOAD DEMO MINT ↗</button></div>
         </form>
-        {v2Available && <form className="search-panel wallet-search-panel" onSubmit={investigateWallet}>
-          <label htmlFor="wallet-address">INDEPENDENT SOLANA WALLET INVESTIGATION</label>
+        {v2Available && <form className="search-panel wallet-search-panel" onSubmit={investigateWallet}>          <label htmlFor="wallet-address">INDEPENDENT SOLANA WALLET INVESTIGATION</label>
           <div className="search-row">
             <input id="wallet-address" autoComplete="off" spellCheck={false} value={walletAddress} onChange={(event) => setWalletAddress(event.target.value)} placeholder="Paste any Solana wallet address…" />
             <button type="submit" disabled={walletLoading || !coinGeckoReady}>{walletLoading ? "INVESTIGATING…" : "TRACE WALLET ↗"}</button>
@@ -1133,10 +1138,10 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           <div className="limitations"><p className="micro-label">INTERPRETATION RULE</p><p>Wallet PnL, activity counts and transfers are observations, not proof of manipulation. Shared counterparties or timing patterns require corroboration before any coordination claim.</p></div>
         </article>
       </section>}
-      {walletResult && walletGraph && <section className="results" aria-live="polite">
+      {walletResult && (walletGraph || walletGraphError) && <section className="results" aria-live="polite">
         <article className="panel evidence-panel">
           <div className="panel-heading"><h3>Cross-token wallet exposure</h3><span>{walletGraph.connectionCount} saved case connections</span></div>
-          <p className="muted">{walletGraph.interpretation}</p>
+          {walletGraphError && <p className="error-banner" role="alert">Wallet investigation completed, but saved graph links could not be loaded: {walletGraphError}</p>}{walletGraph && <><p className="muted">{walletGraph.interpretation}</p>
           {walletGraph.connections.length ? walletGraph.connections.map((connection) => (
             <div className="wallet-item" key={connection.investigationId}>
               <div className="wallet-title">
@@ -1154,6 +1159,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
               <button type="button" className="refresh-button" onClick={() => void openHistory(connection.investigationId)}>OPEN TOKEN CASE ↗</button>
             </div>
           )) : <p className="muted">No prior saved token connections for this wallet in the current browser session.</p>}
+        </>}
         </article>
       </section>}
       {result && <section className="results" aria-live="polite">
@@ -1265,7 +1271,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
               <p className="muted">Observed top-holder and transaction-sender relationships are linked to the case with CoinGecko provenance. Select an address to load it into the independent wallet investigation form. These links do not establish common ownership, control, coordination or wrongdoing.</p>
               {result.evidence.filter((item) => item.relatedEntityAddress).map((item, index) => (
                 <div className="wallet-item" key={item.relatedEntityAddress + "-" + index}>
-                  <div className="wallet-title"><b>{item.label}</b><button type="button" className="refresh-button" onClick={() => setWalletAddress(item.relatedEntityAddress ?? "")}>LOAD WALLET ↗</button></div>
+                  <div className="wallet-title"><b>{item.label}</b><button type="button" className="refresh-button" onClick={() => void loadWallet(item.relatedEntityAddress ?? "")} disabled={walletLoading}>INVESTIGATE WALLET ↗</button></div>
                   <code>{item.relatedEntityAddress}</code>
                   <p>{item.detail}</p>
                 </div>
