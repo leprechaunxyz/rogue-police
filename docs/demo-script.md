@@ -14,11 +14,11 @@
 
 ### 0:28–0:58 — Show the observed signals
 **Screen:** Token results. Focus on market history and holder concentration.
-**Voiceover:** “In this verified staging example, CoinGecko returned two daily OHLCV candles showing a 65.32 percent close-to-close decline. Its sampled holder data reported 99.992 percent top-ten concentration across eleven returned holder records. Those are material observations—not proof of a rug pull.”
+**Voiceover:** “In this verified staging example, CoinGecko returned two daily OHLCV candles showing a 65.32 percent close-to-close decline. Its sampled holder data reported 99.99 percent top-ten concentration across eleven returned holder records. The supported-pool feed also returned one liquidity-removal event. These are material observations—not proof of a rug pull.”
 
 ### 0:58–1:22 — Show the unknowns honestly
 **Screen:** Trade activity, source coverage and limitations.
-**Voiceover:** “The trade endpoint timed out with HTTP 408. Rogue Police marks that source unavailable. It does not pretend zero retrieved records means zero trades happened. The price history is also incomplete: two candles are not a verified 30-day history.”
+**Voiceover:** “The trade endpoint timed out with HTTP 408. Rogue Police marks that source unavailable. It does not pretend zero retrieved records means zero trades happened. CoinGecko also reported revoked mint and freeze authorities—reassuring observations, not a guarantee of safety. The price history is incomplete: two candles are not a verified 30-day history.”
 
 ### 1:22–1:42 — Explain the assessment
 **Screen:** Verdict, confidence, coverage and evidence list.
