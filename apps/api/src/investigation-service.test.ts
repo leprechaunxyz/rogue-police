@@ -140,7 +140,7 @@ describe("investigateToken", () => {
     expect(result.token.liquidityUsd).toBe(20000);
     expect(result.assessment.verdict).toBe("INSUFFICIENT DATA");
     expect(result.assessment.coverage).toBeLessThan(0.75);
-    expect(result.provider.coverage).toBe(0.857);
+    expect(result.provider.coverage).toBe(0.714);
     expect(result.activity.tradeCount).toBe(2);
     expect(result.activity.requestedWindowDays).toBe(30);
     expect(result.activity.windowVerified).toBe(false);
@@ -778,7 +778,9 @@ describe("investigateToken", () => {
     expect(result.evidence.map((item) => item.relatedEntityAddress)).not.toContain(HOLDER);
     expect(result.provider.unavailableEndpoints).toHaveLength(1);
     expect(result.provider.unavailableEndpoints[0].status).toBe(403);
-    expect(result.provider.incompleteEndpoints).toHaveLength(0);
+    expect(result.provider.incompleteEndpoints).toHaveLength(1);
+    expect(result.provider.incompleteEndpoints[0].endpoint).toContain("/trades/range");
+    expect(result.provider.incompleteEndpoints[0].reason).toContain("full 30-day coverage is not verified");
   });
 
   it("rejects malformed mint addresses before calling CoinGecko or D1", async () => {
