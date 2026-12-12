@@ -905,7 +905,7 @@ async function capturePoolLiquidityEvents(
         historyAvailableFrom: LIQUIDITY_EVENT_HISTORY_START,
         pageCount: pages.length,
         pageLimit: LIQUIDITY_EVENT_MAX_PAGES,
-        returnedRecordCount: pages.reduce((sum, page) => sum + array(record(page).data).length, 0),
+        returnedRecordCount: pages.reduce<number>((sum, page) => sum + array(record(page).data).length, 0),
         complete: false,
         hasMore: Boolean(cursor),
       },
