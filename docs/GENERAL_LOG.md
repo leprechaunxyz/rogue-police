@@ -1114,3 +1114,13 @@ For each substantive work session, record:
 - API staging active version is `0d610929-db06-49cd-a0fe-ab8d418b98a7` at 100% traffic (from commit `83de0aaf`), including Helius and DEX Screener API routes.
 - Helius secret remains unconfigured; live transfer graph requires user to add `HELIUS_API_KEY` to the staging Worker. DEX Screener requires no key.
 - No fresh browser-driven smoke test was possible after the earlier Cloudflare Browser Run rate limit; do not claim post-deploy UI interaction was re-verified. Production remains untouched.
+
+
+### Staging UX refresh deployed — 2026-12-12 08:20 UTC
+
+- Cloudflare web build for commit `58bbd491` completed successfully and deployed as version `9df6168e-b581-4122-afa3-525f38574f02` at 100% traffic. This version includes the consolidated data-retrieval-gaps panel, neutral missing-value labels, bottom navigation, monochrome palette, wallet action fix, Helius graph UI and DEX Screener market snapshot UI.
+- API staging remains active on version `0d610929-db06-49cd-a0fe-ab8d418b98a7` at 100% traffic, including the Helius wallet transfer graph adapter and DEX Screener snapshot route.
+- GitHub CI run `48951376801` passed all tests, typecheck, API bundle, lint and frontend build for the data-gap summary. The follow-on explicit-empty-state UI commit `fbf0451c` also passed CI and its Cloudflare build is running.
+- Revised the demo script to cover bottom tabs, consolidated data gaps, secondary market snapshot, and an optional Helius graph segment. The video remains unrecorded.
+- The Helius secret is still not configured. Live transfer counterparties will not appear until the user creates a free Helius key and adds it to the staging API Worker as `HELIUS_API_KEY`. DEX Screener requires no key.
+- No post-deploy interactive browser smoke test was possible because the browser automation service remains rate-limited. Deployment and CI are confirmed; browser behavior should still be checked manually. Production remains untouched.
