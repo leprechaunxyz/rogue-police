@@ -184,6 +184,47 @@ describe("investigateToken", () => {
     expect(result.provider.holderSampleComplete).toBe(false);
   });
 
+  it("reports a severe CoinGecko price collapse even when verified 30-day trading activity is sparse", async () => {
+    const { db } = fakeDatabase();
+    const client = healthyClient();
+    const start = Date.UTC(2026, 10, 12);
+    client.getTokenOhlcv = vi.fn(async () => ({
+      data: { attributes: { ohlcv_list: Array.from({ length: 30 }, (_, index) => {
+        const timestamp = Math.floor((start + index * 86_400_000) / 1000);
+        const close = index === 29 ? 0 : 1;
+        return [timestamp, close, close, close, close, index === 29 ? 0 : 100];
+      }) } },
+    }));
+    const fiveTrades = Array.from({ length: 5 }, (_, index) => ({
+      attributes: {
+        kind: index < 2 ? "buy" : "sell",
+        volume_in_usd: "10",
+        tx_from_address: `${index + 2}${"2".repeat(39)}`,
+        block_timestamp: new Date(start + [0, 7, 14, 21, 29][index] * 86_400_000).toISOString(),
+        pool_address: "POOL-1",
+      },
+    }));
+    let rangeCalls = 0;
+    client.getTokenTradesRange = vi.fn(async () => ({
+      data: rangeCalls++ === 0 ? fiveTrades : [],
+      meta: { next_cursor: null },
+    }));
+
+    const result = await investigateToken(db, client, MINT);
+    const collapse = result.evidence.find((item) => item.id === "market-price-collapse");
+    const sparse = result.evidence.find((item) => item.id === "sparse-observed-trading");
+
+    expect(result.marketHistory.priceChangePct).toBe(-100);
+    expect(collapse?.polarity).toBe("risk");
+    expect(collapse?.title).toBe("Severe observed price collapse");
+    expect(collapse?.detail).toContain("does not, by itself, prove a rug pull");
+    expect(result.activity.tradeCount).toBe(5);
+    expect(result.activity.windowVerified).toBe(true);
+    expect(sparse?.polarity).toBe("neutral");
+    expect(sparse?.evidenceClass).toBe("annotation");
+    expect(result.assessment.verdict).toBe("CAUTION");
+  });
+
   it("paginates top pools until a short page proves the returned set is complete", async () => {
     const { db } = fakeDatabase();
     const client = healthyClient();
