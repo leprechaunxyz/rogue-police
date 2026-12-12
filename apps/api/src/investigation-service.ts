@@ -800,7 +800,7 @@ async function captureTokenTrades(
         const candidateBytes = new TextEncoder().encode(JSON.stringify(candidatePayload)).length;
         if (candidateBytes > payloadByteBudget) {
           sizeLimitReached = true;
-          window.hasMore = Boolean(cursor || text(meta.next_cursor));
+          window.hasMore = Boolean(cursor);
           stop = true;
           break;
         }
