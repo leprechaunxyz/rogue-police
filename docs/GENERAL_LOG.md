@@ -1197,3 +1197,12 @@ For each substantive work session, record:
 - Source commit: `2d23b3de0fb497d7378c82476306e4855a306a4c`; test commit: `e097574082eacdc2da394c26a993502e8e29fbbb`.
 - No CI run is currently visible for these two latest commits. Treat the tests as added but not yet executed by CI; do not claim they passed.
 - Vercel redeploy remains blocked by the team's daily deployment API allowance. Cloudflare Workers and production have not been changed.
+
+
+### Preview branch CI trigger investigation — 2026-12-12 09:18 UTC
+
+- Re-checked the GitHub Actions workflow configuration: the CI workflow is active and configured for pushes to `main` and pull-request events. The only Actions run associated with PR #3 remains run [48956074340](https://github.com/leprechaunxyz/rogue-police/actions/runs/48956074340), which completed successfully for the initial isolation-guard commit `0895160e`.
+- The PR head is now `132b4b8d8ff09edd4a399c7ce1e3b51e0e575dea`; follow-up commits `2d23b3de`, `e0975740` and `132b4b8d` have no corresponding Actions runs in the repository run list. Their five new regression tests therefore remain unverified by CI.
+- The only commit status currently reported on the latest head is Vercel's failure: deployment rate limited, retry after 24 hours. No GitHub Actions status is attached to the latest head. The PR was changed from draft to ready-for-review and reopened to try to retrigger PR validation; GitHub still did not create a new run. It remains open and unmerged.
+- This points to an event/automation trigger limitation rather than a failing test result. No local test run was possible from this environment because package installation and GitHub cloning require network access, which is unavailable here. Do not mark the new tests passed until a run on the latest head exists.
+- Vercel Preview remains on the old `558e15e5` build; no deployment was created for the isolation changes. Cloudflare staging and production were not changed.
