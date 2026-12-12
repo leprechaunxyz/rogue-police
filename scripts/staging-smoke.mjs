@@ -513,6 +513,7 @@ if (
   (tradePagination.pageCount ?? 0) !== token.provider.tradePages ||
   (tradePagination.returnedRecordCount ?? 0) !== token.provider.tradeRecords ||
   (tradePagination.complete ?? false) !== token.provider.tradePaginationComplete ||
+  (tradePagination.windowVerified ?? false) !== token.provider.tradeWindowVerified ||
   (tradePagination.pageLimitPerWindow ?? 1) !== token.provider.tradeSampleWindowPageLimit ||
   (tradePagination.sampleWindowsQueried ?? 0) !== token.provider.tradeSampleWindowsQueried ||
   (tradePagination.sampleWindowsUnqueried ?? 0) !== token.provider.tradeSampleWindowsUnqueried ||
