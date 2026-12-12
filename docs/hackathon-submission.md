@@ -6,6 +6,8 @@
 
 **Track:** Analytics, Data & Media
 
+**Hackathon listing:** https://superteam.fun/earn/listing/long-tail-analytics-data-and-media-with-coingecko-data
+
 **Live demo:** https://rogue-police-web-staging.leprechaunxyz.workers.dev/?mint=8VLwJvZyp8pXQtHazQXXYx4U6doBpz3hrvTi9FHDTki5
 
 **Public source:** https://github.com/leprechaunxyz/rogue-police
