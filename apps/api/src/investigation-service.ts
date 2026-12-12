@@ -1390,23 +1390,22 @@ export async function investigateToken(
     );
   }
 
-  // Holder concentration is a distribution signal, not proof of coordination.
-  const distribution = record(holderSummary.distribution_percentage);
-  const top10 = numeric(distribution.top_10);
-  if (top10 !== null) {
-    if (top10 >= 60) {
+  // Use the ten returned holder records directly so the finding and displayed
+  // sample agree; the provider's distribution buckets are rank-based.
+  if (top10HolderConcentrationPct !== null) {
+    if (top10HolderConcentrationPct >= 60) {
       addEvidence(
         finding("holder-top10-concentration", "distribution", "top10-holder-concentration", 70, 0.68, 0.45, "risk"),
         "High top-holder concentration",
-        `CoinGecko reports the top 10% of holders control ${top10.toFixed(2)}% of supply. Holder data is beta and includes exchange and treasury wallets; this is concentration evidence, not proof of collusion.`,
-        "info",
+        `The ten highest-ranked CoinGecko holder records account for ${top10HolderConcentrationPct.toFixed(2)}% of supply. Holder data is beta and can include exchange and treasury wallets; this is concentration evidence, not proof of collusion.`,
+        "top_holders",
       );
-    } else if (top10 <= 20) {
+    } else if (top10HolderConcentrationPct <= 20) {
       addEvidence(
         finding("holder-top10-distribution", "distribution", "top10-holder-concentration", 60, 0.68, 0.45, "reassuring"),
         "Broad top-holder distribution",
-        `CoinGecko reports the top 10% of holders control ${top10.toFixed(2)}% of supply. Holder data is beta and does not establish beneficial ownership.`,
-        "info",
+        `The ten highest-ranked CoinGecko holder records account for ${top10HolderConcentrationPct.toFixed(2)}% of supply. Holder data is beta and does not establish beneficial ownership.`,
+        "top_holders",
       );
     }
   }
