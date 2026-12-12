@@ -1188,3 +1188,12 @@ For each substantive work session, record:
 - Confirmed no Vercel deployment exists yet for commit `0895160e`; latest READY Preview is still the earlier `558e15e5` build. A new deployment is required to load the branch-scoped API origin and the Preview-to-production isolation guard.
 - The team's Vercel free daily deployment API quota remains the blocker. Do not describe the preview as API-integrated until redeployed and verified.
 - Draft PR [#3](https://github.com/leprechaunxyz/rogue-police/pull/3) remains open and unmerged. Cloudflare staging and production are unchanged.
+
+
+### Preview API origin guard made unit-testable — 2026-12-12 09:15 UTC
+
+- Refactored `apps/web/src/lib/worker-proxy.ts` to export a pure `resolveWorkerOrigin` helper. Production deployments select the production API by default; Preview and local development select the local Worker by default; explicit configured origins override either fallback and trailing slashes are normalized.
+- Added `apps/web/src/lib/worker-proxy.test.ts` with five cases covering production, Preview isolation, explicit staging origin, local development, and empty configuration.
+- Source commit: `2d23b3de0fb497d7378c82476306e4855a306a4c`; test commit: `e097574082eacdc2da394c26a993502e8e29fbbb`.
+- No CI run is currently visible for these two latest commits. Treat the tests as added but not yet executed by CI; do not claim they passed.
+- Vercel redeploy remains blocked by the team's daily deployment API allowance. Cloudflare Workers and production have not been changed.
