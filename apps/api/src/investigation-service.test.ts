@@ -631,14 +631,17 @@ describe("investigateToken", () => {
           holders: Array.from({ length: 10 }, (_, index) => ({
             rank: index + 1,
             address: `1111111111111111111111111111111${"123456789A"[index]}`,
-            percentage: "5.5",
+            percentage: "8.5",
           })),
         },
       },
     }));
     const result = await investigateToken(db, client, MINT);
-    expect(result.token.top10HolderConcentrationPct).toBe(55);
+    expect(result.token.top10HolderConcentrationPct).toBe(85);
     expect(result.token.topHoldersSampled).toBe(10);
+    const concentrationFinding = result.evidence.find((item) => item.title === "High top-holder concentration");
+    expect(concentrationFinding?.detail).toContain("85.00%");
+    expect(result.evidence.some((item) => item.title === "Broad top-holder distribution")).toBe(false);
 
     client.getTopHolders = vi.fn(async () => ({
       data: {
