@@ -194,7 +194,7 @@ export interface TokenInvestigationResult {
 const MINT_PATTERN = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
 const METHODOLOGY_CONFIGURATION = {
-  version: "rp-evidence-v2",
+  version: "rp-evidence-v2.1",
   provisional: true,
   concentration: {
     top10RiskAtOrAbovePercent: 60,
@@ -1604,7 +1604,7 @@ export async function investigateToken(
 
   const completeObservationCount = observations.filter((observation) => observation.completeness === "complete").length;
   const providerCoverage = Number((completeObservationCount / calls.length).toFixed(3));
-  const assessment = assessFindings(evidence.map((item) => item.finding));
+  const assessment = assessFindings(evidence.map((item) => item.finding), METHODOLOGY_CONFIGURATION.version);
   if (assessment.verdict === "HEALTHY" && providerCoverage < 0.75) {
     assessment.verdict = "INSUFFICIENT DATA";
     assessment.riskScore = null;
