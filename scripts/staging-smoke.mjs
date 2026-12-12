@@ -376,6 +376,10 @@ if (
   token.provider.poolPages < 1 ||
   !Number.isInteger(token.provider.poolRecords) ||
   typeof token.provider.poolPaginationComplete !== "boolean" ||
+  typeof token.provider.poolRecordsTruncated !== "boolean" ||
+  token.provider.poolPages > 15 ||
+  (token.provider.poolPages === 15 &&
+    (token.provider.poolPaginationComplete !== false || token.provider.poolRecordsTruncated !== true)) ||
   !Number.isInteger(token.provider.holderSampleCount) ||
   typeof token.provider.holderSampleComplete !== "boolean" ||
   !(token.provider.holderTotalCount === null || Number.isInteger(token.provider.holderTotalCount)) ||
