@@ -53,7 +53,7 @@ Open the [live judge demo](https://rogue-police-web-staging.leprechaunxyz.worker
 - [x] README describes CoinGecko API use, Solana use and the hackathon-specific feature
 - [x] .env.example with no committed secrets
 - [x] Visible CoinGecko API attribution
-- [x] Two-minute demo script
+- [x] 2:45-minute demo script
 - [x] Two app visuals in README (full-page live screenshot and a wallet-form detail crop)
 - [ ] Configure Helius API key as a staging Worker secret to enable the live transfer graph
 - [ ] Public demo video link (maximum three minutes)
