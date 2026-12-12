@@ -1,3 +1,11 @@
+### Vercel Preview creation blocked by deployment quota — 2026-12-12 09:03 UTC
+
+- Created isolated branch `preview/sticky-topbar` from main and draft PR [#2](https://github.com/leprechaunxyz/rogue-police/pull/2) to request a Preview build without merging.
+- Vercel project `rogue-police` is linked to this repository. The branch currently has no Vercel Preview deployment; the GitHub check run currently visible is only the repository's own CI.
+- Direct Vercel Preview deployment request was rejected with HTTP 402: the team's `api-deployments-free-per-day` quota is exhausted (more than 100; retry after 24 hours). No settings or billing were changed. No deployment was created by this request.
+- Project SSO protection is enabled for deployments except custom domains. Production deployments remain as-is; no promotion, alias change, or merge was performed.
+- Next: once the Vercel deployment quota resets or the team resolves the plan limit, create a Preview from branch `preview/sticky-topbar` and run the desktop/mobile scroll acceptance checks. Keep issue #1 open.
+
 ### Sticky top bar visual verification attempt rate-limited — 2026-12-12 08:52 UTC
 
 - Inspected the committed layout: `.topbar` is the existing page header inside the main console, with no overflow-clipping ancestor in the global layout rules; its CSS rule is `position: sticky; top: 0; z-index: 100; background: var(--bg)`. The fixed bottom tabs remain a separate navigation element.
