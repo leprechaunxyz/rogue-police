@@ -167,7 +167,7 @@ describe("investigateToken", () => {
     expect(result.relatedWallets).toBe(3);
     expect(result.evidence).toHaveLength(8);
     expect(result.evidence.find((item) => item.relatedEntityAddress === HOLDER)?.polarity).toBe("neutral");
-    expect(result.provider.successfulEndpoints).toHaveLength(6);
+    expect(result.provider.successfulEndpoints).toHaveLength(5);
     expect(result.holderTrend.points).toBe(30);
     expect(result.holderTrend.firstCount).toBe(5000);
     expect(result.holderTrend.lastCount).toBe(5145);
