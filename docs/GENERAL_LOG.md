@@ -1077,3 +1077,15 @@ For each substantive work session, record:
 - README and submission brief include live app, preloaded judge link, public repository, hackathon-specific feature, CoinGecko attribution/use, Solana use, setup and two-minute demo script. One screenshot is present; Superteam requires 2–4 screenshots/GIFs and a public demo video (max 3 minutes). These remain submission tasks.
 - Official Analytics, Data & Media listing: `https://superteam.fun/earn/listing/long-tail-analytics-data-and-media-with-coingecko-data`. Judging criteria: usefulness, meaningful CoinGecko API use, end-to-end execution, Solana integration, design/demo; track emphasis is original and accurate insight worth sharing. Existing baseline requires a distinct feature built during the hackathon. No leaked keys or fabricated results.
 - Browser screenshot capture was rate-limited by Cloudflare Browser Run; no additional screenshot was produced. Production remains untouched.
+
+
+### Staging submission build verified — 2026-12-12 08:02 UTC
+
+- API Worker `rogue-police-api-staging` active version `f2f1fb2f-eec9-4223-b42b-0dc87224b6c2` at 100% traffic; methodology `rp-evidence-v2.1` is deployed.
+- Web Worker `rogue-police-web-staging` active version `ba2afc2a-a2fc-4388-a7cd-554866f1362a` at 100% traffic. Shareable judge link preloads the verified Solana mint and the app waits for secure session/API health before enabling investigation.
+- Fresh browser run after the API deployment rendered the report successfully: 63% provider coverage, 70% evidence coverage, 3 independent evidence domains, -65.32% across 2/30 OHLCV candles, ten highest-ranked holder records sum to 99.99% in an 11-record sample, one supported-pool removal event, revoked mint/freeze authorities, and trade endpoint HTTP 408. UI correctly shows trade data unavailable, not zero; verdict remains INSUFFICIENT DATA with risk and reassuring observations visible.
+- UI presentation fixes deployed: evidence-class labels, risk/counter-evidence verdict summary, honest unavailable metrics, unscored composite risk label, single-snapshot case comparison copy, correct holder trend units and singular pool/liquidity-event grammar.
+- GitHub CI run `48949619207` passed 104 tests, TypeScript, Worker bundle, lint and frontend production build. Cloudflare web build `9b0000ee-5dad-4a0f-9f58-0a4ead8957f4` succeeded and deployed version above. API staging build `c6f31ca3-4e63-4eea-94c8-61b1d59a851a` succeeded and deployed version above.
+- README now includes official hackathon listing, judge quick-start, prefilled live demo URL, CoinGecko/Solana explanations, setup instructions, attribution, full-page live app screenshot and a wallet-form detail crop. Added submission brief `docs/hackathon-submission.md` and two-minute demo script `docs/demo-script.md`.
+- Remaining external submission item: public demo video under three minutes. Script is ready; do not render narration until user approves the script. Complimentary CoinGecko Analyst access claim deadline remains 2026-12-12 23:59 UTC.
+- Production remains untouched; CoinGecko remains the exclusive product data provider.
