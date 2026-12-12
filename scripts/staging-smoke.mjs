@@ -1,4 +1,4 @@
-const smokeVersion = "2026-12-12.31";
+const smokeVersion = "2026-12-12.32";
 const webOrigin = (process.env.RP_STAGING_WEB_ORIGIN ?? "https://rogue-police-web-staging.leprechaunxyz.workers.dev").replace(/\/$/, "");
 const tokenMint = "So11111111111111111111111111111111111111112";
 const observedWallet = "BfZJDayNmQVrKn6uB8djVrTdhofUeSeNj9x4XCBsxg55";
@@ -8,12 +8,22 @@ async function readJson(response) {
 }
 
 async function createSession() {
-  const response = await fetch(webOrigin + "/api/v2/session", {
+  const bootstrap = () => fetch(webOrigin + "/api/v2/session", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: "{}",
+    cache: "no-store",
     signal: AbortSignal.timeout(20_000),
   });
+  let response = await bootstrap();
+  if (response.status === 429) {
+    const retryAfterSeconds = Number(response.headers.get("retry-after"));
+    if (!Number.isFinite(retryAfterSeconds) || retryAfterSeconds < 1 || retryAfterSeconds > 120) {
+      throw new Error("Initial session bootstrap was rate limited without a valid bounded Retry-After.");
+    }
+    await new Promise((resolve) => setTimeout(resolve, (retryAfterSeconds + 1) * 1000));
+    response = await bootstrap();
+  }
   const body = await readJson(response);
   if (!response.ok || body.ok !== true) {
     throw new Error("Session bootstrap failed with HTTP " + response.status);
@@ -401,6 +411,7 @@ const liquidityEvents = token.provider?.liquidityEvents;
 const ohlcvObservation = casePayload?.result?.observations?.find((item) => item.endpoint?.includes("/ohlcv/"));
 const ohlcvPagination = ohlcvObservation?.pagination ?? {};
 const poolPagination = poolObservation?.pagination ?? {};
+const poolCoverageReason = token.provider?.incompleteEndpoints?.find((item) => item.endpoint?.includes("/pools"))?.reason;
 const holderPagination = holderObservation?.pagination ?? {};
 const holderChartPagination = holderChartObservation?.pagination ?? {};
 const tradePagination = tradeObservation?.pagination ?? {};
@@ -485,6 +496,7 @@ if (
   throw new Error("A pool fallback marked as selected was not reflected in the persisted OHLCV source.");
 }
 if (
+  (token.provider.poolPages === 15 && !poolCoverageReason?.includes("15-page collection limit was reached")) ||
   poolPagination.pageCount !== token.provider.poolPages ||
   poolPagination.returnedRecordCount !== token.provider.poolRecords ||
   (holderPagination.sampledHolders ?? 0) !== token.provider.holderSampleCount ||
