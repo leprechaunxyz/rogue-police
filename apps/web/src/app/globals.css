@@ -14,3 +14,7 @@
 .wallet-graph-visual svg{display:block;width:100%;height:auto;max-height:460px}
 .wallet-graph-visual text{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
 .wallet-graph-visual line{vector-effect:non-scaling-stroke}
+
+.secondary-market-panel{margin:14px 0;border-color:#353535;background:#101010}
+.secondary-market-panel .panel-heading span{color:#a8b7ff}
+.secondary-market-panel .detail-row a{color:#a8b7ff;text-decoration:underline;text-underline-offset:3px}
