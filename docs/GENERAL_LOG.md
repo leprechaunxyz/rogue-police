@@ -1027,3 +1027,10 @@ For each substantive work session, record:
 - Commit `21c85659bdf1624fa8819f2a81e7d453d94b90ab` adds a regression test for a 100% close-to-close collapse with five trades across a verified 30-day sample. Sparse trade count is emitted only as a neutral annotation when the 30-day sample is verified; it never contributes to risk scoring.
 - GitHub Actions CI run `48943481601` (run 618) was observed queued, then in progress at the latest check. Unit tests, typecheck, staging Worker bundle, lint and frontend build are not yet verified. No deployment is claimed; production remains untouched.
 - Next gate: resolve any CI failures, verify the regression test and full validation pass, then validate the user-facing report in staging using CoinGecko-backed data only.
+
+
+### CI correction — 2026-12-12
+
+- CI run `48943481601` passed all 103 unit tests (including 28 API investigation-service tests), then failed API TypeScript validation because the shared finding helper's evidence-class parameter excluded `annotation`. The failure was a type-contract mismatch; the new regression test itself passed.
+- Commit `d4470131935835a5873664ceb01e3e6e4569e0c3` widens the helper's evidence-class parameter to the existing `Finding` evidence classes (`observed`, `derived`, `hypothesis`, `annotation`). No scoring semantics were changed.
+- Follow-up CI run `48943558938` (run 620) was observed in progress after the correction. Its unit tests, typecheck, staging bundle, lint and frontend build remain unverified at this log update. No staging deployment is claimed.
