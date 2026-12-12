@@ -359,7 +359,7 @@ async function captureTokenPools(
       hasMore: !complete,
       nextPage: complete ? null : pages.length + 1,
     },
-    completeness: !ok ? "unavailable" : windowVerified ? "complete" : "partial",
+    completeness: !ok ? "unavailable" : complete ? "complete" : "partial",
   };
 }
 
@@ -724,7 +724,7 @@ async function captureLegacyTokenTrades(
       sampleEnd: sampleRange.end,
       sampleSpanSeconds: sampleRange.spanSeconds,
       complete,
-      windowVerified,
+      windowVerified: false,
       hasMore,
       cursorCycleDetected,
       nextCursor: cursor ?? null,
@@ -877,6 +877,7 @@ async function captureTokenTrades(
       sampleEnd: sampleRange.end,
       sampleSpanSeconds: sampleRange.spanSeconds,
       complete,
+      windowVerified,
       hasMore,
       cursorCycleDetected,
       nextCursor: null,
@@ -889,7 +890,7 @@ async function captureTokenTrades(
       rangeStart: new Date(rangeStartSeconds * 1000).toISOString(),
       rangeEnd: new Date(rangeEndSeconds * 1000).toISOString(),
     },
-    completeness: !ok ? "unavailable" : complete ? "complete" : "partial",
+    completeness: !ok ? "unavailable" : windowVerified ? "complete" : "partial",
   };
 }
 
