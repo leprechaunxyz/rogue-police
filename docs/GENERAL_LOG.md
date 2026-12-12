@@ -1,3 +1,10 @@
+### Sticky top bar reported and tracked — 2026-12-12 08:49 UTC
+
+- User reported that the primary top bar scrolls out of view and requested that it remain visible while page content moves underneath.
+- Created GitHub issue [#1 — Keep the top bar sticky while scrolling](https://github.com/leprechaunxyz/rogue-police/issues/1). Acceptance checks cover desktop/mobile, investigation/history scrolling, opaque header background, stacking order and interaction with the fixed bottom navigation.
+- Implementation in progress: apply CSS sticky positioning to the existing `.topbar` with `top: 0`, an opaque page background and a stacking level above scrolling content. No structural markup changes planned.
+- Not yet deployed or visually verified; CI and staging checks remain required. Production untouched.
+
 # Rogue Police — General Engineering Log
 
 This is the version-controlled companion to the **Rogue Police — Project HQ** general engineering log in Notion.
