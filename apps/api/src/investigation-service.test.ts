@@ -88,7 +88,10 @@ function healthyClient(): CoinGeckoTokenSource {
       },
     })),
     getPools: vi.fn(async () => ({
-      data: [{ attributes: { address: "POOL-1", reserve_in_usd: "20000" } }],
+      data: [{
+        attributes: { address: "POOL-1", reserve_in_usd: "20000" },
+        relationships: { base_token: { data: { id: `solana_${MINT}` } } },
+      }],
     })),
     getTopHolders: vi.fn(async () => ({
       data: {
@@ -314,6 +317,57 @@ describe("investigateToken", () => {
     expect(client.getPoolOhlcv).toHaveBeenCalledWith("POOL-1", "day", 1, 30, true);
     expect(result.marketHistory.source).toBe("pool_fallback");
     expect(result.marketHistory.complete).toBe(true);
+  });
+
+  it("selects the highest-liquidity pool with the investigated mint as its base token", async () => {
+    const { db } = fakeDatabase();
+    const client = healthyClient();
+    client.getPools = vi.fn(async () => ({
+      data: [
+        {
+          attributes: { address: "QUOTE-SIDE-POOL", reserve_in_usd: "90000" },
+          relationships: { base_token: { data: { id: "solana-OTHER" } }, quote_token: { data: { id: `solana_${MINT}` } } },
+        },
+        {
+          attributes: { address: "BASE-LOW-LIQUIDITY", reserve_in_usd: "10000" },
+          relationships: { base_token: { data: { id: `solana_${MINT}` } } },
+        },
+        {
+          attributes: { address: "BASE-HIGH-LIQUIDITY", reserve_in_usd: "50000" },
+          relationships: { base_token: { data: { id: `solana_${MINT}` } } },
+        },
+      ],
+    }));
+    client.getTokenOhlcv = vi.fn(async () => {
+      throw new CoinGeckoError("Token OHLCV requires a higher CoinGecko plan.", 403);
+    });
+    client.getPoolOhlcv = vi.fn(async () => ohlcvPayload());
+
+    await investigateToken(db, client, MINT);
+
+    expect(client.getPoolOhlcv).toHaveBeenCalledWith("BASE-HIGH-LIQUIDITY", "day", 1, 30, true);
+    expect(client.getPoolOhlcv).not.toHaveBeenCalledWith("QUOTE-SIDE-POOL", "day", 1, 30, true);
+  });
+
+  it("does not use a quote-side pool as a substitute for the token's own OHLCV", async () => {
+    const { db } = fakeDatabase();
+    const client = healthyClient();
+    client.getPools = vi.fn(async () => ({
+      data: [{
+        attributes: { address: "QUOTE-SIDE-POOL", reserve_in_usd: "90000" },
+        relationships: { base_token: { data: { id: "solana-OTHER" } }, quote_token: { data: { id: `solana_${MINT}` } } },
+      }],
+    }));
+    client.getTokenOhlcv = vi.fn(async () => {
+      throw new CoinGeckoError("Token OHLCV requires a higher CoinGecko plan.", 403);
+    });
+    client.getPoolOhlcv = vi.fn(async () => ohlcvPayload());
+
+    const result = await investigateToken(db, client, MINT);
+
+    expect(client.getPoolOhlcv).not.toHaveBeenCalled();
+    expect(result.marketHistory.source).toBe("unavailable");
+    expect(result.marketHistory.complete).toBe(false);
   });
 
   it("keeps partial token OHLCV as partial without a redundant pool request", async () => {
