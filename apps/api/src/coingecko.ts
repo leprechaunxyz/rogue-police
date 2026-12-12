@@ -27,6 +27,13 @@ export interface TokenTradeRangeOptions {
   tradeVolumeInUsdGreaterThan?: number;
 }
 
+export interface PoolLiquidityEventPaginationOptions {
+  perPage?: number;
+  cursor?: string;
+  kind?: "add" | "remove";
+  volumeInUsdGreaterThan?: number;
+}
+
 export interface WalletPnlPaginationOptions {
   page?: number;
   perPage?: number;
@@ -167,6 +174,24 @@ export class CoinGeckoClient {
     });
     if (includeEmptyIntervals) query.set("include_empty_intervals", "true");
     return this.get<unknown>(`/onchain/networks/solana/pools/${encodeURIComponent(poolAddress)}/ohlcv/${timeframe}?${query}`);
+  }
+
+  getPoolLiquidityEvents(poolAddress: string, options: PoolLiquidityEventPaginationOptions = {}) {
+    if (
+      options.volumeInUsdGreaterThan !== undefined &&
+      (!Number.isFinite(options.volumeInUsdGreaterThan) || options.volumeInUsdGreaterThan <= 0)
+    ) {
+      throw new Error("Liquidity-event USD volume threshold must be a positive number.");
+    }
+    const query = new URLSearchParams({
+      per_page: String(Math.min(50, Math.max(1, Math.floor(options.perPage ?? 50)))),
+    });
+    if (options.cursor) query.set("cursor", options.cursor);
+    if (options.kind) query.set("kind", options.kind);
+    if (options.volumeInUsdGreaterThan !== undefined) {
+      query.set("volume_in_usd_greater_than", String(options.volumeInUsdGreaterThan));
+    }
+    return this.get<unknown>(`/onchain/networks/solana/pools/${encodeURIComponent(poolAddress)}/liquidity_events?${query}`);
   }
 
   getHoldersChart(address: string, days = 30) {
