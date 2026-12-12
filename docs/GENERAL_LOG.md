@@ -1,3 +1,9 @@
+### Sticky top bar visual verification attempt rate-limited — 2026-12-12 08:52 UTC
+
+- Inspected the committed layout: `.topbar` is the existing page header inside the main console, with no overflow-clipping ancestor in the global layout rules; its CSS rule is `position: sticky; top: 0; z-index: 100; background: var(--bg)`. The fixed bottom tabs remain a separate navigation element.
+- Attempted a real desktop (1440×900) and mobile (390×844) Playwright scroll check through Cloudflare Browser Rendering. Cloudflare returned HTTP 429 and a 54,147-second retry delay. Do not retry before that window expires.
+- Therefore computed-position/scroll behaviour, visual overlap and bottom-tab interaction are not runtime-verified. Keep issue #1 open. Staging version #104 remains active at 100% traffic; production untouched.
+
 ### Sticky top bar staging deployment confirmed — 2026-12-12 08:51 UTC
 
 - GitHub Actions run [48954312808](https://github.com/leprechaunxyz/rogue-police/actions/runs/48954312808) completed successfully for commit `c7ffa0d8deb486a3246b4bd3e95ee960d0451196`: unit tests, typecheck, lint, staging Worker bundle/upload and frontend production build all passed.
