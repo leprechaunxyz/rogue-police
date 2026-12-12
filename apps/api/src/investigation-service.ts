@@ -305,7 +305,8 @@ function finding(
 }
 
 const POOL_PAGE_SIZE = 20;
-const POOL_PAGE_LIMIT = 10;
+// CoinGecko allows pagination beyond page 10 on paid Analyst+ plans; keep a bounded 15-page sample.
+const POOL_PAGE_LIMIT = 15;
 
 async function captureTokenPools(
   address: string,
