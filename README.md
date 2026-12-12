@@ -6,13 +6,26 @@ Rogue Police is an evidence-led Solana token and wallet forensic intelligence co
 **Judge demo link (preloaded Solana mint):** https://rogue-police-web-staging.leprechaunxyz.workers.dev/?mint=8VLwJvZyp8pXQtHazQXXYx4U6doBpz3hrvTi9FHDTki5  
 **Hackathon track:** Long Tail — Analytics, Data & Media  
 **Repository:** https://github.com/leprechaunxyz/rogue-police  
-**Demo video:** public 3-minute walkthrough link to be added before submission.
+**Demo video script:** [two-minute judge walkthrough](docs/demo-script.md). A public video URL still needs to be added before final submission.
 
 ## Long Tail hackathon feature (built during 1–15 December 2026)
 
 This repository contains an earlier project baseline. The submission is the distinct Solana forensic-intelligence feature set developed during the Long Tail build window: CoinGecko-backed token and wallet investigations, reproducible evidence-linked case files, transparent endpoint/sample coverage, wallet-to-token relationship exploration, and evidence-led verdicts. The December 12 sparse-market reporting addition specifically ensures that severe observed market deterioration remains visible even when the trade sample is tiny, while low activity stays neutral and cannot independently imply fraud.
 
 The feature is a working investigation tool, not a static report or a restyled Builder Kit recipe. A judge can open the [preloaded live demo](https://rogue-police-web-staging.leprechaunxyz.workers.dev/?mint=8VLwJvZyp8pXQtHazQXXYx4U6doBpz3hrvTi9FHDTki5), run the Solana investigation, inspect the evidence and limitations, reopen the saved case in the same browser session, and export the case evidence as JSON.
+
+## Judge quick start
+
+1. Open the [preloaded live demo](https://rogue-police-web-staging.leprechaunxyz.workers.dev/?mint=8VLwJvZyp8pXQtHazQXXYx4U6doBpz3hrvTi9FHDTki5).
+2. Click **Investigate** to run a fresh CoinGecko-backed Solana token scan.
+3. Read the observed findings separately from evidence coverage, confidence and unavailable sources.
+4. Reopen the saved investigation in the same browser session and export its evidence JSON.
+
+The mint is a reproducible demonstration input, not a pre-written verdict. CoinGecko responses can change between runs; the report must always be read with its retrieval time and coverage limitations.
+
+## Screenshots
+
+![Rogue Police live app with the judge demo mint preloaded](docs/assets/rogue-police-home.png)
 
 ## How CoinGecko API is used
 
