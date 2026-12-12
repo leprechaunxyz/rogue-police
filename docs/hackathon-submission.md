@@ -24,7 +24,7 @@ Long-tail tokens often have thin trading histories, incomplete holder data and r
 
 ## Solution
 
-A user enters a native Solana mint or wallet address. Rogue Police calls CoinGecko's Solana Onchain API server-side, stores source observations and builds a reproducible case. Findings are labelled as observed, derived, hypothesis or neutral annotation; risk and reassuring evidence remain distinct. The assessment exposes provider-response coverage, eligible evidence coverage, confidence and source limitations. Users can follow observed holder/sender relationships into independent wallet investigations, reopen saved cases and export evidence JSON.
+A user enters a native Solana mint or wallet address. Rogue Police calls CoinGecko's Solana Onchain API server-side, stores source observations and builds a reproducible case. Optional secondary providers are separately labelled: DEX Screener supplies a current Solana pair snapshot, while Helius can supply parsed wallet transfers and counterparty edges. Neither secondary source replaces CoinGecko market evidence or affects the CoinGecko-derived risk score. Findings are labelled as observed, derived, hypothesis or neutral annotation; risk and reassuring evidence remain distinct. The assessment exposes provider-response coverage, eligible evidence coverage, confidence and source limitations. Users can follow observed holder/sender relationships into independent wallet investigations, reopen saved cases and export evidence JSON.
 
 ## Hackathon-specific feature
 
@@ -32,11 +32,11 @@ The distinct feature set built during the 1–15 December 2026 window is the Sol
 
 ## CoinGecko API integration
 
-CoinGecko is the exclusive external data provider. The API uses CoinGecko Onchain endpoints for token information, pools, top holders, trades, OHLCV, holder history, supported-pool liquidity events, and wallet balances, trades, transfers and PnL. The API key is kept server-side in Cloudflare Worker secrets. Findings are linked to stored provider observations; missing data is not silently substituted with another provider. The app visibly attributes market and on-chain data to CoinGecko API.
+CoinGecko is the primary market/token data provider. The API uses CoinGecko Onchain endpoints for token information, pools, top holders, trades, OHLCV, holder history, supported-pool liquidity events, and wallet balances, trades, transfers and PnL. The CoinGecko API key is kept server-side in Cloudflare Worker secrets. Findings are linked to stored provider observations; missing data is not silently substituted with another provider. DEX Screener is a separately attributed current-pair snapshot only (no historical OHLCV in its public API reference) and is not scored. Helius Wallet API is a separately attributed optional transfer graph source; its Worker secret must be configured before live wallet transfer edges are available. The app visibly attributes CoinGecko market/token data.
 
 ## Solana integration
 
-Solana is the target network, not a cosmetic label. The product validates native Solana mint and wallet addresses and queries the CoinGecko Onchain solana network for token pools, holders, trades and wallet activity. It is read-only: no wallet signature, custody or transaction execution is required.
+Solana is the target network, not a cosmetic label. The product validates native Solana mint and wallet addresses and queries the CoinGecko Onchain solana network for token pools, holders, trades and wallet activity. Helius Wallet API can optionally enrich wallet history with parsed transfers and counterparties. It is read-only: no wallet signature, custody or transaction execution is required.
 
 ## Verified staging example (12 December 2026)
 
@@ -55,4 +55,5 @@ Open the [live judge demo](https://rogue-police-web-staging.leprechaunxyz.worker
 - [x] Visible CoinGecko API attribution
 - [x] Two-minute demo script
 - [x] Two app visuals in README (full-page live screenshot and a wallet-form detail crop)
+- [ ] Configure Helius API key as a staging Worker secret to enable the live transfer graph
 - [ ] Public demo video link (maximum three minutes)
