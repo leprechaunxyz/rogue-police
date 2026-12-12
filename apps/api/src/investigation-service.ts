@@ -123,6 +123,22 @@ export interface TokenInvestigationResult {
     ohlcvTotalVolumeUsd: number | null;
     ohlcvPriceChangePct: number | null;
     ohlcvZeroVolumeDays: number;
+    liquidityEvents: {
+      poolAddress: string | null;
+      dex: string | null;
+      poolCreatedAt: string | null;
+      poolAgeDays: number | null;
+      poolSelection: string | null;
+      historyAvailableFrom: string;
+      pageCount: number;
+      eventCount: number;
+      addCount: number;
+      removeCount: number;
+      totalVolumeUsd: number;
+      largestRemoveUsd: number | null;
+      complete: boolean;
+      cursorCycleDetected: boolean;
+    };
     poolPages: number;
     poolRecords: number;
     poolPaginationComplete: boolean;
@@ -944,6 +960,24 @@ export async function investigateToken(
   const liquidityEventsCall = await capturePoolLiquidityEvents(poolRows, client);
   if (liquidityEventsCall) calls.push(liquidityEventsCall);
   const byKey = new Map(calls.map((call) => [call.key, call]));
+  const liquidityEventCall = byKey.get("liquidity_events");
+  const liquidityEventPagination = record(liquidityEventCall?.pagination);
+  const liquidityEvents = {
+    poolAddress: text(liquidityEventPagination.poolAddress),
+    dex: text(liquidityEventPagination.dex),
+    poolCreatedAt: text(liquidityEventPagination.poolCreatedAt),
+    poolAgeDays: numeric(liquidityEventPagination.poolAgeDays),
+    poolSelection: text(liquidityEventPagination.poolSelection),
+    historyAvailableFrom: text(liquidityEventPagination.historyAvailableFrom) ?? LIQUIDITY_EVENT_HISTORY_START,
+    pageCount: numeric(liquidityEventPagination.pageCount) ?? 0,
+    eventCount: numeric(liquidityEventPagination.returnedRecordCount) ?? 0,
+    addCount: numeric(liquidityEventPagination.addCount) ?? 0,
+    removeCount: numeric(liquidityEventPagination.removeCount) ?? 0,
+    totalVolumeUsd: numeric(liquidityEventPagination.totalVolumeUsd) ?? 0,
+    largestRemoveUsd: numeric(liquidityEventPagination.largestRemoveUsd),
+    complete: liquidityEventCall?.completeness === "complete",
+    cursorCycleDetected: liquidityEventPagination.cursorCycleDetected === true,
+  };
   const tokenAttrs = attributes(byKey.get("token")?.payload);
   const infoAttrs = attributes(byKey.get("info")?.payload);
   const poolPagination = record(byKey.get("pools")?.pagination);
@@ -1492,6 +1526,7 @@ export async function investigateToken(
         unavailableEndpoints,
         incompleteEndpoints,
         coverage: providerCoverage,
+      liquidityEvents,
         poolPages: poolPagesCount,
         poolRecords,
         poolPaginationComplete,
@@ -1553,6 +1588,7 @@ export async function investigateToken(
       unavailableEndpoints,
       incompleteEndpoints,
       coverage: providerCoverage,
+      liquidityEvents,
       tradePages: tradePages.length,
       tradeRecords: tradeRows.length,
       tradePaginationComplete,
