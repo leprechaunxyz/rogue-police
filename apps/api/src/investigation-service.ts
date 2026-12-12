@@ -954,6 +954,7 @@ export async function investigateToken(
   const poolPayload = initialByKey.get("pools")?.payload;
   const poolPages = array(record(poolPayload).pages);
   const poolRows = poolPages.flatMap((page) => array(record(page).data));
+  const poolAttrs = poolRows.map((item) => record(record(item).attributes));
   const fallbackPoolAddress = poolRows
     .flatMap((item) => {
       const pool = record(item);
