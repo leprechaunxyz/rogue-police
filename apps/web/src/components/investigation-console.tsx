@@ -817,6 +817,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
   const [secondaryMarket, setSecondaryMarket] = useState<DexScreenerMarketSnapshot | null>(null);
   const [secondaryMarketLoading, setSecondaryMarketLoading] = useState(false);
   const [secondaryMarketError, setSecondaryMarketError] = useState("");
+  const [secondaryMarketChecked, setSecondaryMarketChecked] = useState(false);
   const [tokenHistory, setTokenHistory] = useState<TokenHistory | null>(null);
   const [tokenHistoryLoading, setTokenHistoryLoading] = useState(false);
   const [exportingCaseId, setExportingCaseId] = useState<string | null>(null);
@@ -913,6 +914,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
   async function loadSecondaryMarket(tokenAddress: string) {
     setSecondaryMarket(null);
     setSecondaryMarketError("");
+    setSecondaryMarketChecked(false);
     setSecondaryMarketLoading(true);
     try {
       const data = await request(`/api/v2/market-snapshot/${encodeURIComponent(tokenAddress)}`);
@@ -921,6 +923,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
       setSecondaryMarketError(cause instanceof Error ? cause.message : "Secondary market snapshot could not be loaded.");
     } finally {
       setSecondaryMarketLoading(false);
+      setSecondaryMarketChecked(true);
     }
   }
 
@@ -1263,7 +1266,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           <div><p className="micro-label">ASSET UNDER INVESTIGATION</p><h3>{result.token.name} <span>{result.token.symbol}</span></h3><p className="address">{result.token.address}</p></div>
           <div className="asset-price"><strong>{money(result.token.price_usd)}</strong><span>Current observed price</span></div>
         </div>
-        {(secondaryMarketLoading || secondaryMarketError || secondaryMarket) && <article className="panel secondary-market-panel">
+        {(secondaryMarketLoading || secondaryMarketError || secondaryMarket || secondaryMarketChecked) && <article className="panel secondary-market-panel">
           <div className="panel-heading"><h3>Secondary market snapshot</h3><span>DEX Screener · not scored</span></div>
           {secondaryMarketLoading && <p className="muted">Checking a secondary Solana market-data source…</p>}
           {secondaryMarketError && <p className="muted">Secondary market snapshot unavailable: {secondaryMarketError}</p>}
