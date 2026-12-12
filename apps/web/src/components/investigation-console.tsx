@@ -389,7 +389,15 @@ function v2Display(result: V2TokenResult): Investigation {
     verdict: assessment.verdict,
     verdict_reason: assessment.criticalFindings.length
       ? "A critical supported finding overrides reassuring indicators."
-      : assessment.limitations[0] ?? "Evidence-led assessment from available CoinGecko observations.",
+      : [
+          result.evidence.some((item) => item.polarity === "risk")
+            ? `Observed risk: ${result.evidence.filter((item) => item.polarity === "risk").slice(0, 3).map((item) => item.title).join("; ")}.`
+            : "",
+          result.evidence.some((item) => item.polarity === "reassuring")
+            ? `Reassuring observations: ${result.evidence.filter((item) => item.polarity === "reassuring").slice(0, 3).map((item) => item.title).join("; ")}.`
+            : "",
+          assessment.limitations[0] ?? "Evidence-led assessment from available CoinGecko observations.",
+        ].filter(Boolean).join(" "),
     composite_risk_score: assessment.riskScore,
     token_risk_score: null,
     network_risk_score: null,
