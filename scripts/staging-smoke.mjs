@@ -1,4 +1,4 @@
-const smokeVersion = "2026-12-11.27";
+const smokeVersion = "2026-12-12.28";
 const webOrigin = (process.env.RP_STAGING_WEB_ORIGIN ?? "https://rogue-police-web-staging.leprechaunxyz.workers.dev").replace(/\/$/, "");
 const tokenMint = "So11111111111111111111111111111111111111112";
 const observedWallet = "BfZJDayNmQVrKn6uB8djVrTdhofUeSeNj9x4XCBsxg55";
@@ -215,23 +215,23 @@ if (
   throw new Error("Recurring-seller evidence is missing its time-window basis or neutral attribution disclaimers.");
 }
 
-const tradeCoverageReason = token.provider?.incompleteEndpointDetails?.find(
+const tradeCoverageReason = token.provider?.incompleteEndpoints?.find(
   (item) => item.endpoint?.includes("/trades/range"),
 )?.reason;
-const ohlcvCoverageReason = token.provider?.incompleteEndpointDetails?.find(
+const ohlcvCoverageReason = token.provider?.incompleteEndpoints?.find(
   (item) => item.endpoint?.includes("/ohlcv"),
 )?.reason;
 if (
-  !tradeCoverageReason?.includes("10 time-stratified 3-day windows") ||
-  !tradeCoverageReason?.includes("10 windows have additional cursor pages")
+  !tradeCoverageReason ||
+  !/Retrieved \\d+ trades across 10 time-stratified 3-day windows; \\d+ windows? have additional cursor pages; observed span (\\d+|unknown) seconds; full 30-day coverage is not verified\\./.test(tradeCoverageReason)
 ) {
-  throw new Error("Trade incomplete-endpoint diagnostics do not explain the live bounded sample.");
+  throw new Error("Trade incomplete-endpoint diagnostics do not explain the live bounded sample: " + (tradeCoverageReason ?? "missing"));
 }
 if (
-  !ohlcvCoverageReason?.includes("3 OHLCV candles") ||
-  !ohlcvCoverageReason?.includes("30-day price history is not verified")
+  !ohlcvCoverageReason ||
+  !/^Returned \\d+ OHLCV candles for a 30-day request; full 30-day price history is not verified\\.$/.test(ohlcvCoverageReason)
 ) {
-  throw new Error("OHLCV incomplete-endpoint diagnostics do not explain the live candle limit.");
+  throw new Error("OHLCV incomplete-endpoint diagnostics do not explain the live candle limit: " + (ohlcvCoverageReason ?? "missing"));
 }
 
 const isolatedHistory = await apiRequest("/api/v2/history", secondCookie);
