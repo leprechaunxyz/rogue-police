@@ -1124,3 +1124,12 @@ For each substantive work session, record:
 - Revised the demo script to cover bottom tabs, consolidated data gaps, secondary market snapshot, and an optional Helius graph segment. The video remains unrecorded.
 - The Helius secret is still not configured. Live transfer counterparties will not appear until the user creates a free Helius key and adds it to the staging API Worker as `HELIUS_API_KEY`. DEX Screener requires no key.
 - No post-deploy interactive browser smoke test was possible because the browser automation service remains rate-limited. Deployment and CI are confirmed; browser behavior should still be checked manually. Production remains untouched.
+
+
+### Latest staging build active — 2026-12-12 08:21 UTC
+
+- Follow-on Cloudflare web build for commit `fbf0451c` completed successfully and deployed as version `3c37d2ca-690e-435f-a2b5-fdd2f615eea6` at 100% traffic. It includes the explicit empty state when DEX Screener returns no eligible base-token pair.
+- API staging remains version `0d610929-db06-49cd-a0fe-ab8d418b98a7` at 100% traffic. Both staging Workers are on the intended release line.
+- Latest UI commit CI run `48951502458` passed tests, typecheck, API bundle, lint and frontend build.
+- Demo script updated to a 2:45-minute walkthrough. Public recording remains pending.
+- Browser automation remains rate-limited, so deployment is verified but a new interactive browser smoke test has not been completed.
