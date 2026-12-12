@@ -802,7 +802,27 @@ describe("investigateToken", () => {
     const result = await investigateToken(db, client, MINT);
 
     expect(result.activity.paginationComplete).toBe(false);
+    expect(result.activity.recordsTruncated).toBe(false);
+    expect(result.provider.tradeRecordsTruncated).toBe(false);
     expect(result.provider.unavailableEndpoints.some((item) => item.endpoint.includes("/trades"))).toBe(true);
+  });
+
+  it("does not report more trade pages when the CoinGecko range request times out", async () => {
+    const { db } = fakeDatabase();
+    const client = healthyClient();
+    client.getTokenTradesRange = vi.fn(async () => {
+      throw new CoinGeckoError("CoinGecko request failed with HTTP 408.", 408);
+    });
+
+    const result = await investigateToken(db, client, MINT);
+
+    expect(result.activity.tradeCount).toBe(0);
+    expect(result.activity.paginationComplete).toBe(false);
+    expect(result.activity.recordsTruncated).toBe(false);
+    expect(result.provider.tradeRecordsTruncated).toBe(false);
+    expect(result.provider.unavailableEndpoints.some((item) =>
+      item.endpoint.includes("/trades") && item.status === 408
+    )).toBe(true);
   });
 
   it("marks plan-restricted top-holder data unavailable without inventing holder wallets", async () => {
