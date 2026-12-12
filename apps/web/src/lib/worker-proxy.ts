@@ -1,6 +1,10 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 
-const WORKER_ORIGIN = (process.env.ROGUE_POLICE_API_URL ?? "https://rogue-police-api.leprechaunxyz.workers.dev").replace(/\/$/, "");
+// Keep Vercel Preview isolated: never silently send preview traffic to the production API.
+const DEFAULT_WORKER_ORIGIN = process.env.VERCEL_ENV === "production"
+  ? "https://rogue-police-api.leprechaunxyz.workers.dev"
+  : "http://127.0.0.1:8787";
+const WORKER_ORIGIN = (process.env.ROGUE_POLICE_API_URL ?? DEFAULT_WORKER_ORIGIN).replace(/\/$/, "");
 
 async function getProxySecret(): Promise<string | undefined> {
   try {
