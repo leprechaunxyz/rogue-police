@@ -1206,3 +1206,12 @@ For each substantive work session, record:
 - Commit: `0895160e91085b7b5f69a499f0cb87f54010776b`. Draft PR [#3](https://github.com/leprechaunxyz/rogue-police/pull/3) opened for review; it has not been merged.
 - GitHub Actions CI run `48956074340` is in progress. No new Vercel deployment has appeared for the updated commit; Vercel's deployment quota currently blocks the redeploy required to apply the branch-scoped variable and validate the guard at runtime.
 - Do not use the earlier READY Preview to run investigations: it was built before the branch-scoped staging API origin was added and before the isolation guard commit. It is only a rendered landing-page preview at present.
+
+
+### Architecture and deployment documentation reconciled — 2026-12-12 09:21 UTC
+
+- Updated `README.md` to state that Cloudflare staging remains the canonical live/demo environment and that Vercel is currently an isolated Preview experiment pointed at the Cloudflare staging API. The Preview is not considered usable until a fresh deployment and runtime smoke test are confirmed; no production promotion is part of this work.
+- Updated `docs/architecture.md` to reflect the implemented provider boundaries: CoinGecko remains the primary/scored market-token provider; DEX Screener is a separately attributed current-pair snapshot excluded from scoring; Helius is a separately attributed optional transfer/counterparty source excluded from token risk scoring. Removed obsolete statements prohibiting those integrations and corrected Preview deployment safety language.
+- Main commits: `0022a96f75165ef65f01fe7ccae4beda9a01b087` (README) and `09f38e330d3761a8072288decd9931cbd6899a5a` (architecture). GitHub Actions runs `48957184765` and `48957193879` were created for these pushes; first was in progress and second queued at log time. No test result is claimed yet.
+- Independently checked Cloudflare API staging bindings: `HELIUS_API_KEY` and `COINGECKO_API_KEY` secret bindings exist; the misspelled `HELUIS_API_KEY` binding has been removed. Secret values remain write-only; this verifies binding names, not provider authentication or live transfer retrieval.
+- Cloudflare staging active versions remain API #66 (`593e755c-21ef-45dd-ad3b-3f928168ad96`) and web #104 (`e96271a0-c43d-43b4-9725-1ec47591ba8b`), each at 100% traffic. No staging deployment or production change was performed during this documentation update.
