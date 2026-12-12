@@ -31,10 +31,16 @@ export interface CoinGeckoTokenSource {
     includeAnomalous?: boolean;
     tradeVolumeInUsdGreaterThan?: number;
   }): Promise<unknown>;
+  getPoolLiquidityEvents?(poolAddress: string, options?: {
+    perPage?: number;
+    cursor?: string;
+    kind?: "add" | "remove";
+    volumeInUsdGreaterThan?: number;
+  }): Promise<unknown>;
 }
 
 interface ProviderCall {
-  key: "token" | "info" | "pools" | "top_holders" | "holders_chart" | "ohlcv" | "trades";
+  key: "token" | "info" | "pools" | "top_holders" | "holders_chart" | "ohlcv" | "trades" | "liquidity_events";
   endpoint: string;
   ok: boolean;
   payload: unknown;
@@ -766,6 +772,132 @@ async function captureTokenTrades(
   };
 }
 
+const LIQUIDITY_EVENT_SUPPORTED_DEXES = new Set(["pumpswap", "meteora-damm-v2"]);
+const LIQUIDITY_EVENT_MAX_PAGES = 3;
+const LIQUIDITY_EVENT_HISTORY_START = "2026-05";
+
+async function capturePoolLiquidityEvents(
+  poolRows: unknown[],
+  client: CoinGeckoTokenSource,
+): Promise<ProviderCall | null> {
+  if (!client.getPoolLiquidityEvents) return null;
+  const candidates = poolRows.flatMap((item) => {
+    const pool = record(item);
+    const attrs = record(pool.attributes);
+    const dex = text(record(record(pool.relationships).dex).data
+      ? record(record(record(pool.relationships).dex).data).id
+      : null);
+    const address = text(attrs.address);
+    const createdAt = text(attrs.pool_created_at);
+    const createdAtMs = createdAt ? Date.parse(createdAt) : Number.NaN;
+    const ageDays = Number.isFinite(createdAtMs)
+      ? Math.max(0, Math.floor((Date.now() - createdAtMs) / 86_400_000))
+      : null;
+    const sells = numeric(record(record(attrs.transactions).h24).sells) ?? 0;
+    if (
+      !address ||
+      !createdAt ||
+      ageDays === null ||
+      sells < 1 ||
+      !dex ||
+      !LIQUIDITY_EVENT_SUPPORTED_DEXES.has(dex)
+    ) return [];
+    return [{ address, createdAt, ageDays, sells, dex }];
+  });
+  if (candidates.length === 0) return null;
+  const ageQualified = candidates.filter((pool) => pool.ageDays >= 29);
+  const pool = (ageQualified.length > 0 ? ageQualified : candidates)
+    .sort((a, b) =>
+      ageQualified.length > 0
+        ? b.sells - a.sells || b.ageDays - a.ageDays
+        : b.ageDays - a.ageDays || b.sells - a.sells
+    )[0];
+  const selection = ageQualified.length > 0
+    ? "supported_pool_with_29d_age_and_observed_sells"
+    : "oldest_supported_pool_with_observed_sells_age_limited";
+  const endpoint = `/onchain/networks/solana/pools/${pool.address}/liquidity_events?per_page=50`;
+  const pages: unknown[] = [];
+  const seenCursors = new Set<string>();
+  let cursor: string | undefined;
+  let nextCursor: string | null = null;
+  let cursorCycleDetected = false;
+  try {
+    for (let page = 0; page < LIQUIDITY_EVENT_MAX_PAGES; page += 1) {
+      const payload = await client.getPoolLiquidityEvents(pool.address, {
+        perPage: 50,
+        ...(cursor ? { cursor } : {}),
+      });
+      const data = record(payload).data;
+      if (!Array.isArray(data)) throw new Error("CoinGecko liquidity-event response is missing its data array.");
+      pages.push(payload);
+      nextCursor = text(record(record(payload).meta).next_cursor);
+      if (!nextCursor) break;
+      if (seenCursors.has(nextCursor)) {
+        cursorCycleDetected = true;
+        break;
+      }
+      seenCursors.add(nextCursor);
+      cursor = nextCursor;
+    }
+    const events = pages.flatMap((page) => array(record(page).data));
+    const addEvents = events.filter((event) => text(record(record(event).attributes).kind) === "add");
+    const removeEvents = events.filter((event) => text(record(record(event).attributes).kind) === "remove");
+    const volumes = events.map((event) => numeric(record(record(event).attributes).volume_in_usd)).filter((value): value is number => value !== null);
+    const removeVolumes = removeEvents.map((event) => numeric(record(record(event).attributes).volume_in_usd)).filter((value): value is number => value !== null);
+    const hasMore = Boolean(nextCursor) && !cursorCycleDetected;
+    const complete = !hasMore && !cursorCycleDetected;
+    return {
+      key: "liquidity_events",
+      endpoint,
+      ok: true,
+      payload: { pages },
+      pagination: {
+        poolAddress: pool.address,
+        dex: pool.dex,
+        poolCreatedAt: pool.createdAt,
+        poolAgeDays: pool.ageDays,
+        poolSelection: selection,
+        historyAvailableFrom: LIQUIDITY_EVENT_HISTORY_START,
+        pageCount: pages.length,
+        pageLimit: LIQUIDITY_EVENT_MAX_PAGES,
+        returnedRecordCount: events.length,
+        addCount: addEvents.length,
+        removeCount: removeEvents.length,
+        totalVolumeUsd: Number(volumes.reduce((sum, value) => sum + value, 0).toFixed(2)),
+        largestRemoveUsd: removeVolumes.length ? Number(Math.max(...removeVolumes).toFixed(2)) : null,
+        complete,
+        hasMore,
+        cursorCycleDetected,
+        nextCursor: hasMore ? nextCursor : null,
+      },
+      completeness: complete ? "complete" : "partial",
+    };
+  } catch (error) {
+    return {
+      key: "liquidity_events",
+      endpoint,
+      ok: false,
+      payload: null,
+      errorStatus: error instanceof CoinGeckoError ? error.status : 0,
+      errorMessage: error instanceof Error ? error.message : "CoinGecko liquidity-event request failed.",
+      pagination: {
+        poolAddress: pool.address,
+        dex: pool.dex,
+        poolCreatedAt: pool.createdAt,
+        poolAgeDays: pool.ageDays,
+        poolSelection: selection,
+        historyAvailableFrom: LIQUIDITY_EVENT_HISTORY_START,
+        pageCount: pages.length,
+        pageLimit: LIQUIDITY_EVENT_MAX_PAGES,
+        returnedRecordCount: pages.reduce((sum, page) => sum + array(record(page).data).length, 0),
+        complete: false,
+        hasMore: Boolean(cursor),
+      },
+      completeness: "unavailable",
+    };
+  }
+}
+
 async function capture(
   key: ProviderCall["key"],
   endpoint: string,
@@ -809,6 +941,8 @@ export async function investigateToken(
   const poolAttrs = poolRows.map((item) => record(record(item).attributes));
   const fallbackPoolAddress = text(poolAttrs[0]?.address) ?? null;
   calls.push(await captureTokenOhlcv(mint, client, fallbackPoolAddress));
+  const liquidityEventsCall = await capturePoolLiquidityEvents(poolRows, client);
+  if (liquidityEventsCall) calls.push(liquidityEventsCall);
   const byKey = new Map(calls.map((call) => [call.key, call]));
   const tokenAttrs = attributes(byKey.get("token")?.payload);
   const infoAttrs = attributes(byKey.get("info")?.payload);
@@ -1309,7 +1443,9 @@ export async function investigateToken(
                 : `Retrieved ${tradeRecords} trades across ${tradePages.length} legacy cursor pages; full 30-day coverage is not verified.`
               : call.key === "ohlcv"
                 ? `Returned ${ohlcvPoints.length} OHLCV candles for a 30-day request; full 30-day price history is not verified.`
-                : "Endpoint returned incomplete or bounded data.",
+                : call.key === "liquidity_events"
+                  ? `Retrieved ${numeric(record(call.pagination).returnedRecordCount) ?? 0} liquidity events across ${numeric(record(call.pagination).pageCount) ?? 0} cursor pages; the bounded sample has more pages or a cursor cycle.`
+                  : "Endpoint returned incomplete or bounded data.",
     }));
   const successfulEndpoints = calls
     .filter((call, index) => call.ok && observations[index].completeness === "complete")
