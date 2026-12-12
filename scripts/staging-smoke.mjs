@@ -223,7 +223,7 @@ const ohlcvCoverageReason = token.provider?.incompleteEndpoints?.find(
 )?.reason;
 if (
   !tradeCoverageReason ||
-  !/Retrieved \\d+ trades across 10 time-stratified 3-day windows; \\d+ windows? have additional cursor pages; observed span (\\d+|unknown) seconds; full 30-day coverage is not verified\\./.test(tradeCoverageReason)
+  !/Retrieved \\d+ trades across 10 time-stratified 3-day windows; \\d+ windows? (?:has|have) additional cursor pages; observed span (\\d+|unknown) seconds; full 30-day coverage is not verified\\./.test(tradeCoverageReason)
 ) {
   throw new Error("Trade incomplete-endpoint diagnostics do not explain the live bounded sample: " + (tradeCoverageReason ?? "missing"));
 }
