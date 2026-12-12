@@ -2,6 +2,42 @@
 
 Rogue Police is an evidence-led Solana token and wallet forensic intelligence console. It collects CoinGecko observations, derives transparent measurements, connects observed entities, stores reproducible investigation cases, and reports a verdict only when evidence quality and coverage justify one.
 
+**Live staging app:** https://rogue-police-web-staging.leprechaunxyz.workers.dev  
+**Hackathon track:** Long Tail — Analytics, Data & Media  
+**Repository:** https://github.com/leprechaunxyz/rogue-police  
+**Demo video:** public 3-minute walkthrough link to be added before submission.
+
+## Long Tail hackathon feature (built during 1–15 December 2026)
+
+This repository contains an earlier project baseline. The submission is the distinct Solana forensic-intelligence feature set developed during the Long Tail build window: CoinGecko-backed token and wallet investigations, reproducible evidence-linked case files, transparent endpoint/sample coverage, wallet-to-token relationship exploration, and evidence-led verdicts. The December 12 sparse-market reporting addition specifically ensures that severe observed market deterioration remains visible even when the trade sample is tiny, while low activity stays neutral and cannot independently imply fraud.
+
+The feature is a working investigation tool, not a static report or a restyled Builder Kit recipe. A judge can open the live app, paste a Solana mint, run an investigation, inspect the evidence and limitations, reopen the saved case in the same browser session, and export the case evidence as JSON.
+
+## How CoinGecko API is used
+
+CoinGecko is the product's exclusive external data provider. The server-side API calls CoinGecko Onchain endpoints for Solana token market data and metadata, pools, top holders, trades, OHLCV, historical holder counts, liquidity events, and wallet balances, trades, transfers and PnL. Each response is retained as a provenance-bearing observation with endpoint, retrieval time, payload, pagination and completeness metadata. Derived measurements and findings are linked to those observations; unavailable data is labelled unavailable rather than silently substituted or fabricated.
+
+The CoinGecko API key is stored only as a Cloudflare Worker secret. It is never shipped to the browser or committed to the repository. Visible market and on-chain data is attributed in the app as “Powered by CoinGecko API”.
+
+## How Solana is used
+
+The product accepts native Solana token mint addresses and Solana wallet addresses. It queries CoinGecko's Solana Onchain network endpoints (`solana`) to inspect token pools, holder records, trade activity and wallet balances/trades/transfers/PnL. Wallet addresses discovered in token evidence can be opened as independent wallet investigations and linked back to saved token cases. The product is read-only: it does not request signatures, custody assets or execute trades.
+
+## What was built in the hackathon window
+
+- A Solana-specific token investigation workflow using CoinGecko Onchain data.
+- Independent Solana wallet investigations and observed wallet-to-token relationship links.
+- Persistent, session-isolated case files with raw source observations, evidence records, snapshots, audit events, history and JSON export.
+- Explicit pagination, source completeness, sample-window and evidence-coverage reporting for bounded CoinGecko data.
+- A provisional evidence aggregation model separating observed facts, derived measurements, hypotheses and neutral annotations.
+- December 12 sparse-market reporting: severe CoinGecko OHLCV drawdowns are surfaced as market-risk evidence even when few trades are observed; low activity is a separate neutral annotation, not proof of fraud or a rug pull.
+
+The risk methodology is provisional, not an empirically calibrated probability model. The app does not claim to prove a rug pull from a price collapse or a small trade sample.
+
+## Demo walkthrough
+
+The final public demo video (maximum 3 minutes) will show: (1) opening the live app; (2) investigating a Solana mint; (3) reading the market-history and sparse-activity evidence separately from confidence and coverage; (4) inspecting missing/unavailable sources and wallet relationships; and (5) reopening/exporting the saved case. A public video URL must be added here before the Superteam Earn submission is considered complete.
+
 ## Product boundaries
 
 - **Chain:** Solana only.
