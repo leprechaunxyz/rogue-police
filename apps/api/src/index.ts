@@ -1,4 +1,5 @@
 import { CoinGeckoClient } from "./coingecko";
+import { getHeliusWalletGraph, HeliusApiError } from "./helius";
 import { investigateToken, isValidSolanaMint } from "./investigation-service";
 import { enforceScanRateLimit, enforceSessionCreationRateLimit } from "./rate-limit";
 import { resolveTrustedClientIp } from "./trusted-client-ip";
@@ -9,6 +10,7 @@ export interface WorkerEnv {
   APP_ORIGIN?: string;
   DB?: D1Database;
   COINGECKO_API_KEY?: string;
+  HELIUS_API_KEY?: string;
   ROGUE_POLICE_PROXY_SECRET?: string;
 }
 
@@ -176,10 +178,25 @@ const worker = {
       const requestedLimit = Number(url.searchParams.get("limit") ?? 50);
       const limit = Number.isFinite(requestedLimit) ? Math.min(200, Math.max(1, Math.floor(requestedLimit))) : 50;
       try {
-        const result = await getWalletGraph(env.DB, graphWalletAddress, clientId, limit);
+        const result = env.HELIUS_API_KEY
+          ? await getHeliusWalletGraph(graphWalletAddress, env.HELIUS_API_KEY)
+          : {
+              ...(await getWalletGraph(env.DB, graphWalletAddress, clientId, limit)),
+              source: "saved_cases" as const,
+              nodes: [],
+              edges: [],
+              transferCount: 0,
+              pageCount: 0,
+              paginationComplete: false,
+              recordsTruncated: false,
+            };
         return json({ result }, 200, cors);
-      } catch {
-        return json({ error: { code: "WALLET_GRAPH_UNAVAILABLE", message: "Wallet graph could not be loaded." } }, 500, cors);
+      } catch (error) {
+        const status = error instanceof HeliusApiError ? 502 : 500;
+        const message = error instanceof HeliusApiError
+          ? error.message
+          : "Wallet graph could not be loaded.";
+        return json({ error: { code: "WALLET_GRAPH_UNAVAILABLE", message } }, status, cors);
       }
     }
 
