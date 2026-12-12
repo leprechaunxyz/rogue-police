@@ -32,13 +32,13 @@ The mint is a reproducible demonstration input, not a pre-written verdict. CoinG
 
 ## How CoinGecko API is used
 
-CoinGecko is the product's exclusive external data provider. The server-side API calls CoinGecko Onchain endpoints for Solana token market data and metadata, pools, top holders, trades, OHLCV, historical holder counts, liquidity events, and wallet balances, trades, transfers and PnL. Each response is retained as a provenance-bearing observation with endpoint, retrieval time, payload, pagination and completeness metadata. Derived measurements and findings are linked to those observations; unavailable data is labelled unavailable rather than silently substituted or fabricated.
+CoinGecko is the primary market and token-intelligence data provider. The server-side API calls CoinGecko Onchain endpoints for Solana token market data and metadata, pools, top holders, trades, OHLCV, historical holder counts, liquidity events, and wallet balances, trades, transfers and PnL. Each response is retained as a provenance-bearing observation with endpoint, retrieval time, payload, pagination and completeness metadata. Derived measurements and findings are linked to those observations; unavailable data is labelled unavailable rather than silently substituted or fabricated.
 
 The CoinGecko API key is stored only as a Cloudflare Worker secret. It is never shipped to the browser or committed to the repository. Visible market and on-chain data is attributed in the app as “Powered by CoinGecko API”.
 
 ## How Solana is used
 
-The product accepts native Solana token mint addresses and Solana wallet addresses. It queries CoinGecko's Solana Onchain network endpoints (`solana`) to inspect token pools, holder records, trade activity and wallet balances/trades/transfers/PnL. Wallet addresses discovered in token evidence can be opened as independent wallet investigations and linked back to saved token cases. The product is read-only: it does not request signatures, custody assets or execute trades.
+The product accepts native Solana token mint addresses and Solana wallet addresses. CoinGecko's Solana Onchain network endpoints (`solana`) supply token markets, pools, holder records, trade activity and the primary wallet profile/PnL observations. An optional Helius Wallet API integration supplements wallet history with parsed transfer counterparties and a transfer graph; Helius data is visibly labelled as a secondary source and is not used to fill CoinGecko market fields or affect CoinGecko-derived risk scoring. Wallet addresses discovered in token evidence can be opened as independent wallet investigations. The product is read-only: it does not request signatures, custody assets or execute trades.
 
 ## What was built in the hackathon window
 
@@ -58,14 +58,15 @@ The final public demo video (maximum 3 minutes) will show: (1) opening the live 
 ## Product boundaries
 
 - **Chain:** Solana only.
-- **External data provider:** CoinGecko only. Do not add RPC providers, Helius, Solscan, Birdeye, or alternate market-data sources.
+- **Primary market/token provider:** CoinGecko. Its data remains central to token analysis and verdicts.
+- **Optional wallet enrichment:** Helius Wallet API for parsed Solana transfers and counterparties only. It is attributed separately, never substituted for CoinGecko market data, and excluded from the CoinGecko risk score.
 - **Frontend:** Next.js + React.
 - **API:** Cloudflare Workers.
 - **Persistence:** Cloudflare D1.
 - **Source and engineering record:** GitHub and the existing Notion Project HQ.
 - **Deployment:** Cloudflare only. Vercel is not used.
 
-CoinGecko supplies source observations; Rogue Police owns the methodology, evidence model, derived metrics, persistence, graph relationships, investigation history and verdict logic.
+CoinGecko supplies primary market/token observations; Helius optionally supplies labelled transfer observations for the wallet graph. Rogue Police owns the methodology, evidence model, derived metrics, persistence, investigation history and verdict logic.
 
 ## Implemented investigation workflows
 
@@ -120,7 +121,9 @@ Next.js API route proxy
         v
 Cloudflare API Worker
         |
-        +---- CoinGecko API (exclusive external provider)
+        +---- CoinGecko API (primary market/token intelligence)
+        |
+        +---- Helius Wallet API (optional, secondary transfer graph)
         |
         v
 Cloudflare D1
