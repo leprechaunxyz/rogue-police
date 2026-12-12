@@ -221,6 +221,74 @@ describe("investigateToken", () => {
     expect(result.provider.incompleteEndpoints.some((item) => item.endpoint.includes("/pools"))).toBe(true);
   });
 
+  it("selects an age-qualified supported pool and captures cursor-paginated liquidity events", async () => {
+    const { db } = fakeDatabase();
+    const client = healthyClient();
+    const created = (daysAgo: number) => new Date(Date.now() - daysAgo * 86_400_000).toISOString();
+    client.getPools = vi.fn(async () => ({
+      data: [
+        {
+          attributes: { address: "NEW-POOL", pool_created_at: created(2), transactions: { h24: { sells: 5000 } } },
+          relationships: { dex: { data: { id: "pumpswap" } } },
+        },
+        {
+          attributes: { address: "OLD-POOL", pool_created_at: created(45), transactions: { h24: { sells: 100 } } },
+          relationships: { dex: { data: { id: "pumpswap" } } },
+        },
+        {
+          attributes: { address: "UNSUPPORTED-OLD-POOL", pool_created_at: created(90), transactions: { h24: { sells: 9000 } } },
+          relationships: { dex: { data: { id: "raydium-clmm" } } },
+        },
+      ],
+    }));
+    const liquidity = vi.fn(async (_poolAddress: string, options?: { perPage?: number; cursor?: string }) =>
+      options?.cursor
+        ? { data: [{ attributes: { kind: "remove", volume_in_usd: "4500" } }], meta: { next_cursor: null } }
+        : { data: [{ attributes: { kind: "add", volume_in_usd: "2000" } }], meta: { next_cursor: "cursor-2" } },
+    );
+    client.getPoolLiquidityEvents = liquidity;
+
+    const result = await investigateToken(db, client, MINT);
+
+    expect(liquidity).toHaveBeenCalledTimes(2);
+    expect(liquidity.mock.calls[0][0]).toBe("OLD-POOL");
+    expect(liquidity.mock.calls[0][1]).toEqual({ perPage: 50 });
+    expect(liquidity.mock.calls[1][1]).toEqual({ perPage: 50, cursor: "cursor-2" });
+    expect(result.provider.liquidityEvents.poolAddress).toBe("OLD-POOL");
+    expect(result.provider.liquidityEvents.dex).toBe("pumpswap");
+    expect(result.provider.liquidityEvents.poolSelection).toBe("supported_pool_with_29d_age_and_observed_sells");
+    expect(result.provider.liquidityEvents.pageCount).toBe(2);
+    expect(result.provider.liquidityEvents.eventCount).toBe(2);
+    expect(result.provider.liquidityEvents.addCount).toBe(1);
+    expect(result.provider.liquidityEvents.removeCount).toBe(1);
+    expect(result.provider.liquidityEvents.totalVolumeUsd).toBe(6500);
+    expect(result.provider.liquidityEvents.largestRemoveUsd).toBe(4500);
+    expect(result.provider.liquidityEvents.complete).toBe(true);
+  });
+
+  it("does not query liquidity events for unsupported or unsampled pool DEXes", async () => {
+    const { db } = fakeDatabase();
+    const client = healthyClient();
+    client.getPools = vi.fn(async () => ({
+      data: [{
+        attributes: {
+          address: "UNSUPPORTED-POOL",
+          pool_created_at: new Date(Date.now() - 60 * 86_400_000).toISOString(),
+          transactions: { h24: { sells: 100 } },
+        },
+        relationships: { dex: { data: { id: "raydium-clmm" } } },
+      }],
+    }));
+    const liquidity = vi.fn(async () => ({ data: [], meta: { next_cursor: null } }));
+    client.getPoolLiquidityEvents = liquidity;
+
+    const result = await investigateToken(db, client, MINT);
+
+    expect(liquidity).not.toHaveBeenCalled();
+    expect(result.provider.liquidityEvents.poolAddress).toBeNull();
+    expect(result.provider.liquidityEvents.eventCount).toBe(0);
+  });
+
   it("falls back to top-pool daily OHLCV when token-level OHLCV is restricted", async () => {
     const { db } = fakeDatabase();
     const client = healthyClient();
