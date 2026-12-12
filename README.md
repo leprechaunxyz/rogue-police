@@ -67,7 +67,8 @@ The final public demo video (maximum 3 minutes) will show: (1) opening the live 
 - **API:** Cloudflare Workers.
 - **Persistence:** Cloudflare D1.
 - **Source and engineering record:** GitHub and the existing Notion Project HQ.
-- **Deployment:** Cloudflare only. Vercel is not used.
+- **Primary live/demo deployment:** Cloudflare Workers + D1. The Cloudflare web and API staging Workers serve the current judge demo.
+- **Secondary deployment experiment:** the linked Vercel project is being used for an isolated Preview branch pointed at the Cloudflare staging API. That Preview is not yet current or runtime-verified; do not use it as the judge demo until a fresh deployment and smoke test are confirmed. No production promotion is part of this Preview work.
 
 CoinGecko supplies primary market/token observations; Helius optionally supplies labelled transfer observations for the wallet graph. Rogue Police owns the methodology, evidence model, derived metrics, persistence, investigation history and verdict logic.
 
@@ -210,5 +211,6 @@ Wallet and token analysis must never fabricate missing values or silently switch
 - Deploy and validate staging first.
 - Staging D1 and production D1 are separate.
 - No production Worker deployment or production D1 migration without an explicit production-readiness review, data-preservation check, and rollback plan.
-- Use Cloudflare + GitHub only; do not use Vercel.
+- Cloudflare staging remains the canonical live/demo environment. Vercel Preview is a separate, isolated integration experiment and must not silently target the production API.
+- Do not promote or change production aliases as part of Preview work. Confirm a fresh Preview build, staging API origin and runtime smoke test before treating it as usable.
 - Record every substantive implementation, test, build, deployment, defect and resolution in both `docs/GENERAL_LOG.md` and the existing Notion Project HQ.
