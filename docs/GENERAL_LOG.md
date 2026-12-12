@@ -1,3 +1,10 @@
+### Sticky top bar implementation pushed — 2026-12-12 08:50 UTC
+
+- Updated `apps/web/src/app/globals.css`: `.topbar` now uses `position: sticky; top: 0; z-index: 100; background: var(--bg)` so page content scrolls beneath an opaque, elevated header.
+- Implementation commit: `c7ffa0d8deb486a3246b4bd3e95ee960d0451196`.
+- GitHub Actions CI run `48954312808` is in progress. GitHub issue [#1](https://github.com/leprechaunxyz/rogue-police/issues/1) updated with implementation and verification status.
+- Staging deployment and desktop/mobile visual acceptance checks are still pending. Production untouched.
+
 ### Sticky top bar reported and tracked — 2026-12-12 08:49 UTC
 
 - User reported that the primary top bar scrolls out of view and requested that it remain visible while page content moves underneath.
