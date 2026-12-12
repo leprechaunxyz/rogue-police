@@ -615,7 +615,7 @@ async function captureTokenOhlcv(
         ok: false,
         payload: null,
         errorStatus: poolError instanceof CoinGeckoError ? poolError.status : tokenError instanceof CoinGeckoError ? tokenError.status : 0,
-        errorMessage: `Token OHLCV failed (${tokenError instanceof Error ? tokenError.message : "unavailable"}); top-pool fallback failed (${poolError instanceof Error ? poolError.message : "unavailable"}).`,
+        errorMessage: `Token OHLCV failed (${tokenError instanceof Error ? tokenError.message : "unavailable"}); matching base-token pool fallback failed (${poolError instanceof Error ? poolError.message : "unavailable"}).`,
         pagination: { requestedDays: 30, returnedPoints: 0, complete: false, source: "unavailable" },
         completeness: "unavailable",
       };
@@ -627,7 +627,7 @@ async function captureTokenOhlcv(
     ok: false,
     payload: null,
     errorStatus: 0,
-    errorMessage: "Token OHLCV returned no valid candles and no top-pool fallback was available.",
+    errorMessage: "Token OHLCV returned no valid candles and no matching base-token pool fallback was available.",
     pagination: { requestedDays: 30, returnedPoints: 0, complete: false, source: "unavailable" },
     completeness: "unavailable",
   };
