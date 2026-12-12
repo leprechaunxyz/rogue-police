@@ -36,6 +36,8 @@ CoinGecko is the primary market and token-intelligence data provider. The server
 
 The CoinGecko API key is stored only as a Cloudflare Worker secret. It is never shipped to the browser or committed to the repository. Visible market and on-chain data is attributed in the app as “Powered by CoinGecko API”.
 
+For additional context when CoinGecko market fields are missing, the app can show a separate DEX Screener Solana pair snapshot (price, liquidity, 24-hour volume, buys/sells and price change). It is explicitly labelled as a secondary source, is not used to fill historical OHLCV or holder/authority evidence, and is excluded from risk scoring. Helius Wallet API separately powers optional transfer-counterparty graph data when `HELIUS_API_KEY` is configured as a Worker secret.
+
 ## How Solana is used
 
 The product accepts native Solana token mint addresses and Solana wallet addresses. CoinGecko's Solana Onchain network endpoints (`solana`) supply token markets, pools, holder records, trade activity and the primary wallet profile/PnL observations. An optional Helius Wallet API integration supplements wallet history with parsed transfer counterparties and a transfer graph; Helius data is visibly labelled as a secondary source and is not used to fill CoinGecko market fields or affect CoinGecko-derived risk scoring. Wallet addresses discovered in token evidence can be opened as independent wallet investigations. The product is read-only: it does not request signatures, custody assets or execute trades.
@@ -59,6 +61,7 @@ The final public demo video (maximum 3 minutes) will show: (1) opening the live 
 
 - **Chain:** Solana only.
 - **Primary market/token provider:** CoinGecko. Its data remains central to token analysis and verdicts.
+- **Optional market cross-check:** DEX Screener public Solana pair snapshot for current price/liquidity/24h activity only; labelled separately and excluded from scoring.
 - **Optional wallet enrichment:** Helius Wallet API for parsed Solana transfers and counterparties only. It is attributed separately, never substituted for CoinGecko market data, and excluded from the CoinGecko risk score.
 - **Frontend:** Next.js + React.
 - **API:** Cloudflare Workers.
@@ -124,6 +127,8 @@ Cloudflare API Worker
         +---- CoinGecko API (primary market/token intelligence)
         |
         +---- Helius Wallet API (optional, secondary transfer graph)
+        |
+        +---- DEX Screener API (optional, current market cross-check)
         |
         v
 Cloudflare D1
