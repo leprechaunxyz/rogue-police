@@ -1356,6 +1356,40 @@ export async function investigateToken(
     });
   };
 
+  // Severe price deterioration is a market-risk finding in its own right.
+  // It remains useful when trade history is sparse; it does not establish a rug pull.
+  if (marketHistory.priceChangePct !== null &&
+      marketHistory.points >= 2 &&
+      (marketHistory.spanDays ?? 0) >= 2 &&
+      marketHistory.priceChangePct <= -50) {
+    const severeCollapse = marketHistory.priceChangePct <= -80;
+    addEvidence(
+      finding(
+        "market-price-collapse",
+        "market_behaviour",
+        "30d-price-deterioration",
+        severeCollapse ? 85 : 70,
+        marketHistory.complete ? 0.9 : 0.75,
+        0.45,
+        "risk",
+      ),
+      severeCollapse ? "Severe observed price collapse" : "Material observed price decline",
+      `CoinGecko OHLCV shows a ${marketHistory.priceChangePct.toFixed(2)}% close-to-close price change from ${marketHistory.startDate ?? "the first returned candle"} to ${marketHistory.endDate ?? "the last returned candle"} (${marketHistory.points} daily candles; ${marketHistory.complete ? "30-day history complete" : "history incomplete"}). This is a market-risk signal even when few trades are observed; it does not, by itself, prove a rug pull or identify its cause.`,
+      "ohlcv",
+    );
+  }
+
+  // Low activity is descriptive only and is stated only when the sampled 30-day
+  // trade window is verified. It never contributes to the risk score.
+  if (tradeWindowVerified && tradeRows.length <= 5) {
+    addEvidence(
+      finding("sparse-observed-trading", "market_activity", "verified-30d-trade-count", 0, 0.95, 0, "neutral", "annotation"),
+      "Very few trades observed",
+      `CoinGecko returned ${tradeRows.length} trades in the verified 30-day time-stratified sample (${buyTrades.length} buys and ${sellTrades.length} sells). This describes observed activity only; low trade count is not independently evidence of fraud or a rug pull.`,
+      "trades",
+    );
+  }
+
   // Holder concentration is a distribution signal, not proof of coordination.
   const distribution = record(holderSummary.distribution_percentage);
   const top10 = numeric(distribution.top_10);
