@@ -1,4 +1,4 @@
-# Rogue Police — Long Tail demo script (2 minutes)
+# Rogue Police — Long Tail demo script (2 minutes 45 seconds)
 
 **One-sentence takeaway:** Rogue Police keeps CoinGecko at the centre of Solana token forensics, with separately labelled market cross-checks and wallet-transfer context—without mixing sources or overstating evidence.
 
