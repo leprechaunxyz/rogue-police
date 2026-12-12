@@ -64,6 +64,29 @@ type TokenActivity = {
   paginationComplete: boolean;
   recordsTruncated: boolean;
 };
+type DexScreenerMarketSnapshot = {
+  source: "dexscreener";
+  chain: "solana";
+  tokenAddress: string;
+  retrievedAt: string;
+  pairAddress: string;
+  pairUrl: string | null;
+  dexId: string | null;
+  tokenName: string | null;
+  tokenSymbol: string | null;
+  quoteSymbol: string | null;
+  priceUsd: number | null;
+  liquidityUsd: number | null;
+  volume24hUsd: number | null;
+  buys24h: number | null;
+  sells24h: number | null;
+  priceChange24hPct: number | null;
+  fdvUsd: number | null;
+  marketCapUsd: number | null;
+  poolCreatedAt: string | null;
+  returnedPairCount: number;
+  limitations: string[];
+};
 type Investigation = {
   token: { address: string; name: string; symbol: string; price_usd: number | null; liquidity_usd: number | null; market_cap_usd: number | null; fdv_usd: number | null; top10_holder_concentration_pct?: number | null; top_holders_sampled?: number };
   activity?: TokenActivity;
@@ -347,8 +370,7 @@ type V2Case = {
 function asRecord(value: unknown): Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value)
     ? value as Record<string, unknown>
-    : {};}
-function asNumber(value: unknown): number | null {
+    : {};}function asNumber(value: unknown): number | null {
   if (typeof value === "number" && Number.isFinite(value)) return value;
   if (typeof value === "string" && value.trim()) {
     const parsed = Number(value);
@@ -697,8 +719,7 @@ function v2WalletCaseDisplay(data: V2Case): WalletInvestigation {
       observedTransferCount: asNumber(wallet.observedTransferCount) ?? 0,
       realizedPnlUsd: asNumber(wallet.realizedPnlUsd),
       unrealizedPnlUsd: asNumber(wallet.unrealizedPnlUsd),      pnlTokenCount: asNumber(wallet.pnlTokenCount),
-    },
-    behavior: {
+    },    behavior: {
       buyCount: asNumber(behavior.buyCount) ?? 0,
       sellCount: asNumber(behavior.sellCount) ?? 0,
       buyVolumeUsd: asNumber(behavior.buyVolumeUsd),
@@ -793,6 +814,9 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
   const [walletResult, setWalletResult] = useState<WalletInvestigation | null>(null);
   const [walletGraph, setWalletGraph] = useState<WalletGraph | null>(null);
   const [walletGraphError, setWalletGraphError] = useState("");
+  const [secondaryMarket, setSecondaryMarket] = useState<DexScreenerMarketSnapshot | null>(null);
+  const [secondaryMarketLoading, setSecondaryMarketLoading] = useState(false);
+  const [secondaryMarketError, setSecondaryMarketError] = useState("");
   const [tokenHistory, setTokenHistory] = useState<TokenHistory | null>(null);
   const [tokenHistoryLoading, setTokenHistoryLoading] = useState(false);
   const [exportingCaseId, setExportingCaseId] = useState<string | null>(null);
@@ -886,6 +910,20 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
     return () => { active = false; };
   }, [request, v2Available, sessionReady, healthChecked]);
 
+  async function loadSecondaryMarket(tokenAddress: string) {
+    setSecondaryMarket(null);
+    setSecondaryMarketError("");
+    setSecondaryMarketLoading(true);
+    try {
+      const data = await request(`/api/v2/market-snapshot/${encodeURIComponent(tokenAddress)}`);
+      setSecondaryMarket(data.result as DexScreenerMarketSnapshot | null);
+    } catch (cause) {
+      setSecondaryMarketError(cause instanceof Error ? cause.message : "Secondary market snapshot could not be loaded.");
+    } finally {
+      setSecondaryMarketLoading(false);
+    }
+  }
+
   async function investigate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setActiveTab("token");
@@ -908,7 +946,10 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         },
       );
       setResult(v2Available ? v2Display(data.result as V2TokenResult) : data.result);
-      if (v2Available) await loadTokenHistory(mint.trim());
+      if (v2Available) {
+        void loadSecondaryMarket(mint.trim());
+        await loadTokenHistory(mint.trim());
+      }
       await loadHistory();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Investigation failed.");
@@ -982,6 +1023,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           setResult(mapped);
           setMint(mapped.token.address);
           setActiveTab("token");
+          void loadSecondaryMarket(mapped.token.address);
           setWalletResult(null);
           setWalletGraph(null);
           await loadTokenHistory(mapped.token.address);
@@ -1047,8 +1089,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
   }, [result]);
   return (
     <main className="console">
-      <header className="topbar">
-        <Link className="wordmark" href="/">ROGUE <span>POLICE</span></Link>
+      <header className="topbar">        <Link className="wordmark" href="/">ROGUE <span>POLICE</span></Link>
         <div className="top-meta"><span className="live-dot" /> SOLANA FORENSIC INTELLIGENCE <span className="version">BETA</span></div>
       </header>
 
@@ -1214,6 +1255,27 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           <div><p className="micro-label">ASSET UNDER INVESTIGATION</p><h3>{result.token.name} <span>{result.token.symbol}</span></h3><p className="address">{result.token.address}</p></div>
           <div className="asset-price"><strong>{money(result.token.price_usd)}</strong><span>Current observed price</span></div>
         </div>
+        {(secondaryMarketLoading || secondaryMarketError || secondaryMarket) && <article className="panel secondary-market-panel">
+          <div className="panel-heading"><h3>Secondary market snapshot</h3><span>DEX Screener · not scored</span></div>
+          {secondaryMarketLoading && <p className="muted">Checking a secondary Solana market-data source…</p>}
+          {secondaryMarketError && <p className="muted">Secondary market snapshot unavailable: {secondaryMarketError}</p>}
+          {secondaryMarket && <>
+            <p className="muted">Separate provider snapshot for cross-checking current market conditions. CoinGecko remains the primary source; these values do not change the verdict or risk score.</p>
+            <div className="metric-grid">
+              <article className="metric-card"><p className="micro-label">PRICE (USD)</p><strong>{secondaryMarket.priceUsd == null ? "—" : `${secondaryMarket.priceUsd.toPrecision(6)}`}</strong><p>{secondaryMarket.tokenSymbol ?? result.token.symbol} / {secondaryMarket.quoteSymbol ?? "quote asset"}</p></article>
+              <article className="metric-card"><p className="micro-label">POOL LIQUIDITY</p><strong>{money(secondaryMarket.liquidityUsd)}</strong><p>{secondaryMarket.dexId ?? "DEX"} · {secondaryMarket.returnedPairCount} eligible base-token pairs returned</p></article>
+              <article className="metric-card"><p className="micro-label">24H VOLUME</p><strong>{money(secondaryMarket.volume24hUsd)}</strong><p>{secondaryMarket.buys24h ?? "—"} buys · {secondaryMarket.sells24h ?? "—"} sells</p></article>
+              <article className="metric-card"><p className="micro-label">24H PRICE CHANGE</p><strong>{secondaryMarket.priceChange24hPct == null ? "—" : `${secondaryMarket.priceChange24hPct > 0 ? "+" : ""}${secondaryMarket.priceChange24hPct.toFixed(2)}%`}</strong><p>Current pair snapshot only; not a verified historical candle series.</p></article>
+            </div>
+            <div className="detail-grid">
+              <div className="detail-row"><span>Secondary pair</span><b>{secondaryMarket.pairAddress ? shorten(secondaryMarket.pairAddress) : "Unavailable"} · {secondaryMarket.pairUrl ? <a href={secondaryMarket.pairUrl} target="_blank" rel="noreferrer">View pair</a> : "No pair URL"}</b></div>
+              <div className="detail-row"><span>Pool created</span><b>{secondaryMarket.poolCreatedAt ? new Date(secondaryMarket.poolCreatedAt).toLocaleString() : "Unavailable"} · pool timestamp, not mint creation</b></div>
+              <div className="detail-row"><span>Retrieved</span><b>{new Date(secondaryMarket.retrievedAt).toLocaleString()}</b></div>
+            </div>
+            <p className="muted">{secondaryMarket.limitations.join(" ")}</p>
+          </>}
+          {!secondaryMarketLoading && !secondaryMarketError && !secondaryMarket && <p className="muted">No eligible Solana pair with the investigated mint as the base token was returned by this source.</p>}
+        </article>}
         <div className="metric-grid">
           <article className="metric-card verdict-card"><p className="micro-label">OVERALL ASSESSMENT</p><strong className={verdictClass}>{result.verdict}</strong><p>{result.verdict_reason}</p></article>
           <article className="metric-card"><p className="micro-label">COMPOSITE RISK</p><strong>{result.composite_risk_score == null ? "Not scored" : result.composite_risk_score + "/100"}</strong><div className="meter"><span style={{ width: (result.composite_risk_score ?? 0) + "%" }} /></div><p>Not scored because required evidence coverage is incomplete.</p></article>
