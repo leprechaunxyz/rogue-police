@@ -1190,3 +1190,10 @@ For each substantive work session, record:
 - Redeployment to apply the new variable was rejected by Vercel with HTTP 402 `api-deployments-free-per-day` (retry after 86400 seconds). Do not claim this preview is fully API-connected until a fresh deployment after the quota window succeeds and the session/health flow is verified.
 - The initial build emitted a non-fatal `fatal: bad revision ''` from the configured Ignored Build Step check, then continued to a successful Next.js build. Review/fix this check separately so future Preview builds do not emit a misleading error.
 - Cloudflare staging and production remain unchanged. Next steps: once Vercel quota resets or the team plan/allowance is resolved, redeploy the same branch and verify API health, session creation, demo investigation, and sticky header behavior.
+
+
+### Vercel Preview follow-up — 2026-12-12 09:07 UTC
+
+- Updated the Vercel project's Ignored Build Step to handle an empty `VERCEL_GIT_PREVIOUS_SHA` by explicitly running the build instead of calling `git diff` with an empty revision. Existing change-scope paths are preserved. This addresses the non-fatal `fatal: bad revision ''` seen in the Preview build log.
+- The project setting update succeeded. It affects future build-skip decisions only; it does not deploy, promote, or change production traffic.
+- Preview branch API origin variable remains scoped to `vercel-preview-2026-12-12`. Applying it still requires a new deployment, which Vercel's free daily API deployment quota currently blocks until the retry window expires.
