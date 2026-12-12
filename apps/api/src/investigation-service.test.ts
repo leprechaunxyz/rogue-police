@@ -166,7 +166,8 @@ describe("investigateToken", () => {
     expect(result.provider.tradeSamplingMode).toBe("time_stratified_range");
     expect(result.provider.tradeSampleWindowCount).toBe(10);
     expect(result.relatedWallets).toBe(3);
-    expect(result.evidence).toHaveLength(8);
+    expect(result.evidence).toHaveLength(7);
+    expect(result.evidence.some((item) => item.title === "High top-holder concentration" || item.title === "Broad top-holder distribution")).toBe(false);
     expect(result.evidence.find((item) => item.relatedEntityAddress === HOLDER)?.polarity).toBe("neutral");
     expect(result.provider.successfulEndpoints).toHaveLength(5);
     expect(result.holderTrend.points).toBe(30);
