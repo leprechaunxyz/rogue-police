@@ -110,6 +110,9 @@ export interface TokenInvestigationResult {
     tradeSamplingMode: "time_stratified_range" | "legacy_cursor";
     tradeSampleWindowCount: number;
     tradeSampleWindowDays: number;
+    tradeSampleWindowPageLimit: number;
+    tradeSampleWindowsQueried: number;
+    tradeSampleWindowsUnqueried: number;
     tradeSampleWindowsWithMore: number;
     tradeSampleStart: string | null;
     tradeSampleEnd: string | null;
@@ -1222,6 +1225,9 @@ export async function investigateToken(
     : "legacy_cursor";
   const tradeSampleWindowCount = numeric(tradePagination.sampleWindowCount) ?? 0;
   const tradeSampleWindowDays = numeric(tradePagination.sampleWindowDays) ?? 0;
+  const tradeSampleWindowPageLimit = numeric(tradePagination.pageLimitPerWindow) ?? 1;
+  const tradeSampleWindowsQueried = numeric(tradePagination.sampleWindowsQueried) ?? tradeSampleWindowCount;
+  const tradeSampleWindowsUnqueried = numeric(tradePagination.sampleWindowsUnqueried) ?? 0;
   const tradeSampleWindowsWithMore = numeric(tradePagination.sampleWindowsWithMore) ?? 0;
   const tradeWindowVerified = tradeSamplingMode === "time_stratified_range" &&
     tradePaginationComplete &&
@@ -1233,7 +1239,7 @@ export async function investigateToken(
       ? `A 30-day token-trade range was queried in ${tradeSampleWindowCount} time-stratified windows, but the returned sample has no usable timestamps; full temporal coverage is not verified.`
       : tradeWindowVerified
         ? `The requested 30-day token-trade range was sampled across ${tradeSampleWindowCount} non-overlapping ${tradeSampleWindowDays}-day windows; observed timestamps span ${tradeSampleSpanSeconds} seconds and all windows are complete.`
-        : `The requested 30-day token-trade range was sampled across ${tradeSampleWindowCount} non-overlapping ${tradeSampleWindowDays}-day windows; observed timestamps span ${tradeSampleSpanSeconds} seconds, but ${tradeSampleWindowsWithMore} windows contain additional cursor pages or the bounded sample is otherwise incomplete, so full temporal coverage is not verified.`
+        : `The requested 30-day token-trade range was sampled across ${tradeSampleWindowsQueried} of ${tradeSampleWindowCount} non-overlapping ${tradeSampleWindowDays}-day windows with up to ${tradeSampleWindowPageLimit} pages per window; observed timestamps span ${tradeSampleSpanSeconds} seconds, ${tradeSampleWindowsWithMore} windows still have additional cursor pages, and ${tradeSampleWindowsUnqueried} windows were not sampled, so full temporal coverage is not verified.`
     : tradeSampleSpanSeconds === null
       ? "The legacy relative 30-day token-trade endpoint returned a bounded sample without usable timestamps; full 30-day coverage is not verified."
       : `The legacy relative 30-day token-trade endpoint returned a bounded sample spanning ${tradeSampleSpanSeconds} seconds; full 30-day coverage is not verified.`;
@@ -1586,7 +1592,9 @@ export async function investigateToken(
             ? `Returned ${holderTrend.points} valid daily holder-count points for a 30-day request; the full requested history is not verified.`
             : call.key === "trades"
               ? tradeSamplingMode === "time_stratified_range"
-                ? `Retrieved ${tradeRecords} trades across ${tradeSampleWindowCount} time-stratified ${tradeSampleWindowDays}-day windows; ${tradeSampleWindowsWithMore} ${tradeSampleWindowsWithMore === 1 ? "window has" : "windows have"} additional cursor pages; observed span ${tradeSampleSpanSeconds ?? "unknown"} seconds; full 30-day coverage is not verified.`
+                ? tradeSampleWindowsUnqueried > 0
+                  ? `Retrieved ${tradeRecords} trades across ${tradeSampleWindowsQueried} of ${tradeSampleWindowCount} time-stratified ${tradeSampleWindowDays}-day windows; ${tradeSampleWindowsWithMore} windows have additional cursor pages; ${tradeSampleWindowsUnqueried} windows were not sampled because the payload budget was reached; observed span ${tradeSampleSpanSeconds ?? "unknown"} seconds; full 30-day coverage is not verified.`
+                  : `Retrieved ${tradeRecords} trades across ${tradeSampleWindowCount} time-stratified ${tradeSampleWindowDays}-day windows; ${tradeSampleWindowsWithMore} ${tradeSampleWindowsWithMore === 1 ? "window has" : "windows have"} additional cursor pages; observed span ${tradeSampleSpanSeconds ?? "unknown"} seconds; full 30-day coverage is not verified.`
                 : `Retrieved ${tradeRecords} trades across ${tradePages.length} legacy cursor pages; full 30-day coverage is not verified.`
               : call.key === "ohlcv"
                 ? `Returned ${ohlcvPoints.length} OHLCV candles for a 30-day request; full 30-day price history is not verified.`
@@ -1660,6 +1668,9 @@ export async function investigateToken(
         tradeSamplingMode,
         tradeSampleWindowCount,
         tradeSampleWindowDays,
+        tradeSampleWindowPageLimit,
+        tradeSampleWindowsQueried,
+        tradeSampleWindowsUnqueried,
         tradeSampleWindowsWithMore,
         tradeSampleStart: text(tradePagination.sampleStart),
         tradeSampleEnd: text(tradePagination.sampleEnd),
@@ -1712,6 +1723,9 @@ export async function investigateToken(
       tradeSamplingMode,
       tradeSampleWindowCount,
       tradeSampleWindowDays,
+      tradeSampleWindowPageLimit,
+      tradeSampleWindowsQueried,
+      tradeSampleWindowsUnqueried,
       tradeSampleWindowsWithMore,
       tradeSampleStart: text(tradePagination.sampleStart),
       tradeSampleEnd: text(tradePagination.sampleEnd),
