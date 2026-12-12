@@ -299,6 +299,22 @@ type V2TokenResult = {
     ohlcvTotalVolumeUsd: number | null;
     ohlcvPriceChangePct: number | null;
     ohlcvZeroVolumeDays: number;
+    liquidityEvents: {
+      poolAddress: string | null;
+      dex: string | null;
+      poolCreatedAt: string | null;
+      poolAgeDays: number | null;
+      poolSelection: string | null;
+      historyAvailableFrom: string;
+      pageCount: number;
+      eventCount: number;
+      addCount: number;
+      removeCount: number;
+      totalVolumeUsd: number;
+      largestRemoveUsd: number | null;
+      complete: boolean;
+      cursorCycleDetected: boolean;
+    };
   };
   relatedWallets: number;
   evidence: Array<{ id: string; domain: string; title: string; detail: string; polarity: string; severity: number; confidence: number; evidenceClass: string; relatedEntityAddress: string | null }>;
@@ -500,6 +516,9 @@ function v2CaseDisplay(data: V2Case): Investigation {
   const reportProvider = asRecord(report.provider);
   const poolObservation = data.observations.find((item) => item.endpoint.includes("/pools"));
   const poolPagination = asRecord(poolObservation?.pagination);
+  const liquidityObservation = data.observations.find((item) => item.endpoint.includes("/liquidity_events"));
+  const liquidityPagination = asRecord(liquidityObservation?.pagination);
+  const reportLiquidityEvents = asRecord(reportProvider.liquidityEvents);
   const holderObservation = data.observations.find((item) => item.endpoint.includes("/top_holders"));
   const holderPagination = asRecord(holderObservation?.pagination);
   const complete = data.observations.filter((item) => item.completeness === "complete");
@@ -552,6 +571,22 @@ function v2CaseDisplay(data: V2Case): Investigation {
     ohlcvTotalVolumeUsd: asNumber(reportProvider.ohlcvTotalVolumeUsd),
     ohlcvPriceChangePct: asNumber(reportProvider.ohlcvPriceChangePct),
     ohlcvZeroVolumeDays: asNumber(reportProvider.ohlcvZeroVolumeDays) ?? 0,
+    liquidityEvents: {
+      poolAddress: asString(reportLiquidityEvents.poolAddress) ?? asString(liquidityPagination.poolAddress),
+      dex: asString(reportLiquidityEvents.dex) ?? asString(liquidityPagination.dex),
+      poolCreatedAt: asString(reportLiquidityEvents.poolCreatedAt) ?? asString(liquidityPagination.poolCreatedAt),
+      poolAgeDays: asNumber(reportLiquidityEvents.poolAgeDays) ?? asNumber(liquidityPagination.poolAgeDays),
+      poolSelection: asString(reportLiquidityEvents.poolSelection) ?? asString(liquidityPagination.poolSelection),
+      historyAvailableFrom: asString(reportLiquidityEvents.historyAvailableFrom) ?? asString(liquidityPagination.historyAvailableFrom) ?? "2026-05",
+      pageCount: asNumber(reportLiquidityEvents.pageCount) ?? asNumber(liquidityPagination.pageCount) ?? 0,
+      eventCount: asNumber(reportLiquidityEvents.eventCount) ?? asNumber(liquidityPagination.returnedRecordCount) ?? 0,
+      addCount: asNumber(reportLiquidityEvents.addCount) ?? asNumber(liquidityPagination.addCount) ?? 0,
+      removeCount: asNumber(reportLiquidityEvents.removeCount) ?? asNumber(liquidityPagination.removeCount) ?? 0,
+      totalVolumeUsd: asNumber(reportLiquidityEvents.totalVolumeUsd) ?? asNumber(liquidityPagination.totalVolumeUsd) ?? 0,
+      largestRemoveUsd: asNumber(reportLiquidityEvents.largestRemoveUsd) ?? asNumber(liquidityPagination.largestRemoveUsd),
+      complete: reportLiquidityEvents.complete === true || liquidityObservation?.completeness === "complete",
+      cursorCycleDetected: reportLiquidityEvents.cursorCycleDetected === true || liquidityPagination.cursorCycleDetected === true,
+    },
   };
   return v2Display({
     investigationId: String(data.investigation.id ?? ""),
@@ -1207,6 +1242,7 @@ export default function InvestigationConsole() {
             <div className="detail-row"><span>30-day holder-count trend (beta; not scored)</span><b>{result.holderTrend?.change == null ? "Change unavailable" : `${result.holderTrend.change > 0 ? "+" : ""}${result.holderTrend.change} holders (${result.holderTrend.changePct == null ? "—" : `${result.holderTrend.changePct > 0 ? "+" : ""}${result.holderTrend.changePct.toFixed(2)}%`})`} · ${result.holderTrend?.points ?? 0}/30 daily points · {result.holderTrend?.latestCountMatchesCurrentInfo === true ? "latest point matches current count" : result.holderTrend?.latestCountMatchesCurrentInfo === false ? "latest point differs from current count" : "current count not comparable"} · {result.holderTrend?.complete ? "complete" : "partial / unverified"}</b></div>
             <div className="detail-row"><span>Token trade sample</span><b>{result.provider?.tradeRecords ?? 0} records · {result.provider?.tradeSamplingMode === "time_stratified_range" ? `${result.provider?.tradeSampleWindowCount ?? 0} × ${result.provider?.tradeSampleWindowDays ?? 0}-day windows` : `${result.provider?.tradePages ?? 0} legacy pages`} · {result.provider?.tradeSampleSpanSeconds ?? "unknown"}s span · {result.provider?.tradeSampleWindowsWithMore ?? 0} {result.provider?.tradeSampleWindowsWithMore === 1 ? "window with more" : "windows with more"} · {result.provider?.tradePayloadSizeLimitReached ? "storage budget reached" : result.provider?.tradePaginationComplete ? "sample pagination complete" : "sample partial"} · {result.provider?.tradeWindowVerified ? "30-day range verified" : "30-day range unverified"}</b></div>
             <div className="detail-row"><span>30-day reference-pool OHLCV</span><b>{result.marketHistory?.totalVolumeUsd == null ? "Volume unavailable" : `${result.marketHistory.totalVolumeUsd.toLocaleString()}`} volume · {result.marketHistory?.priceChangePct == null ? "price change unavailable" : `${result.marketHistory.priceChangePct > 0 ? "+" : ""}${result.marketHistory.priceChangePct.toFixed(2)}%`} · {result.marketHistory?.points ?? 0}/30 candles · {result.marketHistory?.source === "pool_fallback" ? "top-pool fallback" : result.marketHistory?.source === "token_ohlcv" ? "first returned token pool" : "unavailable"} · {result.marketHistory?.complete ? "complete" : "partial / unverified"}</b></div>
+            <div className="detail-row"><span>Supported-pool liquidity events (not scored)</span><b>{result.provider?.liquidityEvents.poolAddress ? `${result.provider.liquidityEvents.eventCount} events · ${result.provider.liquidityEvents.addCount} adds / ${result.provider.liquidityEvents.removeCount} removes · ${money(result.provider.liquidityEvents.totalVolumeUsd)} gross event volume · ${result.provider.liquidityEvents.dex} · ${result.provider.liquidityEvents.poolAgeDays ?? "unknown"}d pool age · ${result.provider.liquidityEvents.pageCount} cursor pages · ${result.provider.liquidityEvents.complete ? "sample pagination complete" : "sample partial"} · history since ${result.provider.liquidityEvents.historyAvailableFrom}` : "No eligible supported active pool in the bounded top-pool sample"}{result.provider?.liquidityEvents.largestRemoveUsd == null ? "" : ` · largest sampled removal ${money(result.provider.liquidityEvents.largestRemoveUsd)}`}</b></div>
           </div>
         )}
         <div className="detail-grid">
