@@ -1284,3 +1284,10 @@ test edit from phone files change
 - Corrected a documentation mismatch: `docs/demo-script.md` title said “2 minutes” although the timed segments total 2:45 and README/recording plan specify 2:45. Updated the title to “2 minutes 45 seconds” in commit `f1599ec21de20814288de24d7a7b3b7e4a1419cb`.
 - Submission checklist review: README has two visual assets; public demo video remains outstanding. The Helius segment is explicitly conditional on a working staging key and live transfer-graph verification; the submission brief still marks that runtime check pending. Do not narrate or show a live Helius graph until verified.
 - Latest exact-head Cloudflare Preview build remains green for commit `468a1c7`: 130 tests, lint, workspace typechecks, OpenNext bundle and Wrangler Preview deployment passed. Browser/runtime smoke test is still pending due the separate Browser Rendering rate limit. Vercel Preview remains on `cd0969a`; its daily deployment quota still blocks a fresh deployment. No production change or PR merge.
+
+
+### Hackathon submission checklist corrected — 2026-12-12 12:08 WAT
+
+- Updated `docs/hackathon-submission.md` to identify the verified demo script as 2:45 minutes rather than “two minutes”; the script remains within the three-minute submission limit. Commit: `84497ff32e998f21232429df0b16bea987b19666`.
+- The public demo video is still outstanding. The live Helius transfer graph remains conditional on verified staging retrieval; no claim of live Helius functionality is made.
+- This is a documentation-only update. No deployment, merge, production change or dependency change was made.
