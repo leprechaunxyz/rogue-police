@@ -1,4 +1,4 @@
-const smokeVersion = "2026-12-12.29";
+const smokeVersion = "2026-12-12.30";
 const webOrigin = (process.env.RP_STAGING_WEB_ORIGIN ?? "https://rogue-police-web-staging.leprechaunxyz.workers.dev").replace(/\/$/, "");
 const tokenMint = "So11111111111111111111111111111111111111112";
 const observedWallet = "BfZJDayNmQVrKn6uB8djVrTdhofUeSeNj9x4XCBsxg55";
@@ -227,7 +227,11 @@ if (
 ) {
   throw new Error("Trade incomplete-endpoint diagnostics do not explain the live bounded sample: " + (tradeCoverageReason ?? "missing"));
 }
-if (
+if (token.provider?.ohlcvComplete === true) {
+  if (ohlcvCoverageReason || token.provider.ohlcvPoints < 30) {
+    throw new Error("OHLCV is marked complete without at least 30 candles or while an incomplete-endpoint diagnostic remains.");
+  }
+} else if (
   !ohlcvCoverageReason ||
   !/^Returned \d+ OHLCV candles for a 30-day request; full 30-day price history is not verified\.$/.test(ohlcvCoverageReason)
 ) {
@@ -449,13 +453,32 @@ console.log("STAGING_OHLCV_CANDIDATES " + JSON.stringify({
   tokenEndpointCandidate: ohlcvPagination.tokenEndpointCandidate ?? null,
   tokenEndpointError: ohlcvPagination.tokenEndpointError ?? null,
 }));
+const observedPoolRows = (poolObservation?.payload?.pages ?? [])
+  .flatMap((page) => Array.isArray(page?.data) ? page.data : []);
+const baseSidePools = observedPoolRows.filter((pool) => {
+  const baseTokenId = pool?.relationships?.base_token?.data?.id;
+  return baseTokenId === `solana_${tokenMint}` || baseTokenId === tokenMint;
+}).sort((a, b) =>
+  Number(b?.attributes?.reserve_in_usd ?? 0) - Number(a?.attributes?.reserve_in_usd ?? 0)
+);
+if (ohlcvPagination.source === "pool_fallback") {
+  const selectedPoolAddress = ohlcvObservation?.endpoint?.match(/\/pools\/([^/]+)\/ohlcv\//)?.[1];
+  const selectedPool = baseSidePools.find((pool) => pool?.attributes?.address === selectedPoolAddress);
+  if (
+    !selectedPoolAddress ||
+    !selectedPool ||
+    baseSidePools[0]?.attributes?.address !== selectedPoolAddress
+  ) {
+    throw new Error("Pool OHLCV fallback did not use the highest-liquidity observed pool with the investigated mint as its base token.");
+  }
+}
 if (
   ohlcvPagination.source === "token_ohlcv" &&
   token.provider.ohlcvPoints > 0 &&
   token.provider.ohlcvPoints < 30 &&
-  Object.hasOwn(ohlcvPagination, "poolFallbackAttempt")
+  ohlcvPagination.poolFallbackAttempt?.selected === true
 ) {
-  throw new Error("Partial token-level OHLCV must not trigger a redundant pool-level request.");
+  throw new Error("A pool fallback marked as selected was not reflected in the persisted OHLCV source.");
 }
 if (
   poolPagination.pageCount !== token.provider.poolPages ||
