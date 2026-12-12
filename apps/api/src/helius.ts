@@ -114,8 +114,10 @@ export async function getHeliusWalletGraph(
     const nextCursor = typeof pagination.nextCursor === "string" && pagination.nextCursor
       ? pagination.nextCursor
       : null;
-    if (!hasMore || !nextCursor) {
-      hasMore = false;
+    if (!hasMore) break;
+    if (!nextCursor) {
+      // The provider says more records exist but omitted a cursor; completeness is unknown.
+      hasMore = true;
       break;
     }
     cursor = nextCursor;
