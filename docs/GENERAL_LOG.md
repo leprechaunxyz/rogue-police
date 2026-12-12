@@ -1,3 +1,9 @@
+### Vercel preview branch created — 2026-12-12 08:58 UTC
+
+- Vercel project `rogue-police` is linked to this GitHub repository, but recent main-branch commits were classified as `production` deployments. No isolated Preview deployment was found for the sticky-header commit.
+- Created branch `preview/sticky-topbar` from main at `46b269a13c477e2f1994979a41e9774fe3243414` to trigger a branch-scoped Vercel Preview without changing main or promoting a deployment.
+- Awaiting Vercel Git integration to create the preview deployment. No production promotion or domain change requested or performed.
+
 ### Sticky top bar visual verification attempt rate-limited — 2026-12-12 08:52 UTC
 
 - Inspected the committed layout: `.topbar` is the existing page header inside the main console, with no overflow-clipping ancestor in the global layout rules; its CSS rule is `position: sticky; top: 0; z-index: 100; background: var(--bg)`. The fixed bottom tabs remain a separate navigation element.
