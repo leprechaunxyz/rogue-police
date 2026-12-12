@@ -412,7 +412,7 @@ function v2Display(result: V2TokenResult): Investigation {
     })),
     wallet_findings: [],
     evidence: result.evidence.map((item) => ({
-      label: `${item.polarity.toUpperCase()} · ${item.domain} · ${item.title}${item.relatedEntityAddress ? ` · ${shorten(item.relatedEntityAddress)}` : ""}`,
+      label: `${item.polarity.toUpperCase()} · ${item.evidenceClass.toUpperCase()} · ${item.domain} · ${item.title}${item.relatedEntityAddress ? ` · ${shorten(item.relatedEntityAddress)}` : ""}`,
       detail: item.detail,
       relatedEntityAddress: item.relatedEntityAddress,
     })),
