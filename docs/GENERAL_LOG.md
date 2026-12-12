@@ -1262,3 +1262,14 @@ test edit from phone files change
 - Commit: `c9c3dbb1c6b406596af276fe33cdd4729977d726`. This repository-level safeguard takes effect only after the PR is merged. PR #3 remains open and unmerged; no production branch or aliases were changed.
 - The current Vercel deployment quota still prevents validating a new Vercel Preview build. Do not describe Vercel Preview as rebuilt or the branch guard as active until merge and a fresh deployment check.
 - No Vercel production promotion, Cloudflare staging deployment, or Cloudflare production change was performed.
+
+
+### Latest isolated Cloudflare Preview build verified — 2026-12-12 10:30 UTC
+
+- Confirmed Cloudflare account Workers Build-minute availability is not exhausted (`has_reached_build_minutes_limit=false`); this is separate from the Browser Rendering rate limit.
+- Manually triggered Workers Build `264ad70d-3748-4a8c-8cae-9dbe3ba4eddc` for exact PR source commit `468a1c7a04a7041f72e3536fc321ab6ac1d5e68f` using the existing dedicated Preview trigger. Build outcome: success.
+- Validation passed: web Preview-origin tests 5/5, forensics 14/14, API 111/111 (130 total); ESLint; all workspace TypeScript checks; Next.js/OpenNext Cloudflare bundle; Wrangler Preview deploy.
+- Updated isolated Preview URL: `https://vercel-preview-2026-12-12-rogue-police-web-staging.leprechaunxyz.workers.dev`; unique deployment URL: `https://b58a5060-rogue-police-web-staging.leprechaunxyz.workers.dev`.
+- The build includes the `/api/health` proxy correction to `/api/v2/health`. Runtime HTTP/browser verification is still outstanding because Browser Rendering remains rate-limited; the Preview build is isolated and does not change canonical Cloudflare staging or production.
+- GitHub Actions still has no `push` or `pull_request` run associated with exact commit `468a1c7`. The new tests are verified by Cloudflare Workers Build, not GitHub Actions.
+- PR #3 remains open, unmerged and non-mergeable (19 commits ahead, 8 behind `main`). Vercel Preview remains on `cd0969a` because the daily Vercel deployment quota blocks a new Preview deployment. No production changes.
