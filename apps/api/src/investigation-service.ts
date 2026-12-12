@@ -954,8 +954,22 @@ export async function investigateToken(
   const poolPayload = initialByKey.get("pools")?.payload;
   const poolPages = array(record(poolPayload).pages);
   const poolRows = poolPages.flatMap((page) => array(record(page).data));
-  const poolAttrs = poolRows.map((item) => record(record(item).attributes));
-  const fallbackPoolAddress = text(poolAttrs[0]?.address) ?? null;
+  const fallbackPoolAddress = poolRows
+    .flatMap((item) => {
+      const pool = record(item);
+      const attrs = record(pool.attributes);
+      const relationships = record(pool.relationships);
+      const baseToken = record(record(relationships.base_token).data);
+      const baseTokenId = text(baseToken.id);
+      // CoinGecko pool OHLCV is denominated in the pool's base token.
+      // A pool where the investigated mint is only the quote token would
+      // silently attribute the paired asset's price history to this token.
+      if (baseTokenId !== `solana_${mint}` && baseTokenId !== mint) return [];
+      const address = text(attrs.address);
+      if (!address) return [];
+      return [{ address, liquidity: numeric(attrs.reserve_in_usd) ?? 0 }];
+    })
+    .sort((a, b) => b.liquidity - a.liquidity)[0]?.address ?? null;
   calls.push(await captureTokenOhlcv(mint, client, fallbackPoolAddress));
   const liquidityEventsCall = await capturePoolLiquidityEvents(poolRows, client);
   if (liquidityEventsCall) calls.push(liquidityEventsCall);
