@@ -221,7 +221,8 @@ describe("investigateToken", () => {
     expect(result.provider.poolRecords).toBe(300);
     expect(result.provider.poolPaginationComplete).toBe(false);
     expect(result.provider.poolRecordsTruncated).toBe(true);
-    expect(result.provider.incompleteEndpoints.some((item) => item.endpoint.includes("/pools"))).toBe(true);
+    const poolIncomplete = result.provider.incompleteEndpoints.find((item) => item.endpoint.includes("/pools"));
+    expect(poolIncomplete?.reason).toContain("15-page collection limit was reached");
   });
 
   it("selects an age-qualified supported pool and captures cursor-paginated liquidity events", async () => {
