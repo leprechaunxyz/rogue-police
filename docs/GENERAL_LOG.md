@@ -1,3 +1,8 @@
+### Sticky top bar CI progress — 2026-12-12 08:51 UTC
+
+- CI run `48954312808`: unit tests, typecheck, staging Worker bundle and bundle upload have passed; lint is running; frontend build and staging-bundle publication are queued. No final CI result yet.
+- The change is not deployed or visually verified. Continue with build completion, then confirm the staging Worker version and sticky behaviour at desktop/mobile widths before closing issue #1.
+
 ### Sticky top bar implementation pushed — 2026-12-12 08:50 UTC
 
 - Updated `apps/web/src/app/globals.css`: `.topbar` now uses `position: sticky; top: 0; z-index: 100; background: var(--bg)` so page content scrolls beneath an opaque, elevated header.
