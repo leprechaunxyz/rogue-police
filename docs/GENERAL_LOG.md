@@ -1206,3 +1206,11 @@ For each substantive work session, record:
 - The only commit status currently reported on the latest head is Vercel's failure: deployment rate limited, retry after 24 hours. No GitHub Actions status is attached to the latest head. The PR was changed from draft to ready-for-review and reopened to try to retrigger PR validation; GitHub still did not create a new run. It remains open and unmerged.
 - This points to an event/automation trigger limitation rather than a failing test result. No local test run was possible from this environment because package installation and GitHub cloning require network access, which is unavailable here. Do not mark the new tests passed until a run on the latest head exists.
 - Vercel Preview remains on the old `558e15e5` build; no deployment was created for the isolation changes. Cloudflare staging and production were not changed.
+
+
+### Latest-head CI retrigger attempt — 2026-12-12 09:20 UTC
+
+- To avoid treating the initial green run as validation of later commits, created a clean branch `vercel-preview-ci-2026-12-12` from the exact latest source SHA `132b4b8d8ff09edd4a399c7ce1e3b51e0e575dea` and opened PR #4 against `main` to request a fresh pull-request validation.
+- GitHub still did not create a new Actions run for the latest SHA. The duplicate PR #4 was closed without merging; original PR #3 remains open, ready for review, and unmerged.
+- The only check currently attached to latest head is the Vercel deployment-rate-limit failure. The five origin-selection tests remain unverified by CI. No code was merged and no Cloudflare deployment or production change occurred.
+- A fresh GitHub Actions run on the latest head now requires an event that actually triggers the workflow from the repository owner context; connector-created follow-up commits/PR state changes have not produced one. Do not merge as a workaround.
