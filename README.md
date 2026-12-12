@@ -6,6 +6,7 @@ Rogue Police is an evidence-led Solana token and wallet forensic intelligence co
 **Judge demo link (preloaded Solana mint):** https://rogue-police-web-staging.leprechaunxyz.workers.dev/?mint=8VLwJvZyp8pXQtHazQXXYx4U6doBpz3hrvTi9FHDTki5  
 **Hackathon track:** Long Tail — Analytics, Data & Media  
 **Repository:** https://github.com/leprechaunxyz/rogue-police  
+**Submission brief:** [Long Tail project description and checklist](docs/hackathon-submission.md)  
 **Demo video script:** [two-minute judge walkthrough](docs/demo-script.md). A public video URL still needs to be added before final submission.
 
 ## Long Tail hackathon feature (built during 1–15 December 2026)
