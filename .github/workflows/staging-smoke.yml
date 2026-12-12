@@ -8,13 +8,17 @@ on:
       - ".github/workflows/staging-smoke.yml"
   workflow_dispatch:
 
+concurrency:
+  group: staging-runtime-smoke
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
 jobs:
   staging-smoke:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    runs-on: macos-latest
+    timeout-minutes: 15
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
