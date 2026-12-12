@@ -347,8 +347,7 @@ function asString(value: unknown): string | null {
 }
 function v2Display(result: V2TokenResult): Investigation {
   const { token, assessment, provider, activity, holderTrend, marketHistory } = result;
-  const issues = [...provider.unavailableEndpoints, ...provider.incompleteEndpoints].map((item) =>    `${item.endpoint}: ${item.reason} (HTTP ${item.status || "unavailable"})`,
-  );
+  const issues = [...provider.unavailableEndpoints, ...provider.incompleteEndpoints].map((item) =>    `${item.endpoint}: ${item.reason} (HTTP ${item.status || "unavailable"})`,  );
   if (provider.poolPages > 0) {
     issues.push(`Top pools: ${provider.poolRecords} records across ${provider.poolPages} pages; ${provider.poolPaginationComplete ? "complete within the returned page set" : "partial or bounded by the 15-page limit"}.`);
   }
@@ -697,8 +696,7 @@ function v2WalletCaseDisplay(data: V2Case): WalletInvestigation {
       buyVolumeCoverage: asNumber(behavior.buyVolumeCoverage),
       sellVolumeCoverage: asNumber(behavior.sellVolumeCoverage),
       pricedTradeCount: asNumber(behavior.pricedTradeCount),      pricedTradeCoverage: asNumber(behavior.pricedTradeCoverage),
-      netSellVolumeUsd: asNumber(behavior.netSellVolumeUsd),
-      sellToBuyVolumeRatio: asNumber(behavior.sellToBuyVolumeRatio),
+      netSellVolumeUsd: asNumber(behavior.netSellVolumeUsd),      sellToBuyVolumeRatio: asNumber(behavior.sellToBuyVolumeRatio),
       largestSellUsd: asNumber(behavior.largestSellUsd),
       averageTradeUsd: asNumber(behavior.averageTradeUsd),
       activeTradeDays: asNumber(behavior.activeTradeDays) ?? 0,
@@ -772,6 +770,7 @@ function formatUnixSeconds(value: string) {
 
 export default function InvestigationConsole({ initialMint = "" }: { initialMint?: string }) {
   const [mint, setMint] = useState(initialMint);
+  const [activeTab, setActiveTab] = useState<"token" | "wallet" | "graph" | "cases">("token");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<Investigation | null>(null);
@@ -878,6 +877,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
 
   async function investigate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setActiveTab("token");
     setError("");
     setResult(null);
     setWalletResult(null);
@@ -905,6 +905,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
   }
 
   async function loadWallet(addressInput: string) {
+    setActiveTab("wallet");
     const address = addressInput.trim();
     setWalletAddress(address);
     setWalletError("");
@@ -956,6 +957,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           const mapped = v2WalletCaseDisplay(caseFile);
           setWalletResult(mapped);
           setWalletAddress(mapped.wallet.address);
+          setActiveTab("wallet");
           setResult(null);
           try {
             const graph = await request(`/api/v2/graph/wallet/${encodeURIComponent(mapped.wallet.address)}`);
@@ -968,6 +970,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           const mapped = v2CaseDisplay(caseFile);
           setResult(mapped);
           setMint(mapped.token.address);
+          setActiveTab("token");
           setWalletResult(null);
           setWalletGraph(null);
           await loadTokenHistory(mapped.token.address);
@@ -975,6 +978,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
       } else {
         const data = await request("/api/scan/" + encodeURIComponent(id));
         setResult(data.result);
+        setActiveTab("token");
         setWalletResult(null);
         setWalletGraph(null);
         setTokenHistory(null);
@@ -1045,15 +1049,14 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         <p className="attribution">Market and on-chain data powered by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">CoinGecko API</a>.</p>
         {sessionError && <div className="error-banner" role="alert">{sessionError}</div>}
         {v2Available && !coinGeckoReady && <div className="error-banner" role="status">CoinGecko data access is not configured in this Cloudflare environment. Token and wallet investigations are paused until the COINGECKO_API_KEY Worker secret is provisioned.</div>}
-        <form className="search-panel" onSubmit={investigate}>
+        {activeTab === "token" && <form className="search-panel" onSubmit={investigate}>
           <label htmlFor="mint">SOLANA TOKEN MINT ADDRESS</label>
-          <div className="search-row">
-            <input id="mint" autoComplete="off" spellCheck={false} value={mint} onChange={(event) => setMint(event.target.value)} placeholder="Paste token mint address…" />
+          <div className="search-row">            <input id="mint" autoComplete="off" spellCheck={false} value={mint} onChange={(event) => setMint(event.target.value)} placeholder="Paste token mint address…" />
             <button type="submit" disabled={loading || !sessionReady || !healthChecked || (v2Available && !coinGeckoReady)}>{loading ? "INVESTIGATING…" : !sessionReady || !healthChecked ? "CONNECTING…" : "INVESTIGATE ↗"}</button>
           </div>
           <div className="form-foot"><span>CoinGecko-exclusive data</span><span>No wallet connection required</span><span>Read-only investigation</span><button type="button" className="refresh-button" onClick={() => setMint("8VLwJvZyp8pXQtHazQXXYx4U6doBpz3hrvTi9FHDTki5")}>LOAD DEMO MINT ↗</button></div>
-        </form>
-        {v2Available && <form className="search-panel wallet-search-panel" onSubmit={investigateWallet}>          <label htmlFor="wallet-address">INDEPENDENT SOLANA WALLET INVESTIGATION</label>
+        </form>}
+        {activeTab === "wallet" && v2Available && <form className="search-panel wallet-search-panel" onSubmit={investigateWallet}>          <label htmlFor="wallet-address">INDEPENDENT SOLANA WALLET INVESTIGATION</label>
           <div className="search-row">
             <input id="wallet-address" autoComplete="off" spellCheck={false} value={walletAddress} onChange={(event) => setWalletAddress(event.target.value)} placeholder="Paste any Solana wallet address…" />
             <button type="submit" disabled={walletLoading || !coinGeckoReady}>{walletLoading ? "INVESTIGATING…" : "TRACE WALLET ↗"}</button>
@@ -1061,13 +1064,13 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           <div className="form-foot"><span>Balances · trades · transfers · PnL</span><span>CoinGecko-exclusive</span><span>Independent of token sampling</span></div>
           {!coinGeckoReady && <p className="muted">Wallet collection is waiting for a CoinGecko Analyst-or-higher key in this Cloudflare environment.</p>}
         </form>}
-        {walletError && <div className="error-banner" role="alert">{walletError}</div>}
-        {walletLoading && <div className="loading-line"><span /> Capturing CoinGecko wallet observations…</div>}
-        {error && <div className="error-banner" role="alert">{error}</div>}
-        {loading && <div className="loading-line"><span /> Collecting available CoinGecko evidence and examining wallet history…</div>}
+        {activeTab === "wallet" && walletError && <div className="error-banner" role="alert">{walletError}</div>}
+        {activeTab === "wallet" && walletLoading && <div className="loading-line"><span /> Capturing CoinGecko wallet observations…</div>}
+        {activeTab === "token" && error && <div className="error-banner" role="alert">{error}</div>}
+        {activeTab === "token" && loading && <div className="loading-line"><span /> Collecting available CoinGecko evidence and examining wallet history…</div>}
       </section>
 
-      {walletResult && <section className="results" aria-live="polite">
+      {activeTab === "wallet" && walletResult && <section className="results" aria-live="polite">
         <div className="section-heading"><div><p className="eyebrow">INDEPENDENT WALLET CASE / {walletResult.investigationId}</p><h2>Wallet intelligence profile</h2></div><div className="header-actions"><span className="coverage-tag">{Math.round(walletResult.provider.coverage * 100)}% endpoint response coverage</span><button type="button" className="refresh-button" disabled={exportingCaseId === walletResult.investigationId} onClick={() => void exportCase(walletResult.investigationId)}>{exportingCaseId === walletResult.investigationId ? "EXPORTING…" : "EXPORT EVIDENCE JSON ↓"}</button></div></div>
         <p className="attribution">Wallet and on-chain observations powered by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">CoinGecko API</a>.</p>
         {exportError && <p className="error-banner">{exportError}</p>}
@@ -1138,7 +1141,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           <div className="limitations"><p className="micro-label">INTERPRETATION RULE</p><p>Wallet PnL, activity counts and transfers are observations, not proof of manipulation. Shared counterparties or timing patterns require corroboration before any coordination claim.</p></div>
         </article>
       </section>}
-      {walletResult && (walletGraph || walletGraphError) && <section className="results" aria-live="polite">
+      {activeTab === "graph" && walletResult && (walletGraph || walletGraphError) && <section className="results" aria-live="polite">
         <article className="panel evidence-panel">
           <div className="panel-heading"><h3>Cross-token wallet exposure</h3><span>{walletGraph.connectionCount} saved case connections</span></div>
           {walletGraphError && <p className="error-banner" role="alert">Wallet investigation completed, but saved graph links could not be loaded: {walletGraphError}</p>}{walletGraph && <><p className="muted">{walletGraph.interpretation}</p>
@@ -1162,7 +1165,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         </>}
         </article>
       </section>}
-      {result && <section className="results" aria-live="polite">
+      {activeTab === "token" && result && <section className="results" aria-live="polite">
         <div className="section-heading"><div><p className="eyebrow">CASE FILE / {new Date(result.scanned_at).toLocaleString()}</p><h2>Investigation results</h2></div><div className="header-actions"><span className="coverage-tag">{result.confidence} confidence{result.provider_coverage == null ? "" : ` · ${Math.round(result.provider_coverage * 100)}% provider coverage`}</span>{result.investigationId && <button type="button" className="refresh-button" disabled={exportingCaseId === result.investigationId} onClick={() => void exportCase(result.investigationId!)}>{exportingCaseId === result.investigationId ? "EXPORTING…" : "EXPORT EVIDENCE JSON ↓"}</button>}</div></div>
         <p className="attribution">Market and on-chain observations powered by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">CoinGecko API</a>.</p>
         {exportError && <p className="error-banner">{exportError}</p>}
@@ -1283,10 +1286,17 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         <article className="panel evidence-panel"><div className="panel-heading"><h3>Evidence coverage</h3><span>Source retrieval</span></div>{result.evidence.map((item, index) => <div className="detail-row" key={index}><span>{item.label}</span><b>{item.detail}</b></div>)}<div className="limitations"><p className="micro-label">IMPORTANT LIMITATIONS</p>{result.limitations.map((item, index) => <p key={index}>— {item}</p>)}</div></article>
       </section>}
 
-      <section className="history-section">
+      {activeTab === "cases" && <section className="history-section">
         <div className="section-heading"><div><p className="eyebrow">PERSISTENT CASE MEMORY</p><h2>Recent investigations</h2></div><button className="refresh-button" onClick={() => void loadHistory()} type="button">REFRESH ↻</button></div>
         <div className="history-panel">{historyLoading ? <p className="muted">Loading investigation history…</p> : history.length ? history.map((item) => <button type="button" className="history-item" key={item.id} onClick={() => void openHistory(item.id)}><span><b>{item.token_name || item.token_symbol || "Unknown token"}</b><code>{shorten(item.token_address)}</code></span><span className="history-right"><b>{item.verdict}</b><small>{new Date(item.created_at).toLocaleString()}</small></span></button>) : <p className="muted">No saved investigations in this browser session yet.</p>}</div>
-      </section>
+      </section>}
+      {activeTab === "graph" && !walletResult && <section className="results"><article className="panel"><div className="panel-heading"><h3>Wallet graph</h3><span>No wallet loaded</span></div><p className="muted">Investigate a wallet first. The graph view will show saved relationships associated with that wallet.</p><button type="button" className="refresh-button" onClick={() => setActiveTab("wallet")}>GO TO WALLET INVESTIGATION</button></article></section>}
+      <nav className="bottom-tabs" aria-label="Main navigation">
+        <button type="button" className={activeTab === "token" ? "active" : ""} onClick={() => setActiveTab("token")}>TOKEN</button>
+        <button type="button" className={activeTab === "wallet" ? "active" : ""} onClick={() => setActiveTab("wallet")}>WALLET</button>
+        <button type="button" className={activeTab === "graph" ? "active" : ""} onClick={() => setActiveTab("graph")}>GRAPH</button>
+        <button type="button" className={activeTab === "cases" ? "active" : ""} onClick={() => setActiveTab("cases")}>CASES</button>
+      </nav>
       <footer className="footer">ROGUE POLICE <span>·</span> SOLANA ONLY <span>·</span> EVIDENCE BEFORE VERDICT <span>·</span> <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">POWERED BY COINGECKO API</a></footer>
     </main>
   );
