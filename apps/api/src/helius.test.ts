@@ -51,6 +51,17 @@ describe("getHeliusWalletGraph", () => {
     expect(result.recordsTruncated).toBe(true);
   });
 
+  it("keeps completeness unknown when the provider says more but omits its cursor", async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      data: [],
+      pagination: { hasMore: true, nextCursor: null },
+    }), { status: 200 }));
+    const result = await getHeliusWalletGraph(WALLET, "secret", fetchImpl);
+    expect(result.paginationComplete).toBe(false);
+    expect(result.recordsTruncated).toBe(true);
+    expect(result.pageCount).toBe(1);
+  });
+
   it("surfaces provider HTTP errors without pretending the graph is empty", async () => {
     const fetchImpl = vi.fn().mockResolvedValue(new Response("{}", { status: 429 }));
     await expect(getHeliusWalletGraph(WALLET, "secret", fetchImpl))
