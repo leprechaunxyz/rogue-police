@@ -1179,3 +1179,12 @@ For each substantive work session, record:
 - Latest UI commit CI run `48951502458` passed tests, typecheck, API bundle, lint and frontend build.
 - Demo script updated to a 2:45-minute walkthrough. Public recording remains pending.
 - Browser automation remains rate-limited, so deployment is verified but a new interactive browser smoke test has not been completed.
+
+
+### Vercel Preview isolation guard CI verified — 2026-12-12 09:12 UTC
+
+- GitHub Actions CI run [48956074340](https://github.com/leprechaunxyz/rogue-police/actions/runs/48956074340) completed successfully for Preview branch commit `0895160e91085b7b5f69a499f0cb87f54010776b`: unit tests, workspace typecheck, API staging Worker bundle/upload, lint and frontend build all passed. Optional publish/snapshot steps were skipped.
+- Confirmed Vercel Preview branch environment variable `ROGUE_POLICE_API_URL` is saved and scoped only to `vercel-preview-2026-12-12`, with value `https://rogue-police-api-staging.leprechaunxyz.workers.dev`.
+- Confirmed no Vercel deployment exists yet for commit `0895160e`; latest READY Preview is still the earlier `558e15e5` build. A new deployment is required to load the branch-scoped API origin and the Preview-to-production isolation guard.
+- The team's Vercel free daily deployment API quota remains the blocker. Do not describe the preview as API-integrated until redeployed and verified.
+- Draft PR [#3](https://github.com/leprechaunxyz/rogue-police/pull/3) remains open and unmerged. Cloudflare staging and production are unchanged.
