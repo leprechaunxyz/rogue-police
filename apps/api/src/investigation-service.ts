@@ -642,7 +642,7 @@ async function captureLegacyTokenTrades(
   client: CoinGeckoTokenSource,
   rangeFallbackStatus?: number,
 ): Promise<ProviderCall> {
-  const pageSize = 75;
+  const pageSize = 45;
   const pageLimit = 10;
   const payloadByteBudget = 900_000;
   const endpoint = `/onchain/networks/solana/tokens/${address}/trades?trading_period=30d&per_page=${pageSize}&include_anomalous=true`;
@@ -746,8 +746,8 @@ async function captureTokenTrades(
   const sampleWindowDays = 3;
   const pageLimitPerWindow = 2;
   const sampleWindowSeconds = sampleWindowDays * 24 * 60 * 60;
-  // D1 caps a single stored value at 2 MB; keep margin for row metadata/serialization.
-  const payloadByteBudget = 1_600_000;
+  // Keep the serialized observation below the app's 1 MiB per-observation storage guard.
+  const payloadByteBudget = 1_000_000;
   const rangeEndSeconds = Math.floor(Date.now() / 1000) - 5;
   const rangeStartSeconds = rangeEndSeconds - sampleWindowCount * sampleWindowSeconds;
   const endpoint = `/onchain/networks/solana/tokens/${address}/trades/range?window_days=30&sample_windows=10&per_page=${pageSize}`;
@@ -858,7 +858,7 @@ async function captureTokenTrades(
       : failure
         ? "Token trade range request failed."
         : !ok && sizeLimitReached
-          ? "Token trade range sample exceeded the 1.6 MB observation budget before any window could be persisted."
+          ? "Token trade range sample exceeded the 1 MB observation budget before any window could be persisted."
           : undefined,
     pagination: {
       pageCount: pages.length,
