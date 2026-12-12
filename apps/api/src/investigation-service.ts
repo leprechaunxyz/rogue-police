@@ -741,66 +741,108 @@ async function captureTokenTrades(
   const pageSize = 75;
   const sampleWindowCount = 10;
   const sampleWindowDays = 3;
+  const pageLimitPerWindow = 2;
   const sampleWindowSeconds = sampleWindowDays * 24 * 60 * 60;
-  const payloadByteBudget = 900_000;
+  // D1 caps a single stored value at 2 MB; keep margin for row metadata/serialization.
+  const payloadByteBudget = 1_600_000;
   const rangeEndSeconds = Math.floor(Date.now() / 1000) - 5;
   const rangeStartSeconds = rangeEndSeconds - sampleWindowCount * sampleWindowSeconds;
   const endpoint = `/onchain/networks/solana/tokens/${address}/trades/range?window_days=30&sample_windows=10&per_page=${pageSize}`;
   const pages: unknown[] = [];
-  let sampleWindowsWithMore = 0;
+  const windows = Array.from({ length: sampleWindowCount }, (_, index) => {
+    const fromSeconds = rangeStartSeconds + index * sampleWindowSeconds;
+    return {
+      fromSeconds,
+      toSeconds: fromSeconds + sampleWindowSeconds - 1,
+      nextCursor: undefined as string | undefined,
+      seenCursors: new Set<string>(),
+      hasMore: false,
+      pageCount: 0,
+    };
+  });
   let sizeLimitReached = false;
+  let cursorCycleDetected = false;
   let failure: unknown = null;
   let payloadBytes = 0;
+  let stop = false;
 
-  for (let window = 0; window < sampleWindowCount; window += 1) {
-    const fromSeconds = rangeStartSeconds + window * sampleWindowSeconds;
-    const toSeconds = fromSeconds + sampleWindowSeconds - 1;
-    try {
-      const payload = await client.getTokenTradesRange(address, {
-        from: String(fromSeconds),
-        to: String(toSeconds),
-        perPage: pageSize,
-        includeAnomalous: true,
-      });
-      const root = record(payload);
-      const meta = record(root.meta);
-      if (!Array.isArray(root.data) || !hasOwn(meta, "next_cursor")) {
-        throw new Error("CoinGecko range-trade response is missing data or cursor metadata.");
-      }
-      const normalizedPage = {
-        ...root,
-        range: { from: String(fromSeconds), to: String(toSeconds) },
-      };
-      const candidatePayload = { pages: [...pages, normalizedPage], sizeLimitReached: false };
-      const candidateBytes = new TextEncoder().encode(JSON.stringify(candidatePayload)).length;
-      if (candidateBytes > payloadByteBudget) {
-        sizeLimitReached = true;
+  // Fetch one page from every time window first, then make a second fair
+  // round for windows that expose a cursor. This avoids one busy window
+  // consuming the entire persisted sample before other periods are covered.
+  for (let pageNumber = 0; pageNumber < pageLimitPerWindow && !stop; pageNumber += 1) {
+    for (let windowIndex = 0; windowIndex < sampleWindowCount; windowIndex += 1) {
+      const window = windows[windowIndex];
+      if (pageNumber > 0 && !window.nextCursor) continue;
+      const cursor = window.nextCursor;
+      try {
+        const payload = await client.getTokenTradesRange(address, {
+          from: String(window.fromSeconds),
+          to: String(window.toSeconds),
+          perPage: pageSize,
+          includeAnomalous: true,
+          ...(cursor ? { cursor } : {}),
+        });
+        const root = record(payload);
+        const meta = record(root.meta);
+        if (!Array.isArray(root.data) || !hasOwn(meta, "next_cursor")) {
+          throw new Error("CoinGecko range-trade response is missing data or cursor metadata.");
+        }
+        const normalizedPage = {
+          ...root,
+          range: { from: String(window.fromSeconds), to: String(window.toSeconds) },
+          sampleWindow: windowIndex,
+          samplePage: pageNumber + 1,
+        };
+        const candidatePayload = { pages: [...pages, normalizedPage], sizeLimitReached: false };
+        const candidateBytes = new TextEncoder().encode(JSON.stringify(candidatePayload)).length;
+        if (candidateBytes > payloadByteBudget) {
+          sizeLimitReached = true;
+          window.hasMore = Boolean(cursor || text(meta.next_cursor));
+          stop = true;
+          break;
+        }
+        pages.push(normalizedPage);
+        window.pageCount += 1;
+        payloadBytes = candidateBytes;
+
+        const nextCursor = text(meta.next_cursor) ?? undefined;
+        if (nextCursor && window.seenCursors.has(nextCursor)) {
+          cursorCycleDetected = true;
+          window.hasMore = true;
+          window.nextCursor = undefined;
+        } else {
+          window.nextCursor = nextCursor;
+          window.hasMore = Boolean(nextCursor);
+          if (nextCursor) window.seenCursors.add(nextCursor);
+        }
+      } catch (error) {
+        if (
+          pageNumber === 0 &&
+          windowIndex === 0 &&
+          error instanceof CoinGeckoError &&
+          (error.status === 401 || error.status === 403)
+        ) {
+          // Preserve the established 30-day cursor path on plans that cannot access the range endpoint.
+          return captureLegacyTokenTrades(address, client, error.status);
+        }
+        failure = error;
+        stop = true;
         break;
       }
-      pages.push(normalizedPage);
-      payloadBytes = candidateBytes;
-      if (text(meta.next_cursor)) sampleWindowsWithMore += 1;
-    } catch (error) {
-      if (
-        window === 0 &&
-        error instanceof CoinGeckoError &&
-        (error.status === 401 || error.status === 403)
-      ) {
-        // Preserve the established 30-day cursor path on plans that cannot access the range endpoint.
-        return captureLegacyTokenTrades(address, client, error.status);
-      }
-      failure = error;
-      break;
     }
   }
 
   const ok = pages.length > 0;
   const returnedRecordCount = pages.reduce<number>((total, payload) => total + array(record(payload).data).length, 0);
   const sampleRange = tradeSampleRange(pages);
-  const complete = pages.length === sampleWindowCount &&
+  const sampleWindowsQueried = windows.filter((window) => window.pageCount > 0).length;
+  const sampleWindowsUnqueried = sampleWindowCount - sampleWindowsQueried;
+  const sampleWindowsWithMore = windows.filter((window) => window.hasMore).length;
+  const complete = sampleWindowsQueried === sampleWindowCount &&
     sampleWindowsWithMore === 0 &&
     !sizeLimitReached &&
-    !failure;
+    !failure &&
+    !cursorCycleDetected;
   const hasMore = !complete;
   return {
     key: "trades",
@@ -813,12 +855,13 @@ async function captureTokenTrades(
       : failure
         ? "Token trade range request failed."
         : !ok && sizeLimitReached
-          ? "Token trade range sample exceeded the 900 KB observation budget before any window could be persisted."
+          ? "Token trade range sample exceeded the 1.6 MB observation budget before any window could be persisted."
           : undefined,
     pagination: {
       pageCount: pages.length,
       pageSize,
-      pageLimit: sampleWindowCount,
+      pageLimit: sampleWindowCount * pageLimitPerWindow,
+      pageLimitPerWindow,
       requestedWindowDays: 30,
       returnedRecordCount,
       payloadBytes,
@@ -828,11 +871,13 @@ async function captureTokenTrades(
       sampleSpanSeconds: sampleRange.spanSeconds,
       complete,
       hasMore,
-      cursorCycleDetected: false,
+      cursorCycleDetected,
       nextCursor: null,
       samplingMode: "time_stratified_range",
-      sampleWindowCount: pages.length,
+      sampleWindowCount,
       sampleWindowDays,
+      sampleWindowsQueried,
+      sampleWindowsUnqueried,
       sampleWindowsWithMore,
       rangeStart: new Date(rangeStartSeconds * 1000).toISOString(),
       rangeEnd: new Date(rangeEndSeconds * 1000).toISOString(),
