@@ -642,7 +642,7 @@ async function captureLegacyTokenTrades(
   client: CoinGeckoTokenSource,
   rangeFallbackStatus?: number,
 ): Promise<ProviderCall> {
-  const pageSize = 45;
+  const pageSize = 75;
   const pageLimit = 10;
   const payloadByteBudget = 900_000;
   const endpoint = `/onchain/networks/solana/tokens/${address}/trades?trading_period=30d&per_page=${pageSize}&include_anomalous=true`;
@@ -742,7 +742,7 @@ async function captureTokenTrades(
   address: string,
   client: CoinGeckoTokenSource,
 ): Promise<ProviderCall> {
-  const pageSize = 75;
+  const pageSize = 45;
   const sampleWindowCount = 10;
   const sampleWindowDays = 3;
   const pageLimitPerWindow = 2;
