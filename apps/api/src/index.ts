@@ -1,5 +1,6 @@
 import { CoinGeckoClient } from "./coingecko";
 import { getHeliusWalletGraph, HeliusApiError } from "./helius";
+import { getDexScreenerMarketSnapshot, DexScreenerApiError } from "./dexscreener";
 import { investigateToken, isValidSolanaMint } from "./investigation-service";
 import { enforceScanRateLimit, enforceSessionCreationRateLimit } from "./rate-limit";
 import { resolveTrustedClientIp } from "./trusted-client-ip";
@@ -158,6 +159,30 @@ const worker = {
         databaseReachable ? 200 : 503,
         cors,
       );
+    }
+
+    const marketSnapshotPrefix = "/api/v2/market-snapshot/";
+    const marketSnapshotMint = url.pathname.startsWith(marketSnapshotPrefix)
+      ? url.pathname.slice(marketSnapshotPrefix.length)
+      : "";
+    if (marketSnapshotMint && request.method === "GET") {
+      if (!env.DB) {
+        return json({ error: { code: "DATABASE_UNAVAILABLE", message: "Investigation storage is not configured." } }, 503, cors);
+      }
+      const clientId = await resolveSessionActor(request, env.DB);
+      if (!clientId) {
+        return json({ error: { code: "INVALID_CLIENT", message: "Secure browser session missing or expired. Refresh the application." } }, 401, cors);
+      }
+      if (!isValidSolanaMint(marketSnapshotMint)) {
+        return json({ error: { code: "INVALID_MINT", message: "Enter a valid Solana mint address." } }, 400, cors);
+      }
+      try {
+        const result = await getDexScreenerMarketSnapshot(marketSnapshotMint);
+        return json({ result }, 200, cors);
+      } catch (error) {
+        const status = error instanceof DexScreenerApiError ? 502 : 500;
+        return json({ error: { code: "SECONDARY_MARKET_UNAVAILABLE", message: error instanceof DexScreenerApiError ? error.message : "Secondary market snapshot could not be loaded." } }, status, cors);
+      }
     }
 
     const walletGraphPrefix = "/api/v2/graph/wallet/";
