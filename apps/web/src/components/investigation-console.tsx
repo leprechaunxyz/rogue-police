@@ -1033,7 +1033,7 @@ export default function InvestigationConsole() {
           <label htmlFor="mint">SOLANA TOKEN MINT ADDRESS</label>
           <div className="search-row">
             <input id="mint" autoComplete="off" spellCheck={false} value={mint} onChange={(event) => setMint(event.target.value)} placeholder="Paste token mint address…" />
-            <button type="submit" disabled={loading || (v2Available && !coinGeckoReady)}>{loading ? "INVESTIGATING…" : "INVESTIGATE ↗"}</button>
+            <button type="submit" disabled={loading || !sessionReady || !healthChecked || (v2Available && !coinGeckoReady)}>{loading ? "INVESTIGATING…" : !sessionReady || !healthChecked ? "CONNECTING…" : "INVESTIGATE ↗"}</button>
           </div>
           <div className="form-foot"><span>CoinGecko-exclusive data</span><span>No wallet connection required</span><span>Read-only investigation</span></div>
         </form>
