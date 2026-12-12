@@ -1,3 +1,10 @@
+### Sticky top bar staging deployment confirmed — 2026-12-12 08:51 UTC
+
+- GitHub Actions run [48954312808](https://github.com/leprechaunxyz/rogue-police/actions/runs/48954312808) completed successfully for commit `c7ffa0d8deb486a3246b4bd3e95ee960d0451196`: unit tests, typecheck, lint, staging Worker bundle/upload and frontend production build all passed.
+- The workflow's optional publish/snapshot steps were skipped. Independently checked Cloudflare Worker deployments: `rogue-police-web-staging` now has deployment `52fd788f-8642-4d6a-92fc-32bb2b79a2d2`, version `e96271a0-c43d-43b4-9725-1ec47591ba8b` (#104), created 08:50:33 UTC and serving 100% traffic. Previous active version was #103. The deployment is temporally subsequent to the CI run; Cloudflare version metadata does not expose the source commit, so the exact commit-to-version mapping is not independently encoded in that metadata.
+- API staging was not changed. Production remains untouched.
+- Live page opening via the available web viewer was inaccessible, and no interactive browser automation was available in this pass. Desktop/mobile scroll acceptance checks remain unverified; keep GitHub issue #1 open.
+
 ### Sticky top bar CI progress — 2026-12-12 08:51 UTC
 
 - CI run `48954312808`: unit tests, typecheck, staging Worker bundle and bundle upload have passed; lint is running; frontend build and staging-bundle publication are queued. No final CI result yet.
