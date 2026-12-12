@@ -1534,7 +1534,7 @@ export async function investigateToken(
       endpoint: call.endpoint,
       status: 200,
       reason: call.key === "pools"
-        ? `Retrieved ${poolRecords} pools across ${poolPagesCount} pages; ${poolRecordsTruncated ? "the ten-page collection limit was reached" : "the provider response remains incomplete"}.`
+        ? `Retrieved ${poolRecords} pools across ${poolPagesCount} pages; ${poolRecordsTruncated ? `the ${POOL_PAGE_LIMIT}-page collection limit was reached` : "the provider response remains incomplete"}.`
         : call.key === "top_holders"
           ? `Retrieved ${holderSampleCount} top-holder records out of ${holderTotalCount ?? "an unknown"} total holders; the Solana endpoint is capped at 40 and this is not a full holder ledger.`
           : call.key === "holders_chart"
