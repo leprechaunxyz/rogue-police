@@ -628,15 +628,16 @@ describe("investigateToken", () => {
     expect(missingPercentage.token.top10HolderConcentrationPct).toBeNull();
   });
 
-  it("samples token trades across ten non-overlapping 3-day windows", async () => {
+  it("paginates a second cursor page fairly within the time-stratified trade windows", async () => {
     const { db } = fakeDatabase();
     const client = healthyClient();
-    let responseWindow = 0;
-    const getTokenTradesRange = vi.fn(async (_address: string, options: { from: string; to: string; perPage?: number }) => {
-      responseWindow += 1;
+    let firstWindowStart: number | null = null;
+    const getTokenTradesRange = vi.fn(async (_address: string, options: { from: string; to: string; perPage?: number; cursor?: string }) => {
       const from = Number(options.from);
       const to = Number(options.to);
-      const timestamp = responseWindow === 1 ? from : responseWindow === 10 ? to : Math.floor((from + to) / 2);
+      if (firstWindowStart === null) firstWindowStart = from;
+      const windowIndex = Math.round((from - firstWindowStart) / (3 * 24 * 60 * 60));
+      const timestamp = windowIndex === 0 ? from : windowIndex === 9 ? to : Math.floor((from + to) / 2);
       return {
         data: [{
           attributes: {
@@ -647,34 +648,34 @@ describe("investigateToken", () => {
             block_timestamp: new Date(timestamp * 1000).toISOString(),
           },
         }],
-        meta: { next_cursor: responseWindow === 5 ? "more-in-window" : null },
+        meta: { next_cursor: !options.cursor && windowIndex === 4 ? "more-in-window" : null },
       };
     });
     client.getTokenTradesRange = getTokenTradesRange;
     const result = await investigateToken(db, client, MINT);
 
-    expect(getTokenTradesRange).toHaveBeenCalledTimes(10);
+    expect(getTokenTradesRange).toHaveBeenCalledTimes(11);
     expect(getTokenTradesRange.mock.calls[0]?.[1]?.perPage).toBe(75);
     expect(Number(getTokenTradesRange.mock.calls[0]?.[1]?.to) - Number(getTokenTradesRange.mock.calls[0]?.[1]?.from)).toBe(259199);
     expect(Number(getTokenTradesRange.mock.calls[1]?.[1]?.from)).toBe(Number(getTokenTradesRange.mock.calls[0]?.[1]?.to) + 1);
-    expect(result.activity.tradeCount).toBe(10);
-    expect(result.provider.tradePages).toBe(10);
-    expect(result.provider.tradeRecords).toBe(10);
+    expect(getTokenTradesRange.mock.calls[10]?.[1]?.cursor).toBe("more-in-window");
+    expect(result.activity.tradeCount).toBe(11);
+    expect(result.provider.tradePages).toBe(11);
+    expect(result.provider.tradeRecords).toBe(11);
     expect(result.provider.tradeSamplingMode).toBe("time_stratified_range");
     expect(result.provider.tradeSampleWindowCount).toBe(10);
-    expect(result.provider.tradeSampleWindowDays).toBe(3);
-    expect(result.provider.tradeSampleWindowsWithMore).toBe(1);
+    expect(result.provider.tradeSampleWindowPageLimit).toBe(2);
+    expect(result.provider.tradeSampleWindowsQueried).toBe(10);
+    expect(result.provider.tradeSampleWindowsUnqueried).toBe(0);
+    expect(result.provider.tradeSampleWindowsWithMore).toBe(0);
     expect(result.provider.tradeSampleSpanSeconds).toBe(2591999);
-    expect(result.provider.tradeWindowVerified).toBe(false);
+    expect(result.provider.tradeWindowVerified).toBe(true);
     expect(result.provider.tradePayloadBytes).toBeGreaterThan(0);
-    expect(result.provider.tradePayloadBytes).toBeLessThanOrEqual(900_000);
-    expect(result.activity.paginationComplete).toBe(false);
-    expect(result.activity.recordsTruncated).toBe(true);
-    expect(result.provider.tradePaginationComplete).toBe(false);
-    expect(result.provider.tradeRecordsTruncated).toBe(true);
-    const tradeIncomplete = result.provider.incompleteEndpoints.find((item) => item.endpoint.includes("/trades/range"));
-    expect(tradeIncomplete?.reason).toContain("10 time-stratified 3-day windows");
-    expect(tradeIncomplete?.reason).toContain("1 window has additional cursor pages");
+    expect(result.provider.tradePayloadBytes).toBeLessThanOrEqual(1_600_000);
+    expect(result.activity.paginationComplete).toBe(true);
+    expect(result.activity.recordsTruncated).toBe(false);
+    expect(result.provider.tradePaginationComplete).toBe(true);
+    expect(result.provider.tradeRecordsTruncated).toBe(false);
   });
 
   it("verifies the requested trade window only when every sampled range is complete and spans at least 29 days", async () => {
@@ -718,11 +719,13 @@ describe("investigateToken", () => {
 
     const result = await investigateToken(db, client, MINT);
 
-    expect(getTokenTradesRange).toHaveBeenCalledTimes(3);
-    expect(result.provider.tradePages).toBe(2);
-    expect(result.provider.tradeRecords).toBe(150);
+    expect(getTokenTradesRange).toHaveBeenCalledTimes(5);
+    expect(result.provider.tradePages).toBe(4);
+    expect(result.provider.tradeRecords).toBe(300);
     expect(result.provider.tradePayloadSizeLimitReached).toBe(true);
-    expect(result.provider.tradePayloadBytes).toBeLessThanOrEqual(900_000);
+    expect(result.provider.tradePayloadBytes).toBeLessThanOrEqual(1_600_000);
+    expect(result.provider.tradeSampleWindowsQueried).toBe(4);
+    expect(result.provider.tradeSampleWindowsUnqueried).toBe(6);
     expect(result.provider.tradeRecordsTruncated).toBe(true);
   });
 
@@ -743,12 +746,12 @@ describe("investigateToken", () => {
     client.getTokenTradesRange = getTokenTradesRange;
     const result = await investigateToken(db, client, MINT);
 
-    expect(getTokenTradesRange).toHaveBeenCalledTimes(10);
-    expect(result.activity.tradeCount).toBe(10);
+    expect(getTokenTradesRange).toHaveBeenCalledTimes(20);
+    expect(result.activity.tradeCount).toBe(20);
     expect(result.activity.paginationComplete).toBe(false);
     expect(result.activity.recordsTruncated).toBe(true);
     expect(result.provider.tradeSampleWindowsWithMore).toBe(10);
-    expect(result.provider.tradeCursorCycleDetected).toBe(false);
+    expect(result.provider.tradeCursorCycleDetected).toBe(true);
   });
 
   it("does not mark malformed trade responses as complete", async () => {
