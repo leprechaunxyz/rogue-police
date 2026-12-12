@@ -655,7 +655,7 @@ describe("investigateToken", () => {
     const result = await investigateToken(db, client, MINT);
 
     expect(getTokenTradesRange).toHaveBeenCalledTimes(11);
-    expect(getTokenTradesRange.mock.calls[0]?.[1]?.perPage).toBe(75);
+    expect(getTokenTradesRange.mock.calls[0]?.[1]?.perPage).toBe(45);
     expect(Number(getTokenTradesRange.mock.calls[0]?.[1]?.to) - Number(getTokenTradesRange.mock.calls[0]?.[1]?.from)).toBe(259199);
     expect(Number(getTokenTradesRange.mock.calls[1]?.[1]?.from)).toBe(Number(getTokenTradesRange.mock.calls[0]?.[1]?.to) + 1);
     expect(getTokenTradesRange.mock.calls[10]?.[1]?.cursor).toBe("more-in-window");
@@ -671,7 +671,7 @@ describe("investigateToken", () => {
     expect(result.provider.tradeSampleSpanSeconds).toBe(2591999);
     expect(result.provider.tradeWindowVerified).toBe(true);
     expect(result.provider.tradePayloadBytes).toBeGreaterThan(0);
-    expect(result.provider.tradePayloadBytes).toBeLessThanOrEqual(1_600_000);
+    expect(result.provider.tradePayloadBytes).toBeLessThanOrEqual(1_000_000);
     expect(result.activity.paginationComplete).toBe(true);
     expect(result.activity.recordsTruncated).toBe(false);
     expect(result.provider.tradePaginationComplete).toBe(true);
@@ -709,7 +709,7 @@ describe("investigateToken", () => {
     const getTokenTradesRange = vi.fn(async () => {
       responsePage += 1;
       return {
-        data: Array.from({ length: 75 }, () => ({
+        data: Array.from({ length: 45 }, () => ({
           attributes: { kind: "sell", volume_in_usd: "10", description: "x".repeat(5000) },
         })),
         meta: { next_cursor: `budget-cursor-${responsePage}` },
@@ -721,9 +721,9 @@ describe("investigateToken", () => {
 
     expect(getTokenTradesRange).toHaveBeenCalledTimes(5);
     expect(result.provider.tradePages).toBe(4);
-    expect(result.provider.tradeRecords).toBe(300);
+    expect(result.provider.tradeRecords).toBe(180);
     expect(result.provider.tradePayloadSizeLimitReached).toBe(true);
-    expect(result.provider.tradePayloadBytes).toBeLessThanOrEqual(1_600_000);
+    expect(result.provider.tradePayloadBytes).toBeLessThanOrEqual(1_000_000);
     expect(result.provider.tradeSampleWindowsQueried).toBe(4);
     expect(result.provider.tradeSampleWindowsUnqueried).toBe(6);
     expect(result.provider.tradeRecordsTruncated).toBe(true);
