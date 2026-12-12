@@ -1143,7 +1143,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
       </section>}
       {activeTab === "graph" && walletResult && (walletGraph || walletGraphError) && <section className="results" aria-live="polite">
         <article className="panel evidence-panel">
-          <div className="panel-heading"><h3>Cross-token wallet exposure</h3><span>{walletGraph.connectionCount} saved case connections</span></div>
+          <div className="panel-heading"><h3>Cross-token wallet exposure</h3><span>{walletGraph?.connectionCount ?? 0} saved case connections</span></div>
           {walletGraphError && <p className="error-banner" role="alert">Wallet investigation completed, but saved graph links could not be loaded: {walletGraphError}</p>}{walletGraph && <><p className="muted">{walletGraph.interpretation}</p>
           {walletGraph.connections.length ? walletGraph.connections.map((connection) => (
             <div className="wallet-item" key={connection.investigationId}>
