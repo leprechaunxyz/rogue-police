@@ -28,7 +28,7 @@ async function signProxyRequest(
     false,
     ["sign"],
   );
-  const payload = [timestamp, method, path, clientIp, body].join("\\n");
+  const payload = [timestamp, method, path, clientIp, body].join("\n");
   const signature = new Uint8Array(
     await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(payload)),
   );
