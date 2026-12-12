@@ -895,3 +895,12 @@ For each substantive work session, record:
 - Cloudflare web build `9ea85d12-f5fb-4acc-90cc-eb63b822ea37` succeeded; frontend staging version `380ba7a7-9958-40ba-9adb-c042606ba9d8` at 100%.
 - CI 543 (API) and 544 (UI) passed. API now reports exact sampled window count/size, cursor continuation count, observed span, and unverified 30-day status; OHLCV reports candle count. UI pluralization matches count.
 - Runtime smoke against these versions pending; production untouched.
+
+
+### Security quota change deployed to staging; runtime smoke connector limitation — 2026-12-12
+
+- GitHub Actions CI run `48889933061` (run 477, commit `f51c2f7a8efc04775c0f3cf9975570f3c11ed41c`) completed green: unit tests, typecheck, API staging bundle, lint, frontend build. The workflow's staging publish/snapshot steps were skipped; Cloudflare's connected build triggers performed the deployments.
+- Cloudflare API build `63c909cf-7806-488a-acc4-e6d2d1d2ffaa` succeeded. 85 API tests passed; lint/typechecks and Wrangler dry-run passed. Deployed `rogue-police-api-staging`, version `e715bf0d-bd5c-4f57-a73d-0cb518128b79`.
+- Cloudflare web build `fa254d7a-fb8a-4861-a545-432c6093a598` succeeded. Tests, lint, typechecks, Next.js/OpenNext build and deploy succeeded. Deployed `rogue-police-web-staging`, version `536ae1c6-037d-4ebc-9c32-cf3bfb7a05ca`.
+- Attempted runtime checks on API `/health`, `/api/v2/health`, web `/`, and `/api/staging-health` via Cloudflare connector. Connector policy rejected these requests before sending them because its execution environment only reaches `api.cloudflare.com/client/v4`; these are NOT application 403s. Runtime smoke remains unverified.
+- Follow-up: use the existing staging smoke workflow or an approved external HTTP runner to verify staging endpoints, session isolation, quota behavior, and investigation paths. Production remains untouched.
