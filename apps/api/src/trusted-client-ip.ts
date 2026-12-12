@@ -1,12 +1,16 @@
 const encoder = new TextEncoder();
 
-function decodeBase64Url(value: string): Uint8Array | null {
+function decodeBase64Url(value: string): Uint8Array<ArrayBuffer> | null {
   if (!/^[A-Za-z0-9_-]{43}$/.test(value)) return null;
   try {
     const base64 = value.replace(/-/g, "+").replace(/_/g, "/") + "=";
     const binary = atob(base64);
     if (binary.length !== 32) return null;
-    return Uint8Array.from(binary, (character) => character.charCodeAt(0));
+    const bytes = new Uint8Array(new ArrayBuffer(binary.length));
+    for (let index = 0; index < binary.length; index += 1) {
+      bytes[index] = binary.charCodeAt(index);
+    }
+    return bytes;
   } catch {
     return null;
   }
