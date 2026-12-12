@@ -18,3 +18,6 @@
 .secondary-market-panel{margin:14px 0;border-color:#353535;background:#101010}
 .secondary-market-panel .panel-heading span{color:#a8b7ff}
 .secondary-market-panel .detail-row a{color:#a8b7ff;text-decoration:underline;text-underline-offset:3px}
+
+.data-gap-panel{margin:12px 0;background:#101010;border-color:#343434}
+.data-gap-panel .panel-heading span{color:#d4d4d4;font-variant-numeric:tabular-nums}
