@@ -139,8 +139,9 @@ describe("investigateToken", () => {
     expect(result.token.name).toBe("Example Token");
     expect(result.token.liquidityUsd).toBe(20000);
     expect(result.assessment.verdict).toBe("INSUFFICIENT DATA");
-    expect(result.assessment.coverage).toBeLessThan(0.75);
+    expect(result.assessment.coverage).toBeGreaterThanOrEqual(0.75);
     expect(result.provider.coverage).toBe(0.714);
+    expect(result.assessment.limitations.some((item) => item.includes("healthy verdict requires at least 75% provider coverage"))).toBe(true);
     expect(result.activity.tradeCount).toBe(2);
     expect(result.activity.requestedWindowDays).toBe(30);
     expect(result.activity.windowVerified).toBe(false);
