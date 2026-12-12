@@ -1,6 +1,7 @@
 import { CoinGeckoClient } from "./coingecko";
 import { investigateToken, isValidSolanaMint } from "./investigation-service";
 import { enforceScanRateLimit, enforceSessionCreationRateLimit } from "./rate-limit";
+import { resolveTrustedClientIp } from "./trusted-client-ip";
 import { getInvestigationCase, getTokenHistory, getWalletGraph, listInvestigationCases, type D1Database } from "./storage";
 import { investigateWallet, isValidSolanaWallet } from "./wallet-investigation-service";
 
@@ -8,6 +9,7 @@ export interface WorkerEnv {
   APP_ORIGIN?: string;
   DB?: D1Database;
   COINGECKO_API_KEY?: string;
+  ROGUE_POLICE_PROXY_SECRET?: string;
 }
 
 const json = (body: unknown, status = 200, headers: HeadersInit = {}) =>
@@ -109,7 +111,7 @@ const worker = {
         if (existingActor) return json({ ok: true, session: "active" }, 200, cors);
         const sessionLimit = await enforceSessionCreationRateLimit(
           env.DB,
-          request.headers.get("CF-Connecting-IP"),
+          await resolveTrustedClientIp(request, env.ROGUE_POLICE_PROXY_SECRET),
         );
         if (!sessionLimit.allowed) {
           return json(
@@ -290,7 +292,7 @@ const worker = {
         const rateLimit = await enforceScanRateLimit(
           env.DB,
           clientId,
-          request.headers.get("CF-Connecting-IP"),
+          await resolveTrustedClientIp(request, env.ROGUE_POLICE_PROXY_SECRET),
         );
         if (!rateLimit.allowed) {
           return json(
@@ -350,7 +352,7 @@ const worker = {
         const rateLimit = await enforceScanRateLimit(
           env.DB,
           clientId,
-          request.headers.get("CF-Connecting-IP"),
+          await resolveTrustedClientIp(request, env.ROGUE_POLICE_PROXY_SECRET),
         );
         if (!rateLimit.allowed) {
           return json(
