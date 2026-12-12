@@ -3,10 +3,12 @@ import { proxyWorker } from "../../web/src/lib/worker-proxy";
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 describe("proxyWorker", () => {
-  it("forwards the trusted Cloudflare ingress IP as x-real-ip to the same-zone API Worker", async () => {
+  it("forwards a signed trusted Cloudflare ingress IP to the same-zone API Worker", async () => {
+    vi.stubEnv("ROGUE_POLICE_PROXY_SECRET", "unit-test-proxy-secret");
     const fetchSpy = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
       new Response(JSON.stringify({ ok: true }), { status: 200 }),
     );
@@ -21,8 +23,26 @@ describe("proxyWorker", () => {
     await proxyWorker(request, "/api/v2/history", { requiresSession: true });
 
     const init = fetchSpy.mock.calls[0]?.[1];
-    expect(new Headers(init?.headers).get("x-real-ip")).toBe("203.0.113.10");
-    expect(new Headers(init?.headers).get("Cookie")).toBe(
+    const headers = new Headers(init?.headers);
+    expect(headers.get("x-real-ip")).toBe("203.0.113.10");
+    const timestamp = headers.get("x-rogue-proxy-timestamp");
+    const signature = headers.get("x-rogue-proxy-signature");
+    expect(timestamp).toMatch(/^\d+$/);
+    expect(signature).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    const key = await crypto.subtle.importKey(
+      "raw",
+      new TextEncoder().encode("unit-test-proxy-secret"),
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["verify"],
+    );
+    const binary = atob((signature ?? "").replace(/-/g, "+").replace(/_/g, "/") + "=");
+    const signatureBytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+    const payload = [timestamp, "GET", "/api/v2/history", "203.0.113.10", ""].join("\n");
+    await expect(
+      crypto.subtle.verify("HMAC", key, signatureBytes, new TextEncoder().encode(payload)),
+    ).resolves.toBe(true);
+    expect(headers.get("Cookie")).toBe(
       "rp_session=ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq",
     );
   });
