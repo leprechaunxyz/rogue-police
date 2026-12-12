@@ -54,5 +54,5 @@ Open the [live judge demo](https://rogue-police-web-staging.leprechaunxyz.worker
 - [x] .env.example with no committed secrets
 - [x] Visible CoinGecko API attribution
 - [x] Two-minute demo script
-- [ ] Two to four screenshots/GIFs in README (one live app screenshot currently included)
+- [x] Two app visuals in README (full-page live screenshot and a wallet-form detail crop)
 - [ ] Public demo video link (maximum three minutes)
