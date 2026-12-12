@@ -1124,13 +1124,6 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         <div className="section-heading"><div><p className="eyebrow">INDEPENDENT WALLET CASE / {walletResult.investigationId}</p><h2>Wallet intelligence profile</h2></div><div className="header-actions"><span className="coverage-tag">{Math.round(walletResult.provider.coverage * 100)}% endpoint response coverage</span><button type="button" className="refresh-button" disabled={exportingCaseId === walletResult.investigationId} onClick={() => void exportCase(walletResult.investigationId)}>{exportingCaseId === walletResult.investigationId ? "EXPORTING…" : "EXPORT EVIDENCE JSON"}</button></div></div>
         <p className="attribution">Wallet and on-chain observations powered by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">CoinGecko API</a>.</p>
         {exportError && <p className="error-banner">{exportError}</p>}
-        {result.api_version === "v2" && (result.provider?.unavailableEndpoints.length ?? 0) > 0 && <article className="panel data-gap-panel">
-          <div className="panel-heading"><h3>Data retrieval gaps</h3><span>{result.provider?.unavailableEndpoints.length} endpoint failures</span></div>
-          <p className="muted">These are source or retrieval gaps, not evidence that activity, holders or liquidity are zero. Affected metrics are left unassessed rather than guessed.</p>
-          {result.provider?.unavailableEndpoints.map((item, index) => <div className="detail-row" key={index}>
-            <span>{shorten(item.endpoint)}</span><b>HTTP {item.status || "unknown"} · {item.reason}</b>
-          </div>)}
-        </article>}
         <article className="asset-card">
           <div><p className="micro-label">WALLET UNDER INVESTIGATION</p><h3>Solana wallet</h3><p className="address">{walletResult.wallet.address}</p></div>
           <div className="asset-price"><strong>{walletResult.assessment.verdict}</strong><span>No safety verdict inferred</span></div>
@@ -1258,6 +1251,14 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         <div className="section-heading"><div><p className="eyebrow">CASE FILE / {new Date(result.scanned_at).toLocaleString()}</p><h2>Investigation results</h2></div><div className="header-actions"><span className="coverage-tag">{result.confidence} confidence{result.provider_coverage == null ? "" : ` · ${Math.round(result.provider_coverage * 100)}% provider coverage`}</span>{result.investigationId && <button type="button" className="refresh-button" disabled={exportingCaseId === result.investigationId} onClick={() => void exportCase(result.investigationId!)}>{exportingCaseId === result.investigationId ? "EXPORTING…" : "EXPORT EVIDENCE JSON"}</button>}</div></div>
         <p className="attribution">Primary market and token observations powered by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">CoinGecko API</a>.</p>
         {exportError && <p className="error-banner">{exportError}</p>}
+        {result.api_version === "v2" && (result.provider?.unavailableEndpoints.length ?? 0) > 0 && <article className="panel data-gap-panel">
+          <div className="panel-heading"><h3>Data retrieval gaps</h3><span>{result.provider?.unavailableEndpoints.length} endpoint failures</span></div>
+          <p className="muted">These are source or retrieval gaps, not evidence that activity, holders or liquidity are zero. Affected metrics are left unassessed rather than guessed.</p>
+          {result.provider?.unavailableEndpoints.map((item, index) => <div className="detail-row" key={index}>
+            <span>{shorten(item.endpoint)}</span><b>HTTP {item.status || "unknown"} · {item.reason}</b>
+          </div>)}
+        </article>}
+
         <div className="asset-card">
           <div><p className="micro-label">ASSET UNDER INVESTIGATION</p><h3>{result.token.name} <span>{result.token.symbol}</span></h3><p className="address">{result.token.address}</p></div>
           <div className="asset-price"><strong>{money(result.token.price_usd)}</strong><span>Current observed price</span></div>
