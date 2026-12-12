@@ -1197,3 +1197,12 @@ For each substantive work session, record:
 - Updated the Vercel project's Ignored Build Step to handle an empty `VERCEL_GIT_PREVIOUS_SHA` by explicitly running the build instead of calling `git diff` with an empty revision. Existing change-scope paths are preserved. This addresses the non-fatal `fatal: bad revision ''` seen in the Preview build log.
 - The project setting update succeeded. It affects future build-skip decisions only; it does not deploy, promote, or change production traffic.
 - Preview branch API origin variable remains scoped to `vercel-preview-2026-12-12`. Applying it still requires a new deployment, which Vercel's free daily API deployment quota currently blocks until the retry window expires.
+
+
+### Preview API isolation guard — 2026-12-12 09:09 UTC
+
+- Found that `apps/web/src/lib/worker-proxy.ts` defaulted to the production API Worker when `ROGUE_POLICE_API_URL` was absent. That is unsafe for an isolated Preview deployment.
+- On branch `vercel-preview-2026-12-12`, changed the default origin: Vercel Production retains the production API; Preview and local development default to `http://127.0.0.1:8787` unless an explicit API origin is configured. The branch-scoped Preview variable points to the Cloudflare staging API.
+- Commit: `0895160e91085b7b5f69a499f0cb87f54010776b`. Draft PR [#3](https://github.com/leprechaunxyz/rogue-police/pull/3) opened for review; it has not been merged.
+- GitHub Actions CI run `48956074340` is in progress. No new Vercel deployment has appeared for the updated commit; Vercel's deployment quota currently blocks the redeploy required to apply the branch-scoped variable and validate the guard at runtime.
+- Do not use the earlier READY Preview to run investigations: it was built before the branch-scoped staging API origin was added and before the isolation guard commit. It is only a rendered landing-page preview at present.
