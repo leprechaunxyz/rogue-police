@@ -154,6 +154,36 @@ describe("CoinGeckoClient", () => {
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
+  it("requests bounded cursor-paginated pool liquidity events", async () => {
+    const fetchImpl = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
+      new Response(JSON.stringify({ data: [], meta: { next_cursor: "event-cursor" } }), { status: 200 }),
+    );
+    const client = new CoinGeckoClient({ apiKey: "test", fetchImpl });
+    await client.getPoolLiquidityEvents("pool-address", {
+      perPage: 75,
+      cursor: "cursor-in",
+      kind: "remove",
+      volumeInUsdGreaterThan: 250,
+    });
+    const [url] = fetchImpl.mock.calls[0];
+    const parsed = new URL(String(url));
+    expect(parsed.pathname).toContain("/onchain/networks/solana/pools/pool-address/liquidity_events");
+    expect(parsed.searchParams.get("per_page")).toBe("50");
+    expect(parsed.searchParams.get("cursor")).toBe("cursor-in");
+    expect(parsed.searchParams.get("kind")).toBe("remove");
+    expect(parsed.searchParams.get("volume_in_usd_greater_than")).toBe("250");
+  });
+
+  it("rejects non-positive liquidity-event volume filters before making a request", async () => {
+    const fetchImpl = vi.fn();
+    const client = new CoinGeckoClient({ apiKey: "test", fetchImpl });
+    expect(() => client.getPoolLiquidityEvents("pool-address", { volumeInUsdGreaterThan: 0 }))
+      .toThrow("must be a positive number");
+    expect(() => client.getPoolLiquidityEvents("pool-address", { volumeInUsdGreaterThan: -1 }))
+      .toThrow("must be a positive number");
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
   it("returns a structured rate-limit error without leaking provider response bodies", async () => {
     const fetchImpl = vi.fn(async () =>
       new Response("private provider detail", {
