@@ -88,7 +88,7 @@ The product must show each endpoint's actual earliest/latest observation, reques
 
 ## Product UX and brand direction — December 13, 2026
 
-- Working brand for the redesign: **RugScope** (subject to final domain/trademark clearance).
+- Working brand for the redesign: **RugDossier** (subject to final domain/trademark clearance).
 - Keep the existing dark visual identity, accent palette and core product copy. Use a compact market-data dashboard hierarchy inspired by CoinMarketCap's asset-detail information architecture; do not copy its marks, assets or exact layouts.
 - Primary workflow: paste a Solana mint, run investigation, read a compact verdict/coverage summary, inspect evidence and wallet entities only when needed, then save or export the case.
 - Keep secondary information progressively disclosed. Preserve evidence provenance, confidence, coverage, limitations and contradictory evidence even while removing repetitive explanatory prose.
