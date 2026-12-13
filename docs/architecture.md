@@ -3,7 +3,7 @@
 ## Locked constraints
 
 - Solana only.
-- CoinGecko is the sole external data provider. No raw RPC, Helius, Solscan, Birdeye or substitute provider.
+- CoinGecko is the primary market/token intelligence provider. DEX Screener is a separately attributed current-pair cross-check; Helius is a separately attributed optional wallet-transfer source. Neither secondary source silently replaces CoinGecko fields or enters CoinGecko-derived token risk scoring. No raw RPC, Solscan or Birdeye.
 - API: Cloudflare Workers.
 - Persistence: Cloudflare D1.
 - Product UI: Next.js + React, deployed independently from the Worker.
@@ -27,7 +27,7 @@ The current production Worker still contains a legacy frontend. Do not deploy a 
 
 Keep four categories separate:
 
-1. Observed provider facts — raw CoinGecko response provenance, endpoint, event time, retrieval time, pagination and coverage.
+1. Observed provider facts — raw provider response provenance, source, endpoint, event time, retrieval time, pagination and coverage. Keep CoinGecko, DEX Screener and Helius observations explicitly separated.
 2. Derived measurements — reproducible calculations with units, windows and methodology version.
 3. Hypotheses — candidate explanations with supporting and contradicting evidence.
 4. Investigator annotations — user-authored notes, never silently treated as observed facts.
@@ -45,7 +45,7 @@ The verdict is not an arithmetic average. Evidence dependencies must be deduplic
 
 ## Provider capability gate
 
-Before enabling an analysis, verify the actual CoinGecko plan, endpoint access, response fields, nullability, pagination, historical depth, timestamp precision, rate limits and coverage on Solana. Unsupported analyses must be marked unavailable or partial and lower confidence accordingly.
+Before enabling an analysis, verify actual provider entitlement, endpoint access, response fields, nullability, pagination, historical depth, timestamp precision, rate limits and coverage on Solana. Unsupported analyses must be marked unavailable or partial and lower confidence accordingly. CoinGecko remains the scored market/token source; DEX Screener snapshots and Helius transfer observations are separately attributed and excluded from token risk scoring.
 
 ## Deployment rule
 
@@ -70,3 +70,27 @@ Staging bundle publication is automated after the full CI suite passes; the gene
 Staging v2 API validation now includes independent wallet source capture, atomic request quotas, and scheduled quota retention cleanup.
 
 The staging release target includes the v2 token and independent wallet investigation routes, evidence-led verdict logic, session-scoped case history, atomic request quotas, hourly retention cleanup, and secure browser-session bootstrap.
+
+## Product capability limits to surface in the UI
+
+The current implementation is not yet an all-time forensic archive. Do not imply that a mint address returns every event since creation:
+
+- Token daily OHLCV currently requests 30 candles. CoinGecko documents Onchain token OHLCV history back to September 2021 where GeckoTerminal tracking exists; each request is limited to a six-month range and older data requires `before_timestamp` pagination. Full-history pagination is not implemented yet.
+- Token trades use bounded, time-stratified samples over a 30-day window, with explicit page and payload limits. A sample is not a complete transaction ledger.
+- Holder distribution uses a bounded top-holder sample (up to 40); it is not a complete holder set.
+- Holder-count history currently requests 30 days.
+- Wallet activity defaults to a 30-day window. Balance, activity and PnL pagination are capped; returned records can be partial when provider totals exceed the caps.
+- Helius transfer graph currently caps retrieval at five pages of 100 records. Its completeness flag must remain visible.
+- DEX Screener supplies a current-pair snapshot, not historical OHLCV or token-creation proof.
+- Pool liquidity-event coverage is limited to supported DEXes and a bounded event history.
+
+The product must show each endpoint's actual earliest/latest observation, requested window, returned records, pagination status and source. A token's on-chain creation time, first provider observation, first pool creation time and first available historical candle are different timestamps and must never be conflated.
+
+## Product UX and brand direction — December 13, 2026
+
+- Working brand for the redesign: **RugScope** (subject to final domain/trademark clearance).
+- Keep the existing dark visual identity, accent palette and core product copy. Use a compact market-data dashboard hierarchy inspired by CoinMarketCap's asset-detail information architecture; do not copy its marks, assets or exact layouts.
+- Primary workflow: paste a Solana mint, run investigation, read a compact verdict/coverage summary, inspect evidence and wallet entities only when needed, then save or export the case.
+- Keep secondary information progressively disclosed. Preserve evidence provenance, confidence, coverage, limitations and contradictory evidence even while removing repetitive explanatory prose.
+- Replace the hub-and-spoke wallet drawing with a clean SVG vector-scope visualization and retain a full address/transfer list for precise inspection.
+- No wallet connection, signing or transaction actions are in scope.
