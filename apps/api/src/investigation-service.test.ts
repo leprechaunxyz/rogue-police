@@ -369,7 +369,7 @@ describe("investigateToken", () => {
     client.getTokenOhlcv = vi.fn(async () => ({ data: { attributes: { ohlcv_list: [] } } }));
     client.getPoolOhlcv = pagedOhlcv(ohlcvPayload());
     const result = await investigateToken(db, client, MINT);
-    expect(client.getPoolOhlcv).toHaveBeenCalledWith("POOL-1", "day", 1, 30, true);
+    expect(client.getPoolOhlcv).toHaveBeenCalledWith("POOL-1", "day", 1, 1000, true);
     expect(result.marketHistory.source).toBe("pool_fallback");
     expect(result.marketHistory.complete).toBe(true);
   });
@@ -396,12 +396,12 @@ describe("investigateToken", () => {
     client.getTokenOhlcv = vi.fn(async () => {
       throw new CoinGeckoError("Token OHLCV requires a higher CoinGecko plan.", 403);
     });
-    client.getPoolOhlcv = vi.fn(async () => ohlcvPayload());
+    client.getPoolOhlcv = pagedOhlcv(ohlcvPayload());
 
     await investigateToken(db, client, MINT);
 
-    expect(client.getPoolOhlcv).toHaveBeenCalledWith("BASE-HIGH-LIQUIDITY", "day", 1, 30, true);
-    expect(client.getPoolOhlcv).not.toHaveBeenCalledWith("QUOTE-SIDE-POOL", "day", 1, 30, true);
+    expect(client.getPoolOhlcv).toHaveBeenCalledWith("BASE-HIGH-LIQUIDITY", "day", 1, 1000, true);
+    expect(client.getPoolOhlcv).not.toHaveBeenCalledWith("QUOTE-SIDE-POOL", "day", 1, 1000, true);
   });
 
   it("does not use a quote-side pool as a substitute for the token's own OHLCV", async () => {
@@ -433,7 +433,7 @@ describe("investigateToken", () => {
 
     const result = await investigateToken(db, client, MINT);
 
-    expect(client.getPoolOhlcv).toHaveBeenCalledWith("POOL-1", "day", 1, 30, true);
+    expect(client.getPoolOhlcv).toHaveBeenCalledWith("POOL-1", "day", 1, 1000, true);
     expect(result.marketHistory.source).toBe("pool_fallback");
     expect(result.marketHistory.points).toBe(30);
     expect(result.marketHistory.complete).toBe(true);
