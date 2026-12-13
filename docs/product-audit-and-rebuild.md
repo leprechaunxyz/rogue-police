@@ -1,9 +1,9 @@
-# RugScope — Product Audit & Rebuild Plan
+# RugDossier — Product Audit & Rebuild Plan
 
-**Working brand:** RugScope (single-word brand; confirm domain and trademark availability before public launch).  
+**Working brand:** RugDossier (single-word brand; confirm domain and trademark availability before public launch).  
 **Product:** Solana token and wallet forensic intelligence.  
 **Primary action:** Paste a Solana mint address → investigate → inspect findings → open related wallets/relationships → save or export the case.  
-**Visual reference:** CoinMarketCap asset-detail information architecture, adapted to RugScope's existing dark palette, accent colour, branding and copy. No copied CMC assets or branding.
+**Visual reference:** CoinMarketCap asset-detail information architecture, adapted to RugDossier's existing dark palette, accent colour, branding and copy. No copied CMC assets or branding.
 
 ## Product requirements
 
@@ -28,7 +28,7 @@
 - Optional Helius parsed transfer/counterparty graph, separately attributed and excluded from token risk scoring.
 - Session-scoped case history and JSON export.
 - Demo mint shortcut removed from the application form.
-- First UI pass on this branch: RugScope wordmark/metadata, tighter dashboard spacing and reduced explanatory clutter.
+- First UI pass on this branch: RugDossier wordmark/metadata, tighter dashboard spacing and reduced explanatory clutter.
 - Wallet spoke diagram replaced with an SVG vector scope; address list remains the precise inspection surface.
 - Session bootstrap catch now emits bounded diagnostic metadata without returning database internals to the browser; health reports whether Helius is configured (configuration is not proof of successful retrieval).
 
@@ -85,4 +85,4 @@
 - Record a concise public product walkthrough (maximum three minutes) after the real workflow is verified.
 
 ## Naming note
-**RugScope** is the leading working name: one word, memorable, and directly communicates investigation/visibility into rug-risk behaviour. It avoids the odd "rogue police" reading while keeping the rug-pull focus. This is a working product name, not a legal or domain clearance.
+**RugDossier** is the leading working name: one word, memorable, and directly communicates investigation/visibility into rug-risk behaviour. It avoids the odd "rogue police" reading while keeping the rug-pull focus. This is a working product name, not a legal or domain clearance.
