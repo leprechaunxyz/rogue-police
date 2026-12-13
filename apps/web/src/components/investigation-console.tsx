@@ -1092,7 +1092,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
   }, [result]);
   return (
     <main className="console">
-      <header className="topbar">        <Link className="wordmark" href="/">RUG<span>SCOPE</span></Link>
+      <header className="topbar">        <Link className="wordmark" href="/">RUG<span>DOSSIER</span></Link>
         <div className="top-meta"><span className="live-dot" /> SOLANA FORENSIC INTELLIGENCE <span className="version">BETA</span></div>
       </header>
 
@@ -1416,7 +1416,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         <button type="button" className={activeTab === "graph" ? "active" : ""} onClick={() => setActiveTab("graph")}>GRAPH</button>
         <button type="button" className={activeTab === "cases" ? "active" : ""} onClick={() => setActiveTab("cases")}>CASES</button>
       </nav>
-      <footer className="footer">RUGSCOPE <span>·</span> SOLANA ONLY <span>·</span> EVIDENCE BEFORE VERDICT <span>·</span> <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">POWERED BY COINGECKO API</a></footer>
+      <footer className="footer">RUGDOSSIER <span>·</span> SOLANA ONLY <span>·</span> EVIDENCE BEFORE VERDICT <span>·</span> <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">POWERED BY COINGECKO API</a></footer>
     </main>
   );
 }
