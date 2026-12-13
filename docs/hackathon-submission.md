@@ -1,8 +1,8 @@
-# Long Tail Hackathon submission — RugScope
+# Long Tail Hackathon submission — RugDossier
 
 ## Project
 
-**RugScope — Evidence Before Verdict**
+**RugDossier — Evidence Before Verdict**
 
 **Track:** Analytics, Data & Media
 
@@ -16,7 +16,7 @@
 
 ## Short description
 
-RugScope is a Solana token and wallet forensics console built for the long tail of crypto assets. It turns CoinGecko Onchain observations into evidence-linked investigations, showing observed risk, reassuring signals, evidence coverage, confidence and unavailable data separately. Instead of declaring a rug pull from a price collapse or hiding risk behind “not enough data,” it explains what the provider actually returned and what remains unknown.
+RugDossier is a Solana token and wallet forensics console built for the long tail of crypto assets. It turns CoinGecko Onchain observations into evidence-linked investigations, showing observed risk, reassuring signals, evidence coverage, confidence and unavailable data separately. Instead of declaring a rug pull from a price collapse or hiding risk behind “not enough data,” it explains what the provider actually returned and what remains unknown.
 
 ## Problem
 
@@ -24,7 +24,7 @@ Long-tail tokens often have thin trading histories, incomplete holder data and r
 
 ## Solution
 
-A user enters a native Solana mint or wallet address. RugScope calls CoinGecko's Solana Onchain API server-side, stores source observations and builds a reproducible case. Optional secondary providers are separately labelled: DEX Screener supplies a current Solana pair snapshot, while Helius can supply parsed wallet transfers and counterparty edges. Neither secondary source replaces CoinGecko market evidence or affects the CoinGecko-derived risk score. Findings are labelled as observed, derived, hypothesis or neutral annotation; risk and reassuring evidence remain distinct. The assessment exposes provider-response coverage, eligible evidence coverage, confidence and source limitations. Users can follow observed holder/sender relationships into independent wallet investigations, reopen saved cases and export evidence JSON.
+A user enters a native Solana mint or wallet address. RugDossier calls CoinGecko's Solana Onchain API server-side, stores source observations and builds a reproducible case. Optional secondary providers are separately labelled: DEX Screener supplies a current Solana pair snapshot, while Helius can supply parsed wallet transfers and counterparty edges. Neither secondary source replaces CoinGecko market evidence or affects the CoinGecko-derived risk score. Findings are labelled as observed, derived, hypothesis or neutral annotation; risk and reassuring evidence remain distinct. The assessment exposes provider-response coverage, eligible evidence coverage, confidence and source limitations. Users can follow observed holder/sender relationships into independent wallet investigations, reopen saved cases and export evidence JSON.
 
 ## Hackathon-specific feature
 
