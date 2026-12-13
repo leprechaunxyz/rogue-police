@@ -15,8 +15,8 @@ export interface CoinGeckoTokenSource {
   getPools(address: string, page?: number): Promise<unknown>;
   getTopHolders(address: string, holders?: number, includePnlDetails?: boolean): Promise<unknown>;
   getHoldersChart(address: string, days?: number): Promise<unknown>;
-  getTokenOhlcv(address: string, timeframe?: "minute" | "hour" | "day", aggregate?: number, limit?: number, includeEmptyIntervals?: boolean): Promise<unknown>;
-  getPoolOhlcv(poolAddress: string, timeframe?: "minute" | "hour" | "day", aggregate?: number, limit?: number, includeEmptyIntervals?: boolean): Promise<unknown>;
+  getTokenOhlcv(address: string, timeframe?: "minute" | "hour" | "day", aggregate?: number, limit?: number, includeEmptyIntervals?: boolean, beforeTimestamp?: number): Promise<unknown>;
+  getPoolOhlcv(poolAddress: string, timeframe?: "minute" | "hour" | "day", aggregate?: number, limit?: number, includeEmptyIntervals?: boolean, beforeTimestamp?: number): Promise<unknown>;
   getTokenTrades(address: string, options?: {
     perPage?: number;
     cursor?: string;
@@ -481,13 +481,73 @@ function extractOhlcvPoints(payload: unknown): OhlcvPoint[] {
   }).sort((a, b) => a.timestamp - b.timestamp);
 }
 
+const OHLCV_HISTORY_PAGE_LIMIT = 12;
+const OHLCV_HISTORY_PAGE_DAYS = 183;
+
+interface OhlcvHistory {
+  points: OhlcvPoint[];
+  rawPages: unknown[];
+  pageCount: number;
+  exhausted: boolean;
+  beforeTimestamps: number[];
+}
+
+async function collectOhlcvHistory(
+  fetchPage: (beforeTimestamp?: number) => Promise<unknown>,
+): Promise<OhlcvHistory> {
+  const byTimestamp = new Map<number, OhlcvPoint>();
+  const rawPages: unknown[] = [];
+  const beforeTimestamps: number[] = [];
+  let beforeTimestamp: number | undefined;
+  let exhausted = false;
+
+  for (let page = 0; page < OHLCV_HISTORY_PAGE_LIMIT; page += 1) {
+    const payload = await fetchPage(beforeTimestamp);
+    const raw = attributes(payload).ohlcv_list;
+    if (!Array.isArray(raw)) throw new Error("CoinGecko OHLCV response is missing ohlcv_list.");
+    const points = extractOhlcvPoints(payload);
+    if (points.length === 0) {
+      exhausted = true;
+      break;
+    }
+    rawPages.push(payload);
+    const previousCount = byTimestamp.size;
+    for (const point of points) byTimestamp.set(point.timestamp, point);
+    if (byTimestamp.size === previousCount) {
+      exhausted = true;
+      break;
+    }
+    const oldest = Math.min(...points.map((point) => point.timestamp));
+    const nextBeforeTimestamp = Math.floor(oldest / 1000) - 1;
+    if (!Number.isFinite(nextBeforeTimestamp) || nextBeforeTimestamp <= 0 ||
+        (beforeTimestamp !== undefined && nextBeforeTimestamp >= beforeTimestamp)) {
+      exhausted = true;
+      break;
+    }
+    beforeTimestamps.push(nextBeforeTimestamp);
+    beforeTimestamp = nextBeforeTimestamp;
+  }
+
+  return {
+    points: [...byTimestamp.values()].sort((a, b) => a.timestamp - b.timestamp),
+    rawPages,
+    pageCount: rawPages.length,
+    exhausted,
+    beforeTimestamps,
+  };
+}
+
 async function captureTokenOhlcv(
   address: string,
   client: CoinGeckoTokenSource,
   fallbackPoolAddress: string | null,
 ): Promise<ProviderCall> {
-  const tokenEndpoint = `/onchain/networks/solana/tokens/${address}/ohlcv/day?aggregate=1&limit=30&currency=usd&include_empty_intervals=true`;
-  const summarize = (points: OhlcvPoint[]) => {
+  const tokenEndpoint = `/onchain/networks/solana/tokens/${address}/ohlcv/day?aggregate=1&limit=1000&currency=usd&include_empty_intervals=true`;
+  const poolEndpoint = fallbackPoolAddress
+    ? `/onchain/networks/solana/pools/${fallbackPoolAddress}/ohlcv/day?aggregate=1&limit=1000&currency=usd&include_empty_intervals=true`
+    : null;
+  const summarize = (history: OhlcvHistory) => {
+    const points = history.points;
     const first = points[0] ?? null;
     const last = points[points.length - 1] ?? null;
     const spanDays = first && last
@@ -495,9 +555,15 @@ async function captureTokenOhlcv(
       : null;
     const totalVolumeUsd = points.reduce((sum, point) => sum + point.volumeUsd, 0);
     return {
-      requestedDays: 30,
+      requestedDays: history.pageCount * OHLCV_HISTORY_PAGE_DAYS,
       returnedPoints: points.length,
-      complete: points.length >= 30 && (spanDays ?? 0) >= 29,
+      complete: history.exhausted,
+      historyExhausted: history.exhausted,
+      historyTruncated: !history.exhausted,
+      pageCount: history.pageCount,
+      pageLimit: OHLCV_HISTORY_PAGE_LIMIT,
+      pageRangeDays: OHLCV_HISTORY_PAGE_DAYS,
+      beforeTimestamps: history.beforeTimestamps,
       startDate: first?.date ?? null,
       endDate: last?.date ?? null,
       spanDays,
@@ -512,78 +578,71 @@ async function captureTokenOhlcv(
         : null,
     };
   };
+  const storedPayload = (history: OhlcvHistory) => ({
+    data: { attributes: { ohlcv_list: history.points.map((point) => [
+      Math.floor(point.timestamp / 1000), point.open, point.high, point.low, point.close, point.volumeUsd,
+    ]) } },
+    raw_pages: history.rawPages,
+    pagination: {
+      pageCount: history.pageCount,
+      pageLimit: OHLCV_HISTORY_PAGE_LIMIT,
+      exhausted: history.exhausted,
+      beforeTimestamps: history.beforeTimestamps,
+    },
+  });
+  const fetchTokenHistory = () => collectOhlcvHistory((beforeTimestamp) =>
+    client.getTokenOhlcv(address, "day", 1, 1000, true, beforeTimestamp));
+  const fetchPoolHistory = () => {
+    if (!fallbackPoolAddress) throw new Error("No matching base-token pool is available.");
+    return collectOhlcvHistory((beforeTimestamp) =>
+      client.getPoolOhlcv(fallbackPoolAddress, "day", 1, 1000, true, beforeTimestamp));
+  };
+
   try {
-    const payload = await client.getTokenOhlcv(address, "day", 1, 30, true);
-    if (!Array.isArray(attributes(payload).ohlcv_list)) {
-      throw new Error("CoinGecko token OHLCV response is missing ohlcv_list.");
-    }
-    const points = extractOhlcvPoints(payload);
-    if (points.length === 0 && fallbackPoolAddress) {
-      throw new Error("CoinGecko token OHLCV returned no valid candles; attempting a matching base-token pool.");
-    }
-    const summary = summarize(points);
+    const tokenHistory = await fetchTokenHistory();
+    const tokenSummary = summarize(tokenHistory);
     const tokenResult: ProviderCall = {
       key: "ohlcv",
       endpoint: tokenEndpoint,
-      ok: true,
-      payload,
-      pagination: { ...summary, source: "token_ohlcv" },
-      completeness: points.length === 0 ? "unknown" : summary.complete ? "complete" : "partial",
+      ok: tokenHistory.points.length > 0,
+      payload: storedPayload(tokenHistory),
+      pagination: { ...tokenSummary, source: "token_ohlcv", historyBoundary: "earliest provider candle returned" },
+      completeness: tokenHistory.points.length === 0 ? "unknown" : tokenHistory.exhausted ? "complete" : "partial",
     };
-    if (!fallbackPoolAddress || summary.complete) return tokenResult;
 
-    // A non-empty token-level response can still be materially incomplete.
-    // Compare it with a semantically valid pool (investigated mint as base token)
-    // and retain whichever source covers more distinct days/candles.
-    try {
-      const poolPayload = await client.getPoolOhlcv(fallbackPoolAddress, "day", 1, 30, true);
-      if (!Array.isArray(attributes(poolPayload).ohlcv_list)) {
-        throw new Error("CoinGecko base-token pool OHLCV response is missing ohlcv_list.");
-      }
-      const poolPoints = extractOhlcvPoints(poolPayload);
-      const poolSummary = summarize(poolPoints);
-      const poolImprovesCoverage =
-        (poolSummary.spanDays ?? 0) > (summary.spanDays ?? 0) ||
-        ((poolSummary.spanDays ?? 0) === (summary.spanDays ?? 0) && poolPoints.length > points.length);
-      if (poolImprovesCoverage) {
+    // If the token-level history is empty or unusually short, compare it with the
+    // first returned pool only when that pool has the investigated mint as base token.
+    if (fallbackPoolAddress && (tokenHistory.points.length === 0 || (tokenSummary.spanDays ?? 0) < 180)) {
+      try {
+        const poolHistory = await fetchPoolHistory();
+        const poolSummary = summarize(poolHistory);
+        const improves = (poolSummary.spanDays ?? 0) > (tokenSummary.spanDays ?? 0) ||
+          ((poolSummary.spanDays ?? 0) === (tokenSummary.spanDays ?? 0) && poolHistory.points.length > tokenHistory.points.length);
+        if (improves) {
+          return {
+            key: "ohlcv",
+            endpoint: poolEndpoint as string,
+            ok: poolHistory.points.length > 0,
+            payload: storedPayload(poolHistory),
+            pagination: { ...poolSummary, source: "pool_fallback", historyBoundary: "earliest provider candle returned", tokenEndpointSummary: tokenSummary },
+            completeness: poolHistory.points.length === 0 ? "unknown" : poolHistory.exhausted ? "complete" : "partial",
+          };
+        }
         return {
-          key: "ohlcv",
-          endpoint: `/onchain/networks/solana/pools/${fallbackPoolAddress}/ohlcv/day?aggregate=1&limit=30&currency=usd&include_empty_intervals=true`,
-          ok: true,
-          payload: poolPayload,
-          pagination: {
-            ...poolSummary,
-            source: "pool_fallback",
-            tokenEndpointSummary: { ...summary, source: "token_ohlcv" },
-          },
-          completeness: poolSummary.complete ? "complete" : poolPoints.length === 0 ? "unknown" : "partial",
+          ...tokenResult,
+          pagination: { ...tokenResult.pagination, poolFallbackAttempt: { ...poolSummary, selected: false } },
+        };
+      } catch (poolError) {
+        return {
+          ...tokenResult,
+          pagination: { ...tokenResult.pagination, poolFallbackAttempt: {
+            selected: false,
+            error: poolError instanceof Error ? poolError.message : "Matching base-token pool history failed.",
+          } },
         };
       }
-      return {
-        ...tokenResult,
-        pagination: {
-          ...summary,
-          source: "token_ohlcv",
-          poolFallbackAttempt: {
-            returnedPoints: poolPoints.length,
-            spanDays: poolSummary.spanDays,
-            selected: false,
-          },
-        },
-      };
-    } catch (poolError) {
-      return {
-        ...tokenResult,
-        pagination: {
-          ...summary,
-          source: "token_ohlcv",
-          poolFallbackAttempt: {
-            selected: false,
-            error: poolError instanceof Error ? poolError.message : "Base-token pool OHLCV fallback failed.",
-          },
-        },
-      };
     }
+    return tokenResult;
   } catch (tokenError) {
     if (!fallbackPoolAddress) {
       return {
@@ -593,24 +652,20 @@ async function captureTokenOhlcv(
         payload: null,
         errorStatus: tokenError instanceof CoinGeckoError ? tokenError.status : 0,
         errorMessage: tokenError instanceof Error ? tokenError.message : "Token OHLCV request failed.",
-        pagination: { requestedDays: 30, returnedPoints: 0, complete: false, source: "unavailable" },
+        pagination: { requestedDays: 0, returnedPoints: 0, complete: false, source: "unavailable", historyTruncated: false },
         completeness: "unavailable",
       };
     }
     try {
-      const payload = await client.getPoolOhlcv(fallbackPoolAddress, "day", 1, 30, true);
-      if (!Array.isArray(attributes(payload).ohlcv_list)) {
-        throw new Error("CoinGecko pool OHLCV response is missing ohlcv_list.");
-      }
-      const points = extractOhlcvPoints(payload);
-      const summary = summarize(points);
+      const poolHistory = await fetchPoolHistory();
+      const poolSummary = summarize(poolHistory);
       return {
         key: "ohlcv",
-        endpoint: `/onchain/networks/solana/pools/${fallbackPoolAddress}/ohlcv/day?aggregate=1&limit=30&currency=usd&include_empty_intervals=true`,
-        ok: true,
-        payload,
-        pagination: { ...summary, source: "pool_fallback", tokenEndpointError: tokenError instanceof Error ? tokenError.message : "Token OHLCV unavailable." },
-        completeness: points.length === 0 ? "unknown" : summary.complete ? "complete" : "partial",
+        endpoint: poolEndpoint as string,
+        ok: poolHistory.points.length > 0,
+        payload: storedPayload(poolHistory),
+        pagination: { ...poolSummary, source: "pool_fallback", historyBoundary: "earliest provider candle returned", tokenEndpointError: tokenError instanceof Error ? tokenError.message : "Token OHLCV unavailable." },
+        completeness: poolHistory.points.length === 0 ? "unknown" : poolHistory.exhausted ? "complete" : "partial",
       };
     } catch (poolError) {
       return {
@@ -620,21 +675,11 @@ async function captureTokenOhlcv(
         payload: null,
         errorStatus: poolError instanceof CoinGeckoError ? poolError.status : tokenError instanceof CoinGeckoError ? tokenError.status : 0,
         errorMessage: `Token OHLCV failed (${tokenError instanceof Error ? tokenError.message : "unavailable"}); matching base-token pool fallback failed (${poolError instanceof Error ? poolError.message : "unavailable"}).`,
-        pagination: { requestedDays: 30, returnedPoints: 0, complete: false, source: "unavailable" },
+        pagination: { requestedDays: 0, returnedPoints: 0, complete: false, source: "unavailable", historyTruncated: false },
         completeness: "unavailable",
       };
     }
   }
-  return {
-    key: "ohlcv",
-    endpoint: tokenEndpoint,
-    ok: false,
-    payload: null,
-    errorStatus: 0,
-    errorMessage: "Token OHLCV returned no valid candles and no matching base-token pool fallback was available.",
-    pagination: { requestedDays: 30, returnedPoints: 0, complete: false, source: "unavailable" },
-    completeness: "unavailable",
-  };
 }
 
 async function captureLegacyTokenTrades(
