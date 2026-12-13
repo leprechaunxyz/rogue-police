@@ -1,0 +1,88 @@
+# RugScope — Product Audit & Rebuild Plan
+
+**Working brand:** RugScope (single-word brand; confirm domain and trademark availability before public launch).  
+**Product:** Solana token and wallet forensic intelligence.  
+**Primary action:** Paste a Solana mint address → investigate → inspect findings → open related wallets/relationships → save or export the case.  
+**Visual reference:** CoinMarketCap asset-detail information architecture, adapted to RugScope's existing dark palette, accent colour, branding and copy. No copied CMC assets or branding.
+
+## Product requirements
+
+1. Accept any valid Solana mint address, including newly created and older tokens.
+2. Return all available provider observations for that asset, with explicit source, retrieval time, earliest/latest event time, requested range, returned record count and pagination completeness.
+3. Distinguish token creation, pool creation, first provider observation and first available historical candle.
+4. Present a concise verdict, risk score where justified, confidence and coverage before deeper evidence.
+5. Keep observed facts, derived measurements, hypotheses, counter-evidence and investigator notes separate.
+6. Permit users to inspect wallet addresses and their evidence; wallet investigations remain independent of token sampling.
+7. Render wallet relationships as a clean SVG vector scope (not a hub-and-spoke line diagram), with a complete accessible address/transfer list below.
+8. Preserve saved cases, case history and JSON export.
+9. Read-only: no wallet connection, signature request, custody or transaction execution.
+10. Keep the UI focused: one clear mint input, one primary action, concise labels, compact metrics and progressive disclosure. Preserve existing colours, brand tone and useful copy.
+
+## Current implementation audit
+
+### Present in source
+- CoinGecko token info, pools, top holders, trades, daily OHLCV, holder-count chart and supported-pool liquidity events.
+- Evidence-linked findings, verdict logic, confidence, coverage, limitations and persisted investigation cases.
+- Independent CoinGecko wallet balances, trades, transfers and PnL.
+- DEX Screener current-pair snapshot, separately attributed and excluded from token risk scoring.
+- Optional Helius parsed transfer/counterparty graph, separately attributed and excluded from token risk scoring.
+- Session-scoped case history and JSON export.
+- Demo mint shortcut removed from the application form.
+- First UI pass on this branch: RugScope wordmark/metadata, tighter dashboard spacing and reduced explanatory clutter.
+- Wallet spoke diagram replaced with an SVG vector scope; address list remains the precise inspection surface.
+- Session bootstrap catch now emits bounded diagnostic metadata without returning database internals to the browser; health reports whether Helius is configured (configuration is not proof of successful retrieval).
+
+### Material gaps and limits that prevent an all-time guarantee
+- Token OHLCV currently requests only 30 daily candles. CoinGecko documents up to six months per Onchain OHLCV request and before_timestamp pagination for older history; full historical pagination is not implemented.
+- CoinGecko Onchain token OHLCV history depends on pool tracking availability; documented history starts from September 2021 for supported plan tiers. An empty response can mean no supported history, not no past activity.
+- Token trades use a bounded time-stratified sample over a 30-day window; this is not a complete ledger.
+- Holder distribution is a bounded sample (up to 40 records), not a complete holder list.
+- Holder-count history is currently a 30-day request.
+- Wallet activity defaults to 30 days; balances, activity and PnL are bounded by pagination caps and can remain partial.
+- Helius graph retrieval is capped at five pages of 100 records; completeness is exposed but live authenticated retrieval still needs verification.
+- DEX Screener is a current-pair snapshot only; pool creation time is not mint creation time.
+- Liquidity-event retrieval is limited to supported DEXes, a bounded number of pages and the documented history window.
+- Session creation currently depends on D1 for rate-limit reservation and browser-session persistence. Staging D1 daily quota exhaustion caused HTTP 503 session bootstrap failures; no bypass should weaken the fail-closed rate limit.
+- The current canonical staging app is not yet updated with this branch. This branch is not deployed or end-to-end verified.
+
+## Required engineering work before calling the product complete
+
+### A. Historical coverage
+- Add bounded before_timestamp OHLCV pagination in six-month windows, with a safe maximum history horizon, duplicate timestamp removal, stable ordering and per-window provenance.
+- Store raw observations in bounded chunks (never exceed the 1 MiB observation guard); aggregate only after validation.
+- Derive the earliest available candle from provider data, not from mint or pool creation metadata.
+- Add user-selectable chart windows: 1D, 7D, 30D, 90D, 1Y, ALL (ALL means all history returned by the provider and bounded implementation, not a promise of chain genesis).
+- Make trades, holders, wallet activity and liquidity-event limits explicit in the report. Do not silently present a sample as complete.
+- Add tests for empty history, pagination boundaries, cursor/timestamp overlap, provider errors, sparse/new tokens, long-lived tokens and truncated history.
+
+### B. Provider verification
+- Verify the deployed CoinGecko key's actual plan and live access to each required endpoint.
+- Verify Helius authenticated transfer retrieval with a real wallet and confirm pagination metadata.
+- Keep DEX Screener, Helius and CoinGecko provenance separate.
+- Confirm provider rate limits and D1 write/read impact for large historical scans; avoid unbounded ingestion.
+
+### C. Session and persistence
+- After D1 reset, verify session bootstrap, rate-limit reservation, session cookie, authenticated API access, case persistence, reopen and export.
+- If session still fails, use the new bounded Worker diagnostic log to identify the precise D1 operation.
+- Do not bypass rate limits or move to a weaker fail-open mode.
+- Review D1 read/write amplification for long-history ingestion before enabling broad scans.
+
+### D. UI acceptance
+- Mobile and desktop responsive review.
+- First screen has one obvious mint input and one action; no demo mint or noisy explanation blocks.
+- Token overview: identity, current price/market context, concise verdict, confidence and coverage.
+- Deeper sections: market history, liquidity, holder distribution, activity, authorities, evidence and gaps.
+- Wallet view: compact profile and key metrics.
+- Graph: vector scope plus searchable/copyable full address list; direction, count and recency shown where available.
+- Cases: reopen and export without losing source provenance.
+- Keyboard focus, accessible SVG description, reduced-motion support and readable empty/loading/error states.
+
+### E. Release and submission
+- Run frozen-lockfile install, full unit tests, typechecks, lint, API bundle and frontend Cloudflare build.
+- Run staging smoke tests with a newly generated browser session and a fresh arbitrary Solana mint.
+- Verify wallet investigation, graph, cases, history and JSON export.
+- Publish only to canonical staging after successful verification; no production deployment or D1 migration without separate explicit approval.
+- Record a concise public product walkthrough (maximum three minutes) after the real workflow is verified.
+
+## Naming note
+**RugScope** is the leading working name: one word, memorable, and directly communicates investigation/visibility into rug-risk behaviour. It avoids the odd "rogue police" reading while keeping the rug-pull focus. This is a working product name, not a legal or domain clearance.
