@@ -85,6 +85,7 @@ describe("CoinGeckoClient", () => {
     const client = new CoinGeckoClient({ apiKey: "test", fetchImpl });
     await client.getTokenTrades("mint-address", { perPage: 100, cursor: "trade-cursor", tradingPeriod: "30d", includeAnomalous: true });
     await client.getTokenOhlcv("mint-address", "day", 1, 30, true);
+    await client.getTokenOhlcv("mint-address", "day", 1, 1000, true, 1700000000);
     await client.getPoolTrades("pool-address");
     await client.getPoolOhlcv("pool-address", "day", 1, 30, true);
     await client.getHoldersChart("mint-address", 500);
@@ -98,10 +99,12 @@ describe("CoinGeckoClient", () => {
     expect(urls[1].pathname).toContain("/tokens/mint-address/ohlcv/day");
     expect(urls[1].searchParams.get("limit")).toBe("30");
     expect(urls[1].searchParams.get("include_empty_intervals")).toBe("true");
-    expect(urls[2].pathname).toContain("/pools/pool-address/trades");
-    expect(urls[3].pathname).toContain("/pools/pool-address/ohlcv/day");
-    expect(urls[3].searchParams.get("include_empty_intervals")).toBe("true");
-    expect(urls[4].searchParams.get("days")).toBe("365");
+    expect(urls[2].searchParams.get("before_timestamp")).toBe("1700000000");
+    expect(urls[2].searchParams.get("limit")).toBe("1000");
+    expect(urls[3].pathname).toContain("/pools/pool-address/trades");
+    expect(urls[4].pathname).toContain("/pools/pool-address/ohlcv/day");
+    expect(urls[4].searchParams.get("include_empty_intervals")).toBe("true");
+    expect(urls[5].searchParams.get("days")).toBe("365");
   });
 
   it("uses cursor pagination for wallet activity and page pagination for wallet PnL", async () => {
