@@ -1092,7 +1092,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
   }, [result]);
   return (
     <main className="console">
-      <header className="topbar">        <Link className="wordmark" href="/">ROGUE <span>POLICE</span></Link>
+      <header className="topbar">        <Link className="wordmark" href="/">RUG<span>SCOPE</span></Link>
         <div className="top-meta"><span className="live-dot" /> SOLANA FORENSIC INTELLIGENCE <span className="version">BETA</span></div>
       </header>
 
@@ -1202,21 +1202,26 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
             <p className="muted">Source: Helius Wallet API · on-chain transfer observations · not included in CoinGecko risk scoring. {walletGraph.paginationComplete ? "The returned transfer history is complete for the provider cursor." : "The returned history is bounded; more transfers may exist."}</p>
             {walletGraph.edges.length ? <>
               <div className="wallet-graph-visual">
-                <svg viewBox="0 0 720 440" role="img" aria-label="Wallet transfer network showing the investigated wallet and its observed transfer counterparties">
+                <svg viewBox="0 0 720 440" role="img" aria-label="Vector scope of the investigated wallet and observed transfer counterparties">
+                  <circle cx="360" cy="218" r="188" fill="none" stroke="#30333f" strokeWidth="1" strokeDasharray="2 8" />
+                  <circle cx="360" cy="218" r="126" fill="none" stroke="#45495a" strokeWidth="1" strokeDasharray="3 7" />
+                  <circle cx="360" cy="218" r="72" fill="#101116" stroke="#777fa8" strokeWidth="1.5" />
                   {walletGraph.edges.slice(0, 12).map((edge, index, visible) => {
                     const angle = -Math.PI / 2 + (Math.PI * 2 * index) / Math.max(visible.length, 1);
-                    const x = 360 + Math.cos(angle) * 238;
-                    const y = 218 + Math.sin(angle) * 150;
+                    const orbit = index % 2 === 0 ? 126 : 188;
+                    const x = 360 + Math.cos(angle) * orbit * 1.12;
+                    const y = 218 + Math.sin(angle) * orbit * 0.68;
+                    const size = Math.min(18, 7 + Math.log2(edge.transferCount + 1) * 2);
                     return <g key={edge.counterparty}>
-                      <line x1="360" y1="218" x2={x} y2={y} stroke="#6876ad" strokeWidth={Math.min(6, 1.25 + Math.log2(edge.transferCount))} opacity=".8" />
-                      <circle cx={x} cy={y} r={Math.min(23, 11 + Math.log2(edge.transferCount) * 2)} fill="#a8b7ff" stroke="#f5f5f5" strokeWidth="1.5" />
-                      <text x={x} y={y + 36} textAnchor="middle" fill="#f5f5f5" fontSize="11">{shorten(edge.counterparty)}</text>
-                      <text x={x} y={y + 51} textAnchor="middle" fill="#a0a0a0" fontSize="9">{edge.transferCount} transfers</text>
+                      <circle cx={x} cy={y} r={size + 7} fill="#a8b7ff" opacity=".08" />
+                      <circle cx={x} cy={y} r={size} fill="#a8b7ff" stroke="#e6e9ff" strokeWidth="1.5" />
+                      <text x={x} y={y + size + 16} textAnchor="middle" fill="#f5f5f5" fontSize="10">{shorten(edge.counterparty)}</text>
+                      <text x={x} y={y + size + 29} textAnchor="middle" fill="#a0a0a0" fontSize="8">{edge.transferCount} tx</text>
                     </g>;
                   })}
-                  <circle cx="360" cy="218" r="34" fill="#f5f5f5" stroke="#a8b7ff" strokeWidth="3" />
+                  <circle cx="360" cy="218" r="31" fill="#f5f5f5" stroke="#a8b7ff" strokeWidth="2" />
                   <text x="360" y="222" textAnchor="middle" fill="#080808" fontSize="10" fontWeight="700">WALLET</text>
-                  <text x="360" y="270" textAnchor="middle" fill="#a0a0a0" fontSize="10">{shorten(walletGraph.walletAddress)}</text>
+                  <text x="360" y="266" textAnchor="middle" fill="#b7bdd8" fontSize="9">{shorten(walletGraph.walletAddress)}</text>
                 </svg>
               </div>
               <div className="section-heading"><span>TOP TRANSFER COUNTERPARTIES</span><span>{walletGraph.edges.length} observed addresses</span></div>
@@ -1411,7 +1416,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         <button type="button" className={activeTab === "graph" ? "active" : ""} onClick={() => setActiveTab("graph")}>GRAPH</button>
         <button type="button" className={activeTab === "cases" ? "active" : ""} onClick={() => setActiveTab("cases")}>CASES</button>
       </nav>
-      <footer className="footer">ROGUE POLICE <span>·</span> SOLANA ONLY <span>·</span> EVIDENCE BEFORE VERDICT <span>·</span> <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">POWERED BY COINGECKO API</a></footer>
+      <footer className="footer">RUGSCOPE <span>·</span> SOLANA ONLY <span>·</span> EVIDENCE BEFORE VERDICT <span>·</span> <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">POWERED BY COINGECKO API</a></footer>
     </main>
   );
 }
