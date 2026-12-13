@@ -56,6 +56,17 @@ function ohlcvPayload(points = 30) {
   };
 }
 
+function pagedOhlcv(payload: unknown) {
+  let firstPage = true;
+  return vi.fn(async () => {
+    if (firstPage) {
+      firstPage = false;
+      return payload;
+    }
+    return { data: { attributes: { ohlcv_list: [] } } };
+  });
+}
+
 function healthyClient(): CoinGeckoTokenSource {
   let tradeRangeCalls = 0;
   return {
@@ -108,8 +119,8 @@ function healthyClient(): CoinGeckoTokenSource {
       },
     })),
     getHoldersChart: vi.fn(async () => holderChartPayload()),
-    getTokenOhlcv: vi.fn(async () => ohlcvPayload()),
-    getPoolOhlcv: vi.fn(async () => ohlcvPayload()),
+    getTokenOhlcv: pagedOhlcv(ohlcvPayload()),
+    getPoolOhlcv: pagedOhlcv(ohlcvPayload()),
     getTokenTrades: vi.fn(async () => ({ data: [], meta: { next_cursor: null } })),
     getTokenTradesRange: vi.fn(async () => {
       if (tradeRangeCalls++ > 0) return { data: [], meta: { next_cursor: null } };
@@ -342,11 +353,11 @@ describe("investigateToken", () => {
     client.getTokenOhlcv = vi.fn(async () => {
       throw new CoinGeckoError("Token OHLCV requires a higher CoinGecko plan.", 403);
     });
-    client.getPoolOhlcv = vi.fn(async () => ohlcvPayload());
+    client.getPoolOhlcv = pagedOhlcv(ohlcvPayload());
 
     const result = await investigateToken(db, client, MINT);
 
-    expect(client.getPoolOhlcv).toHaveBeenCalledWith("POOL-1", "day", 1, 30, true);
+    expect(client.getPoolOhlcv).toHaveBeenCalledWith("POOL-1", "day", 1, 1000, true);
     expect(result.marketHistory.source).toBe("pool_fallback");
     expect(result.marketHistory.complete).toBe(true);
     expect(result.provider.ohlcvSource).toBe("pool_fallback");
@@ -417,8 +428,8 @@ describe("investigateToken", () => {
   it("prefers matching base-token pool OHLCV when it improves partial token history", async () => {
     const { db } = fakeDatabase();
     const client = healthyClient();
-    client.getTokenOhlcv = vi.fn(async () => ohlcvPayload(3));
-    client.getPoolOhlcv = vi.fn(async () => ohlcvPayload(30));
+    client.getTokenOhlcv = pagedOhlcv(ohlcvPayload(3));
+    client.getPoolOhlcv = pagedOhlcv(ohlcvPayload(30));
 
     const result = await investigateToken(db, client, MINT);
 
@@ -432,7 +443,7 @@ describe("investigateToken", () => {
     const { db } = fakeDatabase();
     const client = healthyClient();
     client.getTokenOhlcv = vi.fn(async () => ohlcvPayload(3));
-    client.getPoolOhlcv = vi.fn(async () => ohlcvPayload(2));
+    client.getPoolOhlcv = pagedOhlcv(ohlcvPayload(2));
 
     const result = await investigateToken(db, client, MINT);
 
