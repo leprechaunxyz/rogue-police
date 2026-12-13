@@ -89,3 +89,14 @@
  .metric-grid,.metric-grid.two,.detail-grid{grid-template-columns:1fr}
  .top-meta .version{display:none}
 }
+
+
+.market-chart-panel{padding:16px 18px;margin:10px 0}
+.chart-controls{display:flex;gap:5px;margin:0 0 8px}
+.chart-controls button{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:5px;padding:6px 11px;font-size:9px;letter-spacing:.08em;cursor:pointer}
+.chart-controls button.active{background:var(--accent);border-color:var(--accent);color:#090b10}
+.market-chart{width:100%;height:auto;display:block;overflow:visible}
+.market-chart line{stroke:#2b3040;stroke-width:1;stroke-dasharray:3 6}
+.market-chart polyline{fill:none;stroke:var(--accent);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.chart-foot{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:9px;letter-spacing:.04em}
+@media(max-width:700px){.market-chart-panel{padding:13px}.chart-controls button{padding:6px 9px}.chart-foot{font-size:8px}}
