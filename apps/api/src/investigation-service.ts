@@ -81,6 +81,8 @@ export interface TokenInvestigationResult {
     priceChangePct: number | null;
     priceChangeWindowDays: number;
     priceChangeWindowPoints: number;
+    priceChangeWindowStartDate: string | null;
+    priceChangeWindowEndDate: string | null;
     candles: OhlcvPoint[];
     pageCount: number;
     historyTruncated: boolean;
@@ -589,6 +591,8 @@ async function captureTokenOhlcv(
         : null,
       priceChangeWindowDays: priceWindowDays,
       priceChangeWindowPoints: priceWindow.length,
+      priceChangeWindowStartDate: priceWindowFirst?.date ?? null,
+      priceChangeWindowEndDate: priceWindowLast?.date ?? null,
     };
   };
   const storedPayload = (history: OhlcvHistory) => ({
@@ -1216,6 +1220,8 @@ export async function investigateToken(
     priceChangePct: numeric(ohlcvPagination.priceChangePct),
     priceChangeWindowDays: numeric(ohlcvPagination.priceChangeWindowDays) ?? 0,
     priceChangeWindowPoints: numeric(ohlcvPagination.priceChangeWindowPoints) ?? 0,
+    priceChangeWindowStartDate: text(ohlcvPagination.priceChangeWindowStartDate),
+    priceChangeWindowEndDate: text(ohlcvPagination.priceChangeWindowEndDate),
     candles: ohlcvPoints,
     pageCount: numeric(ohlcvPagination.pageCount) ?? 0,
     historyTruncated: ohlcvPagination.historyTruncated === true,
@@ -1437,7 +1443,7 @@ export async function investigateToken(
         "risk",
       ),
       severeCollapse ? "Severe observed price collapse" : "Material observed price decline",
-      `CoinGecko OHLCV shows a ${marketHistory.priceChangePct.toFixed(2)}% close-to-close price change from ${marketHistory.startDate ?? "the first returned candle"} to ${marketHistory.endDate ?? "the last returned candle"} (${marketHistory.priceChangeWindowPoints} daily candles across ${marketHistory.priceChangeWindowDays} days; ${marketHistory.complete ? "provider history exhausted" : "history truncated or partial"}). This is a market-risk signal even when few trades are observed; it does not, by itself, prove a rug pull or identify its cause.`,
+      `CoinGecko OHLCV shows a ${marketHistory.priceChangePct.toFixed(2)}% close-to-close price change from ${marketHistory.priceChangeWindowStartDate ?? "the first returned candle"} to ${marketHistory.priceChangeWindowEndDate ?? "the last returned candle"} (${marketHistory.priceChangeWindowPoints} daily candles across ${marketHistory.priceChangeWindowDays} days; ${marketHistory.complete ? "provider history exhausted" : "history truncated or partial"}). This is a market-risk signal even when few trades are observed; it does not, by itself, prove a rug pull or identify its cause.`,
       "ohlcv",
     );
   }
