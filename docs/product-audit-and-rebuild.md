@@ -50,7 +50,7 @@
 ### A. Historical coverage
 - Add bounded before_timestamp OHLCV pagination in six-month windows, with a safe maximum history horizon, duplicate timestamp removal, stable ordering and per-window provenance.
 - Store raw observations in bounded chunks (never exceed the 1 MiB observation guard); aggregate only after validation.
-- Derive the earliest available candle from provider data, not from mint or pool creation metadata.
+- Derive the earliest available candle from provider data, not from mint or pool creation metadata. Distinguish provider-exhausted history from page-cap-truncated history.
 - Add user-selectable chart windows: 1D, 7D, 30D, 90D, 1Y, ALL (ALL means all history returned by the provider and bounded implementation, not a promise of chain genesis).
 - Make trades, holders, wallet activity and liquidity-event limits explicit in the report. Do not silently present a sample as complete.
 - Add tests for empty history, pagination boundaries, cursor/timestamp overlap, provider errors, sparse/new tokens, long-lived tokens and truncated history.
