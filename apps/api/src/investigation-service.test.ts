@@ -41,8 +41,7 @@ function holderChartPayload(points = 30, startCount = 5000, dailyChange = 5) {
   };
 }
 
-function ohlcvPayload(points = 30) {
-  const start = Date.UTC(2026, 10, 12);
+function ohlcvPayload(points = 30, start = Date.UTC(2026, 10, 12)) {
   return {
     data: {
       attributes: {
@@ -423,6 +422,31 @@ describe("investigateToken", () => {
     expect(client.getPoolOhlcv).not.toHaveBeenCalled();
     expect(result.marketHistory.source).toBe("unavailable");
     expect(result.marketHistory.complete).toBe(false);
+  });
+
+  it("paginates token OHLCV backwards and retains the full available series", async () => {
+    const { db } = fakeDatabase();
+    const client = healthyClient();
+    const firstPage = ohlcvPayload(30, Date.UTC(2026, 10, 12));
+    const secondPage = ohlcvPayload(30, Date.UTC(2026, 4, 12));
+    let page = 0;
+    client.getTokenOhlcv = vi.fn(async () => {
+      page += 1;
+      if (page === 1) return firstPage;
+      if (page === 2) return secondPage;
+      return { data: { attributes: { ohlcv_list: [] } } };
+    });
+
+    const result = await investigateToken(db, client, MINT);
+
+    expect(client.getTokenOhlcv).toHaveBeenCalledTimes(3);
+    expect(client.getTokenOhlcv.mock.calls[1][5]).toBeLessThan(Math.floor(Date.UTC(2026, 10, 12) / 1000));
+    expect(result.marketHistory.points).toBe(60);
+    expect(result.marketHistory.spanDays).toBeGreaterThan(180);
+    expect(result.marketHistory.complete).toBe(true);
+    expect(result.marketHistory.historyTruncated).toBe(false);
+    expect(result.marketHistory.candles).toHaveLength(60);
+    expect(client.getPoolOhlcv).not.toHaveBeenCalled();
   });
 
   it("prefers matching base-token pool OHLCV when it improves partial token history", async () => {
