@@ -75,7 +75,7 @@ The staging release target includes the v2 token and independent wallet investig
 
 The current implementation is not yet an all-time forensic archive. Do not imply that a mint address returns every event since creation:
 
-- Token daily OHLCV currently requests 30 candles. CoinGecko documents Onchain token OHLCV history back to September 2021 where GeckoTerminal tracking exists; each request is limited to a six-month range and older data requires `before_timestamp` pagination. Full-history pagination is not implemented yet.
+- Token daily OHLCV now paginates backwards using `before_timestamp` in bounded six-month windows (up to 12 pages, approximately six years), deduplicates candle timestamps and records provider exhaustion versus truncation. CoinGecko Onchain history depends on pool tracking and documented plan entitlement; documented availability begins from September 2021 for supported tiers. This is not a promise of chain-genesis history, and tokens with older or untracked pools may remain partial.
 - Token trades use bounded, time-stratified samples over a 30-day window, with explicit page and payload limits. A sample is not a complete transaction ledger.
 - Holder distribution uses a bounded top-holder sample (up to 40); it is not a complete holder set.
 - Holder-count history currently requests 30 days.
@@ -84,7 +84,7 @@ The current implementation is not yet an all-time forensic archive. Do not imply
 - DEX Screener supplies a current-pair snapshot, not historical OHLCV or token-creation proof.
 - Pool liquidity-event coverage is limited to supported DEXes and a bounded event history.
 
-The product must show each endpoint's actual earliest/latest observation, requested window, returned records, pagination status and source. A token's on-chain creation time, first provider observation, first pool creation time and first available historical candle are different timestamps and must never be conflated.
+The product must show each endpoint's actual earliest/latest observation, requested window, returned records, pagination status and source. The OHLCV time-window selector and multi-window chart presentation remain UI work. A token's on-chain creation time, first provider observation, first pool creation time and first available historical candle are different timestamps and must never be conflated.
 
 ## Product UX and brand direction — December 13, 2026
 
