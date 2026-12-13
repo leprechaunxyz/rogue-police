@@ -79,6 +79,11 @@ export interface TokenInvestigationResult {
     firstCloseUsd: number | null;
     lastCloseUsd: number | null;
     priceChangePct: number | null;
+    priceChangeWindowDays: number;
+    priceChangeWindowPoints: number;
+    candles: OhlcvPoint[];
+    pageCount: number;
+    historyTruncated: boolean;
     complete: boolean;
   };
   holderTrend: {
@@ -554,6 +559,12 @@ async function captureTokenOhlcv(
       ? Math.floor((last.timestamp - first.timestamp) / 86_400_000) + 1
       : null;
     const totalVolumeUsd = points.reduce((sum, point) => sum + point.volumeUsd, 0);
+    const priceWindow = last ? points.filter((point) => point.timestamp >= last.timestamp - 29 * 86_400_000) : [];
+    const priceWindowFirst = priceWindow[0] ?? null;
+    const priceWindowLast = priceWindow[priceWindow.length - 1] ?? null;
+    const priceWindowDays = priceWindowFirst && priceWindowLast
+      ? Math.floor((priceWindowLast.timestamp - priceWindowFirst.timestamp) / 86_400_000) + 1
+      : 0;
     return {
       requestedDays: history.pageCount * OHLCV_HISTORY_PAGE_DAYS,
       returnedPoints: points.length,
@@ -571,11 +582,13 @@ async function captureTokenOhlcv(
       averageDailyVolumeUsd: points.length ? Number((totalVolumeUsd / points.length).toFixed(2)) : null,
       maxDailyVolumeUsd: points.length ? Number(Math.max(...points.map((point) => point.volumeUsd)).toFixed(2)) : null,
       zeroVolumeDays: points.filter((point) => point.volumeUsd === 0).length,
-      firstCloseUsd: first?.close ?? null,
-      lastCloseUsd: last?.close ?? null,
-      priceChangePct: first && last && first.close > 0
-        ? Number((((last.close / first.close) - 1) * 100).toFixed(3))
+      firstCloseUsd: priceWindowFirst?.close ?? null,
+      lastCloseUsd: priceWindowLast?.close ?? null,
+      priceChangePct: priceWindowFirst && priceWindowLast && priceWindowFirst.close > 0
+        ? Number((((priceWindowLast.close / priceWindowFirst.close) - 1) * 100).toFixed(3))
         : null,
+      priceChangeWindowDays: priceWindowDays,
+      priceChangeWindowPoints: priceWindow.length,
     };
   };
   const storedPayload = (history: OhlcvHistory) => ({
@@ -1188,7 +1201,7 @@ export async function investigateToken(
   const ohlcvPoints = extractOhlcvPoints(ohlcvCall?.payload);
   const ohlcvPagination = record(ohlcvCall?.pagination);
   const marketHistory = {
-    requestedDays: 30,
+    requestedDays: numeric(ohlcvPagination.requestedDays) ?? 0,
     points: ohlcvPoints.length,
     source: (text(ohlcvPagination.source) ?? "unavailable") as "token_ohlcv" | "pool_fallback" | "unavailable",
     startDate: text(ohlcvPagination.startDate),
@@ -1201,6 +1214,11 @@ export async function investigateToken(
     firstCloseUsd: numeric(ohlcvPagination.firstCloseUsd),
     lastCloseUsd: numeric(ohlcvPagination.lastCloseUsd),
     priceChangePct: numeric(ohlcvPagination.priceChangePct),
+    priceChangeWindowDays: numeric(ohlcvPagination.priceChangeWindowDays) ?? 0,
+    priceChangeWindowPoints: numeric(ohlcvPagination.priceChangeWindowPoints) ?? 0,
+    candles: ohlcvPoints,
+    pageCount: numeric(ohlcvPagination.pageCount) ?? 0,
+    historyTruncated: ohlcvPagination.historyTruncated === true,
     complete: ohlcvCall?.completeness === "complete",
   };
   const holderTrend = {
@@ -1404,8 +1422,8 @@ export async function investigateToken(
   // Severe price deterioration is a market-risk finding in its own right.
   // It remains useful when trade history is sparse; it does not establish a rug pull.
   if (marketHistory.priceChangePct !== null &&
-      marketHistory.points >= 2 &&
-      (marketHistory.spanDays ?? 0) >= 2 &&
+      marketHistory.priceChangeWindowPoints >= 2 &&
+      marketHistory.priceChangeWindowDays >= 2 &&
       marketHistory.priceChangePct <= -50) {
     const severeCollapse = marketHistory.priceChangePct <= -80;
     addEvidence(
@@ -1419,7 +1437,7 @@ export async function investigateToken(
         "risk",
       ),
       severeCollapse ? "Severe observed price collapse" : "Material observed price decline",
-      `CoinGecko OHLCV shows a ${marketHistory.priceChangePct.toFixed(2)}% close-to-close price change from ${marketHistory.startDate ?? "the first returned candle"} to ${marketHistory.endDate ?? "the last returned candle"} (${marketHistory.points} daily candles; ${marketHistory.complete ? "30-day history complete" : "history incomplete"}). This is a market-risk signal even when few trades are observed; it does not, by itself, prove a rug pull or identify its cause.`,
+      `CoinGecko OHLCV shows a ${marketHistory.priceChangePct.toFixed(2)}% close-to-close price change from ${marketHistory.startDate ?? "the first returned candle"} to ${marketHistory.endDate ?? "the last returned candle"} (${marketHistory.priceChangeWindowPoints} daily candles across ${marketHistory.priceChangeWindowDays} days; ${marketHistory.complete ? "provider history exhausted" : "history truncated or partial"}). This is a market-risk signal even when few trades are observed; it does not, by itself, prove a rug pull or identify its cause.`,
       "ohlcv",
     );
   }
