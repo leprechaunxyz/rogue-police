@@ -367,7 +367,7 @@ describe("investigateToken", () => {
     const { db } = fakeDatabase();
     const client = healthyClient();
     client.getTokenOhlcv = vi.fn(async () => ({ data: { attributes: { ohlcv_list: [] } } }));
-    client.getPoolOhlcv = vi.fn(async () => ohlcvPayload());
+    client.getPoolOhlcv = pagedOhlcv(ohlcvPayload());
     const result = await investigateToken(db, client, MINT);
     expect(client.getPoolOhlcv).toHaveBeenCalledWith("POOL-1", "day", 1, 30, true);
     expect(result.marketHistory.source).toBe("pool_fallback");
@@ -442,7 +442,7 @@ describe("investigateToken", () => {
   it("retains token-level OHLCV when the matching pool fallback has worse coverage", async () => {
     const { db } = fakeDatabase();
     const client = healthyClient();
-    client.getTokenOhlcv = vi.fn(async () => ohlcvPayload(3));
+    client.getTokenOhlcv = pagedOhlcv(ohlcvPayload(3));
     client.getPoolOhlcv = pagedOhlcv(ohlcvPayload(2));
 
     const result = await investigateToken(db, client, MINT);
@@ -517,8 +517,8 @@ describe("investigateToken", () => {
       getPools: vi.fn(async () => ({ data: [] })),
       getTopHolders: vi.fn(async () => ({ data: { attributes: { holders: [] } } })),
       getHoldersChart: vi.fn(async () => holderChartPayload()),
-      getTokenOhlcv: vi.fn(async () => ohlcvPayload()),
-      getPoolOhlcv: vi.fn(async () => ohlcvPayload()),
+      getTokenOhlcv: pagedOhlcv(ohlcvPayload()),
+      getPoolOhlcv: pagedOhlcv(ohlcvPayload()),
       getTokenTrades: vi.fn(async () => ({ data: [], meta: { next_cursor: null } })),
       getTokenTradesRange: vi.fn(async () => ({ data: [], meta: { next_cursor: null } })),
     };
