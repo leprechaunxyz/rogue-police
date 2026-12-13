@@ -12,7 +12,7 @@
 
 **Public source:** https://github.com/leprechaunxyz/rogue-police
 
-**Demo video:** Pending final public upload (maximum three minutes). Use [docs/demo-script.md](demo-script.md) as the recording guide.
+**Product walkthrough video:** Pending final public upload (maximum three minutes). Use [docs/demo-script.md](demo-script.md) as the recording guide.
 
 ## Short description
 
@@ -44,7 +44,7 @@ The public staging workflow has successfully investigated and persisted the supp
 
 ## Run it
 
-Open the [live judge demo](https://rogue-police-web-staging.leprechaunxyz.workers.dev), click **Investigate**, inspect the evidence and limitations, then reopen the saved case and export the evidence JSON. See [README setup instructions](../README.md) for local development.
+Open the [live application](https://rogue-police-web-staging.leprechaunxyz.workers.dev), paste any Solana mint address and click **Investigate**, inspect the evidence and limitations, then reopen the saved case and export the evidence JSON. See [README setup instructions](../README.md) for local development.
 
 ## Submission checklist
 
@@ -53,7 +53,7 @@ Open the [live judge demo](https://rogue-police-web-staging.leprechaunxyz.worker
 - [x] README describes CoinGecko API use, Solana use and the hackathon-specific feature
 - [x] .env.example with no committed secrets
 - [x] Visible CoinGecko API attribution
-- [x] Two-minute demo script
+- [x] 2:45-minute product walkthrough script
 - [x] Two app visuals in README (full-page live screenshot and a wallet-form detail crop)
-- [ ] Configure Helius API key as a staging Worker secret to enable the live transfer graph
+- [ ] Verify a live authenticated Helius transfer-graph request in staging (the Worker secret binding is present; runtime retrieval is not yet verified)
 - [ ] Public demo video link (maximum three minutes)
