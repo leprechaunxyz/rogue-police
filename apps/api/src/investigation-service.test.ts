@@ -41,8 +41,7 @@ function holderChartPayload(points = 30, startCount = 5000, dailyChange = 5) {
   };
 }
 
-function ohlcvPayload(points = 30) {
-  const start = Date.UTC(2026, 10, 12);
+function ohlcvPayload(points = 30, start = Date.UTC(2026, 10, 12)) {
   return {
     data: {
       attributes: {
@@ -54,6 +53,17 @@ function ohlcvPayload(points = 30) {
       },
     },
   };
+}
+
+function pagedOhlcv(payload: unknown) {
+  let firstPage = true;
+  return vi.fn(async () => {
+    if (firstPage) {
+      firstPage = false;
+      return payload;
+    }
+    return { data: { attributes: { ohlcv_list: [] } } };
+  });
 }
 
 function healthyClient(): CoinGeckoTokenSource {
@@ -108,8 +118,8 @@ function healthyClient(): CoinGeckoTokenSource {
       },
     })),
     getHoldersChart: vi.fn(async () => holderChartPayload()),
-    getTokenOhlcv: vi.fn(async () => ohlcvPayload()),
-    getPoolOhlcv: vi.fn(async () => ohlcvPayload()),
+    getTokenOhlcv: pagedOhlcv(ohlcvPayload()),
+    getPoolOhlcv: pagedOhlcv(ohlcvPayload()),
     getTokenTrades: vi.fn(async () => ({ data: [], meta: { next_cursor: null } })),
     getTokenTradesRange: vi.fn(async () => {
       if (tradeRangeCalls++ > 0) return { data: [], meta: { next_cursor: null } };
@@ -342,11 +352,11 @@ describe("investigateToken", () => {
     client.getTokenOhlcv = vi.fn(async () => {
       throw new CoinGeckoError("Token OHLCV requires a higher CoinGecko plan.", 403);
     });
-    client.getPoolOhlcv = vi.fn(async () => ohlcvPayload());
+    client.getPoolOhlcv = pagedOhlcv(ohlcvPayload());
 
     const result = await investigateToken(db, client, MINT);
 
-    expect(client.getPoolOhlcv).toHaveBeenCalledWith("POOL-1", "day", 1, 30, true);
+    expect(client.getPoolOhlcv).toHaveBeenCalledWith("POOL-1", "day", 1, 1000, true);
     expect(result.marketHistory.source).toBe("pool_fallback");
     expect(result.marketHistory.complete).toBe(true);
     expect(result.provider.ohlcvSource).toBe("pool_fallback");
@@ -356,9 +366,9 @@ describe("investigateToken", () => {
     const { db } = fakeDatabase();
     const client = healthyClient();
     client.getTokenOhlcv = vi.fn(async () => ({ data: { attributes: { ohlcv_list: [] } } }));
-    client.getPoolOhlcv = vi.fn(async () => ohlcvPayload());
+    client.getPoolOhlcv = pagedOhlcv(ohlcvPayload());
     const result = await investigateToken(db, client, MINT);
-    expect(client.getPoolOhlcv).toHaveBeenCalledWith("POOL-1", "day", 1, 30, true);
+    expect(client.getPoolOhlcv).toHaveBeenCalledWith("POOL-1", "day", 1, 1000, true);
     expect(result.marketHistory.source).toBe("pool_fallback");
     expect(result.marketHistory.complete).toBe(true);
   });
@@ -385,12 +395,12 @@ describe("investigateToken", () => {
     client.getTokenOhlcv = vi.fn(async () => {
       throw new CoinGeckoError("Token OHLCV requires a higher CoinGecko plan.", 403);
     });
-    client.getPoolOhlcv = vi.fn(async () => ohlcvPayload());
+    client.getPoolOhlcv = pagedOhlcv(ohlcvPayload());
 
     await investigateToken(db, client, MINT);
 
-    expect(client.getPoolOhlcv).toHaveBeenCalledWith("BASE-HIGH-LIQUIDITY", "day", 1, 30, true);
-    expect(client.getPoolOhlcv).not.toHaveBeenCalledWith("QUOTE-SIDE-POOL", "day", 1, 30, true);
+    expect(client.getPoolOhlcv).toHaveBeenCalledWith("BASE-HIGH-LIQUIDITY", "day", 1, 1000, true);
+    expect(client.getPoolOhlcv).not.toHaveBeenCalledWith("QUOTE-SIDE-POOL", "day", 1, 1000, true);
   });
 
   it("does not use a quote-side pool as a substitute for the token's own OHLCV", async () => {
@@ -414,15 +424,40 @@ describe("investigateToken", () => {
     expect(result.marketHistory.complete).toBe(false);
   });
 
-  it("prefers matching base-token pool OHLCV when it improves partial token history", async () => {
+  it("paginates token OHLCV backwards and retains the full available series", async () => {
     const { db } = fakeDatabase();
     const client = healthyClient();
-    client.getTokenOhlcv = vi.fn(async () => ohlcvPayload(3));
-    client.getPoolOhlcv = vi.fn(async () => ohlcvPayload(30));
+    const firstPage = ohlcvPayload(30, Date.UTC(2026, 10, 12));
+    const secondPage = ohlcvPayload(30, Date.UTC(2026, 4, 12));
+    let page = 0;
+    client.getTokenOhlcv = vi.fn(async () => {
+      page += 1;
+      if (page === 1) return firstPage;
+      if (page === 2) return secondPage;
+      return { data: { attributes: { ohlcv_list: [] } } };
+    });
 
     const result = await investigateToken(db, client, MINT);
 
-    expect(client.getPoolOhlcv).toHaveBeenCalledWith("POOL-1", "day", 1, 30, true);
+    expect(client.getTokenOhlcv).toHaveBeenCalledTimes(3);
+    expect(client.getTokenOhlcv.mock.calls[1][5]).toBeLessThan(Math.floor(Date.UTC(2026, 10, 12) / 1000));
+    expect(result.marketHistory.points).toBe(60);
+    expect(result.marketHistory.spanDays).toBeGreaterThan(180);
+    expect(result.marketHistory.complete).toBe(true);
+    expect(result.marketHistory.historyTruncated).toBe(false);
+    expect(result.marketHistory.candles).toHaveLength(60);
+    expect(client.getPoolOhlcv).not.toHaveBeenCalled();
+  });
+
+  it("prefers matching base-token pool OHLCV when it improves partial token history", async () => {
+    const { db } = fakeDatabase();
+    const client = healthyClient();
+    client.getTokenOhlcv = pagedOhlcv(ohlcvPayload(3));
+    client.getPoolOhlcv = pagedOhlcv(ohlcvPayload(30));
+
+    const result = await investigateToken(db, client, MINT);
+
+    expect(client.getPoolOhlcv).toHaveBeenCalledWith("POOL-1", "day", 1, 1000, true);
     expect(result.marketHistory.source).toBe("pool_fallback");
     expect(result.marketHistory.points).toBe(30);
     expect(result.marketHistory.complete).toBe(true);
@@ -431,14 +466,14 @@ describe("investigateToken", () => {
   it("retains token-level OHLCV when the matching pool fallback has worse coverage", async () => {
     const { db } = fakeDatabase();
     const client = healthyClient();
-    client.getTokenOhlcv = vi.fn(async () => ohlcvPayload(3));
-    client.getPoolOhlcv = vi.fn(async () => ohlcvPayload(2));
+    client.getTokenOhlcv = pagedOhlcv(ohlcvPayload(3));
+    client.getPoolOhlcv = pagedOhlcv(ohlcvPayload(2));
 
     const result = await investigateToken(db, client, MINT);
 
     expect(result.marketHistory.source).toBe("token_ohlcv");
     expect(result.marketHistory.points).toBe(3);
-    expect(result.marketHistory.complete).toBe(false);
+    expect(result.marketHistory.complete).toBe(true);
     expect(result.provider.ohlcvSource).toBe("token_ohlcv");
   });
 
@@ -506,8 +541,8 @@ describe("investigateToken", () => {
       getPools: vi.fn(async () => ({ data: [] })),
       getTopHolders: vi.fn(async () => ({ data: { attributes: { holders: [] } } })),
       getHoldersChart: vi.fn(async () => holderChartPayload()),
-      getTokenOhlcv: vi.fn(async () => ohlcvPayload()),
-      getPoolOhlcv: vi.fn(async () => ohlcvPayload()),
+      getTokenOhlcv: pagedOhlcv(ohlcvPayload()),
+      getPoolOhlcv: pagedOhlcv(ohlcvPayload()),
       getTokenTrades: vi.fn(async () => ({ data: [], meta: { next_cursor: null } })),
       getTokenTradesRange: vi.fn(async () => ({ data: [], meta: { next_cursor: null } })),
     };
