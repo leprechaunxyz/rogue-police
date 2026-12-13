@@ -25,6 +25,11 @@ type MarketHistory = {
   firstCloseUsd: number | null;
   lastCloseUsd: number | null;
   priceChangePct: number | null;
+  priceChangeWindowDays: number;
+  priceChangeWindowPoints: number;
+  candles?: Array<{ timestamp: number; date: string; open: number; high: number; low: number; close: number; volumeUsd: number }>;
+  pageCount?: number;
+  historyTruncated?: boolean;
   complete: boolean;
 };
 type HolderTrend = {
@@ -802,6 +807,7 @@ function formatUnixSeconds(value: string) {
 
 export default function InvestigationConsole({ initialMint = "" }: { initialMint?: string }) {
   const [mint, setMint] = useState(initialMint);
+  const [chartRange, setChartRange] = useState<"30D" | "90D" | "1Y" | "ALL">("30D");
   const [activeTab, setActiveTab] = useState<"token" | "wallet" | "graph" | "cases">("token");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -829,6 +835,27 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
   const [sessionError, setSessionError] = useState("");
 
   const tradeEndpointUnavailable = result?.provider?.unavailableEndpoints.find((item) => item.endpoint.includes("/trades")) ?? null;
+  const chartCandles = useMemo(() => {
+    const candles = result?.marketHistory?.candles ?? [];
+    const rangeMs = chartRange === "30D" ? 30 * 86_400_000
+      : chartRange === "90D" ? 90 * 86_400_000
+      : chartRange === "1Y" ? 365 * 86_400_000
+      : Number.POSITIVE_INFINITY;
+    const cutoff = rangeMs === Number.POSITIVE_INFINITY ? 0 : Date.now() - rangeMs;
+    return candles.filter((candle) => candle.timestamp >= cutoff);
+  }, [result, chartRange]);
+  const chartPath = useMemo(() => {
+    if (chartCandles.length < 2) return "";
+    const values = chartCandles.map((candle) => candle.close);
+    const min = Math.min(...values);
+    const max = Math.max(...values);
+    const span = max - min || 1;
+    return values.map((value, index) => {
+      const x = 18 + (index / (values.length - 1)) * 684;
+      const y = 188 - ((value - min) / span) * 164;
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    }).join(" ");
+  }, [chartCandles]);
 
   const request = useCallback(async (path: string, init: RequestInit = {}) => {
     const response = await fetch(path, {
@@ -1271,6 +1298,19 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           <div><p className="micro-label">ASSET UNDER INVESTIGATION</p><h3>{result.token.name} <span>{result.token.symbol}</span></h3><p className="address">{result.token.address}</p></div>
           <div className="asset-price"><strong>{money(result.token.price_usd)}</strong><span>Current observed price</span></div>
         </div>
+        {result.marketHistory?.candles && result.marketHistory.candles.length > 1 && <article className="panel market-chart-panel">
+          <div className="panel-heading"><h3>Price history</h3><span>CoinGecko · daily candles</span></div>
+          <div className="chart-controls">
+            {(["30D", "90D", "1Y", "ALL"] as const).map((range) => <button type="button" key={range} className={chartRange === range ? "active" : ""} onClick={() => setChartRange(range)}>{range}</button>)}
+          </div>
+          {chartCandles.length > 1 ? <svg className="market-chart" viewBox="0 0 720 210" role="img" aria-label={`Daily closing price from ${chartCandles[0].date} to ${chartCandles[chartCandles.length - 1].date}`}>
+            <line x1="18" y1="24" x2="702" y2="24" />
+            <line x1="18" y1="106" x2="702" y2="106" />
+            <line x1="18" y1="188" x2="702" y2="188" />
+            <polyline points={chartPath} />
+          </svg> : <p className="muted">No candles are available in this time window.</p>}
+          <div className="chart-foot"><span>{chartCandles[0]?.date.slice(0, 10) ?? "—"} → {chartCandles[chartCandles.length - 1]?.date.slice(0, 10) ?? "—"}</span><span>{result.marketHistory.historyTruncated ? "Provider history cap reached" : "Provider history exhausted"}</span></div>
+        </article>}
         {(secondaryMarketLoading || secondaryMarketError || secondaryMarket || secondaryMarketChecked) && <article className="panel secondary-market-panel">
           <div className="panel-heading"><h3>Secondary market snapshot</h3><span>DEX Screener · not scored</span></div>
           {secondaryMarketLoading && <p className="muted">Checking a secondary Solana market-data source…</p>}
@@ -1382,7 +1422,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
             <div className="detail-row"><span>Pool coverage</span><b>{result.provider?.poolRecords ?? 0} {(result.provider?.poolRecords ?? 0) === 1 ? "pool" : "pools"} across {result.provider?.poolPages ?? 0} {(result.provider?.poolPages ?? 0) === 1 ? "page" : "pages"} · {result.provider?.poolPaginationComplete ? "complete" : "partial / bounded"}</b></div>
             <div className="detail-row"><span>30-day holder-count trend (beta; not scored)</span><b>{result.holderTrend?.change == null ? "Not enough history" : `${result.holderTrend.change > 0 ? "+" : ""}${result.holderTrend.change} ${Math.abs(result.holderTrend.change) === 1 ? "holder" : "holders"} (${result.holderTrend.changePct == null ? "—" : `${result.holderTrend.changePct > 0 ? "+" : ""}${result.holderTrend.changePct.toFixed(2)}%`})`} · {result.holderTrend?.points ?? 0}/30 daily points · {result.holderTrend?.latestCountMatchesCurrentInfo === true ? "latest point matches current count" : result.holderTrend?.latestCountMatchesCurrentInfo === false ? "latest point differs from current count" : "current count not comparable"} · {result.holderTrend?.complete ? "complete" : "partial / unverified"}</b></div>
             <div className="detail-row"><span>Token trade sample</span><b>{tradeEndpointUnavailable ? `No sample (HTTP ${tradeEndpointUnavailable.status}) · zero retrieved records does not mean zero activity · 30-day range unknown` : `${result.provider?.tradeRecords ?? 0} records · ${result.provider?.tradeSamplingMode === "time_stratified_range" ? `${result.provider?.tradeSampleWindowCount ?? 0} × ${result.provider?.tradeSampleWindowDays ?? 0}-day windows` : `${result.provider?.tradePages ?? 0} legacy pages`} · ${result.provider?.tradeSampleSpanSeconds ?? "unknown"}s span · ${result.provider?.tradeSampleWindowsWithMore ?? 0} ${result.provider?.tradeSampleWindowsWithMore === 1 ? "window with more" : "windows with more"} · ${result.provider?.tradePayloadSizeLimitReached ? "storage budget reached" : result.provider?.tradePaginationComplete ? "sample pagination complete" : "sample partial"} · ${result.provider?.tradeWindowVerified ? "30-day range verified" : "30-day range unverified"}`}</b></div>
-            <div className="detail-row"><span>Available OHLCV history</span><b>{result.marketHistory?.totalVolumeUsd == null ? "Volume not returned" : `${result.marketHistory.totalVolumeUsd.toLocaleString()}`} volume · {result.marketHistory?.priceChangePct == null ? "price change not returned" : `${result.marketHistory.priceChangePct > 0 ? "+" : ""}${result.marketHistory.priceChangePct.toFixed(2)}%`} · {result.marketHistory?.points ?? 0}/30 candles · {result.marketHistory?.source === "pool_fallback" ? "top-pool fallback" : result.marketHistory?.source === "token_ohlcv" ? "token-address OHLCV" : "unavailable"} · {result.marketHistory?.complete ? "complete" : "partial / unverified"}</b></div>
+            <div className="detail-row"><span>Available OHLCV history</span><b>{result.marketHistory?.totalVolumeUsd == null ? "Volume not returned" : `${result.marketHistory.totalVolumeUsd.toLocaleString()}`} volume · {result.marketHistory?.priceChangePct == null ? "price change not returned" : `${result.marketHistory.priceChangePct > 0 ? "+" : ""}${result.marketHistory.priceChangePct.toFixed(2)}%`} · {result.marketHistory?.points ?? 0} candles · {result.marketHistory?.source === "pool_fallback" ? "top-pool fallback" : result.marketHistory?.source === "token_ohlcv" ? "token-address OHLCV" : "unavailable"} · {result.marketHistory?.complete ? "provider history exhausted" : "partial / truncated"}</b></div>
             <div className="detail-row"><span>Supported-pool liquidity events (not scored)</span><b>{result.provider?.liquidityEvents?.poolAddress ? `${result.provider?.liquidityEvents?.eventCount} ${result.provider?.liquidityEvents?.eventCount === 1 ? "event" : "events"} · ${result.provider?.liquidityEvents?.addCount} ${result.provider?.liquidityEvents?.addCount === 1 ? "add" : "adds"} / ${result.provider?.liquidityEvents?.removeCount} ${result.provider?.liquidityEvents?.removeCount === 1 ? "removal" : "removals"} · ${money(result.provider?.liquidityEvents?.totalVolumeUsd)} gross event volume · ${result.provider?.liquidityEvents?.dex} · ${result.provider?.liquidityEvents?.poolAgeDays ?? "unknown"}d pool age · ${result.provider?.liquidityEvents?.pageCount} ${result.provider?.liquidityEvents?.pageCount === 1 ? "cursor page" : "cursor pages"} · ${result.provider?.liquidityEvents?.complete ? "sample pagination complete" : "sample partial"} · history since ${result.provider?.liquidityEvents?.historyAvailableFrom}` : "No eligible supported active pool in the bounded top-pool sample"}{result.provider?.liquidityEvents?.largestRemoveUsd == null ? "" : ` · largest sampled removal ${money(result.provider?.liquidityEvents?.largestRemoveUsd)}`}</b></div>
           </div>
         )}
