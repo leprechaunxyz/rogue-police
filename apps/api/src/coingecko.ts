@@ -146,6 +146,7 @@ export class CoinGeckoClient {
     aggregate = 1,
     limit = 100,
     includeEmptyIntervals = false,
+    beforeTimestamp?: number,
   ) {
     const query = new URLSearchParams({
       aggregate: String(Math.max(1, Math.floor(aggregate))),
@@ -153,6 +154,9 @@ export class CoinGeckoClient {
       currency: "usd",
     });
     if (includeEmptyIntervals) query.set("include_empty_intervals", "true");
+    if (beforeTimestamp !== undefined && Number.isFinite(beforeTimestamp) && beforeTimestamp > 0) {
+      query.set("before_timestamp", String(Math.floor(beforeTimestamp)));
+    }
     return this.get<unknown>(`/onchain/networks/solana/tokens/${encodeURIComponent(address)}/ohlcv/${timeframe}?${query}`);
   }
 
@@ -166,6 +170,7 @@ export class CoinGeckoClient {
     aggregate = 1,
     limit = 100,
     includeEmptyIntervals = false,
+    beforeTimestamp?: number,
   ) {
     const query = new URLSearchParams({
       aggregate: String(Math.max(1, Math.floor(aggregate))),
@@ -173,6 +178,9 @@ export class CoinGeckoClient {
       currency: "usd",
     });
     if (includeEmptyIntervals) query.set("include_empty_intervals", "true");
+    if (beforeTimestamp !== undefined && Number.isFinite(beforeTimestamp) && beforeTimestamp > 0) {
+      query.set("before_timestamp", String(Math.floor(beforeTimestamp)));
+    }
     return this.get<unknown>(`/onchain/networks/solana/pools/${encodeURIComponent(poolAddress)}/ohlcv/${timeframe}?${query}`);
   }
 
