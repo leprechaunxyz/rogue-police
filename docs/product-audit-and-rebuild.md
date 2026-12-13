@@ -33,7 +33,7 @@
 - Session bootstrap catch now emits bounded diagnostic metadata without returning database internals to the browser; health reports whether Helius is configured (configuration is not proof of successful retrieval).
 
 ### Material gaps and limits that prevent an all-time guarantee
-- Token OHLCV currently requests only 30 daily candles. CoinGecko documents up to six months per Onchain OHLCV request and before_timestamp pagination for older history; full historical pagination is not implemented.
+- Token daily OHLCV now paginates backwards using before_timestamp in bounded six-month windows (up to 12 pages, approximately six years), deduplicates timestamps and records provider exhaustion versus truncation. CoinGecko Onchain history depends on pool tracking and plan entitlement; documented availability begins from September 2021 for supported tiers. This is not chain-genesis coverage.
 - CoinGecko Onchain token OHLCV history depends on pool tracking availability; documented history starts from September 2021 for supported plan tiers. An empty response can mean no supported history, not no past activity.
 - Token trades use a bounded time-stratified sample over a 30-day window; this is not a complete ledger.
 - Holder distribution is a bounded sample (up to 40 records), not a complete holder list.
@@ -48,7 +48,7 @@
 ## Required engineering work before calling the product complete
 
 ### A. Historical coverage
-- Add bounded before_timestamp OHLCV pagination in six-month windows, with a safe maximum history horizon, duplicate timestamp removal, stable ordering and per-window provenance.
+- Add a selectable chart range (1D, 7D, 30D, 90D, 1Y, ALL) over the retained historical candle set. ALL means all candles retrieved within provider and 12-page bounds, never a promise of chain-genesis history.
 - Store raw observations in bounded chunks (never exceed the 1 MiB observation guard); aggregate only after validation.
 - Derive the earliest available candle from provider data, not from mint or pool creation metadata. Distinguish provider-exhausted history from page-cap-truncated history.
 - Add user-selectable chart windows: 1D, 7D, 30D, 90D, 1Y, ALL (ALL means all history returned by the provider and bounded implementation, not a promise of chain genesis).
