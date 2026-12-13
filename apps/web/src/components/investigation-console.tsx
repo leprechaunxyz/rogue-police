@@ -850,7 +850,8 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
       : chartRange === "90D" ? 90 * 86_400_000
       : chartRange === "1Y" ? 365 * 86_400_000
       : Number.POSITIVE_INFINITY;
-    const cutoff = rangeMs === Number.POSITIVE_INFINITY ? 0 : Date.now() - rangeMs;
+    const latestTimestamp = candles[candles.length - 1]?.timestamp ?? 0;
+    const cutoff = rangeMs === Number.POSITIVE_INFINITY ? 0 : latestTimestamp - rangeMs;
     return candles.filter((candle) => candle.timestamp >= cutoff);
   }, [result, chartRange]);
   const chartPath = useMemo(() => {
