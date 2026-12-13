@@ -1,23 +1,23 @@
-# Rogue Police
+# RugDossier
 
-Rogue Police is an evidence-led Solana token and wallet forensic intelligence console. It collects CoinGecko observations, derives transparent measurements, connects observed entities, stores reproducible investigation cases, and reports a verdict only when evidence quality and coverage justify one.
+RugDossier is an evidence-led Solana token and wallet forensic intelligence console. It collects CoinGecko observations, derives transparent measurements, connects observed entities, stores reproducible investigation cases, and reports a verdict only when evidence quality and coverage justify one.
 
 **Live staging app:** https://rogue-police-web-staging.leprechaunxyz.workers.dev  
-**Judge demo link (preloaded Solana mint):** https://rogue-police-web-staging.leprechaunxyz.workers.dev/?mint=8VLwJvZyp8pXQtHazQXXYx4U6doBpz3hrvTi9FHDTki5  
+**Judge demo link (preloaded Solana mint):** https://rogue-police-web-staging.leprechaunxyz.workers.dev  
 **Hackathon track:** Long Tail — Analytics, Data & Media  
 **Repository:** https://github.com/leprechaunxyz/rogue-police  
 **Submission brief:** [Long Tail project description and checklist](docs/hackathon-submission.md)  
-**Demo video script:** [2:45-minute judge walkthrough](docs/demo-script.md). A public video URL still needs to be added before final submission.
+**Demo video script:** [two-minute judge walkthrough](docs/demo-script.md). A public video URL still needs to be added before final submission.
 
 ## Long Tail hackathon feature (built during 1–15 December 2026)
 
 This repository contains an earlier project baseline. The submission is the distinct Solana forensic-intelligence feature set developed during the Long Tail build window: CoinGecko-backed token and wallet investigations, reproducible evidence-linked case files, transparent endpoint/sample coverage, wallet-to-token relationship exploration, and evidence-led verdicts. The December 12 sparse-market reporting addition specifically ensures that severe observed market deterioration remains visible even when the trade sample is tiny, while low activity stays neutral and cannot independently imply fraud.
 
-The feature is a working investigation tool, not a static report or a restyled Builder Kit recipe. A judge can open the [preloaded live demo](https://rogue-police-web-staging.leprechaunxyz.workers.dev/?mint=8VLwJvZyp8pXQtHazQXXYx4U6doBpz3hrvTi9FHDTki5), run the Solana investigation, inspect the evidence and limitations, reopen the saved case in the same browser session, and export the case evidence as JSON.
+The feature is a working investigation tool, not a static report or a restyled Builder Kit recipe. A judge can open the [live application](https://rogue-police-web-staging.leprechaunxyz.workers.dev), run the Solana investigation, inspect the evidence and limitations, reopen the saved case in the same browser session, and export the case evidence as JSON.
 
 ## Judge quick start
 
-1. Open the [preloaded live demo](https://rogue-police-web-staging.leprechaunxyz.workers.dev/?mint=8VLwJvZyp8pXQtHazQXXYx4U6doBpz3hrvTi9FHDTki5).
+1. Open the [live application](https://rogue-police-web-staging.leprechaunxyz.workers.dev).
 2. Click **Investigate** to run a fresh CoinGecko-backed Solana token scan.
 3. Read the observed findings separately from evidence coverage, confidence and unavailable sources.
 4. Reopen the saved investigation in the same browser session and export its evidence JSON.
@@ -26,7 +26,7 @@ The mint is a reproducible demonstration input, not a pre-written verdict. CoinG
 
 ## Screenshots
 
-![Rogue Police live app with the judge demo mint preloaded](docs/assets/rogue-police-home.png)
+![RugDossier live app with the judge demo mint preloaded](docs/assets/rogue-police-home.png)
 
 ![Wallet investigation entry panel detail crop from the live app](docs/assets/rogue-police-wallet-form-detail.svg)
 
@@ -67,10 +67,9 @@ The final public demo video (maximum 3 minutes) will show: (1) opening the live 
 - **API:** Cloudflare Workers.
 - **Persistence:** Cloudflare D1.
 - **Source and engineering record:** GitHub and the existing Notion Project HQ.
-- **Primary live/demo deployment:** Cloudflare Workers + D1. The Cloudflare web and API staging Workers serve the current judge demo.
-- **Secondary deployment experiment:** the linked Vercel project is being used for an isolated Preview branch pointed at the Cloudflare staging API. That Preview is not yet current or runtime-verified; do not use it as the judge demo until a fresh deployment and smoke test are confirmed. No production promotion is part of this Preview work.
+- **Deployment:** Cloudflare only. Vercel is not used.
 
-CoinGecko supplies primary market/token observations; Helius optionally supplies labelled transfer observations for the wallet graph. Rogue Police owns the methodology, evidence model, derived metrics, persistence, investigation history and verdict logic.
+CoinGecko supplies primary market/token observations; Helius optionally supplies labelled transfer observations for the wallet graph. RugDossier owns the methodology, evidence model, derived metrics, persistence, investigation history and verdict logic.
 
 ## Implemented investigation workflows
 
@@ -211,6 +210,5 @@ Wallet and token analysis must never fabricate missing values or silently switch
 - Deploy and validate staging first.
 - Staging D1 and production D1 are separate.
 - No production Worker deployment or production D1 migration without an explicit production-readiness review, data-preservation check, and rollback plan.
-- Cloudflare staging remains the canonical live/demo environment. Vercel Preview is a separate, isolated integration experiment and must not silently target the production API.
-- Do not promote or change production aliases as part of Preview work. Confirm a fresh Preview build, staging API origin and runtime smoke test before treating it as usable.
+- Use Cloudflare + GitHub only; do not use Vercel.
 - Record every substantive implementation, test, build, deployment, defect and resolution in both `docs/GENERAL_LOG.md` and the existing Notion Project HQ.
