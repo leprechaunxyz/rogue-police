@@ -27,7 +27,7 @@
 .topbar{position:sticky;top:0;z-index:100;background:var(--bg)}
 
 
-/* RugScope product pass: tighter hierarchy, generous whitespace, CMC-inspired information density. */
+/* RugDossier product pass: tighter hierarchy, generous whitespace, CMC-inspired information density. */
 :root{--bg:#08090c;--surface:#111319;--surface2:#181b24;--line:#282d39;--muted:#9ba2b2;--text:#f4f5f8;--accent:#a8b7ff;--danger:#ff7373;--warning:#d8d8d8;--positive:#c8d0ff}
 .console{width:min(1240px,calc(100% - 56px))}
 .topbar{padding:19px 0;background:rgba(8,9,12,.94);backdrop-filter:blur(14px)}
