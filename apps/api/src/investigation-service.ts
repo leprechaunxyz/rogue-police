@@ -514,7 +514,7 @@ async function collectOhlcvHistory(
     const previousCount = byTimestamp.size;
     for (const point of points) byTimestamp.set(point.timestamp, point);
     if (byTimestamp.size === previousCount) {
-      exhausted = true;
+      exhausted = false;
       break;
     }
     const oldest = Math.min(...points.map((point) => point.timestamp));
@@ -591,11 +591,11 @@ async function captureTokenOhlcv(
     },
   });
   const fetchTokenHistory = () => collectOhlcvHistory((beforeTimestamp) =>
-    client.getTokenOhlcv(address, "day", 1, 1000, true, beforeTimestamp));
+    client.getTokenOhlcv(address, "day", 1, 1000, true, ...(beforeTimestamp === undefined ? [] : [beforeTimestamp])));
   const fetchPoolHistory = () => {
     if (!fallbackPoolAddress) throw new Error("No matching base-token pool is available.");
     return collectOhlcvHistory((beforeTimestamp) =>
-      client.getPoolOhlcv(fallbackPoolAddress, "day", 1, 1000, true, beforeTimestamp));
+      client.getPoolOhlcv(fallbackPoolAddress, "day", 1, 1000, true, ...(beforeTimestamp === undefined ? [] : [beforeTimestamp])));
   };
 
   try {
