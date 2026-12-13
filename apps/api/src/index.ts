@@ -109,9 +109,11 @@ const worker = {
       if (!env.DB) {
         return json({ error: { code: "DATABASE_UNAVAILABLE", message: "Session storage is not configured." } }, 503, cors);
       }
+      let failureStage = "session_actor_lookup";
       try {
         const existingActor = await resolveSessionActor(request, env.DB);
         if (existingActor) return json({ ok: true, session: "active" }, 200, cors);
+        failureStage = "rate_limit_reservation";
         const sessionLimit = await enforceSessionCreationRateLimit(
           env.DB,
           await resolveTrustedClientIp(request, env.ROGUE_POLICE_PROXY_SECRET),
@@ -127,6 +129,7 @@ const worker = {
         const actorId = crypto.randomUUID();
         const createdAt = new Date();
         const expiresAt = new Date(createdAt.getTime() + SESSION_TTL_SECONDS * 1000);
+        failureStage = "browser_session_insert";
         const result = await env.DB.prepare(
           "INSERT INTO browser_sessions (token_hash, actor_id, created_at, expires_at, last_seen_at) VALUES (?, ?, ?, ?, ?)",
         ).bind(
@@ -140,7 +143,7 @@ const worker = {
         const cookie = SESSION_COOKIE + "=" + token + "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=" + SESSION_TTL_SECONDS;
         return json({ ok: true, session: "created" }, 200, { ...cors, "set-cookie": cookie });
       } catch (error) {
-        const failure = error instanceof Error ? { name: error.name, message: error.message.slice(0, 240) } : { name: "UnknownError", message: "Unknown session persistence failure." };
+        const failure = error instanceof Error ? { stage: failureStage, name: error.name } : { stage: failureStage, name: "UnknownError" };
         console.error("[session-bootstrap] D1-backed session creation failed", failure);
         return json({ error: { code: "SESSION_UNAVAILABLE", message: "A secure browser session could not be created." } }, 503, cors);
       }
