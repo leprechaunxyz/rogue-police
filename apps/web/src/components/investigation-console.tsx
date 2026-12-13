@@ -534,6 +534,13 @@ function v2CaseDisplay(data: V2Case): Investigation {
     firstCloseUsd: asNumber(marketHistoryRecord.firstCloseUsd),
     lastCloseUsd: asNumber(marketHistoryRecord.lastCloseUsd),
     priceChangePct: asNumber(marketHistoryRecord.priceChangePct),
+    priceChangeWindowDays: asNumber(marketHistoryRecord.priceChangeWindowDays) ?? 0,
+    priceChangeWindowPoints: asNumber(marketHistoryRecord.priceChangeWindowPoints) ?? 0,
+    priceChangeWindowStartDate: asString(marketHistoryRecord.priceChangeWindowStartDate),
+    priceChangeWindowEndDate: asString(marketHistoryRecord.priceChangeWindowEndDate),
+    candles: Array.isArray(marketHistoryRecord.candles) ? marketHistoryRecord.candles as MarketHistory["candles"] : [],
+    pageCount: asNumber(marketHistoryRecord.pageCount) ?? 0,
+    historyTruncated: marketHistoryRecord.historyTruncated === true,
     complete: marketHistoryRecord.complete === true,
   };
   const activity: TokenActivity | undefined = Object.keys(activityRecord).length ? {
