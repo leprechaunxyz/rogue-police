@@ -1,6 +1,6 @@
-# RugScope
+# RugDossier
 
-RugScope is an evidence-led Solana token and wallet forensic intelligence console. It collects CoinGecko observations, derives transparent measurements, connects observed entities, stores reproducible investigation cases, and reports a verdict only when evidence quality and coverage justify one.
+RugDossier is an evidence-led Solana token and wallet forensic intelligence console. It collects CoinGecko observations, derives transparent measurements, connects observed entities, stores reproducible investigation cases, and reports a verdict only when evidence quality and coverage justify one.
 
 **Live staging app:** https://rogue-police-web-staging.leprechaunxyz.workers.dev  
 **Judge demo link (preloaded Solana mint):** https://rogue-police-web-staging.leprechaunxyz.workers.dev  
@@ -26,7 +26,7 @@ The mint is a reproducible demonstration input, not a pre-written verdict. CoinG
 
 ## Screenshots
 
-![RugScope live app with the mint input](docs/assets/rogue-police-home.png)
+![RugDossier live app with the mint input](docs/assets/rogue-police-home.png)
 
 ![Wallet investigation entry panel detail crop from the live app](docs/assets/rogue-police-wallet-form-detail.svg)
 
@@ -71,7 +71,7 @@ The final public demo video (maximum 3 minutes) will show: (1) opening the live 
 - **Vercel:** the linked Git integration currently treats `main` as its production branch; a push to `main` can automatically update Vercel production aliases. The current Vercel production deployment is READY and its API health check passes, but an end-to-end investigation has not been verified there.
 - **Vercel Preview:** the dedicated `vercel-preview-2026-12-12` branch has a Preview-only `ROGUE_POLICE_API_URL` targeting Cloudflare staging. Its currently deployed build is outdated and predates the Preview-to-production isolation guard, so it must not be used for investigations until a fresh Preview build and runtime smoke test are confirmed.
 
-CoinGecko supplies primary market/token observations; Helius optionally supplies labelled transfer observations for the wallet graph. RugScope owns the methodology, evidence model, derived metrics, persistence, investigation history and verdict logic.
+CoinGecko supplies primary market/token observations; Helius optionally supplies labelled transfer observations for the wallet graph. RugDossier owns the methodology, evidence model, derived metrics, persistence, investigation history and verdict logic.
 
 ## Implemented investigation workflows
 
