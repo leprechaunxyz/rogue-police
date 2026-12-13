@@ -430,17 +430,18 @@ describe("investigateToken", () => {
     const firstPage = ohlcvPayload(30, Date.UTC(2026, 10, 12));
     const secondPage = ohlcvPayload(30, Date.UTC(2026, 4, 12));
     let page = 0;
-    client.getTokenOhlcv = vi.fn(async () => {
+    const tokenOhlcvMock = vi.fn(async () => {
       page += 1;
       if (page === 1) return firstPage;
       if (page === 2) return secondPage;
       return { data: { attributes: { ohlcv_list: [] } } };
     });
+    client.getTokenOhlcv = tokenOhlcvMock;
 
     const result = await investigateToken(db, client, MINT);
 
-    expect(client.getTokenOhlcv).toHaveBeenCalledTimes(3);
-    expect(client.getTokenOhlcv.mock.calls[1][5]).toBeLessThan(Math.floor(Date.UTC(2026, 10, 12) / 1000));
+    expect(tokenOhlcvMock).toHaveBeenCalledTimes(3);
+    expect(tokenOhlcvMock.mock.calls[1][5]).toBeLessThan(Math.floor(Date.UTC(2026, 10, 12) / 1000));
     expect(result.marketHistory.points).toBe(60);
     expect(result.marketHistory.spanDays).toBeGreaterThan(180);
     expect(result.marketHistory.complete).toBe(true);
