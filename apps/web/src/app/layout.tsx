@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Rogue Police — Solana Forensic Intelligence",
-  description: "Evidence-led Solana token and wallet investigations.",
-  applicationName: "Rogue Police",
+  title: "RugDossier — Solana Token Intelligence",
+  description: "Investigate Solana tokens, trace wallet activity and inspect evidence.",
+  applicationName: "RugDossier",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
