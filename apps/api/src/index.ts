@@ -139,7 +139,9 @@ const worker = {
         if (!result.success) throw new Error("Session record was not stored.");
         const cookie = SESSION_COOKIE + "=" + token + "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=" + SESSION_TTL_SECONDS;
         return json({ ok: true, session: "created" }, 200, { ...cors, "set-cookie": cookie });
-      } catch {
+      } catch (error) {
+        const failure = error instanceof Error ? { name: error.name, message: error.message.slice(0, 240) } : { name: "UnknownError", message: "Unknown session persistence failure." };
+        console.error("[session-bootstrap] D1-backed session creation failed", failure);
         return json({ error: { code: "SESSION_UNAVAILABLE", message: "A secure browser session could not be created." } }, 503, cors);
       }
     }
@@ -154,6 +156,7 @@ const worker = {
           databaseConfigured: Boolean(env.DB),
           databaseReachable,
           coinGeckoConfigured: Boolean(env.COINGECKO_API_KEY),
+          heliusConfigured: Boolean(env.HELIUS_API_KEY),
           externalDataProvider: "CoinGecko",
         },
         databaseReachable ? 200 : 503,
