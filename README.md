@@ -1,9 +1,9 @@
-# Rogue Police
+# RugScope
 
-Rogue Police is an evidence-led Solana token and wallet forensic intelligence console. It collects CoinGecko observations, derives transparent measurements, connects observed entities, stores reproducible investigation cases, and reports a verdict only when evidence quality and coverage justify one.
+RugScope is an evidence-led Solana token and wallet forensic intelligence console. It collects CoinGecko observations, derives transparent measurements, connects observed entities, stores reproducible investigation cases, and reports a verdict only when evidence quality and coverage justify one.
 
 **Live staging app:** https://rogue-police-web-staging.leprechaunxyz.workers.dev  
-**Judge demo link (preloaded Solana mint):** https://rogue-police-web-staging.leprechaunxyz.workers.dev/?mint=8VLwJvZyp8pXQtHazQXXYx4U6doBpz3hrvTi9FHDTki5  
+**Judge demo link (preloaded Solana mint):** https://rogue-police-web-staging.leprechaunxyz.workers.dev  
 **Hackathon track:** Long Tail — Analytics, Data & Media  
 **Repository:** https://github.com/leprechaunxyz/rogue-police  
 **Submission brief:** [Long Tail project description and checklist](docs/hackathon-submission.md)  
@@ -13,11 +13,11 @@ Rogue Police is an evidence-led Solana token and wallet forensic intelligence co
 
 This repository contains an earlier project baseline. The submission is the distinct Solana forensic-intelligence feature set developed during the Long Tail build window: CoinGecko-backed token and wallet investigations, reproducible evidence-linked case files, transparent endpoint/sample coverage, wallet-to-token relationship exploration, and evidence-led verdicts. The December 12 sparse-market reporting addition specifically ensures that severe observed market deterioration remains visible even when the trade sample is tiny, while low activity stays neutral and cannot independently imply fraud.
 
-The feature is a working investigation tool, not a static report or a restyled Builder Kit recipe. A judge can open the [preloaded live demo](https://rogue-police-web-staging.leprechaunxyz.workers.dev/?mint=8VLwJvZyp8pXQtHazQXXYx4U6doBpz3hrvTi9FHDTki5), run the Solana investigation, inspect the evidence and limitations, reopen the saved case in the same browser session, and export the case evidence as JSON.
+The product is an investigation tool, not a static report. A user can open the live application, paste a Solana mint address, inspect the evidence and limitations, reopen the saved case in the same browser session, and export the case evidence as JSON.
 
 ## Judge quick start
 
-1. Open the [preloaded live demo](https://rogue-police-web-staging.leprechaunxyz.workers.dev/?mint=8VLwJvZyp8pXQtHazQXXYx4U6doBpz3hrvTi9FHDTki5).
+1. Open the [live application](https://rogue-police-web-staging.leprechaunxyz.workers.dev).
 2. Click **Investigate** to run a fresh CoinGecko-backed Solana token scan.
 3. Read the observed findings separately from evidence coverage, confidence and unavailable sources.
 4. Reopen the saved investigation in the same browser session and export its evidence JSON.
@@ -26,7 +26,7 @@ The mint is a reproducible demonstration input, not a pre-written verdict. CoinG
 
 ## Screenshots
 
-![Rogue Police live app with the judge demo mint preloaded](docs/assets/rogue-police-home.png)
+![RugScope live app with the mint input](docs/assets/rogue-police-home.png)
 
 ![Wallet investigation entry panel detail crop from the live app](docs/assets/rogue-police-wallet-form-detail.svg)
 
@@ -71,7 +71,7 @@ The final public demo video (maximum 3 minutes) will show: (1) opening the live 
 - **Vercel:** the linked Git integration currently treats `main` as its production branch; a push to `main` can automatically update Vercel production aliases. The current Vercel production deployment is READY and its API health check passes, but an end-to-end investigation has not been verified there.
 - **Vercel Preview:** the dedicated `vercel-preview-2026-12-12` branch has a Preview-only `ROGUE_POLICE_API_URL` targeting Cloudflare staging. Its currently deployed build is outdated and predates the Preview-to-production isolation guard, so it must not be used for investigations until a fresh Preview build and runtime smoke test are confirmed.
 
-CoinGecko supplies primary market/token observations; Helius optionally supplies labelled transfer observations for the wallet graph. Rogue Police owns the methodology, evidence model, derived metrics, persistence, investigation history and verdict logic.
+CoinGecko supplies primary market/token observations; Helius optionally supplies labelled transfer observations for the wallet graph. RugScope owns the methodology, evidence model, derived metrics, persistence, investigation history and verdict logic.
 
 ## Implemented investigation workflows
 
