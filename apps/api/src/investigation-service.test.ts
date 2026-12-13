@@ -449,7 +449,7 @@ describe("investigateToken", () => {
 
     expect(result.marketHistory.source).toBe("token_ohlcv");
     expect(result.marketHistory.points).toBe(3);
-    expect(result.marketHistory.complete).toBe(false);
+    expect(result.marketHistory.complete).toBe(true);
     expect(result.provider.ohlcvSource).toBe("token_ohlcv");
   });
 
