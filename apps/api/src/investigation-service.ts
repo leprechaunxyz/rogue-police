@@ -514,7 +514,7 @@ async function collectOhlcvHistory(
     if (!Array.isArray(raw)) throw new Error("CoinGecko OHLCV response is missing ohlcv_list.");
     const points = extractOhlcvPoints(payload);
     if (points.length === 0) {
-      exhausted = true;
+      exhausted = raw.length === 0;
       break;
     }
     rawPages.push(payload);
