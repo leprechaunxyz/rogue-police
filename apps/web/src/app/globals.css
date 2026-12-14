@@ -138,3 +138,24 @@ body { zoom:1; }
  .verdict-card{grid-column:span 2}
  .search-row input{font-size:16px!important}
 }
+
+
+/* Report hierarchy: keep the verdict scan-friendly; technical evidence stays available on demand. */
+.metric-card p:not(.micro-label){font-size:11px;line-height:1.45;color:var(--muted)}
+.detail-disclosure{padding:0;overflow:hidden}
+.detail-disclosure>summary{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:17px 20px;cursor:pointer;list-style:none;font-size:13px;font-weight:700}
+.detail-disclosure>summary::-webkit-details-marker{display:none}
+.detail-disclosure>summary:after{content:"+";font-size:19px;color:var(--accent);line-height:1}
+.detail-disclosure[open]>summary:after{content:"−"}
+.detail-disclosure>summary small{font-size:10px;font-weight:500;color:var(--muted);text-align:right}
+.detail-disclosure>.evidence-panel{border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none}
+.results>.section-heading{margin-top:25px}
+.results>.metric-grid{gap:10px}
+.results .metric-card{padding:15px}
+.results .asset-card{margin-top:12px}
+@media(max-width:600px){
+ .detail-disclosure>summary{padding:15px;align-items:flex-start}
+ .detail-disclosure>summary small{max-width:45%}
+ .results>.metric-grid{gap:8px}
+ .results .metric-card{padding:12px}
+}
