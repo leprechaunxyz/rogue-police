@@ -1,0 +1,51 @@
+# RugDossier Evidence Dossier
+
+## Purpose
+
+The Evidence Dossier is the human-readable presentation layer for a saved RugDossier investigation. It is built from the same versioned case record as the structured JSON export; it does not create a separate verdict or independently rescore evidence.
+
+The dossier is designed to make four questions easy to answer:
+
+1. What was directly observed?
+2. What was derived or interpreted from those observations?
+3. Which source endpoints and entities support the item?
+4. What is missing, partial, stale or otherwise limiting the conclusion?
+
+## In-console presentation
+
+Token and wallet investigations present a compact dossier summary before the detailed technical panels.
+
+- Token findings are grouped by polarity (risk, reassuring, neutral) and display their evidence class, domain, detail, confidence and severity when those fields exist.
+- Related entity addresses link to the appropriate Solscan account or token view when the saved case includes the entity type and address.
+- Wallet summaries keep observed sample counts separate from rule-based behavioural review leads and external/historical matches.
+- Coverage gaps and interpretation limitations remain visible in the detailed source panels.
+- Missing evidence is explicitly described as insufficient evidence; it is never converted into a clean-wallet or clean-token conclusion.
+
+The UI does not invent item-level source URLs. Where the evidence record has no direct source reference, the dossier identifies its domain/class and points to the structured case export for endpoint-level provenance.
+
+## Readable report export
+
+The **Export report** action downloads a Markdown report from the saved v2 case:
+
+- case and subject identity;
+- assessment, confidence and eligible evidence coverage;
+- evidence items with domain, classification, polarity, severity and confidence;
+- related entity links where recorded;
+- recorded observation endpoint paths and pagination metadata;
+- assessment limitations and interpretation safeguards.
+
+The report includes a SHA-256 digest over the report body. The JSON export remains the canonical structured case artifact and retains the original observations and payloads. The Markdown report is a readable companion, not a replacement for the JSON record.
+
+## Evidence semantics
+
+- **Observed:** a source returned a fact or measurement.
+- **Derived:** RugDossier computed a measurement from observed records.
+- **Hypothesis / review lead:** a pattern that merits investigation but does not establish intent or wrongdoing.
+- **Annotation:** contextual information, including sample limitations.
+- **Risk / reassuring / neutral:** evidence polarity, not an independent verdict.
+
+No match, no detected pattern, or unavailable data does not establish safety. Bounded provider samples are not lifetime chain history. Associations do not establish common ownership, coordination, intent or causation.
+
+## Verification
+
+The report generator has unit tests for evidence/provenance separation, explicit missing-data handling, limitations, related entity references and Markdown table escaping. The UI and report are validated through the repository's standard web tests, typecheck, lint and production build in CI.
