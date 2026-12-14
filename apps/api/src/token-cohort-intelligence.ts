@@ -124,17 +124,20 @@ export function deriveTokenCohortIntelligence(
     });
   }
 
+  const senderCoverageAdequate = coverage.senderCoverage >= 0.8;
+  const sampleComplete = trades.length >= 10 && coverage.paginationComplete && senderCoverageAdequate;
   return {
-    status: signals.length ? "patterns_require_review" : trades.length >= 10 && coverage.paginationComplete ? "no_pattern_detected_in_sample" : "insufficient_history",
+    status: signals.length ? "patterns_require_review" : sampleComplete ? "no_pattern_detected_in_sample" : "insufficient_history",
     signals,
     coverage: {
       requestedWindowDays: coverage.requestedWindowDays,
       paginationComplete: coverage.paginationComplete,
       senderCoverage: coverage.senderCoverage,
+      senderCoverageAdequate,
       observedTrades: trades.length,
       observedSenders: bySender.size,
       fullChainHistory: false,
     },
-    interpretation: "These are review leads from the returned token-trade sample. Transaction senders are not assumed to be beneficial owners. A sell burst or rapid trading can occur during normal market activity and does not establish common ownership, coordination, manipulation, intent or wrongdoing. No detected pattern is not evidence that the token or its traders are safe.",
+    interpretation: "These are review leads from the returned token-trade sample. A no-pattern result requires at least 10 trades, complete pagination and >=80% sender coverage. Transaction senders are not assumed to be beneficial owners. A sell burst or rapid trading can occur during normal market activity and does not establish common ownership, coordination, manipulation, intent or wrongdoing. No detected pattern is not evidence that the token or its traders are safe.",
   };
 }
