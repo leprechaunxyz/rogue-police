@@ -1283,6 +1283,9 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         if (caseFile.subject.entity_type === "wallet") {
           const mapped = v2WalletCaseDisplay(caseFile);
           setWalletResult(mapped);
+          setPumpFunHistory(null);
+          setPumpFunHistoryError("");
+          setPumpFunHistoryLoading(false);
           setWalletAddress(mapped.wallet.address);
           setActiveTab("wallet");
           setResult(null);
