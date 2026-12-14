@@ -101,7 +101,7 @@ describe("buildEvidenceReportMarkdown", () => {
     expect(report).toContain("Trades: 15 across a requested 30-day window; verified window: yes");
     expect(report).toContain("candles: 25 / 30 requested days");
     expect(report).toContain("Concentrated sell burst");
-    expect(report).toContain("Cohort patterns are review leads\\.");
+    expect(report).toContain("Cohort patterns are review leads.");
   });
 
   it("escapes markdown table delimiters in endpoint metadata", () => {
@@ -178,7 +178,7 @@ describe("buildEvidenceReportMarkdown", () => {
     expect(report).toContain("Provider activity class: active trader");
     expect(report).toContain("Funding hop: WalletAddress funded by FunderAddress");
     expect(report).toContain("Recent launch [RecentMint]");
-    expect(report).toContain("creator\\-history — Multiple launches");
+    expect(report).toContain("creator-history — Multiple launches");
     expect(report).toContain("do not establish wallet intent");
   });
 
