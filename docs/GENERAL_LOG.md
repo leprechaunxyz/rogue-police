@@ -1582,3 +1582,10 @@ The previous Preview notes above describe an earlier configuration and are super
 - TokenCasebook Vercel deployment remains READY. API health remains HTTP 200 with D1 reachable and CoinGecko unconfigured. SSO/public access, live browser acceptance and demo recording remain outstanding.
 - PR #8 remains draft/unmerged. No production/canonical-staging change, secret-value access, billing change, merge or hackathon submission occurred.
 
+## TokenCasebook CI #1143 — 15 December 2026
+
+- CI #1143 (`49421186758`) passed on documentation checkpoint `7e352aa9b0df796209a0b64053dceee0fa0396eb`: unit tests, typecheck, API Worker bundle, lint and frontend production build succeeded; staging publish/deploy and bundle-snapshot steps were skipped.
+- Replaced the obsolete repository-root Wrangler secret command in the earlier Preview health entry with the verified Cloudflare dashboard path and correct parent Worker/Preview names. No CLI action is being requested.
+- The current TokenCasebook deployment and API health remain unchanged: branded app READY; isolated D1 reachable; CoinGecko secret absent; SSO and live browser acceptance unverified.
+- PR #8 remains draft and unmerged. No production/canonical-staging change, secret-value access, billing change, merge or hackathon submission occurred.
+
