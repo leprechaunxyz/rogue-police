@@ -864,6 +864,7 @@ function formatUnixSeconds(value: string) {
 export default function InvestigationConsole({ initialMint = "" }: { initialMint?: string }) {
   const [mint, setMint] = useState(initialMint);
   const [resumeMint, setResumeMint] = useState<string | null>(null);
+  const [resuming, setResuming] = useState(false);
   const resumeStarted = useRef(false);
   const [chartRange, setChartRange] = useState<"30D" | "90D" | "1Y" | "ALL">("30D");
   const [activeTab, setActiveTab] = useState<"token" | "wallet" | "graph" | "cases">("token");
@@ -961,7 +962,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
     return payload;
   }, []);
 
-  async function loadTokenHistory(address: string) {
+  const loadTokenHistory = useCallback(async (address: string) => {
     if (!v2Available) {
       setTokenHistory(null);
       return;
@@ -975,7 +976,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
     } finally {
       setTokenHistoryLoading(false);
     }
-  }
+  }, [v2Available, request]);
 
   const loadHistory = useCallback(async () => {
     if (!sessionReady || !healthChecked) return;
@@ -1027,7 +1028,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
     return () => { active = false; };
   }, [request, v2Available, sessionReady, healthChecked]);
 
-  async function loadSecondaryMarket(tokenAddress: string) {
+  const loadSecondaryMarket = useCallback(async (tokenAddress: string) => {
     setSecondaryMarket(null);
     setSecondaryMarketError("");
     setSecondaryMarketChecked(false);
@@ -1041,7 +1042,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
       setSecondaryMarketLoading(false);
       setSecondaryMarketChecked(true);
     }
-  }
+  }, [request]);
 
   const runTokenInvestigation = useCallback(async (addressInput: string) => {
     const address = addressInput.trim();
@@ -1102,8 +1103,8 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Investigation failed.");
-    } finally { setLoading(false); setLoadingStage(0); }
-  }, [switchTab, request, v2Available, loadHistory]);
+    } finally { setLoading(false); setLoadingStage(0); setResuming(false); }
+  }, [switchTab, request, v2Available, loadHistory, loadSecondaryMarket, loadTokenHistory]);
 
   async function investigate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -1128,6 +1129,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
   useEffect(() => {
     if (!resumeMint || !sessionReady || !healthChecked || loading || resumeStarted.current) return;
     resumeStarted.current = true;
+    setResuming(true);
     setResumeMint(null);
     void runTokenInvestigation(resumeMint);
   }, [resumeMint, sessionReady, healthChecked, loading, runTokenInvestigation]);
@@ -1320,7 +1322,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         <div className="loading-orbit"><span /></div>
         <p className="eyebrow">LIVE INVESTIGATION</p><h2>Building your dossier</h2>
         <p className="loading-subtitle">Collecting and checking available evidence for this mint.</p>
-        {resumeStarted.current && <p className="loading-subtitle">Resuming the saved mint investigation after browser interruption.</p>}
+        {resuming && <p className="loading-subtitle">Resuming the saved mint investigation after browser interruption.</p>}
         <ol className="loading-steps">
           {["Validate mint and establish the secure data session","Collect market, liquidity, holder and trade observations","Assess evidence, source coverage and risk signals","Retrieve the saved case and assemble the report"].map((label, index) => <li key={label} aria-current={loadingStage === index ? "step" : undefined} className={loadingStage > index ? "complete" : loadingStage === index ? "current" : "pending"}><span className="step-mark">{loadingStage > index ? "✓" : String(index + 1).padStart(2, "0")}</span><span>{label}</span></li>)}
         </ol>
@@ -1486,9 +1488,9 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           <article className="metric-card related-wallet-metric"><p className="micro-label">{result.api_version === "v2" ? "RELATED WALLET LINKS" : "WALLETS EXAMINED"}</p><strong>{result.wallets_examined}</strong><p>{result.api_version === "v2" ? "Observed linked wallet entities; not independent wallet verdicts." : `${result.collapse_candidates} target-token drawdown candidates`}</p>{result.api_version === "v2" && <button type="button" className="inline-action" onClick={() => switchTab("graph")}>VIEW RELATED WALLETS <span aria-hidden="true">→</span></button>}</article>
         </div>
         {result.marketHistory?.candles && result.marketHistory.candles.length > 1 && <article className="panel market-chart-panel">
-          <div className="panel-heading"><h3>Price history</h3><span className={chartDirection === "up" ? "chart-change up" : "chart-change down"}>{chartCandles.length > 1 ? `${chartDirection === "up" ? "+" : ""}${(((chartCandles[chartCandles.length - 1].close / chartCandles[0].close) - 1) * 100).toFixed(2)}%` : "—"} · {chartCandles.length} points</span></div>
+          <div className="panel-heading"><h3>Price history</h3><span className={chartDirection === "up" ? "chart-change up" : "chart-change down"}>{chartRange} · {chartCandles.length > 1 ? `${chartDirection === "up" ? "+" : ""}${(((chartCandles[chartCandles.length - 1].close / chartCandles[0].close) - 1) * 100).toFixed(2)}%` : "—"} · {chartCandles.length} points</span></div>
           <div className="chart-controls">
-            {(["30D", "90D", "1Y", "ALL"] as const).map((range) => <button type="button" key={range} className={chartRange === range ? "active" : ""} onClick={() => setChartRange(range)}>{range}</button>)}
+            {(["30D", "90D", "1Y", "ALL"] as const).map((range) => <button type="button" key={range} className={chartRange === range ? "active" : ""} aria-pressed={chartRange === range} onClick={() => setChartRange(range)}>{range}</button>)}
           </div>
           {chartCandles.length > 1 ? <svg className="market-chart" viewBox="0 0 720 210" role="img" aria-label={`Daily closing price from ${chartCandles[0].date} to ${chartCandles[chartCandles.length - 1].date}`}>
             <line x1="18" y1="24" x2="702" y2="24" />
@@ -1506,11 +1508,11 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           </div>)}
         </article>}
         {(secondaryMarketLoading || secondaryMarketError || secondaryMarket || secondaryMarketChecked) && <article className="panel secondary-market-panel">
-          <div className="panel-heading"><h3>Secondary market snapshot</h3><span>DEX Screener · not scored</span></div>
+          <div className="panel-heading"><h3>Cross-source market check</h3><span>DEX Screener · secondary source</span></div>
           {secondaryMarketLoading && <p className="muted">Checking a secondary Solana market-data source…</p>}
-          {secondaryMarketError && <p className="muted">Secondary market snapshot unavailable: {secondaryMarketError}</p>}
+          {secondaryMarketError && <p className="muted">Secondary provider unavailable: {secondaryMarketError}. CoinGecko observations remain available above; this case has no independent secondary confirmation for the affected fields.</p>}
           {secondaryMarket && <>
-            <p className="muted">Separate provider snapshot for cross-checking current market conditions. CoinGecko remains the primary source; these values do not change the verdict or risk score.</p>
+            <p className="muted">Independent provider snapshot for comparison with CoinGecko. Differences are shown as source disagreement, not averaged into a synthetic value or used to change the verdict.</p>
             <div className="metric-grid">
               <article className="metric-card"><p className="micro-label">PRICE (USD)</p><strong>{secondaryMarket.priceUsd == null ? "—" : `${secondaryMarket.priceUsd.toPrecision(6)}`}</strong><p>{secondaryMarket.tokenSymbol ?? result.token.symbol} / {secondaryMarket.quoteSymbol ?? "quote asset"}</p></article>
               <article className="metric-card"><p className="micro-label">POOL LIQUIDITY</p><strong>{money(secondaryMarket.liquidityUsd)}</strong><p>{secondaryMarket.dexId ?? "DEX"} · {secondaryMarket.returnedPairCount} eligible base-token pairs returned</p></article>
