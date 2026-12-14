@@ -1221,6 +1221,14 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
     walletResult?.walletIntelligence.observedTokenAddresses.includes(mint) ?? false,
   );
   const walletEvidenceTimeline = [
+    ...(walletResult?.walletIntelligence.signals ?? []).flatMap((signal) => signal.evidence.flatMap((entry) => {
+      const tokenLabel = shorten(entry.tokenAddress);
+      const sampleCounts = entry.buys + " buys / " + entry.sells + " sells";
+      return [
+        ...(entry.firstBuyAt ? [{ at: entry.firstBuyAt, kind: "First observed buy", title: signal.label + " · " + tokenLabel, detail: sampleCounts + " in the returned sample." }] : []),
+        ...(entry.firstSellAt ? [{ at: entry.firstSellAt, kind: "First observed sell", title: signal.label + " · " + tokenLabel, detail: "First observed buy-to-sell interval " + (entry.firstBuyToSellMinutes == null ? "unknown" : entry.firstBuyToSellMinutes + " minutes") + "; not a lot-matched holding period." }] : []),
+      ];
+    })),
     ...(walletResult?.walletIntelligence.registryMatches ?? []).map((match) => ({ at: match.observedAt, kind: "Registry evidence", title: match.sourceName, detail: match.pattern })),
     ...(walletResult?.walletIntelligence.sanctionsMatches ?? []).map((match) => ({ at: walletResult?.walletIntelligence.sanctionsSnapshotDate ?? "", kind: "Sanctions snapshot", title: match.entityName, detail: match.sanctionsProgram + " · separate compliance signal" })),
     ...visibleSolrpdsMatches.flatMap(({ mint, record }) => record.evidence.lastPoolActivityAt ? [{ at: record.evidence.lastPoolActivityAt, kind: "Historical pool activity", title: shorten(mint), detail: record.inactivePoolCount + " of " + record.observedPoolCount + " observed pools inactive in the historical dataset" }] : []),
@@ -1749,9 +1757,9 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           </div>
           <div className="dossier-timeline-block">
             <h4>Timestamped evidence chronology</h4>
-            {walletEvidenceTimeline.length ? <ol className="dossier-timeline">{walletEvidenceTimeline.map((item, index) => <li key={item.kind + item.at + index}><time>{new Date(item.at).toLocaleString()}</time><strong>{item.title}</strong><span>{item.kind}</span><p>{item.detail}</p></li>)}</ol> : <p className="muted">No timestamped registry, sanctions or historical-pool matches are linked to this wallet sample. Behavioural signals remain separately described above because they are not a complete transaction chronology.</p>}
+            {walletEvidenceTimeline.length ? <ol className="dossier-timeline">{walletEvidenceTimeline.map((item, index) => <li key={item.kind + item.at + index}><time>{new Date(item.at).toLocaleString()}</time><strong>{item.title}</strong><span>{item.kind}</span><p>{item.detail}</p></li>)}</ol> : <p className="muted">No timestamped registry, sanctions, behavioural-signal or historical-pool records are linked to this wallet sample. This is not a complete transaction chronology.</p>}
           </div>
-          <p className="dossier-footnote">Source detail and limitations are retained below and in the structured case export. A historical token exposure does not attribute responsibility to the wallet; sanctions evidence is a separate dated compliance signal.</p>
+          <p className="dossier-footnote">Source detail and limitations are retained below and in the structured case export. Chronology includes first-observed timestamps for qualifying behaviour signals, not complete chain history or lot-matched holding periods. Historical token exposure does not attribute responsibility to the wallet; sanctions evidence is a separate dated compliance signal.</p>
         </article>
         <div className="metric-grid">
           <article className="metric-card"><p className="micro-label">TOKEN BALANCES</p><strong>{walletResult.wallet.balanceAssetCount}</strong><p>Assets returned across the current balance snapshot.</p></article>
