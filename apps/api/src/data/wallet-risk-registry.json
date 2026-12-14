@@ -1,0 +1,45 @@
+{
+  "schemaVersion": "1.0.0",
+  "updatedAt": null,
+  "sources": [
+    {
+      "id": "rugpullradar",
+      "name": "RugPullRadar",
+      "url": "https://rugpullradar.online",
+      "kind": "repeat-deployer-patterns",
+      "access": "provider-api-key",
+      "status": "awaiting-free-trial-key",
+      "refreshHours": 24,
+      "retractionPolicy": "Remove or mark a record retracted when it disappears from the provider response.",
+      "displayPolicy": "Preserve the provider's exact pattern and confirmed/likely status; include retrieval time, source link and automated/may-be-wrong caveat."
+    },
+    {
+      "id": "pumpdata",
+      "name": "PumpData",
+      "url": "https://pumpdata.fun/pump-fun-api",
+      "kind": "pumpfun-wallet-deployer-and-funding-observations",
+      "access": "free-public-endpoints",
+      "status": "available-on-demand",
+      "refreshHours": null,
+      "retractionPolicy": "Do not persist provider observations in this release.",
+      "displayPolicy": "Keep provider classifications descriptive; Pump.fun-only coverage; not a wallet-wide rug verdict."
+    },
+    {
+      "id": "coingecko",
+      "name": "CoinGecko Onchain API",
+      "url": "https://www.coingecko.com/en/api",
+      "kind": "wallet-trades-transfers-and-pnl",
+      "access": "existing-configured-provider",
+      "status": "available-with-configured-key",
+      "refreshHours": null,
+      "retractionPolicy": "Observations are timestamped per investigation.",
+      "displayPolicy": "Show explicit activity window, pagination and supported-DEX coverage; never imply lifetime completeness."
+    }
+  ],
+  "records": [],
+  "notes": [
+    "No address is pre-labelled by this registry. Add records only with a traceable source, exact source status, dated evidence and a reviewable reference.",
+    "Community-maintained public lists may be imported only after checking their licence, terms, update cadence, provenance and whether the label means confirmed, likely or merely reported.",
+    "An absent registry record means no matching record was found in this local snapshot; it does not mean a wallet is clean."
+  ]
+}
