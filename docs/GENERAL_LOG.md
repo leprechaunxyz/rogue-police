@@ -1355,3 +1355,12 @@ The previous Preview notes above describe an earlier configuration and are super
 - Provider source discovery: official RugPullRadar About page documents a JSON API covering rug records/net profit, deployer histories, flagged-deployer list and statistics, with `x-api-key` or Bearer auth; API entry point is https://rugpullradar.online/developers. Public Terms say automated flags/figures are estimates and may be wrong, and describe correction/retraction/removal semantics. Exact authenticated endpoint paths, response/pagination schemas and update/retraction fields still need to be obtained. A follow-up email requesting OpenAPI/Postman/sample responses was sent in the existing provider thread at 22:12 UTC. No adapter is implemented or claimed.
 - PR #8 description, `docs/hackathon-submission.md` and `docs/historical-wallet-intelligence.md` now reflect the successful isolated Preview and the known provider API scope. PR #8 remains open, draft and unmerged.
 - No canonical staging or production D1 write, production deployment, paid service, merge or hackathon submission occurred.
+
+
+## 2026-12-14 — Final provider caveats and submission checklist sync
+
+- Public provider docs and terms are now linked from `docs/historical-wallet-intelligence.md` and `docs/hackathon-submission.md`. The brief states that provider flags are automated estimates subject to correction/retraction/removal and must be shown as attributed review leads, not established facts. It records the provider's free attributed-use confirmation and separate commercial agreement requirement for paid features.
+- Submission checklist now marks both isolated Cloudflare Preview builds as verified and keeps live browser smoke testing as a separate unchecked gate. The Preview DB is disposable and separate; no session/case was created.
+- Latest PR #8 head: `71a87a70ad2bac45cc458d694ecc6eb9193f46b4`. The latest runtime-source commit remains `c813d62a39dda54824dd2acc9ae9bf04a58be5c7`; later differences are the Preview-only web API target and documentation. CI #1062 passed after the Preview routing change; subsequent changes are documentation-only.
+- Provider API endpoint/schema request was followed up by email; no reply received yet. No adapter is implemented or claimed.
+- Actual demo recording remains outstanding. The evidence-case-study PDF layout correction could not be completed due to a file-generation tool rate limit. No production deployment, canonical staging/production D1 write, merge, paid purchase or hackathon submission occurred.
