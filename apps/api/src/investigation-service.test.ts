@@ -741,6 +741,38 @@ describe("investigateToken", () => {
     expect(result.activity.senderConcentrationSampleComplete).toBe(true);
   });
 
+  it("scores concentrated selling only with a verified 30-day sample and broad sender coverage", async () => {
+    const { db } = fakeDatabase();
+    const client = healthyClient();
+    const start = Date.now() - 29 * 86_400_000;
+    const offsets = [0, 3, 6, 9, 12, 15, 18, 21, 24, 29];
+    const trades = offsets.map((day, index) => ({
+      attributes: {
+        kind: "sell",
+        volume_in_usd: index < 5 ? "17.8" : "2.2",
+        tx_from_address: String(index + 1).repeat(32),
+        block_timestamp: new Date(start + day * 86_400_000).toISOString(),
+        pool_address: "POOL-1",
+      },
+    }));
+    client.getTokenTradesRange = firstTradeRange({
+      data: trades,
+      meta: { next_cursor: null },
+    });
+
+    const result = await investigateToken(db, client, MINT);
+    const concentration = result.evidence.find((item) => item.id === "top-five-seller-concentration");
+
+    expect(result.provider.tradeWindowVerified).toBe(true);
+    expect(result.activity.senderCoverage).toBe(1);
+    expect(result.activity.topFiveSellerShare).toBe(0.89);
+    expect(concentration?.polarity).toBe("risk");
+    expect(concentration?.title).toBe("High observed seller concentration");
+    expect(concentration?.detail).toContain("89.0%");
+    expect(result.assessment.verdict).toBe("CAUTION");
+    expect(result.assessment.riskScore).not.toBeNull();
+  });
+
   it("calculates top-ten holder concentration only from ten complete percentage records", async () => {
     const { db } = fakeDatabase();
     const client = healthyClient();
