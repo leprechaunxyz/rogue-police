@@ -1392,3 +1392,10 @@ The previous Preview notes above describe an earlier configuration and are super
 - The latest PR #8 API Preview build (`9858930e-40a6-4713-90c9-6f64806d99e6`) succeeded on commit `c81bcec81320028f5f65154cc6b181958b9ea8d8` and deployed to the existing Preview URL. Cloudflare build logs show 148 API tests passed, 24 web tests passed, 27 forensics tests passed, and 3 SolRPDS parser tests passed.
 - The latest Web Preview rebuild (`fcdf4109-6a9d-4ea5-9e6a-3bff2f1b6680`) was running at this checkpoint; prior Web Preview build `1ae5aa5e-1ebc-4b1d-add2-16a5533a8635` succeeded on application-code commit `815e272fd0fb0dc6fcfcc26c2e731711903fe920`.
 - Browser acceptance remains outstanding and is held until explicit approval for the disposable Preview D1 session/case writes required by the flow.
+
+
+## 2026-12-14 — latest PR #8 Cloudflare Previews green
+
+- Confirmed Cloudflare API Preview build `9858930e-40a6-4713-90c9-6f64806d99e6` and Web Preview build `fcdf4109-6a9d-4ea5-9e6a-3bff2f1b6680` both completed successfully on cleanup commit `c81bcec81320028f5f65154cc6b181958b9ea8d8`. Both updated the existing PR #8 Preview URLs; no canonical staging or production deployment occurred.
+- CI #1077 passed on the current PR head. The API Preview build logs recorded 148 API tests, 24 web tests, 27 forensics tests and 3 SolRPDS parser tests passing; the Web Preview build completed its own test/lint/typecheck/Cloudflare build/deploy pipeline successfully.
+- Browser acceptance is the only outstanding technical validation gate before final release review. The first browser visit writes a session row to the disposable Preview D1; that write is not authorized yet, so no browser session or case has been created.
