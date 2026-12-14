@@ -13,6 +13,46 @@ type WalletFinding = {
   summary: string;
   evidence: Array<{ token_address: string; symbol: string; realized_pnl_usd: number; drawdown_pct: number }>;
 };
+type WalletRiskScreeningBatch = {
+  source: "raiden_terminal_wallet_dump_history";
+  scope: "indexed_pump_fun_rug_history";
+  asOf: string | null;
+  requestedCount: number;
+  screenedCount: number;
+  suspiciousCount: number;
+  watchCount: number;
+  noKnownRugHistoryCount: number;
+  inconclusiveCount: number;
+  suspiciousShare: number | null;
+  screeningCoverage: number;
+  creditsCost: number;
+  creditsRemaining: number | null;
+  results: Array<{
+    address: string;
+    status: "SUSPICIOUS" | "WATCH" | "NO_KNOWN_RUG_HISTORY" | "INCONCLUSIVE";
+    role: string | null;
+    summary: string;
+    dumpCount: number | null;
+    sameSlotCount: number | null;
+    asOf: string | null;
+    historyComplete: boolean;
+    matchedEvents: Array<{
+      mint: string;
+      symbol: string | null;
+      name: string | null;
+      tokenCreatedAt: string | null;
+      role: "operator" | "same_slot_co_dumper" | "sniper";
+      sameSlot: boolean;
+      solExtracted: number | null;
+    }>;
+    creditsCost: number;
+    creditsRemaining: number | null;
+    error: string | null;
+    cached: boolean;
+  }>;
+  limitations: string[];
+};
+
 type MarketHistory = {
   requestedDays: number;
   points: number;
@@ -885,6 +925,10 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
   const [walletLoading, setWalletLoading] = useState(false);
   const [walletError, setWalletError] = useState("");
   const [walletResult, setWalletResult] = useState<WalletInvestigation | null>(null);
+  const [walletScreening, setWalletScreening] = useState<WalletRiskScreeningBatch | null>(null);
+  const [walletScreeningForMint, setWalletScreeningForMint] = useState("");
+  const [walletScreeningLoading, setWalletScreeningLoading] = useState(false);
+  const [walletScreeningError, setWalletScreeningError] = useState("");
   const [walletGraph, setWalletGraph] = useState<WalletGraph | null>(null);
   const [walletGraphLoading, setWalletGraphLoading] = useState(false);
   const tabScrollPositions = useRef<Record<string, number>>({});
@@ -937,6 +981,30 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
     }
     return Array.from(addresses, ([address, labels]) => ({ address, labels }));
   }, [result]);
+  const walletScreeningByAddress = useMemo(
+    () => new Map((walletScreening?.results ?? []).map((item) => [item.address, item])),
+    [walletScreening],
+  );
+  useEffect(() => {
+    if (!result || result.api_version !== "v2" || tokenRelatedWallets.length === 0) return;
+    if (walletScreeningForMint === result.token.address || walletScreeningLoading) return;
+    let cancelled = false;
+    setWalletScreeningForMint(result.token.address);
+    setWalletScreeningLoading(true);
+    setWalletScreeningError("");
+    setWalletScreening(null);
+    void request("/api/v2/screening/wallets", {
+      method: "POST",
+      body: JSON.stringify({ addresses: tokenRelatedWallets.map((wallet) => wallet.address).slice(0, 60) }),
+    }).then((data) => {
+      if (!cancelled) setWalletScreening(data.result as WalletRiskScreeningBatch);
+    }).catch((cause) => {
+      if (!cancelled) setWalletScreeningError(cause instanceof Error ? cause.message : "Historical rug-wallet screening is unavailable.");
+    }).finally(() => {
+      if (!cancelled) setWalletScreeningLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, [result?.api_version, result?.token.address, tokenRelatedWallets, walletScreeningForMint, walletScreeningLoading, request]);
   const chartPath = useMemo(() => {
     if (chartCandles.length < 2) return "";
     const values = chartCandles.map((candle) => candle.close);
@@ -1056,6 +1124,10 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
     setWalletResult(null);
     setWalletGraph(null);
     setTokenHistory(null);
+    setWalletScreening(null);
+    setWalletScreeningForMint("");
+    setWalletScreeningLoading(false);
+    setWalletScreeningError("");
     if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(address)) {
       setError("Enter a valid Solana mint address (32–44 base58 characters).");
       return;
@@ -1635,13 +1707,26 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           <article className="panel"><div className="panel-heading"><h3>{result.api_version === "v2" ? "Evidence domains" : "Token signals"}</h3><span>{result.token_signals.length} domains</span></div>{result.token_signals.length ? result.token_signals.map((item, index) => <div className="detail-row" key={index}><span>{item.label}</span><b>{item.detail}</b></div>) : <p className="muted">No material token signals returned.</p>}<div className="detail-row"><span>Pool liquidity</span><b>{money(result.token.liquidity_usd)}</b></div><div className="detail-row"><span>Market capitalisation</span><b>{money(result.token.market_cap_usd)}</b></div><div className="detail-row"><span>Fully diluted valuation</span><b>{money(result.token.fdv_usd)}</b></div></article>
           <article className="panel"><div className="panel-heading"><h3>{result.api_version === "v2" ? "Linked wallet leads" : "Wallet behaviour"}</h3><span>{result.api_version === "v2" ? (result.related_wallets ?? 0) + " links" : result.wallet_findings.length + " patterns"}</span></div>{result.api_version === "v2" ? (
             <>
-              <p className="muted">These are observed holder and transaction-sender relationships, not verified beneficial owners. Automatic historical rug-behaviour screening is not yet implemented, so no wallet is labelled safe or suspicious. Grey means unclassified, not safe.</p>
-              {tokenRelatedWallets.length ? tokenRelatedWallets.map((wallet) => (
-                <div className="wallet-item" key={wallet.address}>
-                  <div className="wallet-title"><b>{wallet.labels.slice(0, 2).join(" · ") || "Observed linked address"}</b><span className="neutral">UNSCREENED</span></div>
+              <p className="muted">Observed holder and transaction-sender relationships are not verified beneficial owners. Historical screening is provided separately by Raiden's indexed pump.fun rug-history dataset; it does not establish global wallet safety.</p>
+              {walletScreeningLoading && <p className="muted">Screening linked addresses against indexed historical rug-dump records…</p>}
+              {walletScreeningError && <p className="muted">Historical rug screening unavailable: {walletScreeningError}</p>}
+              {walletScreening && <div className="metric-grid two">
+                <article className="metric-card"><p className="micro-label">SCREENED WITH CONCLUSIVE RESULT</p><strong>{walletScreening.screenedCount} / {walletScreening.requestedCount}</strong><p>{Math.round(walletScreening.screeningCoverage * 100)}% screening coverage · {walletScreening.inconclusiveCount} inconclusive.</p></article>
+                <article className="metric-card"><p className="micro-label">SUSPICIOUS WALLET SHARE</p><strong className={walletScreening.suspiciousCount > 0 ? "danger" : "neutral"}>{walletScreening.suspiciousShare == null ? "—" : Math.round(walletScreening.suspiciousShare * 100) + "%"}</strong><p>{walletScreening.suspiciousCount} operator / same-slot co-dumper matches among wallets with a conclusive result.</p></article>
+              </div>}
+              {walletScreening && <p className="muted">Source: Raiden Terminal · indexed pump.fun rug history · {walletScreening.creditsCost} credits used in this request · {walletScreening.asOf ? `provider snapshot ${new Date(walletScreening.asOf).toLocaleString()}` : "provider snapshot time unavailable"}. WATCH sniper-only matches: {walletScreening.watchCount}. No-known-match: {walletScreening.noKnownRugHistoryCount}.</p>}
+              {tokenRelatedWallets.length ? tokenRelatedWallets.map((wallet) => {
+                const screening = walletScreeningByAddress.get(wallet.address);
+                const status = screening?.status;
+                const statusLabel = status === "SUSPICIOUS" ? "SUSPICIOUS" : status === "WATCH" ? "WATCH" : status === "NO_KNOWN_RUG_HISTORY" ? "NO KNOWN MATCH" : status === "INCONCLUSIVE" ? "INCONCLUSIVE" : walletScreeningLoading ? "SCREENING…" : "UNSCREENED";
+                const statusClass = status === "SUSPICIOUS" ? "danger" : status === "WATCH" ? "warning" : status === "NO_KNOWN_RUG_HISTORY" ? "positive" : "neutral";
+                return <div className="wallet-item" key={wallet.address}>
+                  <div className="wallet-title"><b>{wallet.labels.slice(0, 2).join(" · ") || "Observed linked address"}</b><span className={statusClass}>{statusLabel}</span></div>
                   <code>{wallet.address}</code>
-                </div>
-              )) : <p className="muted">No individual wallet addresses were returned in this investigation sample.</p>}
+                  {screening && <p>{screening.summary}</p>}
+                  {screening?.matchedEvents.map((event, index) => <div className="detail-row" key={event.mint + index}><span>{event.role.replaceAll("_", " ")} · {event.symbol ?? shorten(event.mint)} · {event.mint}</span><b>{event.tokenCreatedAt ? new Date(event.tokenCreatedAt).toLocaleDateString() : "Date unavailable"}</b></div>)}
+                </div>;
+              }) : <p className="muted">No individual wallet addresses were returned in this investigation sample.</p>}
 </>
           ) : result.wallet_findings.length ? result.wallet_findings.map((item, index) => <div className="wallet-item" key={item.wallet_address + index}><div className="wallet-title"><b>{item.pattern}</b><span>{item.risk_score}/100</span></div><code>{item.wallet_address}</code><p>{item.summary}</p>{item.evidence.map((evidence, i) => <div className="detail-row" key={i}><span>{evidence.symbol} · {shorten(evidence.token_address)}</span><b>{evidence.drawdown_pct}% drawdown</b></div>)}</div>) : <p className="muted">No sampled wallet matched the current legacy heuristic. This is not proof of safety.</p>}</article>
         </div>
@@ -1657,15 +1742,23 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
       {activeTab === "graph" && !walletResult && result && <section className="results" aria-live="polite">
         <article className="panel evidence-panel token-related-graph">
           <div className="panel-heading"><h3>Wallet risk screening</h3><span>{tokenRelatedWallets.length} linked addresses</span></div>
-          <div className="metric-grid two">
-            <article className="metric-card"><p className="micro-label">WALLETS SCREENED</p><strong className="neutral">0 / {tokenRelatedWallets.length}</strong><p>Automatic historical screening is not yet available in this release.</p></article>
-            <article className="metric-card"><p className="micro-label">SUSPICIOUS WALLET SHARE</p><strong className="neutral">—</strong><p>Not calculable until linked wallets have been screened. Unscreened is not the same as safe.</p></article>
-          </div>
-          <p className="muted">These are observed address leads, not a verified holder list or proof of common ownership. All addresses currently remain grey because the backend does not yet perform historical rug-operator screening.</p>
-          {tokenRelatedWallets.length > 0 ? tokenRelatedWallets.map((wallet) => <div className="detail-row" key={wallet.address}>
-            <span><code>{wallet.address}</code><small>{wallet.labels.slice(0, 2).join(" · ") || "Observed evidence link"}</small></span>
-            <b className="neutral">UNSCREENED</b>
-          </div>) : <p className="muted">The assessment reports {result.wallets_examined} related-wallet links in aggregate, but no individual addresses were returned. Address-level screening requires the provider/API to return those addresses.</p>}
+          {walletScreeningLoading && <p className="muted">Screening linked wallets against indexed historical rug-dump records…</p>}
+          {walletScreeningError && <p className="muted">Historical rug screening unavailable: {walletScreeningError}</p>}
+          {walletScreening && <div className="metric-grid two">
+            <article className="metric-card"><p className="micro-label">CONCLUSIVE SCREENING</p><strong>{walletScreening.screenedCount} / {walletScreening.requestedCount}</strong><p>{Math.round(walletScreening.screeningCoverage * 100)}% coverage · {walletScreening.inconclusiveCount} inconclusive.</p></article>
+            <article className="metric-card"><p className="micro-label">SUSPICIOUS WALLET SHARE</p><strong className={walletScreening.suspiciousCount > 0 ? "danger" : "neutral"}>{walletScreening.suspiciousShare == null ? "—" : Math.round(walletScreening.suspiciousShare * 100) + "%"}</strong><p>{walletScreening.suspiciousCount} operator / same-slot co-dumper matches among conclusive results.</p></article>
+          </div>}
+          <p className="muted">Source: Raiden Terminal's indexed pump.fun rug history. A no-known-match result is not a global safety guarantee; the dataset does not cover every Solana launch. Sniper-only matches are WATCH, not operator findings.</p>
+          {tokenRelatedWallets.length > 0 ? tokenRelatedWallets.map((wallet) => {
+            const screening = walletScreeningByAddress.get(wallet.address);
+            const status = screening?.status;
+            const statusLabel = status === "SUSPICIOUS" ? "SUSPICIOUS" : status === "WATCH" ? "WATCH" : status === "NO_KNOWN_RUG_HISTORY" ? "NO KNOWN MATCH" : status === "INCONCLUSIVE" ? "INCONCLUSIVE" : walletScreeningLoading ? "SCREENING…" : "UNSCREENED";
+            const statusClass = status === "SUSPICIOUS" ? "danger" : status === "WATCH" ? "warning" : status === "NO_KNOWN_RUG_HISTORY" ? "positive" : "neutral";
+            return <div className="detail-row" key={wallet.address}>
+              <span><code>{wallet.address}</code><small>{wallet.labels.slice(0, 2).join(" · ") || "Observed evidence link"}</small>{screening?.summary && <small>{screening.summary}</small>}</span>
+              <b className={statusClass}>{statusLabel}</b>
+            </div>;
+          }) : <p className="muted">The assessment reports {result.wallets_examined} related-wallet links in aggregate, but no individual addresses were returned. Address-level screening requires the provider/API to return those addresses.</p>}
           <button type="button" className="refresh-button" onClick={() => switchTab("token")}>BACK TO TOKEN REPORT</button>
         </article>
       </section>}
