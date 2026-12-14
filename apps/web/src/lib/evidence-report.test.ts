@@ -158,4 +158,34 @@ describe("buildEvidenceReportMarkdown", () => {
     expect(report).toContain("Cohort patterns are review leads.");
   });
 
+  it("includes optional Pump.fun provider evidence without treating it as a verdict", () => {
+    const report = buildEvidenceReportMarkdown({
+      supplemental: {
+        pumpFunHistory: {
+          walletProfile: { status: "available", dataAsOf: "2026-12-13", walletClass: "active trader", pnlSol: 3.5, putInSol: 10, tookOutSol: 13.5, coins: 20, firstSeen: "2026-01-01", why: "Provider classification", summary: "Provider summary", recent: { tradesPerDay: 4, medianHoldSeconds: 60, fastShare: 0.2, snipeShare: 0.1, flipShare: 0.3 } },
+          deployerHistory: { status: "available", dataAsOf: "2026-12-13", record: { launches: 12, graduations: 3, graduationRate: 0.25, bestPeakUsd: 120000, launchesLastDay: 1 }, last90Days: { launchesMeasured: 8, deadNextDay: 2, deadShare: 0.25 }, recentLaunches: [{ mint: "RecentMint", created: "2026-12-12", graduated: false, deadNextDay: null, peakMult24h: 1.4 }] },
+          fundingWalk: { status: "available", walkedAt: "2026-12-13T10:00:00Z", answer: "Funding path observed", hops: [{ wallet: "WalletAddress", funder: "FunderAddress", amountSol: 2, method: "transfer", at: "2026-12-12T10:00:00Z", signature: "Signature" }], stopReason: "depth limit", stopWhy: "Configured limit reached" },
+          launchChecks: [{ mint: "RecentMint", status: "available", flags: [{ flag: "creator-history", says: "Multiple launches" }] }],
+        },
+      },
+    });
+    expect(report).toContain("Pump.fun provider evidence");
+    expect(report).toContain("Provider activity class: active trader");
+    expect(report).toContain("Funding hop: WalletAddress funded by FunderAddress");
+    expect(report).toContain("Recent launch [RecentMint]");
+    expect(report).toContain("creator-history — Multiple launches");
+    expect(report).toContain("do not establish wallet intent");
+  });
+
+  it("includes secondary DEX Screener context without promoting it to risk evidence", () => {
+    const report = buildEvidenceReportMarkdown({
+      supplemental: {
+        secondaryMarket: { retrievedAt: "2026-12-14T10:00:00Z", dexId: "raydium", pairAddress: "PairAddress", priceUsd: 0.2, liquidityUsd: 50000, volume24hUsd: 10000, buys24h: 60, sells24h: 40, priceChange24hPct: 5, pairUrl: "https://dexscreener.com/solana/pair" },
+      },
+    });
+    expect(report).toContain("Secondary DEX Screener market snapshot");
+    expect(report).toContain("https://dexscreener.com/solana/pair");
+    expect(report).toContain("does not feed the risk score");
+  });
+
 });
