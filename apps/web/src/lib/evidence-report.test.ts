@@ -139,6 +139,9 @@ describe("buildEvidenceReportMarkdown", () => {
     expect(report).toContain("Historical pool exposure");
     expect(report).toContain("2 / 3 observed pools inactive");
     expect(report).toContain("https://solscan.io/account/PoolAddress");
+    expect(report).toContain("DeFiLabX/SolRPDS");
+    expect(report).toContain("CC BY 4.0");
+    expect(report).toContain("source window ends 2024-11-01");
   });
 
   it("includes token activity, market-history and cohort supplements", () => {
@@ -181,7 +184,7 @@ describe("buildEvidenceReportMarkdown", () => {
   it("includes secondary DEX Screener context without promoting it to risk evidence", () => {
     const report = buildEvidenceReportMarkdown({
       supplemental: {
-        secondaryMarket: { retrievedAt: "2026-12-14T10:00:00Z", dexId: "raydium", pairAddress: "PairAddress", priceUsd: 0.2, liquidityUsd: 50000, volume24hUsd: 10000, buys24h: 60, sells24h: 40, priceChange24hPct: 5, pairUrl: "https://dexscreener.com/solana/pair" },
+        secondaryMarket: { retrievedAt: "2026-12-14T10:00:00Z", dexId: "raydium", pairAddress: "PairAddress", priceUsd: 0.2, liquidityUsd: 50000, volume24hUsd: 10000, buys24h: 60, sells24h: 40, priceChange24hPct: 5, pairUrl: "https://dexscreener.com/solana/pair", limitations: ["Only one pair was returned."] },
       },
     });
     expect(report).toContain("Secondary DEX Screener market snapshot");
