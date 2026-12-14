@@ -70,6 +70,10 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
     const sourceProvider = text(observation?.provider, "Provider not recorded");
     const sourceEndpoint = text(observation?.endpoint, "Not directly linked");
     const sourceCompleteness = text(observation?.completeness, "unknown");
+    const sourceEventAt = text(observation?.event_at, "");
+    const sourceRetrievedAt = text(observation?.retrieved_at, "");
+    const sourceTimestamp = sourceEventAt || sourceRetrievedAt || "Not recorded";
+    const sourceTimestampType = sourceEventAt ? "event time" : sourceRetrievedAt ? "retrieval time" : "timestamp unavailable";
     return [
       `### ${text(item.title, "Evidence item")}`,
       `- Domain: ${text(item.domain)}`,
@@ -78,6 +82,7 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
       `- Severity: ${typeof item.severity === "number" ? item.severity : "Not recorded"}`,
       `- Confidence: ${formatPercent(item.confidence)}`,
       `- Source observation: ${sourceProvider} ${sourceEndpoint} (${sourceCompleteness})`,
+      `- Source timestamp: ${sourceTimestamp} (${sourceTimestampType})`,
       `- Related ${relatedType}: ${relatedReference}`,
       "",
       text(item.detail, "No supporting detail was recorded."),
@@ -88,7 +93,7 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
     const paginationSummary = Object.keys(pagination).length
       ? Object.entries(pagination).slice(0, 8).map(([key, value]) => `${key}=${String(value)}`).join("; ")
       : "No pagination metadata";
-    return `| ${escapeTable(text(item.provider, "Provider not recorded"))} | ${escapeTable(text(item.endpoint))} | ${escapeTable(text(item.completeness, "unknown"))} | ${escapeTable(paginationSummary)} |`;
+    return `| ${escapeTable(text(item.provider, "Provider not recorded"))} | ${escapeTable(text(item.endpoint))} | ${escapeTable(text(item.completeness, "unknown"))} | ${escapeTable(text(item.event_at, "Not recorded"))} | ${escapeTable(text(item.retrieved_at, "Not recorded"))} | ${escapeTable(paginationSummary)} |`;
   });
   const subjectLink = address
     ? entityType === "wallet"
@@ -126,9 +131,9 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
     "",
     sourceSection,
     "",
-    "| Provider | Recorded endpoint | Completeness | Pagination metadata |",
-    "|---|---|---|---|",
-    ...(observationRows.length ? observationRows : ["| Provider not recorded | None recorded | unknown | No observation data |"]),
+    "| Provider | Recorded endpoint | Completeness | Source event time | Retrieved at | Pagination metadata |",
+    "|---|---|---|---|---|---|",
+    ...(observationRows.length ? observationRows : ["| Provider not recorded | None recorded | unknown | Not recorded | Not recorded | No observation data |"]),
     "",
     "## Limitations",
     "",
