@@ -76,13 +76,15 @@ Add an explainable, low-cost wallet-behaviour triage layer without making the pr
 - No third-party list is scraped. No paid API fallback is attempted.
 - The local registry is a static asset, not a continuously synchronized global blacklist.
 
-## Remaining work before this can be called comprehensive
+## Remaining first-party work
 
-1. The free CoinBundleCap credential is configured as the staging-only `COINBUNDLECAP_API_KEY` Worker secret. The API Worker now declares the binding and health reports only whether it is configured; it never returns the value. The exact endpoint contract has been requested from the provider; no endpoint path or response schema is guessed.
-2. Complete a licence/provenance audit for community lists and import only records whose scope and label semantics are defensible.
-3. Expand token-to-wallet cohort coverage beyond the bounded 30-day CoinGecko sample and add cross-token multi-wallet cluster analysis. Current cohort signals apply only to the observed transaction-sender sample and do not establish beneficial ownership.
-4. Extend history beyond the current 30-day CoinGecko activity window using an appropriate public archive/indexing strategy. Full-chain indexing is intentionally not attempted in this release.
-5. Validate real runtime behaviour and provider responses. CI and bundle success alone are not runtime proof.
+1. Expand the local registry only with independently obtained, license-reviewed records. Every record must retain its immutable source, retrieval date, license, chain/address validation and evidence rationale. No source record means unknown, never clean.
+2. Build bounded raw Solana transaction parsing around reproducible RPC responses. Preserve signatures, slots, block times, mint, direction, amount/decimals and parser version. RPC availability and transaction-history limits must be surfaced; do not imply full-chain coverage.
+3. Extend historical context through targeted offline indexing of suitably licensed public archives such as SolArchive. The archive is large and is not a ready low-latency lookup service.
+4. Expand cross-token multi-wallet cluster analysis only when the underlying transaction links are observable and provenance is preserved. Similarity and shared funders remain leads, not proof of common ownership or coordination.
+5. Validate real runtime behaviour and browser workflows. CI and successful Worker builds are not runtime or browser acceptance.
+
+No third-party provider documentation, account, access request or response is awaited for this work. CoinGecko remains the required primary market-data integration for this hackathon track; optional enrichments must never become hard dependencies.
 
 ## Hosting strategy
 
@@ -104,24 +106,22 @@ The initial registry is bundled with the Worker and is read-only. No new Worker,
 
 ## Validation checkpoint — 2026-12-14
 
-- GitHub Actions CI run #943 passed on current code head `6c1041b8e7bef88d5995d2fb163dec1475f099bf` (the current PR head has only documentation changes after that code commit): 145 API tests, 27 forensics tests, 11 web tests and 3 SolRPDS importer tests passed; TypeScript, API Worker bundle, lint and frontend production build passed.
-- Cloudflare isolated web Preview build `0a330e2f-4efb-4770-ac9a-c46dc4abc1fb` succeeded on code commit `464bf827ac4056abff75fd99b4f425c7b3276f82`. It ran tests, lint, typecheck, OpenNext build and `wrangler preview`; the preview URL is `https://historical-wallet-intelligence-rogue-police-web-staging.leprechaunxyz.workers.dev`.
-- The preview's `ROGUE_POLICE_API_URL` remains the canonical `rogue-police-api-staging` Worker. It validates the web/static-asset build only, not the new API runtime. Authenticated investigation flows must not be run there because they could write to staging D1.
-- Vercel did not produce an exact-head Preview because the Hobby daily deployment quota remains a blocker.
-- No isolated API Worker Preview with a disposable D1 database has been created. Live API/provider runtime verification remains outstanding; no canonical staging/production deployment or D1 mutation has occurred.
+- GitHub Actions CI run #1069 passed on the provider-independence documentation commit before the subsequent removal of unused provider helper code. CI run #1072 is the validation run for the code cleanup and must be green before that cleanup is considered verified.
+- PR #8 Cloudflare API Preview build `ba1856a9-f439-4eff-ac37-45e2957f003f` succeeded on `b6b3f0d202e17546eea87a6440def56011d7dc93`.
+- PR #8 Cloudflare Web Preview build `00d6450d-c2d6-4c5c-ab0e-f33721b1f76c` succeeded on Preview-routing commit `ff93bfca118a926012d2129b649ad44dc76189d7`. The Web Preview points to the matching API Preview, not canonical staging.
+- The API Preview binds the isolated `rogue-police-preview-db` database (`552ecff0-0fe1-4170-9185-dec4bbb135de`), separate from canonical staging and production D1.
+- No Preview session or case write was made during build preparation. A live browser smoke test of token/wallet dossiers, partial/empty/legacy cases and Markdown/JSON exports remains outstanding.
+- PR #8 remains open and draft. No merge, canonical staging promotion, production deployment or production D1 mutation occurred in this validation pass.
 
+## Provider-independence decision and cleanup
 
-## CoinBundleCap / RugPullRadar integration terms and implementation boundary
+Per project direction, no further provider emails, access requests or API-contract follow-ups are to be made. CoinBundleCap/RugPullRadar is not integrated and is not a runtime dependency.
 
-- Credential: the free API key is stored only as the Cloudflare staging Worker secret `COINBUNDLECAP_API_KEY`; never put it in browser code, source control, or logs.
-- Authentication: provider specifies `x-api-key` (or `Authorization: Bearer`) on every API call.
-- Limits: 60 requests/minute and 10,000/day. Initial integration must be on-demand and bounded; no bulk historical import is planned.
-- Attribution: show RugPullRadar as the evidence source and link each provider flag to its report when the API supplies a stable report URL. Also show `Data: CoinBundleCap` linked to `https://coinbundlecap.com/?ref=rugdossier&src=<placement>` wherever provider data appears.
-- Semantics: preserve provider pattern and `confirmed` / `likely` status unchanged. The provider's assessments are automated and may be wrong; they remain separate from RugDossier's own verdict and score.
-- Retractions: the provider removes retracted flags from API responses. If RugDossier later persists these records, refresh at least daily and remove/mark absent records as retracted. Current implementation does not persist provider flags in D1.
-- Commercial boundary: free development/testing and free product use with attribution are covered. If provider data is later included in paid user features, terms and any revenue share must be agreed before those features launch. No paid terms have been accepted.
-- The credential email describes a one-month trial; the provider separately states free parts remain free with attribution afterwards. Exact API endpoint paths and response schemas are pending the provider's developer reference.
-
+- Removed the unused `COINBUNDLECAP_API_KEY` binding from the API Worker environment type and health response.
+- Removed the unused generic provider HTTP helper, its tests, the CoinBundleCap attribution helper and its tests. No adapter or provider lookup was implemented.
+- Deleted the unused `COINBUNDLECAP_API_KEY` secret from the canonical staging API Worker. A metadata-only read-back confirmed that the remaining staging API secrets are `COINGECKO_API_KEY` and `HELIUS_API_KEY`; no secret values were read or exposed.
+- The first-party intelligence path uses the observations RugDossier already captures, the pinned SolRPDS dataset, the dated and separately labelled OFAC snapshot, and a locally versioned evidence registry. No provider contract or external registry is awaited.
+- CoinGecko remains the primary data integration required by the hackathon track. Helius and DEX Screener are optional, separately labelled enrichments; neither may be required for the core token investigation.
 
 ## Independence policy and self-owned intelligence
 
