@@ -190,11 +190,12 @@ export async function fetchPumpFunWalletProfile(
   address: string,
   fetchImpl: typeof fetch = fetch,
 ): Promise<PumpFunWalletProfile> {
-  const url = `https://pumpdata.fun/free/wallets?addresses=${encodeURIComponent(address)}`;
+  const url = "https://pumpdata.fun/free/wallets";
   try {
     const response = await fetchImpl(url, {
-      method: "GET",
-      headers: { accept: "application/json" },
+      method: "POST",
+      headers: { accept: "application/json", "content-type": "application/json" },
+      body: JSON.stringify({ addresses: [address] }),
       cache: "no-store",
     });
     const headerAsOf = response.headers.get("x-data-as-of") ?? response.headers.get("x-live-as-of");
