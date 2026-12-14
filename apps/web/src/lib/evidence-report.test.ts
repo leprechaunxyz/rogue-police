@@ -254,8 +254,8 @@ describe("buildEvidenceReportMarkdown", () => {
         },
       },
     });
-    expect(report).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
-    expect(report).toContain("&lt;img src=x onerror=alert(1)&gt;");
+    expect(report).toContain("&lt;script&gt;alert\\(1\\)&lt;/script&gt;");
+    expect(report).toContain("&lt;img src=x onerror=alert\\(1\\)&gt;");
     expect(report).not.toContain("](javascript:");
   });
 
