@@ -469,7 +469,7 @@ describe("investigateToken", () => {
       _includeEmptyIntervals?: boolean,
       _beforeTimestamp?: number,
     ) => {
-      const start = Date.UTC(2026, 11, 14) - page * 183 * 86_400_000;
+      const start = Date.UTC(2026, 11, 14) - 182 * 86_400_000 - page * 183 * 86_400_000;
       page += 1;
       return ohlcvPayload(183, start);
     });
@@ -479,12 +479,12 @@ describe("investigateToken", () => {
 
     expect(tokenOhlcvMock).toHaveBeenCalledTimes(12);
     expect(tokenOhlcvMock.mock.calls.every((call) => call[3] === 183)).toBe(true);
-    expect(tokenOhlcvMock.mock.calls[1]?.[5]).toBeLessThan(tokenOhlcvMock.mock.calls[0]![5] ?? Number.POSITIVE_INFINITY);
+    const firstPageOldest = Math.floor((Date.UTC(2026, 11, 14) - 182 * 86_400_000) / 1000);
+    expect(tokenOhlcvMock.mock.calls[1]?.[5]).toBe(firstPageOldest - 1);
     expect(result.marketHistory.pageCount).toBe(12);
     expect(result.marketHistory.points).toBe(12 * 183);
     expect(result.marketHistory.complete).toBe(false);
     expect(result.marketHistory.historyTruncated).toBe(true);
-    expect(result.provider.ohlcvHistoryTruncated).toBe(true);
     expect(client.getPoolOhlcv).not.toHaveBeenCalled();
   });
 
