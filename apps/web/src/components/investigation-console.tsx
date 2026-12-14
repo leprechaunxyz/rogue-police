@@ -471,6 +471,7 @@ type V2TokenResult = {
   relatedWallets: number;
   evidence: Array<{ id: string; domain: string; title: string; detail: string; polarity: string; severity: number; confidence: number; evidenceClass: string; relatedEntityAddress: string | null }>;
   activity?: TokenActivity;
+  walletCohortIntelligence?: TokenCohortIntelligence;
 };
 type V2Case = {
   investigation: Record<string, unknown>;
@@ -496,7 +497,7 @@ function asString(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value.trim() : null;
 }
 function v2Display(result: V2TokenResult): Investigation {
-  const { token, assessment, provider, activity, holderTrend } = result;
+  const { token, assessment, provider, activity, holderTrend, walletCohortIntelligence } = result;
   const rawMarketHistory = result.marketHistory;
   const marketHistory: MarketHistory = {
     ...rawMarketHistory,
@@ -533,6 +534,7 @@ function v2Display(result: V2TokenResult): Investigation {
   }
   return {
     activity,
+    walletCohortIntelligence,
     holderTrend,
     marketHistory,
     provider,
