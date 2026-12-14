@@ -1550,3 +1550,14 @@ The previous Preview notes above describe an earlier configuration and are super
 - Updated the stylesheet's product-pass comment to TokenCasebook and linked the brand guide from the README and hackathon submission brief.
 - CI #1122 passed on the preceding brand migration head; these latest changes are documentation/style-comment-only and will receive a fresh CI run. The new Vercel deployment remains blocked by the 24-hour Hobby daily deployment API quota; the alias currently points to the prior READY build, not the new wordmark.
 
+## TokenCasebook deployment completed — 15 December 2026
+
+- Correction to the immediately preceding deployment-gate entry: although a direct Vercel deployment API request returned HTTP 402 due to the Hobby daily API cap, the subsequent Git-connected Preview deployment completed automatically.
+- Vercel project `tokencasebook` now has READY deployment `dpl_5ttfpics1QxvfnEjtUo1MqHm7biH` at `https://tokencasebook.vercel.app`, built from PR branch commit `c4b2ff741fc88de56dd9f2550c6a9d801044642c`. The alias now points to this deployment. Authenticated HTML fetch returned HTTP 200 and verified the `TokenCasebook` wordmark, page title and application metadata.
+- The former `https://rogue-police.vercel.app` alias returns HTTP 307 and redirects to the new TokenCasebook address.
+- API health returns HTTP 200 and confirms Preview D1 is reachable, but reports `coinGeckoConfigured: false` and `heliusConfigured: false`. No CoinGecko investigation can yet be accepted as working.
+- The project SSO policy remains enabled. The connected fetch path is authenticated; unauthenticated judge access has not been independently verified. No SSO/bypass settings were changed.
+- CI #1131 (`49419872320`) passed on PR #8 head `d9e8ff6774f7a9489674b6c565c6f5b30a830b06`. Follow-up docs updates are in progress under CI #1133 (`49420200267`).
+- Updated README, hackathon submission brief, demo script and brand guide to reflect the READY deployment and remaining API/access gates. Updated Notion Project HQ deployment status.
+- No paid plan change, production/canonical-staging deployment, production/canonical-staging D1 mutation, secret-value access, merge or hackathon submission occurred.
+
