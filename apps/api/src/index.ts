@@ -6,6 +6,7 @@ import { enforceScanRateLimit, enforceSessionCreationRateLimit } from "./rate-li
 import { resolveTrustedClientIp } from "./trusted-client-ip";
 import { getInvestigationCase, getTokenHistory, getWalletGraph, listInvestigationCases, type D1Database } from "./storage";
 import { investigateWallet, isValidSolanaWallet } from "./wallet-investigation-service";
+import { fetchPumpFunDeployerHistory } from "./pumpdata";
 
 export interface WorkerEnv {
   APP_ORIGIN?: string;
@@ -424,6 +425,38 @@ const worker = {
       }
     }
 
+
+    if (url.pathname === "/api/v2/wallet-history/pumpfun" && request.method === "POST") {
+      if (!env.DB) {
+        return json({ error: { code: "DATABASE_UNAVAILABLE", message: "Secure browser session storage is not configured." } }, 503, cors);
+      }
+      const clientId = await resolveSessionActor(request, env.DB);
+      if (!clientId) {
+        return json({ error: { code: "INVALID_CLIENT", message: "Secure browser session missing or expired. Refresh the application." } }, 401, cors);
+      }
+      const contentType = request.headers.get("Content-Type") ?? "";
+      if (!contentType.toLowerCase().includes("application/json")) {
+        return json({ error: { code: "UNSUPPORTED_MEDIA_TYPE", message: "Content-Type must be application/json." } }, 415, cors);
+      }
+      const rawBody = await request.text();
+      if (rawBody.length > 4_096) {
+        return json({ error: { code: "BODY_TOO_LARGE", message: "Request body is too large." } }, 413, cors);
+      }
+      let body: unknown;
+      try {
+        body = JSON.parse(rawBody);
+      } catch {
+        return json({ error: { code: "INVALID_JSON", message: "Request body must be valid JSON." } }, 400, cors);
+      }
+      const address = typeof (body as Record<string, unknown>)?.address === "string"
+        ? (body as Record<string, string>).address.trim()
+        : "";
+      if (!isValidSolanaWallet(address)) {
+        return json({ error: { code: "INVALID_WALLET", message: "Enter a valid Solana wallet address." } }, 400, cors);
+      }
+      const result = await fetchPumpFunDeployerHistory(address);
+      return json({ result }, 200, cors);
+    }
 
     return json(
       { error: { code: "NOT_FOUND", message: "API route not found." } },
