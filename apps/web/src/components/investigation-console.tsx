@@ -1122,7 +1122,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
 
   useEffect(() => {
     try {
-      const pending = JSON.parse(window.localStorage.getItem("rogue-police.pending-token-investigation") ?? "null") as { mint?: string; startedAt?: number } | null;
+      const pending = JSON.parse(window.localStorage.getItem("rogue-police.pending-token-investigation") ?? "null") as { mint?: string; startedAt?: number; investigationId?: string } | null;
       if (pending?.mint && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(pending.mint) &&
           typeof pending.startedAt === "number" && Date.now() - pending.startedAt < 30 * 60 * 1000) {
         queueMicrotask(() => {
