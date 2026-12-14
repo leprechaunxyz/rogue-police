@@ -60,6 +60,7 @@ interface PaginationSummary extends Record<string, unknown> {
   totalRecords?: number | null;
   windowStart?: string;
   windowEnd?: string;
+  cursorCycleDetected?: boolean;
 }
 
 interface WalletCall {
@@ -239,10 +240,13 @@ async function capturePaged(
   runPage: (options: WalletPageOptions) => Promise<unknown>,
 ): Promise<WalletCall> {
   const pages: unknown[] = [];
+  const seenCursors = new Set<string>();
+  const seenRowIds = new Set<string>();
   let cursor: string | undefined;
   let nextCursor: string | null = null;
   let hasMore = false;
   let complete = false;
+  let cursorCycleDetected = false;
   let returnedRecordCount = 0;
   let failure: ReturnType<typeof errorDetails> | undefined;
 
@@ -255,14 +259,22 @@ async function capturePaged(
       break;
     }
 
-    pages.push(payload);
     const root = record(payload);
     if (!Array.isArray(root.data)) break;
-    returnedRecordCount += root.data.length;
+    const uniqueRows = root.data.filter((row) => {
+      const id = record(row).id;
+      if (typeof id !== "string" || !id.trim()) return true;
+      const rowKey = `${key}:${id}`;
+      if (seenRowIds.has(rowKey)) return false;
+      seenRowIds.add(rowKey);
+      return true;
+    });
+    pages.push(uniqueRows.length === root.data.length ? payload : { ...root, data: uniqueRows });
+    returnedRecordCount += uniqueRows.length;
 
     const meta = record(root.meta);
     const candidate = typeof meta.next_cursor === "string" && meta.next_cursor.trim()
-      ? meta.next_cursor
+      ? meta.next_cursor.trim()
       : null;
 
     if (!candidate) {
@@ -272,6 +284,14 @@ async function capturePaged(
       break;
     }
 
+    if (seenCursors.has(candidate)) {
+      cursorCycleDetected = true;
+      nextCursor = candidate;
+      hasMore = true;
+      break;
+    }
+
+    seenCursors.add(candidate);
     nextCursor = candidate;
     hasMore = true;
     cursor = candidate;
@@ -288,6 +308,7 @@ async function capturePaged(
     windowDays: DEFAULT_ACTIVITY_WINDOW_DAYS,
     windowStart: window.from,
     windowEnd: window.to,
+    cursorCycleDetected,
     mode: "cursor",
   };
   const ok = pages.length > 0;
@@ -541,6 +562,8 @@ export async function investigateWallet(
     paginationComplete,
     tradePages: tradesPagination.pageCount ?? 0,
     transferPages: transfersPagination.pageCount ?? 0,
+    tradeCursorCycleDetected: tradesPagination.cursorCycleDetected === true,
+    transferCursorCycleDetected: transfersPagination.cursorCycleDetected === true,
     activityRecordsTruncated: tradesPagination.hasMore === true || transfersPagination.hasMore === true,
     pnlPages: pnlPagination.pageCount ?? 0,
     pnlRecords: pnlStats.length,
