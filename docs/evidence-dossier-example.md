@@ -1,6 +1,6 @@
 # Evidence Dossier — real staging case example
 
-This is a point-in-time, read-only example from an existing RugDossier staging investigation. It demonstrates how the product separates observed facts, derived signals and missing data. It is not a current token recommendation or a definitive rug-pull classification.
+This is a point-in-time, read-only example from an existing TokenCasebook staging investigation. It demonstrates how the product separates observed facts, derived signals and missing data. It is not a current token recommendation or a definitive rug-pull classification.
 
 ## Case snapshot
 
