@@ -407,8 +407,14 @@ function v2Display(result: V2TokenResult): Investigation {
   if (provider.tradePages > 0) {
     issues.push(`Token trade sample: ${provider.tradeRecords} records across ${provider.tradeSamplingMode === "time_stratified_range" ? `${provider.tradeSampleWindowCount} time-stratified ${provider.tradeSampleWindowDays}-day windows` : `${provider.tradePages} legacy cursor pages`}, spanning ${provider.tradeSampleSpanSeconds ?? "an unknown number of"} seconds; ${provider.tradeSampleWindowsWithMore} sampled ${provider.tradeSampleWindowsWithMore === 1 ? "window has" : "windows have"} additional cursor pages; ${provider.tradeWindowVerified ? "the requested 30-day window is verified" : "full 30-day coverage remains unverified"}.`);
   }
-  if (marketHistory.points > 0 && !marketHistory.complete) {
-    issues.push(`Reference-pool OHLCV: ${marketHistory.points}/${marketHistory.requestedDays} daily candles from ${marketHistory.source}; full 30-day history is not verified.`);
+  if (marketHistory.points > 0 && marketHistory.priceChangeWindowDays < 30) {
+    issues.push(`Recent 30-day OHLCV window: ${marketHistory.priceChangeWindowPoints} daily candles spanning ${marketHistory.priceChangeWindowDays} days; full 30-day price coverage is not verified.`);
+  }
+  if (marketHistory.historyTruncated) {
+    const paginationStatus = marketHistory.pageCount >= 12
+      ? "the 12-page history limit was reached"
+      : "pagination ended before provider exhaustion was confirmed";
+    issues.push(`Historical OHLCV: ${marketHistory.points} daily candles from ${marketHistory.startDate ?? "an unknown start date"} to ${marketHistory.endDate ?? "an unknown end date"}; ${paginationStatus}, so older candles may exist. Recent 30-day coverage is ${marketHistory.priceChangeWindowDays >= 30 ? "verified" : "not verified"}.`);
   }
   return {
     activity,
@@ -1320,7 +1326,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
             <line x1="18" y1="188" x2="702" y2="188" />
             <polyline points={chartPath} />
           </svg> : <p className="muted">No candles are available in this time window.</p>}
-          <div className="chart-foot"><span>{chartCandles[0]?.date.slice(0, 10) ?? "—"} → {chartCandles[chartCandles.length - 1]?.date.slice(0, 10) ?? "—"}</span><span>{result.marketHistory.historyTruncated ? "Provider history cap reached" : "Provider history exhausted"}</span></div>
+          <div className="chart-foot"><span>{chartCandles[0]?.date.slice(0, 10) ?? "—"} → {chartCandles[chartCandles.length - 1]?.date.slice(0, 10) ?? "—"}</span><span>{result.marketHistory.pageCount ?? 0} pages · {result.marketHistory.historyTruncated ? (result.marketHistory.pageCount >= 12 ? "12-page cap reached; older history may exist" : "pagination incomplete; older history may exist") : result.marketHistory.complete ? "provider history exhausted" : "history completeness unknown"}</span></div>
         </article>}
         {(secondaryMarketLoading || secondaryMarketError || secondaryMarket || secondaryMarketChecked) && <article className="panel secondary-market-panel">
           <div className="panel-heading"><h3>Secondary market snapshot</h3><span>DEX Screener · not scored</span></div>
