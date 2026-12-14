@@ -117,7 +117,9 @@ export function deriveWalletIntelligence(
     ? "source_record_found"
     : signals.length
       ? "patterns_require_review"
-      : "insufficient_history";
+      : trades.length >= 10 && coverage.paginationComplete
+        ? "no_pattern_detected_in_sample"
+        : "insufficient_history";
 
   return {
     address,
@@ -126,7 +128,9 @@ export function deriveWalletIntelligence(
       ? "Source record found"
       : status === "patterns_require_review"
         ? "Behavioural patterns require review"
-        : "Insufficient historical coverage",
+        : status === "no_pattern_detected_in_sample"
+          ? "No configured pattern detected in this sample"
+          : "Insufficient historical coverage",
     signals,
     observedTokenAddresses: tokenEvidence.map((item) => item.tokenAddress),
     registryMatches,
