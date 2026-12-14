@@ -202,6 +202,36 @@ describe("buildEvidenceReportMarkdown", () => {
     expect(report).not.toContain("[Open source pair](");
   });
 
+  it("escapes Markdown control syntax in untrusted evidence and safely delimits HTTPS links", () => {
+    const report = buildEvidenceReportMarkdown({
+      evidence: [{
+        id: "untrusted",
+        title: "[click me](https://attacker.example)",
+        detail: "**injected heading**\\n# forged section",
+      }],
+      supplemental: {
+        walletIntelligence: {
+          registryMatches: [{
+            sourceName: "Verified source",
+            pattern: "Review",
+            observedAt: "2026-12-14",
+            evidenceUrl: "https://provider.example/evidence/(record-1)",
+          }, {
+            sourceName: "Credential URL",
+            pattern: "Review",
+            observedAt: "2026-12-14",
+            evidenceUrl: "https://user:password@provider.example/evidence",
+          }],
+        },
+      },
+    });
+
+    expect(report).toContain("\\\\[click me\\\\]\\\\(https://attacker.example\\\\)");
+    expect(report).toContain("\\\\*\\\\*injected heading\\\\*\\\\*");
+    expect(report).toContain("[source evidence](<https://provider.example/evidence/(record-1)>)");
+    expect(report).not.toContain("https://user:password@provider.example");
+  });
+
   it("includes secondary DEX Screener context without promoting it to risk evidence", () => {
     const report = buildEvidenceReportMarkdown({
       supplemental: {
