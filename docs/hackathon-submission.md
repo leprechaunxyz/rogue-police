@@ -7,7 +7,7 @@
 
 ## Product links and release status
 
-- **Public app link:** https://tokencasebook.vercel.app — custom-domain alias to the isolated PR #8 Vercel Preview.
+- **App URL:** https://tokencasebook.vercel.app — READY Vercel Preview; external unauthenticated judge access has not yet been confirmed.
 - **Brand deployment status (15 December 2026):** TokenCasebook is deployed on READY Vercel Preview `dpl_5ttfpics1QxvfnEjtUo1MqHm7biH` (source commit `c4b2ff7`); the landing HTML confirms the new wordmark and metadata. The previous Rogue Police alias redirects here. CI #1131 passed on latest PR #8 head. SSO protection remains enabled, so unauthenticated judge access has not been independently confirmed.
 - **Canonical staging application:** https://rogue-police-web-staging.leprechaunxyz.workers.dev — merged PR #6 release; does not contain PR #8's Evidence Dossier.
 - **PR #8 deployment:** READY at `https://tokencasebook.vercel.app` on deployment `dpl_5ttfpics1QxvfnEjtUo1MqHm7biH`, source commit `c4b2ff741fc88de56dd9f2550c6a9d801044642c`. Its branch-scoped API origin targets the isolated API Preview and disposable D1. `/api/v2/health` returns HTTP 200 with D1 reachable, but `coinGeckoConfigured: false` and `heliusConfigured: false`; live investigations are blocked until CoinGecko is configured. Interactive browser acceptance remains outstanding.
