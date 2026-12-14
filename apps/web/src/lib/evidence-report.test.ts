@@ -44,6 +44,64 @@ describe("buildEvidenceReportMarkdown", () => {
     expect(report).toContain("https://solscan.io/account/WalletAddress");
   });
 
+  it("reads wallet intelligence from the persisted snapshot report and formats numeric evidence", () => {
+    const report = buildEvidenceReportMarkdown({
+      investigation: { id: "wallet-case" },
+      subject: { entity_type: "wallet", address: "WalletAddress" },
+      snapshots: [{
+        payload: {
+          assessment: { verdict: "INSUFFICIENT DATA", confidence: "low", coverage: 0.7 },
+          report: {
+            wallet: { address: "WalletAddress", observedTradeCount: 12, observedTransferCount: 4 },
+            behavioralDna: {
+              pricedTradeCoverage: 0.9,
+              sample: { tradeCount: 12, transferCount: 4, requestedWindowDays: 30, paginationComplete: true },
+            },
+            walletIntelligence: {
+              interpretation: "A review lead, not a verdict.",
+              coverage: { registryCoverage: "partial", fullChainHistory: false },
+              signals: [{ label: "Repeated rapid exits", summary: "Observed across three tokens.", threshold: "3 tokens / 10 trades", evidence: [{ tokenAddress: "Mint", buys: 2, sells: 3, firstBuyToSellMinutes: 4 }] }],
+              registryMatches: [],
+              sanctionsMatches: [],
+              sanctionsEvaluated: true,
+              sanctionsSnapshotDate: "2026-09-13",
+            },
+          },
+        },
+      }],
+    });
+
+    expect(report).toContain("Observed trades / transfers: 12 / 4");
+    expect(report).toContain("Priced-trade coverage: 90%");
+    expect(report).toContain("Repeated rapid exits");
+    expect(report).toContain("2 buys / 3 sells");
+    expect(report).toContain("first observed buy-to-sell interval 4 minutes");
+    expect(report).toContain("Snapshot evaluated: 2026-09-13");
+    expect(report).toContain("full-chain history: no");
+  });
+
+  it("reads token supplements from the persisted snapshot report", () => {
+    const report = buildEvidenceReportMarkdown({
+      subject: { entity_type: "token", address: "Mint" },
+      snapshots: [{
+        payload: {
+          assessment: { verdict: "INSUFFICIENT DATA", confidence: "medium", coverage: 0.78 },
+          report: {
+            token: { address: "Mint", name: "Example" },
+            activity: { tradeCount: 15, requestedWindowDays: 30, windowVerified: true, buyCount: 9, sellCount: 6, buyVolumeCoverage: 0.9, sellVolumeCoverage: 0.8, paginationComplete: true, senderCoverage: 0.85 },
+            marketHistory: { source: "token_ohlcv", points: 25, requestedDays: 30, startDate: "2026-11-15", endDate: "2026-12-10", complete: false, historyTruncated: true },
+            walletCohortIntelligence: { interpretation: "Cohort patterns are review leads.", signals: [{ label: "Concentrated sell burst", summary: "Five sells across three senders.", threshold: "3 senders / 5 sells" }] },
+          },
+        },
+      }],
+    });
+
+    expect(report).toContain("Trades: 15 across a requested 30-day window; verified window: yes");
+    expect(report).toContain("candles: 25 / 30 requested days");
+    expect(report).toContain("Concentrated sell burst");
+    expect(report).toContain("Cohort patterns are review leads.");
+  });
+
   it("escapes markdown table delimiters in endpoint metadata", () => {
     const report = buildEvidenceReportMarkdown({
       subject: { entity_type: "token", address: "Mint" },
