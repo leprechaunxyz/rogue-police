@@ -155,7 +155,7 @@ const worker = {
       return json(
         {
           ok: databaseReachable,
-          service: "rogue-police-api",
+          service: "tokencasebook-api",
           apiVersion: "v2",
           databaseConfigured: Boolean(env.DB),
           databaseReachable,
