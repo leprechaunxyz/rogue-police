@@ -215,10 +215,22 @@ type PumpFunFundingWalk = {
   message: string | null;
 };
 
+type PumpFunLaunchCheck = {
+  status: "available" | "no_record" | "rate_limited" | "unavailable";
+  mint: string;
+  checkedAt: string | null;
+  dataAsOf: string | null;
+  answer: string[];
+  rulesSay: string | null;
+  flags: Array<{ flag: string; says: string }>;
+  message: string | null;
+};
+
 type PumpFunHistoryResult = {
   walletProfile: PumpFunWalletProfile;
   deployerHistory: PumpFunDeployerHistory;
   fundingWalk: PumpFunFundingWalk;
+  launchChecks: PumpFunLaunchCheck[];
 };
 
 type WalletInvestigation = {
@@ -1577,6 +1589,18 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
             {pumpFunHistory.deployerHistory.status === "no_launches" && <p className="muted">{pumpFunHistory.deployerHistory.message ?? "No Pump.fun launches appear in this provider record."}</p>}
             {pumpFunHistory.deployerHistory.status === "rate_limited" && <p className="muted">{pumpFunHistory.deployerHistory.message ?? "Free deployer-history limit reached; no paid fallback was attempted."}</p>}
             {pumpFunHistory.deployerHistory.status === "unavailable" && <p className="muted">{pumpFunHistory.deployerHistory.message ?? "Pump.fun deployer history is unavailable."}</p>}
+            <div className="section-heading"><span>CREATOR'S RECENT LAUNCH CHECKS</span><span>UP TO TWO TOKEN CHECKS</span></div>
+            <p className="muted">These are provider-generated token-level checks for the latest launches returned under this wallet's deployer record. The wallet is the recorded creator; each flag describes the token's observed launch pattern, not proof of a rug or a wallet-wide verdict.</p>
+            {pumpFunHistory.launchChecks.map((check) => <div className="launch-check" key={check.mint}>
+              <div className="detail-row"><span><a href={`https://solscan.io/token/${encodeURIComponent(check.mint)}`} target="_blank" rel="noreferrer">{shorten(check.mint)}</a></span><b>{check.checkedAt ? `Checked ${new Date(check.checkedAt).toLocaleString()}` : check.status.toUpperCase()}</b></div>
+              {check.status === "available" && <>
+                {check.dataAsOf && <div className="detail-row"><span>Data as of</span><b>{check.dataAsOf}</b></div>}
+                {check.flags.length > 0 ? check.flags.map((flag, index) => <div className="detail-row" key={`${flag.flag}-${index}`}><span>{flag.flag}</span><b>{flag.says}</b></div>) : <p className="muted">{check.rulesSay ?? "No provider flags were returned for this token check."}</p>}
+                {check.answer.map((line, index) => <p className="muted" key={index}>{line}</p>)}
+              </>}
+              {check.status !== "available" && <p className="muted">{check.message ?? (check.status === "no_record" ? "No stored token check was returned." : check.status === "rate_limited" ? "Free token-check limit reached; no paid fallback was attempted." : "Token check unavailable.")}</p>}
+            </div>)}
+            {pumpFunHistory.launchChecks.length === 0 && <p className="muted">No recent Pump.fun creator launches were returned for event-level checks.</p>}
             <div className="section-heading"><span>FIRST-SOL FUNDING PATH</span><span>UP TO FIVE HOPS</span></div>
             {pumpFunHistory.fundingWalk.status === "available" && <>
               {pumpFunHistory.fundingWalk.walkedAt && <div className="detail-row"><span>Walk completed</span><b>{new Date(pumpFunHistory.fundingWalk.walkedAt).toLocaleString()}</b></div>}
