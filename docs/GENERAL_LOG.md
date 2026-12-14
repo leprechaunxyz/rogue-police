@@ -1,3 +1,9 @@
+### Preview session row observed — 14 December 2026
+
+- A later read-only D1 audit found one row in `browser_sessions`, created at `2026-12-14T22:20:01.663Z`; `api_rate_limits` contains two rows. The actor UUID and token hash were not copied into the log. D1 metadata alone does not identify who or what initiated the page load.
+- `investigations`, `observations`, `entities`, `evidence`, `findings`, `investigation_snapshots`, and `audit_events` each remain at zero rows. The Cloudflare Browser Rendering session inventory is empty, so the blocked automation attempt did not leave a remote browser session.
+- Preserve the application session row; do not assume it belongs to the test harness or delete it. Browser acceptance is still pending the original 7,099-second retry window. Canonical staging and production remain untouched.
+
 ### Latest PR #8 validation — 14 December 2026
 
 - PR #8 remains open, draft and unmerged at head `036e3bdf20fc19b00097b1bb90c33bbeeea8eb1e`.
