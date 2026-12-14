@@ -1171,11 +1171,6 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
       });
       setWalletResult(data.result);
     } catch (cause) {
-        } finally {
-        }
-      } else {
-      }
-    } catch (cause) {
       setWalletError(cause instanceof Error ? cause.message : "Wallet investigation failed.");
     } finally {
       setWalletLoading(false);
