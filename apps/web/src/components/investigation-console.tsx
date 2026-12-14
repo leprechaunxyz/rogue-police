@@ -1025,7 +1025,12 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
     }).finally(() => {
       if (!cancelled) setWalletScreeningLoading(false);
     });
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+      if (walletScreeningStartedRef.current === result.token.address) {
+        walletScreeningStartedRef.current = null;
+      }
+    };
   }, [loading, result, tokenRelatedWallets, request]);
 
   const loadTokenHistory = useCallback(async (address: string) => {
@@ -1715,8 +1720,8 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
               {tokenRelatedWallets.length ? tokenRelatedWallets.map((wallet) => {
                 const screening = walletScreeningByAddress.get(wallet.address);
                 const status = screening?.status;
-                const statusLabel = status === "SUSPICIOUS" ? "SUSPICIOUS" : status === "WATCH" ? "WATCH" : status === "NO_KNOWN_RUG_HISTORY" ? "NO KNOWN MATCH" : status === "INCONCLUSIVE" ? "INCONCLUSIVE" : walletScreeningLoading ? "SCREENING…" : "UNSCREENED";
-                const statusClass = status === "SUSPICIOUS" ? "danger" : status === "WATCH" ? "warning" : status === "NO_KNOWN_RUG_HISTORY" ? "positive" : "neutral";
+                const statusLabel = status === "SUSPICIOUS" ? "SUSPICIOUS" : status === "WATCH" ? "WATCH" : status === "NO_KNOWN_RUG_HISTORY" ? "NO MATCH IN INDEX" : status === "INCONCLUSIVE" ? "INCONCLUSIVE" : walletScreeningLoading ? "SCREENING…" : "UNSCREENED";
+                const statusClass = status === "SUSPICIOUS" ? "danger" : status === "WATCH" ? "warning" : status === "NO_KNOWN_RUG_HISTORY" ? "neutral" : "neutral";
                 return <div className="wallet-item" key={wallet.address}>
                   <div className="wallet-title"><b>{wallet.labels.slice(0, 2).join(" · ") || "Observed linked address"}</b><span className={statusClass}>{statusLabel}</span></div>
                   <code>{wallet.address}</code>
