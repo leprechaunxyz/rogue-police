@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "1.0.0",
+  "source": {
+    "name": "US Treasury OFAC SDN cryptocurrency addresses (Solana subset)",
+    "upstream": "https://sanctionslistservice.ofac.treas.gov/api/publicationpreview/exports/sdn.csv",
+    "mirror": "https://github.com/scytheradar/scythe-radar-datasets",
+    "mirrorCommit": "2d587e997e319ebac983b2748e44f8d798638439",
+    "license": "CC0-1.0",
+    "snapshotDate": "2026-09-13",
+    "exportedAt": "2026-09-16",
+    "count": 2,
+    "semantics": "Sanctions designation evidence only. Not a rug-pull, scam, or criminality label inferred by RugDossier. Re-verify against the current official OFAC SDN export before any compliance decision."
+  },
+  "addresses": [
+    {
+      "address": "6wjqwwra8ombzaw6vhrg5xpq972jcyf6bbhifcbwmr4u",
+      "chain": "sol",
+      "asset": "SOL",
+      "sanctionsProgram": "SDGT",
+      "entityName": "SHPS SHELBIT",
+      "sdnEntry": "58287"
+    },
+    {
+      "address": "42rlpacwzpx3vyymxsueqsogfynbdqxk298edsnoyohi",
+      "chain": "sol",
+      "asset": "SOL",
+      "sanctionsProgram": "ILLICIT-DRUGS-EO14059",
+      "entityName": "SOKOLOVSKI, Rolan",
+      "sdnEntry": "56360"
+    }
+  ]
+}
