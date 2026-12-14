@@ -1499,3 +1499,12 @@ The previous Preview notes above describe an earlier configuration and are super
 - Added a regression test covering malicious Markdown links in case metadata, observation timestamps, wallet signal timestamps and registry dates.
 - CI #1113 (`49414811606`) passed on the first sanitization/test patch. CI #1114 (`49414984982`) passed on follow-up commit `70f0a93ffbb458094b73e7b026d9082732934088`: unit tests, typecheck, staging Worker bundle, lint and frontend production build all succeeded; staging publish/deploy and bundle-snapshot steps were skipped.
 - This is a report-rendering security hardening change only. No staging/production deployment, D1 write, merge, paid service or hackathon submission occurred.
+
+
+## Vercel Preview became READY; SSO remains the acceptance gate — 14 December 2026
+
+- Vercel Git-connected Preview deployment `dpl_H4RhYNA7ZYALJpSg2JMTGFYU33KR` is READY at `https://rogue-police-pdqmzammd-leprechaunxyz-3113.vercel.app`, branch `coinbundlecap-staging-integration`, source commit `e383290069a1348255a2752ca01f21840fd8621a`, created 2026-12-14 23:00:06 UTC.
+- Read-only Vercel environment metadata confirms Preview-only `ROGUE_POLICE_API_URL` is scoped to this branch and points to `https://coinbundlecap-staging-integration-rogue-police-api-staging.leprechaunxyz.workers.dev`, which binds the disposable `rogue-police-preview-db`. No production or canonical staging variable was changed.
+- The READY deployment includes the Markdown timestamp sanitization patch, but predates the small follow-up runtime commit `70f0a93ffbb458094b73e7b026d9082732934088` that preserves explicit `Not recorded` labels for absent observation timestamps. A new exact-head deployment request returned HTTP 402 `api-deployments-free-per-day` (retry after 24 hours).
+- Project SSO protection is enabled. No share/bypass link was created, no SSO protection was changed, and no browser session/case write was made against this deployment. The deployment is not yet browser-accepted or judge-ready.
+- Updated README, submission brief and demo script to reflect the READY-but-protected Preview, confirmed API-origin configuration, exact-head deployment quota and remaining acceptance gate. PR #8 remains draft/unmerged; no canonical staging/production change, paid workaround or hackathon submission occurred.
