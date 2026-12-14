@@ -108,3 +108,12 @@
 - The lookup remains user-triggered and server-side. It uses the provider's free endpoint only, sends the public wallet address to pumpdata.fun, does not persist the returned graph, and never falls back to a paid call.
 - This adds a concrete wallet-clustering lead while the direct historical rug-deployer API request is pending. It is not a substitute for historical rug-participant matching: first-SOL-only paths can miss later funding, shared funders do not prove common ownership, and fee-payer attribution is weaker than a direct transfer.
 - Added adapter regression tests for completed, queued and rate-limited walks. CI validation is pending on the updated PR head; no staging deployment or D1 mutation was performed.
+
+
+## 2026-12-14 — Creator-specific historical token checks
+
+- Extended the opt-in Pump.fun wallet-history lookup to run the free `/check/{mint}.json` endpoint against at most the two newest launches returned for the queried wallet's deployer record.
+- The UI preserves exact provider flag identifiers, explanations, check timestamps and data-as-of metadata, and links each token mint to Solscan. It explicitly says the wallet is the recorded creator and that flags describe token-level launch patterns, not proof of a rug or a wallet-wide verdict.
+- Key-required, rate-limited, unknown-mint and unavailable responses are represented without paid fallback. This bounds the free no-key check usage to two launches per explicit wallet-history click.
+- Combined with the first-SOL funding path, this adds creator-specific historical event evidence and wallet-clustering leads while RugPullRadar's direct address-level API key request is pending. It still does not identify every historical rug participant or prove that a linked wallet controlled another wallet.
+- New mock tests cover exact flag preservation, key-required/rate-limit handling and unknown mints. CI validation on the latest head is pending.
