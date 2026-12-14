@@ -166,6 +166,34 @@ type PumpFunDeployerHistory = {
   }>;
 };
 
+type PumpFunWalletProfile = {
+  status: "available" | "no_record" | "rate_limited" | "unavailable";
+  address: string;
+  dataAsOf: string | null;
+  message: string | null;
+  walletClass: string | null;
+  pnlSol: number | null;
+  putInSol: number | null;
+  tookOutSol: number | null;
+  coins: number | null;
+  firstSeen: string | null;
+  why: string | null;
+  summary: string | null;
+  recent: {
+    daysActive: number | null;
+    tradesPerDay: number | null;
+    medianHoldSeconds: number | null;
+    fastShare: number | null;
+    snipeShare: number | null;
+    flipShare: number | null;
+  } | null;
+};
+
+type PumpFunHistoryResult = {
+  walletProfile: PumpFunWalletProfile;
+  deployerHistory: PumpFunDeployerHistory;
+};
+
 type WalletInvestigation = {
   investigationId: string;
   status: "partial" | "failed";
@@ -920,7 +948,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
   const [walletLoading, setWalletLoading] = useState(false);
   const [walletError, setWalletError] = useState("");
   const [walletResult, setWalletResult] = useState<WalletInvestigation | null>(null);
-  const [pumpFunHistory, setPumpFunHistory] = useState<PumpFunDeployerHistory | null>(null);
+  const [pumpFunHistory, setPumpFunHistory] = useState<PumpFunHistoryResult | null>(null);
   const [pumpFunHistoryLoading, setPumpFunHistoryLoading] = useState(false);
   const [pumpFunHistoryError, setPumpFunHistoryError] = useState("");
   const tabScrollPositions = useRef<Record<string, number>>({});
@@ -1256,7 +1284,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         method: "POST",
         body: JSON.stringify({ address: walletResult.wallet.address }),
       });
-      setPumpFunHistory(data.result as PumpFunDeployerHistory);
+      setPumpFunHistory(data.result as PumpFunHistoryResult);
     } catch (cause) {
       setPumpFunHistoryError(cause instanceof Error ? cause.message : "Pump.fun history lookup failed.");
     } finally {
@@ -1481,33 +1509,48 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           <div className="limitations"><p className="micro-label">INTERPRETATION RULE</p><p>Wallet PnL, activity counts and transfers are observations, not proof of manipulation. Shared counterparties or timing patterns require corroboration before any coordination claim.</p></div>
         </article>
         <article className="panel evidence-panel pumpfun-history-panel">
-          <div className="panel-heading"><h3>Pump.fun deployer history</h3><button type="button" className="refresh-button" disabled={pumpFunHistoryLoading} onClick={() => void checkPumpFunHistory()}>{pumpFunHistoryLoading ? "CHECKING…" : pumpFunHistory ? "REFRESH PUMPFUN HISTORY" : "CHECK PUMPFUN HISTORY"}</button></div>
-          <p className="muted">Optional lookup. Clicking sends this public wallet address to pumpdata.fun. RugDossier uses only its free endpoint; no API key, payment or paid fallback.</p>
+          <div className="panel-heading"><h3>Pump.fun wallet history</h3><button type="button" className="refresh-button" disabled={pumpFunHistoryLoading} onClick={() => void checkPumpFunHistory()}>{pumpFunHistoryLoading ? "CHECKING…" : pumpFunHistory ? "REFRESH PUMPFUN HISTORY" : "CHECK PUMPFUN HISTORY"}</button></div>
+          <p className="muted">Optional lookup. Clicking sends this public wallet address to pumpdata.fun. RugDossier uses only its free endpoints; no API key, payment or paid fallback.</p>
           {pumpFunHistoryError && <p className="error-banner" role="alert">{pumpFunHistoryError}</p>}
-          {pumpFunHistoryLoading && <p className="muted">Retrieving Pump.fun launch history…</p>}
+          {pumpFunHistoryLoading && <p className="muted">Retrieving Pump.fun wallet and deployer history…</p>}
           {pumpFunHistory && <>
             <div className="detail-row"><span>Provider</span><b><a href="https://pumpdata.fun/pump-fun-api" target="_blank" rel="noreferrer">pumpdata.fun · Pump.fun history</a></b></div>
-            {pumpFunHistory.dataAsOf && <div className="detail-row"><span>Provider data as of</span><b>{pumpFunHistory.dataAsOf}</b></div>}
-            {pumpFunHistory.status === "available" && pumpFunHistory.record && <>
+            {pumpFunHistory.walletProfile.dataAsOf && <div className="detail-row"><span>Wallet data as of</span><b>{pumpFunHistory.walletProfile.dataAsOf}</b></div>}
+            {pumpFunHistory.deployerHistory.dataAsOf && <div className="detail-row"><span>Deployer data as of</span><b>{pumpFunHistory.deployerHistory.dataAsOf}</b></div>}
+            <div className="section-heading"><span>PUMPFUN WALLET PROFILE</span><span>ALL-TIME PROVIDER RECORD</span></div>
+            {pumpFunHistory.walletProfile.status === "available" && <>
               <div className="metric-grid two">
-                <article className="metric-card"><p className="micro-label">PUMPFUN LAUNCHES</p><strong>{pumpFunHistory.record.launches}</strong><p>All-time launches in this provider record.</p></article>
-                <article className="metric-card"><p className="micro-label">GRADUATIONS</p><strong>{pumpFunHistory.record.graduations}</strong><p>{pumpFunHistory.record.graduationRate == null ? "Graduation rate unavailable." : `${Math.round(pumpFunHistory.record.graduationRate * 100)}% of recorded launches.`}</p></article>
-                <article className="metric-card"><p className="micro-label">BEST FIRST-DAY PEAK</p><strong>{money(pumpFunHistory.record.bestPeakUsd)}</strong><p>Highest recorded first-day peak for this deployer.</p></article>
-                <article className="metric-card"><p className="micro-label">LAUNCHES IN LAST DAY</p><strong>{pumpFunHistory.record.launchesLastDay ?? "—"}</strong><p>Recent launch activity in the provider record.</p></article>
+                <article className="metric-card"><p className="micro-label">PROVIDER ACTIVITY CLASS</p><strong>{pumpFunHistory.walletProfile.walletClass ?? "Unclassified"}</strong><p>{pumpFunHistory.walletProfile.why ?? "The provider did not return a class explanation."}</p></article>
+                <article className="metric-card"><p className="micro-label">PUMPFUN NET SOL</p><strong>{pumpFunHistory.walletProfile.pnlSol == null ? "—" : `${pumpFunHistory.walletProfile.pnlSol.toFixed(2)} SOL`}</strong><p>{pumpFunHistory.walletProfile.putInSol == null ? "SOL in unavailable" : `${pumpFunHistory.walletProfile.putInSol.toFixed(2)} SOL put in`} · {pumpFunHistory.walletProfile.tookOutSol == null ? "SOL out unavailable" : `${pumpFunHistory.walletProfile.tookOutSol.toFixed(2)} SOL taken out`}</p></article>
+                <article className="metric-card"><p className="micro-label">COINS TRADED</p><strong>{pumpFunHistory.walletProfile.coins ?? "—"}</strong><p>{pumpFunHistory.walletProfile.firstSeen ? `First seen ${new Date(pumpFunHistory.walletProfile.firstSeen).toLocaleDateString()}.` : "First-seen date unavailable."}</p></article>
+                <article className="metric-card"><p className="micro-label">RECENT ACTIVITY</p><strong>{pumpFunHistory.walletProfile.recent?.tradesPerDay == null ? "—" : pumpFunHistory.walletProfile.recent.tradesPerDay.toFixed(1) + " / day"}</strong><p>{pumpFunHistory.walletProfile.recent ? `${pumpFunHistory.walletProfile.recent.daysActive ?? "—"} active days in the provider's recent window; median hold ${pumpFunHistory.walletProfile.recent.medianHoldSeconds == null ? "—" : Math.round(pumpFunHistory.walletProfile.recent.medianHoldSeconds) + "s"}.` : "No recent-window activity record."}</p></article>
               </div>
-              {pumpFunHistory.last90Days && <div className="metric-grid two">
-                <article className="metric-card"><p className="micro-label">90-DAY LAUNCHES MEASURED</p><strong>{pumpFunHistory.last90Days.launchesMeasured}</strong><p>Launches with a completed minute-five observation.</p></article>
-                <article className="metric-card"><p className="micro-label">PROVIDER DEAD NEXT DAY</p><strong>{pumpFunHistory.last90Days.deadNextDay} / {pumpFunHistory.last90Days.launchesMeasured}</strong><p>{pumpFunHistory.last90Days.deadShare == null ? "Share unavailable." : `${Math.round(pumpFunHistory.last90Days.deadShare * 100)}% were marked dead next day by the provider.`}</p></article>
+              {pumpFunHistory.walletProfile.summary && <p className="muted">{pumpFunHistory.walletProfile.summary}</p>}
+            </>}
+            {pumpFunHistory.walletProfile.status === "no_record" && <p className="muted">{pumpFunHistory.walletProfile.message ?? "No Pump.fun wallet record was returned."}</p>}
+            {pumpFunHistory.walletProfile.status === "rate_limited" && <p className="muted">{pumpFunHistory.walletProfile.message ?? "Free wallet-profile limit reached; no paid fallback was attempted."}</p>}
+            {pumpFunHistory.walletProfile.status === "unavailable" && <p className="muted">{pumpFunHistory.walletProfile.message ?? "Pump.fun wallet profile is unavailable."}</p>}
+            <div className="section-heading"><span>PUMPFUN DEPLOYER HISTORY</span><span>CREATOR RECORD</span></div>
+            {pumpFunHistory.deployerHistory.status === "available" && pumpFunHistory.deployerHistory.record && <>
+              <div className="metric-grid two">
+                <article className="metric-card"><p className="micro-label">PUMPFUN LAUNCHES</p><strong>{pumpFunHistory.deployerHistory.record.launches}</strong><p>All-time launches in this provider record.</p></article>
+                <article className="metric-card"><p className="micro-label">GRADUATIONS</p><strong>{pumpFunHistory.deployerHistory.record.graduations}</strong><p>{pumpFunHistory.deployerHistory.record.graduationRate == null ? "Graduation rate unavailable." : `${Math.round(pumpFunHistory.deployerHistory.record.graduationRate * 100)}% of recorded launches.`}</p></article>
+                <article className="metric-card"><p className="micro-label">BEST FIRST-DAY PEAK</p><strong>{money(pumpFunHistory.deployerHistory.record.bestPeakUsd)}</strong><p>Highest recorded first-day peak for this deployer.</p></article>
+                <article className="metric-card"><p className="micro-label">LAUNCHES IN LAST DAY</p><strong>{pumpFunHistory.deployerHistory.record.launchesLastDay ?? "—"}</strong><p>Recent launch activity in the provider record.</p></article>
+              </div>
+              {pumpFunHistory.deployerHistory.last90Days && <div className="metric-grid two">
+                <article className="metric-card"><p className="micro-label">90-DAY LAUNCHES MEASURED</p><strong>{pumpFunHistory.deployerHistory.last90Days.launchesMeasured}</strong><p>Launches with a completed minute-five observation.</p></article>
+                <article className="metric-card"><p className="micro-label">PROVIDER DEAD NEXT DAY</p><strong>{pumpFunHistory.deployerHistory.last90Days.deadNextDay} / {pumpFunHistory.deployerHistory.last90Days.launchesMeasured}</strong><p>{pumpFunHistory.deployerHistory.last90Days.deadShare == null ? "Share unavailable." : `${Math.round(pumpFunHistory.deployerHistory.last90Days.deadShare * 100)}% were marked dead next day by the provider.`}</p></article>
               </div>}
-              {pumpFunHistory.recentLaunches.length > 0 && <>
+              {pumpFunHistory.deployerHistory.recentLaunches.length > 0 && <>
                 <div className="section-heading"><span>RECENT PUMPFUN LAUNCHES</span><span>PROVIDER-REPORTED OUTCOMES</span></div>
-                {pumpFunHistory.recentLaunches.slice(0, 5).map((launch) => <div className="detail-row" key={launch.mint}><span>{shorten(launch.mint)}</span><b>{launch.created ? new Date(launch.created).toLocaleDateString() : "Date unavailable"} · {launch.graduated === true ? "Graduated" : launch.graduated === false ? "Not graduated" : "Graduation unknown"} · {launch.deadNextDay === true ? "Provider: dead next day" : launch.deadNextDay === false ? "Provider: not marked dead next day" : "Next-day outcome unknown"} · Peak {launch.peakMult24h == null ? "—" : `${launch.peakMult24h.toFixed(2)}×`}</b></div>)}
+                {pumpFunHistory.deployerHistory.recentLaunches.slice(0, 5).map((launch) => <div className="detail-row" key={launch.mint}><span>{shorten(launch.mint)}</span><b>{launch.created ? new Date(launch.created).toLocaleDateString() : "Date unavailable"} · {launch.graduated === true ? "Graduated" : launch.graduated === false ? "Not graduated" : "Graduation unknown"} · {launch.deadNextDay === true ? "Provider: dead next day" : launch.deadNextDay === false ? "Provider: not marked dead next day" : "Next-day outcome unknown"} · Peak {launch.peakMult24h == null ? "—" : `${launch.peakMult24h.toFixed(2)}×`}</b></div>)}
               </>}
             </>}
-            {pumpFunHistory.status === "no_launches" && <p className="muted">No Pump.fun launches appear in this provider record. This does not mean the wallet has no activity or history on other venues.</p>}
-            {pumpFunHistory.status === "rate_limited" && <p className="muted">{pumpFunHistory.message ?? "The free provider limit was reached. No paid fallback was attempted."}</p>}
-            {pumpFunHistory.status === "unavailable" && <p className="muted">{pumpFunHistory.message ?? "The provider is unavailable; no conclusion was produced."}</p>}
-            {pumpFunHistory.status === "available" && <div className="limitations"><p className="micro-label">COVERAGE AND INTERPRETATION</p><p>“Dead next day” is a provider-defined outcome, not a verified rug classification; the public methodology does not fully specify its exact threshold. This lookup does not identify prior rug participants. This provider covers Pump.fun bonding-curve trades and PumpSwap pools quoted in SOL; it excludes other launchpads and DEXs, and some older post-graduation Raydium trading. Source data is rebuilt daily and may be incomplete or unavailable.</p></div>}
+            {pumpFunHistory.deployerHistory.status === "no_launches" && <p className="muted">{pumpFunHistory.deployerHistory.message ?? "No Pump.fun launches appear in this provider record."}</p>}
+            {pumpFunHistory.deployerHistory.status === "rate_limited" && <p className="muted">{pumpFunHistory.deployerHistory.message ?? "Free deployer-history limit reached; no paid fallback was attempted."}</p>}
+            {pumpFunHistory.deployerHistory.status === "unavailable" && <p className="muted">{pumpFunHistory.deployerHistory.message ?? "Pump.fun deployer history is unavailable."}</p>}
+            <div className="limitations"><p className="micro-label">COVERAGE AND INTERPRETATION</p><p>Provider classes such as bot, supply_seller, winner and net_loser are rule-based Pump.fun activity descriptions, not intent or rug-participant verdicts. “Dead next day” is a provider-defined outcome; the public methodology does not fully specify its exact threshold. This lookup does not identify prior rug participants. Coverage is Pump.fun bonding-curve trades and PumpSwap pools quoted in SOL; other launchpads/DEXs and some older post-graduation Raydium trading are excluded. Source data may be incomplete or unavailable.</p></div>
           </>}
         </article>
       </section>}
