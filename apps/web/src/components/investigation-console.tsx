@@ -1110,7 +1110,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
       if (!cancelled) setSolrpdsLoading(false);
     });
     return () => { cancelled = true; };
-  }, [walletResult?.investigationId]);
+  }, [walletResult]);
 
   const tradeEndpointUnavailable = result?.provider?.unavailableEndpoints.find((item) => item.endpoint.includes("/trades")) ?? null;
   const chartCandles = useMemo(() => {
