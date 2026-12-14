@@ -97,7 +97,7 @@ type DexScreenerMarketSnapshot = {
   limitations: string[];
 };
 type Investigation = {
-  token: { address: string; name: string; symbol: string; price_usd: number | null; liquidity_usd: number | null; market_cap_usd: number | null; fdv_usd: number | null; top10_holder_concentration_pct?: number | null; top_holders_sampled?: number };
+  token: { address: string; name: string; symbol: string; image_url?: string | null; price_usd: number | null; liquidity_usd: number | null; market_cap_usd: number | null; fdv_usd: number | null; top10_holder_concentration_pct?: number | null; top_holders_sampled?: number | null };
   activity?: TokenActivity;
   holderTrend?: HolderTrend;
   marketHistory?: MarketHistory;
@@ -111,7 +111,7 @@ type Investigation = {
   collapse_candidates: number;
   token_signals: Array<{ label: string; detail: string }>;
   wallet_findings: WalletFinding[];
-  evidence: Array<{ label: string; detail: string; relatedEntityAddress?: string | null }>;
+  evidence: Array<{ label: string; detail: string; relatedEntityAddress?: string | null; polarity?: string; evidenceClass?: string }>;
   limitations: string[];
   scanned_at: string;
   api_version?: "v2";
@@ -305,7 +305,7 @@ type V2Assessment = {
 type V2TokenResult = {
   investigationId: string;
   status: string;
-  token: { address: string; name: string | null; symbol: string | null; priceUsd: number | null; marketCapUsd: number | null; fdvUsd: number | null; liquidityUsd: number | null; top10HolderConcentrationPct: number | null; topHoldersSampled: number };
+  token: { address: string; name: string | null; symbol: string | null; imageUrl?: string | null; priceUsd: number | null; marketCapUsd: number | null; fdvUsd: number | null; liquidityUsd: number | null; top10HolderConcentrationPct: number | null; topHoldersSampled: number };
   holderTrend: HolderTrend;
   marketHistory: MarketHistory;
   assessment: V2Assessment;
@@ -435,6 +435,7 @@ function v2Display(result: V2TokenResult): Investigation {
     token: {
       address: token.address,
       name: token.name ?? "Unknown token",
+      image_url: token.imageUrl ?? null,
       symbol: token.symbol ?? "—",
       price_usd: token.priceUsd,
       liquidity_usd: token.liquidityUsd,
@@ -472,6 +473,8 @@ function v2Display(result: V2TokenResult): Investigation {
       label: `${item.polarity.toUpperCase()} · ${item.evidenceClass.toUpperCase()} · ${item.domain} · ${item.title}${item.relatedEntityAddress ? ` · ${shorten(item.relatedEntityAddress)}` : ""}`,
       detail: item.detail,
       relatedEntityAddress: item.relatedEntityAddress,
+      polarity: item.polarity,
+      evidenceClass: item.evidenceClass,
     })),
     limitations: [...assessment.limitations, ...issues, `CoinGecko endpoint coverage: ${Math.round(provider.coverage * 100)}%.`],
     scanned_at: new Date().toISOString(),
@@ -515,6 +518,8 @@ function v2CaseDisplay(data: V2Case): Investigation {
     !item.endpoint.includes("/top_holders"),
   );
   const tokenAttrs = asRecord(asRecord(asRecord(tokenObservation?.payload).data).attributes);
+  const infoObservation = data.observations.find((item) => item.endpoint.includes("/info"));
+  const infoAttrs = asRecord(asRecord(asRecord(infoObservation?.payload).data).attributes);
   const snapshotPayload = asRecord(data.snapshots[0]?.payload);
   const assessment = asRecord(snapshotPayload.assessment ?? snapshotPayload) as V2Assessment;
   const report = asRecord(snapshotPayload.report);
@@ -710,6 +715,7 @@ function v2CaseDisplay(data: V2Case): Investigation {
       address: String(subject.address ?? ""),
       name: asString(metadata.name) ?? asString(tokenAttrs.name),
       symbol: asString(metadata.symbol) ?? asString(tokenAttrs.symbol),
+      imageUrl: asString(tokenReport.imageUrl) ?? asString(metadata.imageUrl) ?? asString(infoAttrs.image_url),
       priceUsd: asNumber(tokenAttrs.price_usd),
       marketCapUsd: asNumber(tokenAttrs.market_cap_usd),
       fdvUsd: asNumber(tokenAttrs.fdv_usd),
@@ -856,6 +862,24 @@ function money(value: number | null | undefined) {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: value < 1 ? 6 : 2, notation: value >= 1_000_000 ? "compact" : "standard" }).format(value);
 }
 function shorten(value: string) { return value.length > 16 ? value.slice(0, 8) + "…" + value.slice(-6) : value; }
+function concentrationTone(value: number | null, watch: number, high: number) {
+  if (value === null) return "neutral";
+  if (value >= high) return "danger";
+  if (value >= watch) return "warning";
+  return "positive";
+}
+function walletVerdictTone(verdict: string) {
+  if (verdict === "HIGH RISK" || verdict === "AVOID") return "danger";
+  if (verdict === "CAUTION") return "warning";
+  if (verdict === "HEALTHY" || verdict === "LOWER RISK") return "positive";
+  return "neutral";
+}
+function sellPressureTone(value: number | null, watch: number, high: number) {
+  if (value === null) return "neutral";
+  if (value >= high) return "danger";
+  if (value >= watch) return "warning";
+  return "positive";
+}
 function formatUnixSeconds(value: string) {
   const timestamp = Number(value);
   return Number.isFinite(timestamp) && timestamp > 0 ? new Date(timestamp * 1000).toISOString() : "—";
@@ -921,15 +945,21 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
   }, [result]);
   const chartDirection = chartCandles.length > 1 && chartCandles[chartCandles.length - 1].close >= chartCandles[0].close ? "up" : "down";
   const tokenRelatedWallets = useMemo(() => {
-    const addresses = new Map<string, string[]>();
+    const addresses = new Map<string, { risk: boolean; positive: boolean }>();
     for (const item of result?.evidence ?? []) {
       const address = item.relatedEntityAddress;
       if (!address || !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(address)) continue;
-      const labels = addresses.get(address) ?? [];
-      labels.push(item.label);
-      addresses.set(address, labels);
+      const current = addresses.get(address) ?? { risk: false, positive: false };
+      const eligible = item.evidenceClass === "observed" || item.evidenceClass === "derived";
+      if (eligible && item.polarity === "risk") current.risk = true;
+      if (eligible && item.polarity === "reassuring") current.positive = true;
+      addresses.set(address, current);
     }
-    return Array.from(addresses, ([address, labels]) => ({ address, labels }));
+    return Array.from(addresses, ([address, evidence]) => ({
+      address,
+      status: evidence.risk ? "NEGATIVE SIGNAL" : evidence.positive ? "POSITIVE SIGNAL" : "NEUTRAL",
+      statusClass: evidence.risk ? "danger" : evidence.positive ? "positive" : "neutral",
+    }));
   }, [result]);
   const chartPath = useMemo(() => {
     if (chartCandles.length < 2) return "";
