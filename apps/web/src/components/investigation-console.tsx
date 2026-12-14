@@ -953,13 +953,14 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
       if (!address || !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(address)) continue;
       const current = addresses.get(address) ?? { risk: false, positive: false };
       const eligible = item.evidenceClass === "observed" || item.evidenceClass === "derived";
-      if (eligible && item.polarity === "risk") current.risk = true;
-      if (eligible && item.polarity === "reassuring") current.positive = true;
+      const sampleAnnotation = item.evidenceClass === "annotation";
+      if ((eligible || sampleAnnotation) && item.polarity === "risk") current.risk = true;
+      if (sampleAnnotation && item.polarity === "reassuring") current.positive = true;
       addresses.set(address, current);
     }
     return Array.from(addresses, ([address, evidence]) => ({
       address,
-      status: evidence.risk ? "NEGATIVE SIGNAL" : evidence.positive ? "POSITIVE SIGNAL" : "NEUTRAL",
+      status: evidence.risk ? "RISK FLAG" : evidence.positive ? "NO FLAG IN SAMPLE" : "NEUTRAL",
       statusClass: evidence.risk ? "danger" : evidence.positive ? "positive" : "neutral",
     }));
   }, [result]);
@@ -1528,7 +1529,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
 
         <div className="metric-grid">
           <article className="metric-card verdict-card"><p className="micro-label">OVERALL ASSESSMENT</p><strong className={verdictClass}>{result.verdict}</strong><p>{result.verdict_reason}</p></article>
-          <article className="metric-card"><p className="micro-label">HISTORICAL WALLET RISK SCREENING</p><strong className="neutral">UNAVAILABLE</strong><p>No historical rug-participation provider is connected in this Preview. No linked wallet is being labelled safe or suspicious.</p></article>
+          <article className="metric-card"><p className="micro-label">WALLET SAMPLE SCREENING</p><strong className={result.activity?.windowVerified ? "positive" : "neutral"}>{result.activity?.windowVerified ? "SAMPLE VERIFIED" : "PARTIAL SAMPLE"}</strong><p>Per-address CoinGecko anomaly flags from this token&apos;s returned trades. Historical rug-participant matching is not connected; no flag in this sample is not proof of safety.</p></article>
           <article className="metric-card"><p className="micro-label">OBSERVED LINKED ADDRESSES</p><strong>{tokenRelatedWallets.length}</strong><p>Relationship evidence only. These addresses are not verified beneficial owners or independently risk-classified wallets.</p></article>
         </div>
         <div className="asset-card">
