@@ -14,6 +14,9 @@ describe("wallet historical intelligence", () => {
     expect(result.signals[0]?.id).toBe("repeated-rapid-round-trips");
     expect(result.label).not.toContain("blacklist");
     expect(result.coverage.fullChainHistory).toBe(false);
+    expect(result.signals[0]?.evidence[0]).toMatchObject({
+      firstBuyToSellMinutes: 10,
+    });
   });
 
   it("does not infer a clean wallet when no pattern is detected", () => {
