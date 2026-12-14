@@ -254,7 +254,7 @@ type WalletGraph = {
   pageCount: number;
   paginationComplete: boolean;
   recordsTruncated: boolean;
-  paginationIssue?: "page_limit" | "missing_cursor" | null;
+  paginationIssue?: "page_limit" | "missing_cursor" | "missing_pagination" | null;
   nodes: Array<{ address: string; role: "wallet" | "counterparty"; transferCount: number }>;
   edges: Array<{
     counterparty: string;
@@ -1274,7 +1274,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
                 <span><code>{shorten(edge.counterparty)}</code> · {edge.symbols.length ? edge.symbols.join(", ") : edge.mints.map(shorten).join(", ")}</span>
                 <b>{edge.transferCount} total · {edge.incomingCount} in / {edge.outgoingCount} out</b>
               </div>)}
-              <p className="muted">Sample: {walletGraph.transferCount} transfers across {walletGraph.pageCount} pages. {walletGraph.paginationIssue === "page_limit" ? "The five-page retrieval cap was reached; additional history may remain." : walletGraph.paginationIssue === "missing_cursor" ? "The provider reported more history but omitted the next-page cursor; completeness is unknown." : walletGraph.paginationComplete ? "No further pages were reported by the provider." : "The provider did not confirm pagination completeness."} Transfer amounts are not aggregated across different mints.</p>
+              <p className="muted">Sample: {walletGraph.transferCount} transfers across {walletGraph.pageCount} pages. {walletGraph.paginationIssue === "page_limit" ? "The five-page retrieval cap was reached; additional history may remain." : walletGraph.paginationIssue === "missing_cursor" ? "The provider reported more history but omitted the next-page cursor; completeness is unknown." : walletGraph.paginationIssue === "missing_pagination" ? "The provider omitted pagination metadata; completeness is unknown." : walletGraph.paginationComplete ? "No further pages were reported by the provider." : "The provider did not confirm pagination completeness."} Transfer amounts are not aggregated across different mints.</p>
             </> : <p className="muted">No token transfers were returned for this wallet in the retrieved sample. This does not establish that the wallet has never transacted.</p>}
           </>}
           {walletGraph?.source === "saved_cases" && <>
