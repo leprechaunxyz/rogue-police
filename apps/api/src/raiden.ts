@@ -233,6 +233,10 @@ async function screenOne(
     summary = "No match was found in Raiden's returned indexed pump.fun rug history. This is not a global safety verdict.";
   }
 
+  if (!historyComplete && (status === "SUSPICIOUS" || status === "WATCH")) {
+    summary += " Additional dump-history records remain beyond the returned 500-record page.";
+  }
+
   const result: WalletRiskScreeningResult = {
     address,
     status,
@@ -308,6 +312,7 @@ export async function screenWalletRiskHistory(
       "NO_KNOWN_RUG_HISTORY means no match in the provider's complete returned indexed history, not that the wallet is safe or has never participated in other harmful activity.",
       "If more than 500 dump-history records remain, the result is INCONCLUSIVE unless a qualifying positive match was already found on the returned page.",
       "Provider data is separately attributed and does not alter CoinGecko token-risk scoring.",
+      "The wallet dump-history response does not include transaction signatures; displayed evidence identifies the mint, provider-reported role and event timestamp, not a transaction-level proof link.",
       "A five-minute in-memory Worker cache reduces repeat calls within a warm isolate; it is best-effort and is not durable across isolate restarts.",
     ],
   };
