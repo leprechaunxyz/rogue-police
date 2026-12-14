@@ -356,7 +356,7 @@ describe("investigateToken", () => {
 
     const result = await investigateToken(db, client, MINT);
 
-    expect(client.getPoolOhlcv).toHaveBeenCalledWith("POOL-1", "day", 1, 1000, true);
+    expect(client.getPoolOhlcv).toHaveBeenCalledWith("POOL-1", "day", 1, 183, true);
     expect(result.marketHistory.source).toBe("pool_fallback");
     expect(result.marketHistory.complete).toBe(true);
     expect(result.provider.ohlcvSource).toBe("pool_fallback");
@@ -368,7 +368,7 @@ describe("investigateToken", () => {
     client.getTokenOhlcv = vi.fn(async () => ({ data: { attributes: { ohlcv_list: [] } } }));
     client.getPoolOhlcv = pagedOhlcv(ohlcvPayload());
     const result = await investigateToken(db, client, MINT);
-    expect(client.getPoolOhlcv).toHaveBeenCalledWith("POOL-1", "day", 1, 1000, true);
+    expect(client.getPoolOhlcv).toHaveBeenCalledWith("POOL-1", "day", 1, 183, true);
     expect(result.marketHistory.source).toBe("pool_fallback");
     expect(result.marketHistory.complete).toBe(true);
   });
@@ -399,8 +399,8 @@ describe("investigateToken", () => {
 
     await investigateToken(db, client, MINT);
 
-    expect(client.getPoolOhlcv).toHaveBeenCalledWith("BASE-HIGH-LIQUIDITY", "day", 1, 1000, true);
-    expect(client.getPoolOhlcv).not.toHaveBeenCalledWith("QUOTE-SIDE-POOL", "day", 1, 1000, true);
+    expect(client.getPoolOhlcv).toHaveBeenCalledWith("BASE-HIGH-LIQUIDITY", "day", 1, 183, true);
+    expect(client.getPoolOhlcv).not.toHaveBeenCalledWith("QUOTE-SIDE-POOL", "day", 1, 183, true);
   });
 
   it("does not use a quote-side pool as a substitute for the token's own OHLCV", async () => {
@@ -457,6 +457,37 @@ describe("investigateToken", () => {
     expect(client.getPoolOhlcv).not.toHaveBeenCalled();
   });
 
+  it("marks OHLCV history truncated when twelve six-month pages still have older candles", async () => {
+    const { db } = fakeDatabase();
+    const client = healthyClient();
+    let page = 0;
+    const tokenOhlcvMock = vi.fn(async (
+      _address: string,
+      _timeframe?: "minute" | "hour" | "day",
+      _aggregate?: number,
+      _limit?: number,
+      _includeEmptyIntervals?: boolean,
+      _beforeTimestamp?: number,
+    ) => {
+      const start = Date.UTC(2026, 11, 14) - page * 183 * 86_400_000;
+      page += 1;
+      return ohlcvPayload(183, start);
+    });
+    client.getTokenOhlcv = tokenOhlcvMock;
+
+    const result = await investigateToken(db, client, MINT);
+
+    expect(tokenOhlcvMock).toHaveBeenCalledTimes(12);
+    expect(tokenOhlcvMock.mock.calls.every((call) => call[3] === 183)).toBe(true);
+    expect(tokenOhlcvMock.mock.calls[1]?.[5]).toBeLessThan(tokenOhlcvMock.mock.calls[0]![5] ?? Number.POSITIVE_INFINITY);
+    expect(result.marketHistory.pageCount).toBe(12);
+    expect(result.marketHistory.points).toBe(12 * 183);
+    expect(result.marketHistory.complete).toBe(false);
+    expect(result.marketHistory.historyTruncated).toBe(true);
+    expect(result.provider.ohlcvHistoryTruncated).toBe(true);
+    expect(client.getPoolOhlcv).not.toHaveBeenCalled();
+  });
+
   it("prefers matching base-token pool OHLCV when it improves partial token history", async () => {
     const { db } = fakeDatabase();
     const client = healthyClient();
@@ -465,7 +496,7 @@ describe("investigateToken", () => {
 
     const result = await investigateToken(db, client, MINT);
 
-    expect(client.getPoolOhlcv).toHaveBeenCalledWith("POOL-1", "day", 1, 1000, true);
+    expect(client.getPoolOhlcv).toHaveBeenCalledWith("POOL-1", "day", 1, 183, true);
     expect(result.marketHistory.source).toBe("pool_fallback");
     expect(result.marketHistory.points).toBe(30);
     expect(result.marketHistory.complete).toBe(true);
