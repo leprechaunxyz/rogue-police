@@ -110,7 +110,8 @@ For the canonical release baseline, open the [Cloudflare staging app](https://ro
 - [x] Verify a live authenticated Helius transfer-graph request through Vercel Preview (one observed transfer and counterparty; completeness is limited to the returned provider sample)
 - [x] Verify saved token case reopen and SHA-256-protected JSON evidence download in the historical interactive Preview
 - [x] Implement token/wallet Evidence Dossier and readable Markdown report export on PR #8; CI validates report generation, provenance, chronology, missing-data semantics and sanitization
-- [ ] Confirm final PR #8 Cloudflare branch Preview build and complete a live browser smoke test of the Dossier and Markdown export
+- [x] Confirm final PR #8 Cloudflare branch Web Preview and matching API Preview builds succeeded; the Preview UI points to the isolated `rogue-police-preview-db`.
+- [ ] Complete a live browser smoke test of saved token/wallet dossiers, partial/empty/legacy cases, and Markdown/JSON export. Browser retrieval of the Cloudflare Preview hostname remains unavailable; no Preview D1 session or case has been created.
 - [ ] Promote PR #8 to canonical staging after preview validation and separate release review
 - [ ] Public demo video link (maximum three minutes)
 - [x] PR #6 historical-wallet-intelligence branch passes GitHub Actions CI run [#943](https://github.com/leprechaunxyz/rogue-police/actions/runs/49347691417) on commit `c1d938dbb19d40cba0f4187cecb08ed29514fb56`: API 145/145, forensics 27/27, web 11/11, TypeScript, lint, API Worker bundle and frontend production build all pass.
