@@ -103,7 +103,7 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
     ...asArray(report.limitations),
   ].map((item) => text(item, "")).filter(Boolean);
   const evidenceRows = evidence.map((item) => {
-    const id = text(item.id, "");
+    const id = rawText(item.id, "");
     const link = evidenceLinks.find((candidate) => candidate.evidence_id === id);
     const relatedAddress = rawText(link?.related_entity_address, "");
     const relatedAddressLabel = text(relatedAddress, "");
@@ -111,13 +111,13 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
     const relatedReference = relatedAddress
       ? `[${relatedAddressLabel}](<https://solscan.io/${relatedType === "token" ? "token" : "account"}/${encodeURIComponent(relatedAddress)}>)`
       : "None linked";
-    const observationId = text(item.observation_id, "");
+    const observationId = rawText(item.observation_id, "");
     const observation = observations.find((candidate) => candidate.id === observationId);
     const sourceProvider = text(observation?.provider, "Provider not recorded");
     const sourceEndpoint = text(observation?.endpoint, "Not directly linked");
     const sourceCompleteness = text(observation?.completeness, "unknown");
-    const sourceEventAt = text(observation?.event_at, "");
-    const sourceRetrievedAt = text(observation?.retrieved_at, "");
+    const sourceEventAt = rawText(observation?.event_at, "");
+    const sourceRetrievedAt = rawText(observation?.retrieved_at, "");
     const sourceTimestamp = sourceEventAt || sourceRetrievedAt || "Not recorded";
     const sourceTimestampType = sourceEventAt ? "event time" : sourceRetrievedAt ? "retrieval time" : "timestamp unavailable";
     return [
@@ -139,7 +139,7 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
     const paginationSummary = Object.keys(pagination).length
       ? Object.entries(pagination).slice(0, 8).map(([key, value]) => `${key}=${String(value)}`).join("; ")
       : "No pagination metadata";
-    return `| ${escapeTable(text(item.provider, "Provider not recorded"))} | ${escapeTable(text(item.endpoint))} | ${escapeTable(text(item.completeness, "unknown"))} | ${escapeTable(text(item.event_at, "Not recorded"))} | ${escapeTable(text(item.retrieved_at, "Not recorded"))} | ${escapeTable(paginationSummary)} |`;
+    return `| ${escapeTable(text(item.provider, "Provider not recorded"))} | ${escapeTable(text(item.endpoint))} | ${escapeTable(text(item.completeness, "unknown"))} | ${escapeTable(rawText(item.event_at))} | ${escapeTable(rawText(item.retrieved_at))} | ${escapeTable(paginationSummary)} |`;
   });
   const subjectLink = address
     ? entityType === "wallet"
@@ -192,7 +192,7 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
         supplementalRows.push("  - Rule threshold: " + text(signal.threshold));
         for (const entryValue of asArray(signal.evidence)) {
           const entry = asRecord(entryValue);
-          supplementalRows.push("  - " + text(entry.tokenAddress, "Token not recorded") + ": " + text(entry.buys, "—") + " buys / " + text(entry.sells, "—") + " sells; first observed buy " + text(entry.firstBuyAt) + "; first observed sell after first buy " + text(entry.firstSellAt) + "; first observed buy-to-sell interval " + text(entry.firstBuyToSellMinutes, "unknown") + " minutes. This interval is not a lot-matched holding period.");
+          supplementalRows.push("  - " + text(entry.tokenAddress, "Token not recorded") + ": " + text(entry.buys, "—") + " buys / " + text(entry.sells, "—") + " sells; first observed buy " + rawText(entry.firstBuyAt) + "; first observed sell after first buy " + rawText(entry.firstSellAt) + "; first observed buy-to-sell interval " + text(entry.firstBuyToSellMinutes, "unknown") + " minutes. This interval is not a lot-matched holding period.");
         }
       }
     } else {
