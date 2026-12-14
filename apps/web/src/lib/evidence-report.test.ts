@@ -226,8 +226,8 @@ describe("buildEvidenceReportMarkdown", () => {
       },
     });
 
-    expect(report).toContain("\\\\[click me\\\\]\\\\(https://attacker.example\\\\)");
-    expect(report).toContain("\\\\*\\\\*injected heading\\\\*\\\\*");
+    expect(report).toContain("\\[click me\\]\\(https://attacker.example\\)");
+    expect(report).toContain("\\*\\*injected heading\\*\\*");
     expect(report).toContain("[source evidence](<https://provider.example/evidence/(record-1)>)");
     expect(report).not.toContain("https://user:password@provider.example");
   });
