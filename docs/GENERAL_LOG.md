@@ -1341,3 +1341,17 @@ Cloudflare Workers Builds preview build `b43c0028-a17c-4c9a-aa81-d837c2fb51ae` s
 ## 2026-12-14 — Preview session-write boundary
 
 Source review of `apps/web/src/components/investigation-console.tsx` and `apps/api/src/index.ts` confirms the branch Preview UI automatically POSTs `/api/v2/session` on mount. When opened without a valid preview-origin session cookie, the API inserts a row into the existing staging D1 `browser_sessions` table. The preview UI is therefore not read-only merely on page load. No preview browser session was created. Do not open it in a fresh browser context or run investigation/save flows until the user explicitly authorizes the D1 write.
+
+
+## 2026-12-14 — Isolated PR #8 Preview verified and provider API docs located
+
+The previous Preview notes above describe an earlier configuration and are superseded by this update. The Web Preview no longer targets canonical staging API/D1.
+
+- API Preview build `ba1856a9-f439-4eff-ac37-45e2957f003f` succeeded on source commit `b6b3f0d202e17546eea87a6440def56011d7dc93`. API Preview URL: https://coinbundlecap-staging-integration-rogue-police-api-staging.leprechaunxyz.workers.dev.
+- API Preview Wrangler `[previews]` D1 binding is `rogue-police-preview-db`, ID `552ecff0-0fe1-4170-9185-dec4bbb135de`, separate from canonical staging and production.
+- Web Preview build `00d6450d-c2d6-4c5c-ab0e-f33721b1f76c` succeeded on Preview-routing commit `ff93bfca118a926012d2129b649ad44dc76189d7`. The Preview-only `ROGUE_POLICE_API_URL` points to the branch API Preview. Web Preview URL: https://coinbundlecap-staging-integration-rogue-police-web-staging.leprechaunxyz.workers.dev.
+- GitHub Actions runs `49370532268` and `49370734475` passed all validation jobs. A docs-only update on commit `816ef48bbefc65693972569dc60b933023079014` also passed CI run `49393290075`. Latest docs commit: `867f47bf9486f43f4450af11acb7ee7c9f386a98`; no app source changed after the previously green app head.
+- No Preview D1 session/case was created. First load creates a session only in the disposable Preview D1; browser-driven UI smoke testing remains outstanding because available browser retrieval cannot access the Cloudflare Preview host.
+- Provider source discovery: official RugPullRadar About page documents a JSON API covering rug records/net profit, deployer histories, flagged-deployer list and statistics, with `x-api-key` or Bearer auth; API entry point is https://rugpullradar.online/developers. Public Terms say automated flags/figures are estimates and may be wrong, and describe correction/retraction/removal semantics. Exact authenticated endpoint paths, response/pagination schemas and update/retraction fields still need to be obtained. A follow-up email requesting OpenAPI/Postman/sample responses was sent in the existing provider thread at 22:12 UTC. No adapter is implemented or claimed.
+- PR #8 description, `docs/hackathon-submission.md` and `docs/historical-wallet-intelligence.md` now reflect the successful isolated Preview and the known provider API scope. PR #8 remains open, draft and unmerged.
+- No canonical staging or production D1 write, production deployment, paid service, merge or hackathon submission occurred.
