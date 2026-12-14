@@ -79,3 +79,9 @@ Staging bundle publication is automated after the full CI suite passes; the gene
 Staging v2 API validation now includes independent wallet source capture, atomic request quotas, and scheduled quota retention cleanup.
 
 The staging release target includes the v2 token and independent wallet investigation routes, evidence-led verdict logic, session-scoped case history, atomic request quotas, hourly retention cleanup, and secure browser-session bootstrap.
+
+## Free Pump.fun first-SOL funding walk
+
+The opt-in wallet-history request now also starts/reads pumpdata.fun's free `POST /wallet/{address}/funding` walk. It returns the first incoming SOL funding path for the wallet, up to five hops, including funder address, amount, timestamp, slot and transaction signature, plus other walked wallets sharing a first funder. The UI exposes the chain evidence and links the funder and transaction to Solscan. The request is user-triggered and sends the public wallet address to pumpdata.fun; no key, payment, D1 persistence, or paid fallback is used.
+
+Interpretation is deliberately narrow: the walk follows only the first SOL received, may stop at high-activity wallets, and does not establish common ownership or coordination. A `fee_payer` edge means only that the address paid transaction fees and is weaker than a direct transfer attribution. Funding overlap is a relationship lead for manual corroboration, not a rug-participant label. Provider limits and queued/running states are surfaced without inventing a completed walk.
