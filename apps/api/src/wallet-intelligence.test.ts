@@ -117,4 +117,40 @@ describe("wallet historical intelligence", () => {
     const result=deriveWalletIntelligence(WALLET,trades,{requestedWindowDays:30,paginationComplete:true,pricedTradeCoverage:1});
     expect(result.signals).toHaveLength(0);
   });
+  it("flags repeated priced sell-through only when coverage is adequate", () => {
+    const trades = ["A", "B", "C"].flatMap((tokenAddress, index) => [
+      { kind: "buy", tokenAddress, timestamp: 1_700_000_000_000 + index * 100_000, volumeUsd: 100 },
+      { kind: "sell", tokenAddress, timestamp: 1_700_000_600_000 + index * 100_000, volumeUsd: 250 },
+    ]);
+    const result = deriveWalletIntelligence(WALLET, trades, {
+      requestedWindowDays: 30,
+      paginationComplete: false,
+      pricedTradeCoverage: 0.9,
+    });
+    expect(result.signals.map((signal) => signal.id)).toContain("multi-token-sell-through");
+    expect(result.signals.find((signal) => signal.id === "multi-token-sell-through")?.severity).toBe("review");
+
+    const sparse = deriveWalletIntelligence(WALLET, trades, {
+      requestedWindowDays: 30,
+      paginationComplete: false,
+      pricedTradeCoverage: 0.79,
+    });
+    expect(sparse.signals.map((signal) => signal.id)).not.toContain("multi-token-sell-through");
+  });
+
+  it("does not count sells that occurred before the first observed buy as round trips", () => {
+    const trades = ["A", "B", "C"].flatMap((tokenAddress, index) => [
+      { kind: "sell", tokenAddress, timestamp: 1_700_000_000_000 + index * 100_000, volumeUsd: 100 },
+      { kind: "buy", tokenAddress, timestamp: 1_700_000_600_000 + index * 100_000, volumeUsd: 100 },
+      { kind: "sell", tokenAddress, timestamp: 1_700_000_500_000 + index * 100_000, volumeUsd: 100 },
+      { kind: "buy", tokenAddress, timestamp: 1_700_000_700_000 + index * 100_000, volumeUsd: 100 },
+    ]);
+    const result = deriveWalletIntelligence(WALLET, trades, {
+      requestedWindowDays: 30,
+      paginationComplete: true,
+      pricedTradeCoverage: 1,
+    });
+    expect(result.signals.map((signal) => signal.id)).not.toContain("repeated-rapid-round-trips");
+  });
+
 });
