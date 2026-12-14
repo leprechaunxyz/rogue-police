@@ -5,7 +5,7 @@ const ADDRESS = "11111111111111111111111111111111";
 
 describe("fetchPumpFunDeployerHistory", () => {
   it("maps deployer history and labels provider outcomes descriptively", async () => {
-    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({
+    const fetchImpl = vi.fn(async (_input: RequestInfo | URL) => new Response(JSON.stringify({
       address: ADDRESS,
       record: {
         launches: 12,
@@ -69,7 +69,7 @@ describe("fetchPumpFunDeployerHistory", () => {
   });
 
   it("never falls back to a paid endpoint when the free allowance is exhausted", async () => {
-    const fetchImpl = vi.fn(async () => new Response("{}", { status: 402 }));
+    const fetchImpl = vi.fn(async (_input: RequestInfo | URL) => new Response("{}", { status: 402 }));
 
     const result = await fetchPumpFunDeployerHistory(ADDRESS, fetchImpl as unknown as typeof fetch);
 
