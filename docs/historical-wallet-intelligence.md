@@ -24,6 +24,7 @@ Add an explainable, low-cost wallet-behaviour triage layer without making the pr
 | RugPullRadar | Repeat-deployer pattern records | Provider accepted the display model and promised a free one-month key; key not present at last verified checkpoint. No scraping workaround is permitted by its terms |
 | SolRPDS | Historical Solana pool/token liquidity and inactivity behaviour | Public CC BY 4.0 dataset; research/validation only, not wallet-address labels |
 | SolArchive | Historical Solana transactions, accounts and token snapshots in Parquet | Public CC BY 4.0 archive; large offline indexing source, not a low-latency API |\n| SolRugDetector research | 2025 Solana rug-pull token labels and syndicate analysis | Paper reports 117 manually verified tokens, 76,469 candidates, 7,322 profitable addresses and 78 groups; machine-readable wallet-label feed and reuse terms not verified, so not ingested |
+| OFAC SDN Solana subset | Official sanctions-designation addresses | Two Solana addresses in a CC0 re-export snapshot dated 2026-09-13; displayed as a separate sanctions signal, never as a rug/scam label; reverify against the official export before reliance |
 | Crime Wallets community list | Addresses associated with aged-wallet sale listings | 4,816-address community list identified; no repository LICENSE file found, so not imported or redistributed pending permission/licence clarification |
 | AllenHark community list | Pump.fun scammer/launcher labels | Referenced as a daily public source by Wallet Sleuth methodology; original feed URL and licence not independently verified, so not imported |
 | Other community-maintained lists | Supplementary source records | Each candidate must pass licence/terms, provenance, scope and update-cadence review before inclusion |
@@ -70,3 +71,8 @@ Add an explainable, low-cost wallet-behaviour triage layer without making the pr
 ## Hosting strategy
 
 The initial registry is bundled with the Worker and is read-only. No new Worker, D1 migration, scheduled indexer, R2 bucket, paid service or always-on process is required. This avoids adding deployment quotas or hosting dependencies while the methodology is validated. If the registry grows, the next step is versioned static JSON delivery; a dedicated lookup service is only justified after measuring size and query volume.
+## Supplementary sanctions screening (separate from rug intelligence)
+
+- Added a pinned CC0 snapshot of the two Solana addresses in a public re-export of the US Treasury OFAC SDN list. The snapshot metadata preserves the official export URL, mirror commit, SDN entry number, sanctions program and snapshot date (2026-09-13).
+- These matches are rendered in a separate sanctions section. They are not community reports, rug labels or a conclusion about the wallet's trading behaviour.
+- The snapshot is historical, not a live compliance service. A no-match result is not sanctions clearance; users must re-check the current official OFAC export before relying on a designation.
