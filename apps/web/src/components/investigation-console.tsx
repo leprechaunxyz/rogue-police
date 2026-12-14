@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { deriveRecentOhlcvWindow, extractOhlcvCandles } from "@rogue-police/forensics";
+import { deriveRecentOhlcvWindow, extractOhlcvCandles, isTradeWindowCoverageVerified } from "@rogue-police/forensics";
 import type { FormEvent } from "react";
 
 type WalletFinding = {
@@ -505,6 +505,8 @@ function normalizeHistory(payload: unknown, useV2: boolean): HistoryItem[] {
 function v2CaseDisplay(data: V2Case): Investigation {
   const subject = data.subject;
   const metadata = asRecord(subject.metadata);
+  const tradeObservation = data.observations.find((item) => item.endpoint.includes("/trades/range"));
+  const tradeQueryCoverageVerified = isTradeWindowCoverageVerified(tradeObservation?.pagination);
   const tokenObservation = data.observations.find((item) =>
     item.endpoint.includes("/tokens/") &&
     !item.endpoint.includes("/info") &&
@@ -569,7 +571,7 @@ function v2CaseDisplay(data: V2Case): Investigation {
   const activity: TokenActivity | undefined = Object.keys(activityRecord).length ? {
     tradeCount: asNumber(activityRecord.tradeCount) ?? 0,
     requestedWindowDays: asNumber(activityRecord.requestedWindowDays) ?? 30,
-    windowVerified: activityRecord.windowVerified === true,
+    windowVerified: activityRecord.windowVerified === true || tradeQueryCoverageVerified,
     buyCount: asNumber(activityRecord.buyCount) ?? 0,
     sellCount: asNumber(activityRecord.sellCount) ?? 0,
     buyVolumeUsd: asNumber(activityRecord.buyVolumeUsd),
@@ -608,7 +610,9 @@ function v2CaseDisplay(data: V2Case): Investigation {
   const incompleteEndpoints = data.observations.filter((item) => item.completeness === "partial" || item.completeness === "unknown").map((item) => ({
     endpoint: item.endpoint,
     status: 200,
-    reason: `Endpoint completeness: ${item.completeness}.`,
+    reason: item === tradeObservation && tradeQueryCoverageVerified
+      ? "All ten requested time-stratified trade windows completed; the returned trade sample remains sparse or lacks timestamps."
+      : `Endpoint completeness: ${item.completeness}.`,
   }));
   const relatedWallets = links.filter((item) => item.related_entity_type === "wallet").length;
   const provider: V2TokenResult["provider"] = {
@@ -632,7 +636,7 @@ function v2CaseDisplay(data: V2Case): Investigation {
     tradeRecordsTruncated: reportProvider.tradeRecordsTruncated === true,
     tradeCursorCycleDetected: reportProvider.tradeCursorCycleDetected === true,
     tradeWindowDaysRequested: asNumber(reportProvider.tradeWindowDaysRequested) ?? 30,
-    tradeWindowVerified: reportProvider.tradeWindowVerified === true,
+    tradeWindowVerified: reportProvider.tradeWindowVerified === true || tradeQueryCoverageVerified,
     tradeSamplingMode: reportProvider.tradeSamplingMode === "time_stratified_range" ? "time_stratified_range" : "legacy_cursor",
     tradeSampleWindowCount: asNumber(reportProvider.tradeSampleWindowCount) ?? 0,
     tradeSampleWindowDays: asNumber(reportProvider.tradeSampleWindowDays) ?? 0,
@@ -666,6 +670,38 @@ function v2CaseDisplay(data: V2Case): Investigation {
       cursorCycleDetected: reportLiquidityEvents.cursorCycleDetected === true || liquidityPagination.cursorCycleDetected === true,
     },
   };
+  const evidence = data.evidence.map((item) => {
+    const link = links.find((candidate) => candidate.evidence_id === item.id);
+    return {
+      id: String(item.id ?? ""),
+      domain: String(item.domain ?? "evidence"),
+      title: String(item.title ?? "Finding"),
+      detail: String(item.detail ?? ""),
+      polarity: String(item.polarity ?? "neutral"),
+      severity: Number(item.severity ?? 0),
+      confidence: Number(item.confidence ?? 0),
+      evidenceClass: String(item.evidence_class ?? "observed"),
+      relatedEntityAddress: asString(link?.related_entity_address),
+    };
+  });
+  if (
+    tradeQueryCoverageVerified &&
+    activity &&
+    activity.tradeCount <= 5 &&
+    !evidence.some((item) => item.id === "sparse-observed-trading")
+  ) {
+    evidence.push({
+      id: "sparse-observed-trading",
+      domain: "market_activity",
+      title: "Very few trades observed",
+      detail: "CoinGecko returned " + activity.tradeCount + " trades in the verified 30-day query window. Low trade count is descriptive only; it is not independently evidence of fraud or a rug pull.",
+      polarity: "neutral",
+      severity: 0,
+      confidence: 0.95,
+      evidenceClass: "annotation",
+      relatedEntityAddress: null,
+    });
+  }
   return v2Display({
     investigationId: String(data.investigation.id ?? ""),
     status: String(data.investigation.status ?? "partial"),
@@ -686,20 +722,7 @@ function v2CaseDisplay(data: V2Case): Investigation {
     marketHistory,
     relatedWallets,
     activity,
-    evidence: data.evidence.map((item) => {
-      const link = links.find((candidate) => candidate.evidence_id === item.id);
-      return {
-        id: String(item.id ?? ""),
-        domain: String(item.domain ?? "evidence"),
-        title: String(item.title ?? "Finding"),
-        detail: String(item.detail ?? ""),
-        polarity: String(item.polarity ?? "neutral"),
-        severity: Number(item.severity ?? 0),
-        confidence: Number(item.confidence ?? 0),
-        evidenceClass: String(item.evidence_class ?? "observed"),
-        relatedEntityAddress: asString(link?.related_entity_address),
-      };
-    }),
+    evidence,
   });
 }
 
@@ -1401,10 +1424,10 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
             </div>
             <p className="muted">Transaction senders are not verified beneficial owners. Concentration alone does not establish common control, coordination, manipulation or intent.</p>
             <div className="metric-grid two">
-              <article className="metric-card"><p className="micro-label">LARGEST OBSERVED SELL</p><strong>{money(result.activity.largestSellUsd)}</strong><p>Largest priced sell in the returned sample; {result.provider?.tradeWindowVerified ? "the 30-day window is verified" : "the full 30-day window is not verified"}.</p></article>
+              <article className="metric-card"><p className="micro-label">LARGEST OBSERVED SELL</p><strong>{money(result.activity.largestSellUsd)}</strong><p>Largest priced sell in the returned sample; {result.provider?.tradeWindowVerified ? "all ten 3-day query windows completed" : "the full 30-day window is not verified"}.</p></article>
               <article className="metric-card"><p className="micro-label">PROVIDER-FLAGGED ANOMALIES</p><strong>{tradeEndpointUnavailable ? "—" : result.activity.providerFlaggedAnomalousTrades}</strong><p>{tradeEndpointUnavailable ? "No trade records were returned to evaluate." : "CoinGecko anomaly flags; not independent proof of manipulation."}</p></article>
             </div>
-            <p className="muted">{tradeEndpointUnavailable ? `CoinGecko trade request unavailable (HTTP ${tradeEndpointUnavailable.status}); trade activity, sender concentration and pagination cannot be assessed. Zero retrieved records do not mean zero market activity.` : <>Trade aggregates are descriptive. They do not establish price impact, manipulation, wash trading, intent or common ownership. Cursor coverage: {result.activity.paginationComplete ? "pagination exhausted for the returned response" : result.activity.recordsTruncated ? "bounded page limit reached; more trades remain" : "partial or not returned"}. The {result.activity.requestedWindowDays}-day sample uses {result.provider?.tradeSamplingMode === "time_stratified_range" ? `${result.provider?.tradeSampleWindowCount ?? 0} time-stratified windows` : "legacy cursor pagination"}; {result.provider?.tradeSamplingMode === "time_stratified_range" ? "CoinGecko exact-range access is available" : "exact-range access is not available and the legacy fallback is in use"}; {result.provider?.tradeWindowVerified ? "full temporal coverage is verified." : "full temporal coverage is not verified because the sample is bounded or does not span the requested range."}</>}</p>
+            <p className="muted">{tradeEndpointUnavailable ? `CoinGecko trade request unavailable (HTTP ${tradeEndpointUnavailable.status}); trade activity, sender concentration and pagination cannot be assessed. Zero retrieved records do not mean zero market activity.` : <>Trade aggregates are descriptive. They do not establish price impact, manipulation, wash trading, intent or common ownership. Cursor coverage: {result.activity.paginationComplete ? "pagination exhausted for the returned response" : result.activity.recordsTruncated ? "bounded page limit reached; more trades remain" : "partial or not returned"}. The {result.activity.requestedWindowDays}-day sample uses {result.provider?.tradeSamplingMode === "time_stratified_range" ? `${result.provider?.tradeSampleWindowCount ?? 0} time-stratified windows` : "legacy cursor pagination"}; {result.provider?.tradeSamplingMode === "time_stratified_range" ? "CoinGecko exact-range access is available" : "exact-range access is not available and the legacy fallback is in use"}; {result.provider?.tradeWindowVerified ? "all ten query windows completed; observed trade count remains descriptive." : "query coverage is incomplete because some requested windows or pages remain unverified."}</>}</p>
           </>
         )}
         {result.api_version === "v2" ? (

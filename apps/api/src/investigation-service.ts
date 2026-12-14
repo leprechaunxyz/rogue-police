@@ -1,4 +1,4 @@
-import { assessFindings } from "@rogue-police/forensics";
+import { assessFindings, isTradeWindowCoverageVerified } from "@rogue-police/forensics";
 import type { Finding } from "@rogue-police/forensics";
 import { CoinGeckoError } from "./coingecko";
 import {
@@ -1304,16 +1304,7 @@ export async function investigateToken(
   const tradeSampleWindowsQueried = numeric(tradePagination.sampleWindowsQueried) ?? tradeSampleWindowCount;
   const tradeSampleWindowsUnqueried = numeric(tradePagination.sampleWindowsUnqueried) ?? 0;
   const tradeSampleWindowsWithMore = numeric(tradePagination.sampleWindowsWithMore) ?? 0;
-  // The explicit range requests establish temporal query coverage. The timestamps
-  // on returned trades describe activity, not whether empty/sparse windows were queried.
-  const tradeWindowVerified = tradeSamplingMode === "time_stratified_range" &&
-    tradePaginationComplete &&
-    tradeSampleWindowCount === 10 &&
-    tradeSampleWindowsQueried === 10 &&
-    tradeSampleWindowsUnqueried === 0 &&
-    tradeSampleWindowsWithMore === 0 &&
-    tradePagination.sizeLimitReached !== true &&
-    tradePagination.cursorCycleDetected !== true;
+  const tradeWindowVerified = isTradeWindowCoverageVerified(tradePagination);
   const tradeWindowContext = tradeSamplingMode === "time_stratified_range"
     ? tradeWindowVerified
       ? "The requested 30-day token-trade range was queried in all " + tradeSampleWindowCount + " non-overlapping " + tradeSampleWindowDays + "-day windows and pagination is complete. " + tradeRows.length + " trades were returned" + (tradeSampleSpanSeconds === null ? "; the returned sample has no usable timestamps." : "; observed trade timestamps span " + tradeSampleSpanSeconds + " seconds.")
