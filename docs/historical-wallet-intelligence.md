@@ -24,7 +24,7 @@ Add an explainable, low-cost wallet-behaviour triage layer without making the pr
 |---|---|---|
 | CoinGecko Onchain API | Wallet trades/transfers/PnL observations | Existing integration; trade/transfer window is 30 days and bounded to ten pages |
 | PumpData | Pump.fun wallet profile, creator history and first-SOL funding path | Existing opt-in free endpoints; Pump.fun-specific and not a wallet-wide rug registry |
-| Third-party rug/deployer registry feeds | Optional corroboration only; not required by the product | **Not integrated and not a runtime dependency.** No provider API calls, emails, access requests or contract waits are part of the implementation plan. The current wallet engine uses evidence already collected by RugDossier (bounded wallet trades/transfers), a provenance-reviewed static registry schema, the separately labelled OFAC snapshot and historical SolRPDS pool observations. Empty registry results remain unknown, never clean. Any future external dataset must be independently obtainable, license-reviewed and imported as a versioned snapshot with address-level provenance; the investigation engine must continue to work with it absent. |
+| Third-party rug/deployer registry feeds | Optional corroboration only; not required by the product | **Not integrated and not a runtime dependency.** No provider API calls, emails, access requests or contract waits are part of the implementation plan. The current wallet engine uses evidence already collected by TokenCasebook (bounded wallet trades/transfers), a provenance-reviewed static registry schema, the separately labelled OFAC snapshot and historical SolRPDS pool observations. Empty registry results remain unknown, never clean. Any future external dataset must be independently obtainable, license-reviewed and imported as a versioned snapshot with address-level provenance; the investigation engine must continue to work with it absent. |
 | SolRPDS | Historical Solana pool/token liquidity and inactivity behaviour | Public CC BY 4.0 dataset; research/validation only, not wallet-address labels |
 | SolArchive | Historical Solana transactions, accounts and token snapshots in Parquet | Public CC BY 4.0 archive; large offline indexing source, not a low-latency API |
 | SolRugDetector research | 2025 Solana rug-pull token labels and syndicate analysis | Paper reports 117 manually verified tokens, 76,469 candidates, 7,322 profitable addresses and 78 groups; dataset download/schema/terms not independently verified, so not ingested |
@@ -60,7 +60,7 @@ Add an explainable, low-cost wallet-behaviour triage layer without making the pr
 
 ### MELT: relevant methodology, restricted data
 
-[MELT's dataset card](https://huggingface.co/datasets/Zinteck/MELT) and [repository](https://github.com/git-disl/MELT) describe wallet-level Pump.fun traces and three coordination sources: co-purchase transaction signatures, common funding accounts, and Jito bundle identifiers. This is directly relevant to future wallet-cluster analysis. However, the dataset is CC BY-NC 4.0, so it is **not** ingested, redistributed, or used to train a commercial RugDossier component without separate permission. Its schema and published methodology may inform independently implemented features over appropriately licensed public chain data. Its scope is Pump.fun launches, not all Solana tokens or DEX activity.
+[MELT's dataset card](https://huggingface.co/datasets/Zinteck/MELT) and [repository](https://github.com/git-disl/MELT) describe wallet-level Pump.fun traces and three coordination sources: co-purchase transaction signatures, common funding accounts, and Jito bundle identifiers. This is directly relevant to future wallet-cluster analysis. However, the dataset is CC BY-NC 4.0, so it is **not** ingested, redistributed, or used to train a commercial TokenCasebook component without separate permission. Its schema and published methodology may inform independently implemented features over appropriately licensed public chain data. Its scope is Pump.fun launches, not all Solana tokens or DEX activity.
 
 ### SolRugDetector: token and syndicate research
 
@@ -120,12 +120,12 @@ Per project direction, no further provider emails, access requests or API-contra
 - Removed the unused `COINBUNDLECAP_API_KEY` binding from the API Worker environment type and health response.
 - Removed the unused generic provider HTTP helper, its tests, the CoinBundleCap attribution helper and its tests. No adapter or provider lookup was implemented.
 - Deleted the unused `COINBUNDLECAP_API_KEY` secret from the canonical staging API Worker. A metadata-only read-back confirmed that the remaining staging API secrets are `COINGECKO_API_KEY` and `HELIUS_API_KEY`; no secret values were read or exposed.
-- The first-party intelligence path uses the observations RugDossier already captures, the pinned SolRPDS dataset, the dated and separately labelled OFAC snapshot, and a locally versioned evidence registry. No provider contract or external registry is awaited.
+- The first-party intelligence path uses the observations TokenCasebook already captures, the pinned SolRPDS dataset, the dated and separately labelled OFAC snapshot, and a locally versioned evidence registry. No provider contract or external registry is awaited.
 - CoinGecko remains the primary data integration required by the hackathon track. Helius and DEX Screener are optional, separately labelled enrichments; neither may be required for the core token investigation.
 
 ## Independence policy and self-owned intelligence
 
-RugDossier must remain useful without waiting for a private API, a provider response, a paid dataset or a third-party account. Do not send provider emails or make access requests as part of engineering work. Do not add an adapter that is required for an investigation to run.
+TokenCasebook must remain useful without waiting for a private API, a provider response, a paid dataset or a third-party account. Do not send provider emails or make access requests as part of engineering work. Do not add an adapter that is required for an investigation to run.
 
 The first-party intelligence path is:
 
