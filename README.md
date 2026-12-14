@@ -2,7 +2,7 @@
 
 TokenCasebook is an evidence-led Solana token and wallet forensic intelligence console. It collects CoinGecko observations, derives transparent measurements, connects observed entities, stores reproducible investigation cases, and reports a verdict only when evidence quality and coverage justify one.
 
-**Public Vercel app link:** https://tokencasebook.vercel.app  
+**App URL:** https://tokencasebook.vercel.app  
 **Brand deployment status (15 December 2026):** TokenCasebook is deployed on READY Vercel Preview `dpl_5ttfpics1QxvfnEjtUo1MqHm7biH` (source commit `c4b2ff7`); the live HTML confirms the new wordmark and page metadata. The old `rogue-police.vercel.app` alias redirects to this address. CI #1131 passed on the latest PR #8 head. The project still has SSO protection, so unauthenticated judge access has not been independently confirmed.  
 **Canonical staging app:** https://rogue-police-web-staging.leprechaunxyz.workers.dev  
 **Backend:** The deployed Preview routes to the isolated PR #8 API Preview and disposable D1. `/api/v2/health` returns HTTP 200 and confirms D1 is reachable, but reports `coinGeckoConfigured: false` and `heliusConfigured: false`; CoinGecko-dependent investigations therefore remain blocked. Interactive token/wallet, saved-case and export acceptance has not yet been completed. Canonical Cloudflare staging remains the review environment for merged PR #6 features.  
@@ -33,7 +33,7 @@ The mint is a reproducible demonstration input, not a pre-written verdict. CoinG
 
 ## Screenshots
 
-These are genuine captures from the pre-rebrand application build, not mockups. These genuine captures predate the TokenCasebook wordmark. Refresh them from the branded live application after browser acceptance passes; do not replace them with mockups.
+These are genuine captures from the pre-rebrand application build, not mockups. They predate the TokenCasebook wordmark. Refresh them from the branded live application after browser acceptance passes; do not replace them with mockups.
 
 ![TokenCasebook live application](docs/assets/rogue-police-home.png)
 
