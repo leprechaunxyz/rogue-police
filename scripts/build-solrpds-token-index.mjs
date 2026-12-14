@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * Build a compact token/pool-history index from the public SolRPDS CC BY 4.0 CSVs.
+ * Build a compact, sharded token/pool-history index from SolRPDS (CC BY 4.0).
  *
  * This is a token/pool research index, NOT a wallet blacklist or confirmed-rug feed.
- * Run: node scripts/build-solrpds-token-index.mjs [--output path] [--years 2021,2022,2023,2024]
+ * Run: node scripts/build-solrpds-token-index.mjs [--output-dir path] [--years 2021,2022,2023,2024]
  */
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
@@ -16,7 +16,17 @@ const SOURCE_FILES = {
   "2023": "2023.csv",
   "2024": "Jan_2024-Nov_2024.csv",
 };
-const DEFAULT_OUTPUT = "apps/web/public/data/solrpds-token-history.json";
+const DEFAULT_OUTPUT_DIR = "apps/web/public/data/solrpds";
+const SHARD_COUNT = 16;
+const SOURCE = {
+  name: "SolRPDS",
+  repository: "https://github.com/DeFiLabX/SolRPDS",
+  commit: SOURCE_COMMIT,
+  license: "CC BY 4.0",
+  attribution: "Data from SolRPDS (Alhaidari et al., CODASPY 2025), licensed CC BY 4.0.",
+  observationWindow: "2021-02-12 through 2024-11-01",
+  labelSemantics: "INACTIVITY_STATUS is a historical pool-inactivity label. It is not a verified wallet label or a definitive rug-pull verdict.",
+};
 
 function parseCsvLine(line) {
   const fields = [];
@@ -46,6 +56,19 @@ function parseCsvLine(line) {
   return fields;
 }
 
+function clean(value) {
+  const result = String(value ?? "").trim();
+  return !result || result.toLowerCase() === "null" ? null : result;
+}
+
+export function hashMintToShard(mint) {
+  let hash = 2166136261;
+  for (let i = 0; i < mint.length; i += 1) {
+    hash = Math.imul(hash ^ mint.charCodeAt(i), 16777619) >>> 0;
+  }
+  return hash % SHARD_COUNT;
+}
+
 export function aggregateSolrpdsCsv(csvTexts) {
   const byMint = new Map();
   let sourceRows = 0;
@@ -69,66 +92,53 @@ export function aggregateSolrpdsCsv(csvTexts) {
       const row = {
         poolAddress: pool,
         status,
-        lastPoolActivityAt: get("LAST_POOL_ACTIVITY_TIMESTAMP").trim() || null,
-        firstPoolActivityAt: get("FIRST_POOL_ACTIVITY_TIMESTAMP").trim() || null,
-        lastSwapAt: get("LAST_SWAP_TIMESTAMP").trim() || null,
-        lastSwapSignature: get("LAST_SWAP_TX_ID").trim().replace(/^"|"$/g, "") || null,
+        lastPoolActivityAt: clean(get("LAST_POOL_ACTIVITY_TIMESTAMP")),
+        lastSwapAt: clean(get("LAST_SWAP_TIMESTAMP")),
+        lastSwapSignature: clean(get("LAST_SWAP_TX_ID")),
       };
       const pools = byMint.get(mint) ?? new Map();
       const previous = pools.get(pool);
-      const previousTime = previous?.lastPoolActivityAt ?? "";
-      if (!previous || (row.lastPoolActivityAt ?? "") >= previousTime) pools.set(pool, row);
+      if (!previous || (row.lastPoolActivityAt ?? "") >= (previous.lastPoolActivityAt ?? "")) {
+        pools.set(pool, row);
+      }
       byMint.set(mint, pools);
       sourceRows += 1;
     }
   }
 
   const tokens = {};
-  for (const [mint, poolsMap] of byMint) {
-    const pools = [...poolsMap.values()];
-    const inactive = pools.filter((pool) => pool.status === "inactive").length;
-    const active = pools.filter((pool) => pool.status === "active").length;
-    const known = inactive + active;
-    const samplePools = pools
-      .slice()
-      .sort((a, b) => Number(b.status === "inactive") - Number(a.status === "inactive") ||
-        String(b.lastPoolActivityAt ?? "").localeCompare(String(a.lastPoolActivityAt ?? "")))
-      .slice(0, 5);
+  let inactivePoolPairs = 0;
+  for (const [mint, poolMap] of byMint) {
+    const pools = [...poolMap.values()];
+    const inactive = pools.filter((pool) => pool.status === "inactive");
+    if (!inactive.length) continue;
+    inactivePoolPairs += inactive.length;
+    const knownPoolCount = pools.filter((pool) => pool.status === "inactive" || pool.status === "active").length;
+    const latest = inactive.slice().sort((a, b) =>
+      String(b.lastPoolActivityAt ?? "").localeCompare(String(a.lastPoolActivityAt ?? "")),
+    )[0];
     tokens[mint] = {
-      poolPairsObserved: pools.length,
-      inactivePoolPairs: inactive,
-      activePoolPairs: active,
-      unknownPoolPairs: pools.length - known,
-      inactivityShare: known ? Number((inactive / known).toFixed(4)) : null,
-      latestPoolActivityAt: pools.map((pool) => pool.lastPoolActivityAt).filter(Boolean).sort().at(-1) ?? null,
-      samplePools,
-      interpretation: "Historical pool inactivity is a token/pool research signal. It does not establish that every pool or the token itself was a rug pull, and it says nothing by itself about a wallet's role.",
+      inactivePoolCount: inactive.length,
+      observedPoolCount: pools.length,
+      inactivityShare: knownPoolCount ? Number((inactive.length / knownPoolCount).toFixed(3)) : null,
+      latestInactiveActivityAt: latest.lastPoolActivityAt,
+      evidence: {
+        poolAddress: latest.poolAddress,
+        lastPoolActivityAt: latest.lastPoolActivityAt,
+        lastSwapAt: latest.lastSwapAt,
+        lastSwapSignature: latest.lastSwapSignature,
+      },
     };
   }
 
-  return {
-    schemaVersion: "1.0.0",
-    source: {
-      name: "SolRPDS",
-      repository: "https://github.com/DeFiLabX/SolRPDS",
-      commit: SOURCE_COMMIT,
-      license: "CC BY 4.0",
-      attribution: "Data from SolRPDS (Alhaidari et al., CODASPY 2025), licensed CC BY 4.0.",
-      observationWindow: "2021-02-12 through 2024-11-01",
-      labelSemantics: "INACTIVITY_STATUS describes historical pool inactivity; it is not a verified wallet label or a definitive rug-pull verdict.",
-    },
-    generatedAt: new Date().toISOString(),
-    sourceRows,
-    tokenCount: Object.keys(tokens).length,
-    tokens,
-  };
+  return { sourceRows, tokenCount: Object.keys(tokens).length, inactivePoolPairs, tokens };
 }
 
 async function main() {
   const args = process.argv.slice(2);
-  const outputIndex = args.indexOf("--output");
+  const outputIndex = args.indexOf("--output-dir");
   const yearsIndex = args.indexOf("--years");
-  const output = resolve(outputIndex >= 0 ? args[outputIndex + 1] : DEFAULT_OUTPUT);
+  const outputDir = resolve(outputIndex >= 0 ? args[outputIndex + 1] : DEFAULT_OUTPUT_DIR);
   const years = yearsIndex >= 0
     ? args[yearsIndex + 1].split(",").map((year) => year.trim())
     : Object.keys(SOURCE_FILES);
@@ -136,16 +146,48 @@ async function main() {
   for (const year of years) {
     const filename = SOURCE_FILES[year];
     if (!filename) throw new Error(`Unsupported SolRPDS year: ${year}`);
-    const url = `${SOURCE_ROOT}/${filename}`;
-    const response = await fetch(url);
+    const response = await fetch(`${SOURCE_ROOT}/${filename}`);
     if (!response.ok) throw new Error(`SolRPDS download failed for ${year}: HTTP ${response.status}`);
     csvTexts.push(await response.text());
     process.stderr.write(`Downloaded SolRPDS ${year} CSV.\n`);
   }
+
   const index = aggregateSolrpdsCsv(csvTexts);
-  await mkdir(dirname(output), { recursive: true });
-  await writeFile(output, JSON.stringify(index));
-  process.stdout.write(`Wrote ${index.tokenCount} token summaries from ${index.sourceRows} source rows to ${output}\n`);
+  const generatedAt = new Date().toISOString();
+  const shards = Array.from({ length: SHARD_COUNT }, () => ({}));
+  for (const [mint, record] of Object.entries(index.tokens)) {
+    shards[hashMintToShard(mint)][mint] = record;
+  }
+  await mkdir(outputDir, { recursive: true });
+  const shardPaths = [];
+  for (let i = 0; i < SHARD_COUNT; i += 1) {
+    const filename = `${String(i).padStart(2, "0")}.json`;
+    const path = resolve(outputDir, filename);
+    const shard = {
+      schemaVersion: "1.0.0",
+      source: SOURCE,
+      generatedAt,
+      shardIndex: i,
+      shardCount: SHARD_COUNT,
+      tokenCount: Object.keys(shards[i]).length,
+      tokens: shards[i],
+    };
+    await writeFile(path, JSON.stringify(shard));
+    shardPaths.push(`/data/solrpds/${filename}`);
+  }
+  const manifest = {
+    schemaVersion: "1.0.0",
+    source: SOURCE,
+    generatedAt,
+    sourceRows: index.sourceRows,
+    tokenCount: index.tokenCount,
+    inactivePoolPairs: index.inactivePoolPairs,
+    shardCount: SHARD_COUNT,
+    hash: "FNV-1a 32-bit over UTF-16 code units, modulo 16",
+    shards: shardPaths,
+  };
+  await writeFile(resolve(outputDir, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
+  process.stdout.write(`Wrote ${index.tokenCount} inactive-token summaries from ${index.sourceRows} source rows across ${SHARD_COUNT} shards to ${outputDir}\n`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
