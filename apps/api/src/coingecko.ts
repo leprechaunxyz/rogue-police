@@ -1,5 +1,5 @@
 export interface CoinGeckoClientOptions {
-  apiKey: string;
+  apiKey?: string;
   fetchImpl?: typeof fetch;
   baseUrl?: string;
 }
@@ -53,6 +53,16 @@ export class CoinGeckoError extends Error {
     super(message);
     this.name = "CoinGeckoError";
   }
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : {};
+}
+
+function text(value: unknown): string {
+  return typeof value === "string" ? value : "";
 }
 
 export class CoinGeckoClient {
