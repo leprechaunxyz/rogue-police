@@ -69,6 +69,19 @@ describe("token trader cohort intelligence", () => {
     expect(result.coverage.senderCoverageAdequate).toBe(false);
   });
 
+  it("does not report no-pattern when timestamps are too sparse", () => {
+    const base = 1_700_000_000_000;
+    const trades = ["A", "B", "C", "D", "E"].flatMap((sender, index) => [
+      { sender, kind: "buy", timestamp: null, volumeUsd: 100 },
+      { sender, kind: "sell", timestamp: base + index * 60 * 60_000, volumeUsd: 90 },
+    ]);
+    const result = deriveTokenCohortIntelligence(trades, {
+      requestedWindowDays: 30, paginationComplete: true, senderCoverage: 1,
+    });
+    expect(result.status).toBe("insufficient_history");
+    expect(result.coverage.timestampCoverageAdequate).toBe(false);
+  });
+
   it("does not infer safety from an empty or incomplete sample", () => {
     const result = deriveTokenCohortIntelligence([], {
       requestedWindowDays: 30, paginationComplete: false, senderCoverage: 0,
