@@ -878,6 +878,10 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
   const [walletGraph, setWalletGraph] = useState<WalletGraph | null>(null);
   const [walletGraphLoading, setWalletGraphLoading] = useState(false);
   const tabScrollPositions = useRef<Record<string, number>>({});
+  const switchTab = useCallback((nextTab: "token" | "wallet" | "graph" | "cases") => {
+    tabScrollPositions.current[activeTab] = window.scrollY;
+    setActiveTab(nextTab);
+  }, [activeTab]);
   const [walletGraphError, setWalletGraphError] = useState("");
   const [secondaryMarket, setSecondaryMarket] = useState<DexScreenerMarketSnapshot | null>(null);
   const [secondaryMarketLoading, setSecondaryMarketLoading] = useState(false);
@@ -1028,7 +1032,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
 
   async function investigate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setActiveTab("token");
+    switchTab("token");
     setError("");
     setResult(null);
     setWalletResult(null);
@@ -1076,7 +1080,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
   }
 
   async function loadWallet(addressInput: string) {
-    setActiveTab("wallet");
+    switchTab("wallet");
     const address = addressInput.trim();
     setWalletAddress(address);
     setWalletError("");
@@ -1574,12 +1578,12 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         <div className="section-heading"><div><p className="eyebrow">PERSISTENT CASE MEMORY</p><h2>Recent investigations</h2></div><button className="refresh-button" onClick={() => void loadHistory()} type="button">REFRESH</button></div>
         <div className="history-panel">{historyLoading ? <p className="muted">Loading investigation history…</p> : history.length ? history.map((item) => <button type="button" className="history-item" key={item.id} onClick={() => void openHistory(item.id)}><span><b>{item.token_name || item.token_symbol || "Unknown token"}</b><code>{shorten(item.token_address)}</code></span><span className="history-right"><b>{item.verdict}</b><small>{new Date(item.created_at).toLocaleString()}</small></span></button>) : <p className="muted">No saved investigations in this browser session yet.</p>}</div>
       </section>}
-      {activeTab === "graph" && !walletResult && <section className="results"><article className="panel"><div className="panel-heading"><h3>Wallet graph</h3><span>{result ? "Token case active" : "No wallet loaded"}</span></div><p className="muted">{result ? `This token case reports ${result.wallets_examined} related wallet links as an aggregate only. The current token API does not return address-level counterparties, so there are no token graph edges to draw here yet. Run a wallet investigation to populate the transfer graph.` : "Investigate a wallet first. The graph view will show saved relationships associated with that wallet."}</p><button type="button" className="refresh-button" onClick={() => setActiveTab("wallet")}>GO TO WALLET INVESTIGATION</button></article></section>}
+      {activeTab === "graph" && !walletResult && <section className="results"><article className="panel"><div className="panel-heading"><h3>Wallet graph</h3><span>{result ? "Token case active" : "No wallet loaded"}</span></div><p className="muted">{result ? `This token case reports ${result.wallets_examined} related wallet links as an aggregate only. The current token API does not return address-level counterparties, so there are no token graph edges to draw here yet. Run a wallet investigation to populate the transfer graph.` : "Investigate a wallet first. The graph view will show saved relationships associated with that wallet."}</p><button type="button" className="refresh-button" onClick={() => switchTab("wallet")}>GO TO WALLET INVESTIGATION</button></article></section>}
       <nav className="bottom-tabs" aria-label="Main navigation">
-        <button type="button" className={activeTab === "token" ? "active" : ""} onClick={() => setActiveTab("token")}>TOKEN</button>
+        <button type="button" className={activeTab === "token" ? "active" : ""} onClick={() => switchTab("token")}>TOKEN</button>
         <button type="button" className={activeTab === "wallet" ? "active" : ""} onClick={() => setActiveTab("wallet")}>WALLET</button>
-        <button type="button" className={activeTab === "graph" ? "active" : ""} onClick={() => setActiveTab("graph")}>GRAPH</button>
-        <button type="button" className={activeTab === "cases" ? "active" : ""} onClick={() => setActiveTab("cases")}>CASES</button>
+        <button type="button" className={activeTab === "graph" ? "active" : ""} onClick={() => switchTab("graph")}>GRAPH</button>
+        <button type="button" className={activeTab === "cases" ? "active" : ""} onClick={() => switchTab("cases")}>CASES</button>
       </nav>
       <footer className="footer">RUGDOSSIER <span>·</span> SOLANA ONLY <span>·</span> EVIDENCE BEFORE VERDICT</footer>
     </main>
