@@ -313,6 +313,9 @@ type WalletInvestigation = {
       evidence: Array<{ tokenAddress: string; buys: number; sells: number; firstBuyAt: string | null; firstSellAt: string | null; holdMinutes: number | null; buyVolumeUsd: number | null; sellVolumeUsd: number | null }>;
     }>;
     registryMatches: Array<{ address: string; sourceId: string; sourceStatus: string; pattern: string; evidenceUrl: string; observedAt: string; sourceName: string; sourceUrl: string | null }>;
+    sanctionsMatches: Array<{ address: string; chain: string; asset: string; sanctionsProgram: string; entityName: string; sdnEntry: string; sourceName: string; sourceUrl: string; snapshotDate: string; reverifyBeforeReliance: boolean }>;
+    sanctionsSnapshotDate: string;
+    sanctionsSourceUrl: string;
     sources: Array<{ id: string; name: string; url: string; status: string }>;
     coverage: { activityWindowDays: number; activityPaginationComplete: boolean; pricedTradeCoverage: number; observedTrades: number; observedTokens: number; fullChainHistory: boolean; registryCoverage: string };
     interpretation: string;
@@ -1628,6 +1631,12 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
             <span>{match.sourceName} · {match.sourceStatus}</span>
             <b>{match.pattern} · {new Date(match.observedAt).toLocaleString()} · <a href={match.evidenceUrl} target="_blank" rel="noreferrer">evidence</a></b>
           </div>)}
+          <div className="detail-row"><span>OFAC sanctions snapshot · {walletResult.walletIntelligence.sanctionsSnapshotDate}</span><b>{walletResult.walletIntelligence.sanctionsMatches.length} Solana address match(es)</b></div>
+          {walletResult.walletIntelligence.sanctionsMatches.map((match) => <div className="detail-row" key={match.sdnEntry}>
+            <span>{match.entityName} · SDN {match.sdnEntry}</span>
+            <b>{match.sanctionsProgram} · <a href={match.sourceUrl} target="_blank" rel="noreferrer">official source</a></b>
+          </div>)}
+          <p className="muted">Sanctions matches are a separate compliance signal, not a rug or scam label. This is a historical {walletResult.walletIntelligence.sanctionsSnapshotDate} snapshot; absence of a match is not a current sanctions clearance. Re-verify against the official OFAC list before relying on it.</p>
           {walletResult.walletIntelligence.signals.length > 0 ? walletResult.walletIntelligence.signals.map((signal) => <div className="metric-card" key={signal.id}>
             <p className="micro-label">{signal.severity === "review" ? "REVIEW SIGNAL" : "OBSERVATION"}</p>
             <strong>{signal.label}</strong>
