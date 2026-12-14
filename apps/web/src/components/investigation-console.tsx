@@ -1531,15 +1531,19 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
     }
   }, [request, v2Available]);
 
-  const checkPumpFunHistory = useCallback(async () => {
-    if (!walletResult?.wallet.address) return;
+  const checkPumpFunHistory = useCallback(async (addressInput?: string) => {
+    const address = (addressInput ?? walletResult?.wallet.address ?? walletAddress).trim();
+    if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(address)) {
+      setPumpFunHistoryError("Enter a valid Solana wallet address (32–44 base58 characters).");
+      return;
+    }
     setPumpFunHistoryLoading(true);
     setPumpFunHistoryError("");
     setPumpFunHistory(null);
     try {
       const data = await request("/api/v2/wallet-history/pumpfun", {
         method: "POST",
-        body: JSON.stringify({ address: walletResult.wallet.address }),
+        body: JSON.stringify({ address }),
       });
       setPumpFunHistory(data.result as PumpFunHistoryResult);
     } catch (cause) {
@@ -1547,7 +1551,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
     } finally {
       setPumpFunHistoryLoading(false);
     }
-  }, [walletResult, request]);
+  }, [walletResult, walletAddress, request]);
 
   async function investigateWallet(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -1717,16 +1721,40 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
       </section>}
 
       {activeTab === "wallet" && <section className="hero wallet-hero">
-        {v2Available && <form className="search-panel wallet-search-panel" onSubmit={investigateWallet}>
-          <label htmlFor="wallet-address">INDEPENDENT SOLANA WALLET INVESTIGATION</label>
+        {v2Available && <form className="search-panel wallet-search-panel" onSubmit={coinGeckoReady ? investigateWallet : (event) => { event.preventDefault(); void checkPumpFunHistory(walletAddress); }}>
+          <label htmlFor="wallet-address">{coinGeckoReady ? "INDEPENDENT SOLANA WALLET INVESTIGATION" : "PUBLIC PUMPFUN WALLET LOOKUP"}</label>
           <div className="search-row">
             <input id="wallet-address" autoComplete="off" spellCheck={false} value={walletAddress} onChange={(event) => setWalletAddress(event.target.value)} placeholder="Paste any Solana wallet address…" />
-            <button type="submit" disabled={walletLoading || !coinGeckoReady}>{walletLoading ? "INVESTIGATING…" : "TRACE WALLET"}</button>
+            <button type="submit" disabled={coinGeckoReady ? walletLoading : pumpFunHistoryLoading || !sessionReady || !healthChecked}>{coinGeckoReady ? walletLoading ? "INVESTIGATING…" : "TRACE WALLET" : pumpFunHistoryLoading ? "CHECKING…" : "CHECK PUMPFUN HISTORY"}</button>
           </div>
-          <div className="form-foot"><span>Balances · trades · transfers · PnL</span><span>CoinGecko-exclusive</span><span>Independent of token sampling</span></div>
-          {!coinGeckoReady && <p className="muted">Wallet balances, transfers and full wallet trade history require a CoinGecko Demo or Pro API key. Public keyless mode supports limited token/pool investigations only.</p>}
+          {coinGeckoReady
+            ? <div className="form-foot"><span>Balances · trades · transfers · PnL</span><span>CoinGecko primary source</span><span>Independent of token sampling</span></div>
+            : <p className="muted">Full wallet balances, transfers and trade history require a CoinGecko API key. Public Pump.fun profile, creator-launch history and first-SOL funding-path checks are available here without a key or paid fallback.</p>}
         </form>}
         {walletError && <div className="error-banner" role="alert">{walletError}</div>}
+        {!coinGeckoReady && pumpFunHistoryError && <div className="error-banner" role="alert">{pumpFunHistoryError}</div>}
+        {!coinGeckoReady && pumpFunHistoryLoading && <div className="loading-line"><span /> Retrieving public Pump.fun wallet and creator history…</div>}
+        {!coinGeckoReady && pumpFunHistory && <article className="panel evidence-dossier">
+          <div className="panel-heading"><h3>Public Pump.fun wallet history</h3><span>Provider observations · not a fraud verdict</span></div>
+          <div className="detail-row"><span>Wallet</span><b>{shorten(pumpFunHistory.walletProfile.address)}</b></div>
+          <div className="detail-row"><span>Wallet profile status</span><b>{pumpFunHistory.walletProfile.status.replaceAll("_", " ")}</b></div>
+          {pumpFunHistory.walletProfile.status === "available" && <div className="metric-grid two">
+            <article className="metric-card"><p className="micro-label">ACTIVITY CLASS</p><strong>{pumpFunHistory.walletProfile.walletClass ?? "Unclassified"}</strong><p>{pumpFunHistory.walletProfile.why ?? "No provider explanation was returned."}</p></article>
+            <article className="metric-card"><p className="micro-label">PUMPFUN NET SOL</p><strong>{pumpFunHistory.walletProfile.pnlSol == null ? "—" : pumpFunHistory.walletProfile.pnlSol.toFixed(2) + " SOL"}</strong><p>{pumpFunHistory.walletProfile.putInSol == null || pumpFunHistory.walletProfile.tookOutSol == null ? "Flow totals unavailable." : "In " + pumpFunHistory.walletProfile.putInSol.toFixed(2) + " SOL · out " + pumpFunHistory.walletProfile.tookOutSol.toFixed(2) + " SOL"}</p></article>
+            <article className="metric-card"><p className="micro-label">COINS TRADED</p><strong>{pumpFunHistory.walletProfile.coins ?? "—"}</strong><p>{pumpFunHistory.walletProfile.firstSeen ? "First seen " + new Date(pumpFunHistory.walletProfile.firstSeen).toLocaleDateString() : "First-seen date unavailable."}</p></article>
+            <article className="metric-card"><p className="micro-label">RECENT ACTIVITY</p><strong>{pumpFunHistory.walletProfile.recent?.tradesPerDay == null ? "—" : pumpFunHistory.walletProfile.recent.tradesPerDay.toFixed(1) + " / day"}</strong><p>{pumpFunHistory.walletProfile.recent ? "Median hold " + (pumpFunHistory.walletProfile.recent.medianHoldSeconds == null ? "unavailable" : Math.round(pumpFunHistory.walletProfile.recent.medianHoldSeconds) + " sec") : "Recent activity sample unavailable."}</p></article>
+          </div>}
+          {pumpFunHistory.walletProfile.message && <p className="muted">{pumpFunHistory.walletProfile.message}</p>}
+          <div className="detail-row"><span>Creator launch record</span><b>{pumpFunHistory.deployerHistory.status.replaceAll("_", " ")}</b></div>
+          {pumpFunHistory.deployerHistory.record && <div className="metric-grid two">
+            <article className="metric-card"><p className="micro-label">LAUNCHES</p><strong>{pumpFunHistory.deployerHistory.record.launches}</strong><p>All-time launches in the provider record.</p></article>
+            <article className="metric-card"><p className="micro-label">GRADUATIONS</p><strong>{pumpFunHistory.deployerHistory.record.graduations}</strong><p>{pumpFunHistory.deployerHistory.record.graduationRate == null ? "Graduation rate unavailable." : (pumpFunHistory.deployerHistory.record.graduationRate * 100).toFixed(1) + "% provider-reported rate"}</p></article>
+          </div>}
+          <div className="detail-row"><span>First-SOL funding walk</span><b>{pumpFunHistory.fundingWalk.status.replaceAll("_", " ")}</b></div>
+          {pumpFunHistory.fundingWalk.answer && <p className="muted">{pumpFunHistory.fundingWalk.answer}</p>}
+          {pumpFunHistory.fundingWalk.hops.length > 0 && <p className="muted">{pumpFunHistory.fundingWalk.hops.length} funding hop(s) observed. Shared-funder and signature details are retained in the full case view when available.</p>}
+          <p className="muted">Source: <a href="https://pumpdata.fun/pump-fun-api" target="_blank" rel="noreferrer">pumpdata.fun public Pump.fun API</a>. Provider classifications are activity descriptions, not intent or rug-participant verdicts. Data coverage may be incomplete.</p>
+        </article>}
         {walletLoading && <div className="loading-line"><span /> Capturing CoinGecko wallet observations…</div>}
       </section>}
 
