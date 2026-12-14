@@ -83,7 +83,7 @@ export interface TokenInvestigationResult {
     priceChangeWindowPoints: number;
     priceChangeWindowStartDate: string | null;
     priceChangeWindowEndDate: string | null;
-    candles: OhlcvPoint[];
+    candles: Array<Pick<OhlcvPoint, "timestamp" | "date" | "close">>;
     pageCount: number;
     historyTruncated: boolean;
     complete: boolean;
@@ -1222,7 +1222,8 @@ export async function investigateToken(
     priceChangeWindowPoints: numeric(ohlcvPagination.priceChangeWindowPoints) ?? 0,
     priceChangeWindowStartDate: text(ohlcvPagination.priceChangeWindowStartDate),
     priceChangeWindowEndDate: text(ohlcvPagination.priceChangeWindowEndDate),
-    candles: ohlcvPoints,
+    // Full OHLCV rows remain in the linked raw observation; the report keeps only chart fields to stay within the bounded report size.
+    candles: ohlcvPoints.map(({ timestamp, date, close }) => ({ timestamp, date, close })),
     pageCount: numeric(ohlcvPagination.pageCount) ?? 0,
     historyTruncated: ohlcvPagination.historyTruncated === true,
     complete: ohlcvCall?.completeness === "complete",
