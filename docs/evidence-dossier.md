@@ -50,6 +50,10 @@ The report includes a SHA-256 digest over the report body. Missing subject addre
 
 No match, no detected pattern, or unavailable data does not establish safety. Bounded provider samples are not lifetime chain history. Associations do not establish common ownership, coordination, intent or causation.
 
+## Example case
+
+See [the real staging evidence case study](evidence-dossier-example.md) for a point-in-time investigation showing observed authority state, a derived market-risk signal, neutral holder relationships and explicit unavailable/partial endpoints. It is intentionally labelled **INSUFFICIENT DATA** rather than forcing a rug verdict.
+
 ## Verification
 
 The report generator has unit tests for evidence/provenance separation, explicit missing-data handling, limitations, related entity references and Markdown table escaping. The UI and report are validated through the repository's standard web tests, typecheck, lint and production build in CI.
