@@ -88,3 +88,14 @@
 
 ## Naming note
 **RugDossier** is the leading working name: one word, memorable, and directly communicates investigation/visibility into rug-risk behaviour. It avoids the odd "rogue police" reading while keeping the rug-pull focus. This is a working product name, not a legal or domain clearance.
+
+
+## 2026-12-14 — Assessment and wallet UX refinement
+
+- Linked-wallet rows now show only the full address, evidence-derived blue/green/red status, and a direct Trace Wallet action. Redundant graph navigation and the wallet graph screen were removed from the Preview UI.
+- The wallet page now presents a plain-language behavior readout derived from the observed priced sell/buy ratio (high sell pressure, sell-heavy activity, buy-heavy activity, or inconclusive sample). Individual metrics use red for risk pressure, green for the lower-pressure direction, and blue for unavailable/inconclusive values. This remains descriptive, not a calibrated wallet safety verdict.
+- Concentration indicators now use red at the watch threshold and green below it; incomplete sender coverage is blue rather than a positive or negative risk label.
+- A high top-five seller share in an incomplete trade sample is no longer silently omitted from the assessment. A preliminary low-confidence finding is allowed only with at least five distinct sellers, ten priced sells, and at least 60% sender coverage. Its evidence coverage is capped and its detail explicitly says the 30-day query or pagination is unverified. Verified samples continue to use the stricter ten-seller/80%-sender-coverage gate.
+- Any positive residual supported risk signal now yields CAUTION even when reassuring observations are also present; HEALTHY still requires affirmative evidence across at least three independent domains and adequate coverage. This avoids converting a real but lower-strength warning into INSUFFICIENT DATA.
+- The token logo uses CoinGecko token-info image metadata where available, with a symbol fallback.
+- CI run 842 passed all validation stages, including API tests, TypeScript, lint and frontend build. Staging bundle publication was skipped. The latest READY Vercel Preview is stale; a fresh Preview build is pending. No Cloudflare staging/production deployment or PR merge occurred.
