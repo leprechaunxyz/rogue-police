@@ -24,7 +24,7 @@ Add an explainable, low-cost wallet-behaviour triage layer without making the pr
 |---|---|---|
 | CoinGecko Onchain API | Wallet trades/transfers/PnL observations | Existing integration; trade/transfer window is 30 days and bounded to ten pages |
 | PumpData | Pump.fun wallet profile, creator history and first-SOL funding path | Existing opt-in free endpoints; Pump.fun-specific and not a wallet-wide rug registry |
-| RugPullRadar / CoinBundleCap | Repeat-deployer histories, rug-event records, flagged-deployer list and statistics | Free API credential configured as a staging-only Worker secret. Public entry point: [RugPullRadar Developers](https://rugpullradar.online/developers); the [About page](https://rugpullradar.online/about) describes JSON API scope and `x-api-key` / Bearer authentication. The [Terms](https://rugpullradar.online/terms) characterize flags as automated estimates that may be wrong and describe correction/retraction/removal; preserve those caveats in UI and exports. Public Terms specify personal/research/journalistic API use with attribution; provider email separately confirms free product use with attribution and requires a separate commercial agreement for paid user features. Exact endpoint paths, response schemas, pagination fields and retraction/update fields still need to be captured from the authenticated developer portal before an adapter is implemented. No scraping workaround is used |
+| Third-party rug/deployer registry feeds | Optional corroboration only; not required by the product | **Not integrated and not a runtime dependency.** No provider API calls, emails, access requests or contract waits are part of the implementation plan. The current wallet engine uses evidence already collected by RugDossier (bounded wallet trades/transfers), a provenance-reviewed static registry schema, the separately labelled OFAC snapshot and historical SolRPDS pool observations. Empty registry results remain unknown, never clean. Any future external dataset must be independently obtainable, license-reviewed and imported as a versioned snapshot with address-level provenance; the investigation engine must continue to work with it absent. |
 | SolRPDS | Historical Solana pool/token liquidity and inactivity behaviour | Public CC BY 4.0 dataset; research/validation only, not wallet-address labels |
 | SolArchive | Historical Solana transactions, accounts and token snapshots in Parquet | Public CC BY 4.0 archive; large offline indexing source, not a low-latency API |
 | SolRugDetector research | 2025 Solana rug-pull token labels and syndicate analysis | Paper reports 117 manually verified tokens, 76,469 candidates, 7,322 profitable addresses and 78 groups; dataset download/schema/terms not independently verified, so not ingested |
@@ -121,3 +121,18 @@ The initial registry is bundled with the Worker and is read-only. No new Worker,
 - Retractions: the provider removes retracted flags from API responses. If RugDossier later persists these records, refresh at least daily and remove/mark absent records as retracted. Current implementation does not persist provider flags in D1.
 - Commercial boundary: free development/testing and free product use with attribution are covered. If provider data is later included in paid user features, terms and any revenue share must be agreed before those features launch. No paid terms have been accepted.
 - The credential email describes a one-month trial; the provider separately states free parts remain free with attribution afterwards. Exact API endpoint paths and response schemas are pending the provider's developer reference.
+
+
+## Independence policy and self-owned intelligence
+
+RugDossier must remain useful without waiting for a private API, a provider response, a paid dataset or a third-party account. Do not send provider emails or make access requests as part of engineering work. Do not add an adapter that is required for an investigation to run.
+
+The first-party intelligence path is:
+
+1. Derive wallet behaviour from the trade and transfer observations already captured in the investigation. Keep the sample window, cursor completeness, pricing coverage and timestamp/sender coverage attached to every signal.
+2. Derive token-cohort review signals from the token trade sample already fetched for the investigation; do not make extra calls just to manufacture a signal.
+3. Use the pinned, license-reviewed SolRPDS historical pool dataset for historical inactivity context, and keep it explicitly separate from wallet identity or fraud labels.
+4. Maintain a versioned, locally auditable evidence registry. Each imported address requires a source URL or immutable source snapshot, retrieval date, license/terms, chain/address validation and an evidence rationale. No record means unknown, not safe.
+5. Where raw on-chain evidence is needed, prefer a bounded, reproducible parser over an opaque provider score. Preserve transaction signatures, slots/timestamps, token mint, direction, amount/decimals and parser version; never infer beneficial ownership from transfer proximity alone.
+
+External sources may be imported later as optional, independently verified evidence, but no source is allowed to become a hard dependency or block release. Current implementation status is the shipped trade-based wallet and token-cohort engines plus the pinned historical pool dataset; raw transaction parsing and a provenance-reviewed address registry expansion remain future engineering work.
