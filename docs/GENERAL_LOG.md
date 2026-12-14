@@ -1481,3 +1481,12 @@ The previous Preview notes above describe an earlier configuration and are super
 - GitHub Actions CI #1101 (`49412239732`) passed on the exact current head: unit tests, typecheck, API Worker bundle, lint and frontend production build succeeded. Staging publish/deploy and bundle-snapshot steps were skipped.
 - A Vercel deployment created through the API was canceled by the project's Ignored Build Step because the requested commit was documentation-only. A subsequent fresh deployment request for the runtime Preview returned HTTP 402 `api-deployments-free-per-day` with a 24-hour retry. The latest READY Vercel deployment predates the branch-scoped API setting and is unsafe for app session/case writes. No Vercel Sandbox, plan upgrade, paid workaround or billing change was used.
 - Live browser acceptance remains outstanding. Do not use the stale Vercel deployment or route writes to canonical staging. PR #8 remains draft/unmerged; no production deployment, canonical staging write, merge or hackathon submission occurred.
+
+
+## Vercel-first demo and submission documentation reconciliation — 14 December 2026
+
+- Corrected `docs/demo-script.md`: browser acceptance and the real demo recording now require a fresh Vercel Preview configured for the isolated API Preview and disposable `rogue-police-preview-db`. The stale READY deployment is explicitly unsafe for session/case writes; Cloudflare Browser Rendering is no longer the primary acceptance route.
+- Updated `docs/hackathon-submission.md` to remove the old Cloudflare Preview as a judge-facing UI link. The isolated API Preview is documented only as the backend target; no verified judge-facing Evidence Dossier URL exists until a fresh Vercel Preview is deployed and accepted.
+- Updated README to distinguish canonical staging (merged PR #6) from PR #8's unaccepted Evidence Dossier. It no longer points judges to the Cloudflare Preview for the newer workflow.
+- CI #1105 (`49413829618`) passed on demo-script commit `886bf8727dbd5cf3bab8aa06d364f5cfd90749bb`: unit tests, typecheck, staging Worker bundle, lint and frontend production build passed; staging publish/deploy and bundle-snapshot steps were skipped. Subsequent README and submission-brief changes are documentation-only.
+- PR #8 remains open, draft and unmerged. Vercel's Hobby deployment API cap remains the blocker; no new deployment, browser acceptance, paid workaround, canonical staging/production mutation, merge or hackathon submission occurred.
