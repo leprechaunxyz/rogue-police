@@ -1575,3 +1575,10 @@ The previous Preview notes above describe an earlier configuration and are super
 - The rebranded Vercel Preview remains READY at `https://tokencasebook.vercel.app`; API health is HTTP 200 with D1 reachable, but the isolated API Preview still lacks `COINGECKO_API_KEY`. No keyless fallback was substituted: current public documentation does not establish that unauthenticated access covers the full Onchain DEX and wallet endpoint set used by this product, so it is not a safe replacement for the configured CoinGecko API credential.
 - SSO protection remains enabled and unauthenticated judge access is not confirmed. Browser acceptance and the real demo recording remain outstanding. PR #8 remains draft/unmerged; no submission or production/canonical-staging change occurred.
 
+## TokenCasebook CI #1141 — 15 December 2026
+
+- CI #1141 (`49420989851`) passed on documentation checkpoint `65ceed624ae89c52360ffa5609e5081c9077d5d2`: unit tests, typecheck, API Worker bundle, lint and frontend production build succeeded; staging publish/deploy and bundle-snapshot steps were skipped.
+- The latest General Log clarification records the exact Cloudflare hierarchy: parent Worker `rogue-police-api-staging`, branch Preview `coinbundlecap-staging-integration`; it is not a separate Worker. The Preview has D1 only and no CoinGecko secret.
+- TokenCasebook Vercel deployment remains READY. API health remains HTTP 200 with D1 reachable and CoinGecko unconfigured. SSO/public access, live browser acceptance and demo recording remain outstanding.
+- PR #8 remains draft/unmerged. No production/canonical-staging change, secret-value access, billing change, merge or hackathon submission occurred.
+
