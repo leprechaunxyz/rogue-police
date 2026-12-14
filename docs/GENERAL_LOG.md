@@ -1463,3 +1463,10 @@ The previous Preview notes above describe an earlier configuration and are super
 - Documentation synchronization commit `94acf54c6dbe087937306d293fbac4df098b50ca` updated `docs/hackathon-submission.md` to distinguish CI #1092's earlier application/docs head from CI #1095's checkpoint. CI #1096 (`49409591686`) passed on that docs-only head with unit tests, typecheck, API Worker bundle, lint and frontend production build successful; staging publish/deploy and bundle-snapshot steps were skipped.
 - Follow-up documentation commits `f977ced115b5c5274ad32a20ca7475ab371cbb27` (README) and `092b3b797b37e009e2b45b30d2abf6decfde6295` (submission brief) synchronize the CI record and correct the historical-head wording. CI #1097 (`49409836944`) was running on the latter head at the time of this entry.
 - No application source changed after the isolated Preview runtime builds on `b8a86ea372d97c749bbb5fb6de756fdfc4514528`. PR #8 remains draft/unmerged. No canonical staging or production deployment, merge, paid service, provider outreach or hackathon submission occurred.
+
+
+## 2026-12-14 — follow-up documentation CI status
+
+- CI #1097 (`49409836944`) completed successfully on submission-brief docs commit `092b3b797b37e009e2b45b30d2abf6decfde6295`; unit tests, typecheck, API Worker bundle, lint and frontend production build passed. Staging publish/deploy and bundle-snapshot steps were skipped.
+- Corrected one remaining phrase in `docs/hackathon-submission.md`: CI #1095 is now described as passing on the PR #8 head at that checkpoint, not as the current head. This is a wording-only correction.
+- CI #1098 (`49409938306`) is running on the preceding General Log commit `2ed6f7445554db9acd31d0b6e16ef21f6e31facd`; the correction above will trigger another docs-only CI run.
