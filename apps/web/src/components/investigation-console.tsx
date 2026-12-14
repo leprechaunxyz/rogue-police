@@ -1250,6 +1250,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
                     const y = 218 + Math.sin(angle) * orbit * 0.68;
                     const size = Math.min(18, 7 + Math.log2(edge.transferCount + 1) * 2);
                     return <g key={edge.counterparty}>
+                      <line x1="360" y1="218" x2={x} y2={y} stroke="#777fa8" strokeWidth={Math.min(2, 0.75 + Math.log2(edge.transferCount + 1) * 0.25)} opacity=".72" />
                       <circle cx={x} cy={y} r={size + 7} fill="#a8b7ff" opacity=".08" />
                       <circle cx={x} cy={y} r={size} fill="#a8b7ff" stroke="#e6e9ff" strokeWidth="1.5" />
                       <text x={x} y={y + size + 16} textAnchor="middle" fill="#f5f5f5" fontSize="10">{shorten(edge.counterparty)}</text>
