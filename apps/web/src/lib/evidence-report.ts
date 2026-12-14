@@ -28,7 +28,7 @@ function rawText(value: unknown, fallback = "Not recorded"): string {
 
 function text(value: unknown, fallback = "Not recorded"): string {
   const raw = rawText(value, fallback);
-  const markdownSpecial = new Set(["\\", String.fromCharCode(96), "*", "_", "{", "}", "[", "]", "(", ")", "#", "+", "-", ".", "!", "~"]);
+  const markdownSpecial = new Set(["\\", String.fromCharCode(96), "*", "_", "{", "}", "[", "]", "(", ")", "#", "+", "!", "~"]);
   let safe = "";
   for (const character of raw) {
     if (character === "<") safe += "&lt;";
@@ -137,7 +137,7 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
   const observationRows = observations.map((item) => {
     const pagination = asRecord(item.pagination);
     const paginationSummary = Object.keys(pagination).length
-      ? Object.entries(pagination).slice(0, 8).map(([key, value]) => `${key}=${String(value)}`).join("; ")
+      ? Object.entries(pagination).slice(0, 8).map(([key, value]) => `${text(key)}=${text(value)}`).join("; ")
       : "No pagination metadata";
     return `| ${escapeTable(text(item.provider, "Provider not recorded"))} | ${escapeTable(text(item.endpoint))} | ${escapeTable(text(item.completeness, "unknown"))} | ${escapeTable(rawText(item.event_at))} | ${escapeTable(rawText(item.retrieved_at))} | ${escapeTable(paginationSummary)} |`;
   });
