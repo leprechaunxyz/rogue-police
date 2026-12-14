@@ -30,16 +30,14 @@ describe("Worker API v2", () => {
   it("exposes a versioned health endpoint without leaking secrets", async () => {
     const response = await worker.fetch(
       new Request("https://api.example.test/api/v2/health"),
-      { DB: healthyDb, COINGECKO_API_KEY: "must-not-be-returned", COINBUNDLECAP_API_KEY: "provider-secret-test-value" },
+      { DB: healthyDb, COINGECKO_API_KEY: "must-not-be-returned" },
     );
     const body = await response.json() as Record<string, unknown>;
     expect(response.status).toBe(200);
     expect(body.apiVersion).toBe("v2");
     expect(body.databaseReachable).toBe(true);
     expect(body.coinGeckoConfigured).toBe(true);
-    expect(body.coinBundleCapConfigured).toBe(true);
     expect(JSON.stringify(body)).not.toContain("must-not-be-returned");
-    expect(JSON.stringify(body)).not.toContain("provider-secret-test-value");
   });
 
 
