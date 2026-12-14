@@ -207,6 +207,14 @@ const METHODOLOGY_CONFIGURATION = {
     top10RiskAtOrAbovePercent: 60,
     top10ReassuringAtOrBelowPercent: 20,
     sourceQuality: "CoinGecko holder distribution is beta and includes exchange and treasury wallets.",
+    transactionSenders: {
+      topFiveSellerWatchAtOrAboveShare: 0.6,
+      topFiveSellerRiskAtOrAboveShare: 0.8,
+      minimumDistinctSellers: 10,
+      minimumSenderCoverage: 0.8,
+      requiresVerifiedThirtyDayWindow: true,
+      sourceQuality: "CoinGecko priced trades and sender addresses; a bounded sample, not beneficial ownership or proof of coordination.",
+    },
   },
   liquidity: {
     riskBelowLiquidityToMarketCapRatio: 0.01,
@@ -1419,6 +1427,35 @@ export async function investigateToken(
       counterEvidenceIndexes: [],
     });
   };
+
+  // Concentrated selling is a provisional market-activity risk indicator only when
+  // the full requested trade window and sender pagination are verified, sender
+  // coverage is high, and at least ten distinct sellers are represented.
+  const sellerConcentration = METHODOLOGY_CONFIGURATION.concentration.transactionSenders;
+  if (
+    tradeWindowVerified &&
+    tradePaginationComplete &&
+    senderCoverage >= sellerConcentration.minimumSenderCoverage &&
+    sellersByVolume.length >= sellerConcentration.minimumDistinctSellers &&
+    topFiveSellerShare !== null &&
+    topFiveSellerShare >= sellerConcentration.topFiveSellerWatchAtOrAboveShare
+  ) {
+    const highConcentration = topFiveSellerShare >= sellerConcentration.topFiveSellerRiskAtOrAboveShare;
+    addEvidence(
+      finding(
+        "top-five-seller-concentration",
+        "market_activity",
+        "top-five-seller-share",
+        highConcentration ? 65 : 45,
+        0.8,
+        senderCoverage,
+        "risk",
+      ),
+      highConcentration ? "High observed seller concentration" : "Elevated observed seller concentration",
+      `The five largest observed transaction senders account for ${(topFiveSellerShare * 100).toFixed(1)}% of priced sell volume across ${sellersByVolume.length} distinct sellers in a verified 30-day trade sample. This is a concentration warning, not proof of common ownership, coordination, manipulation or intent.`,
+      "trades",
+    );
+  }
 
   // Severe price deterioration is a market-risk finding in its own right.
   // It remains useful when trade history is sparse; it does not establish a rug pull.
