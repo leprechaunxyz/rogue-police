@@ -12,7 +12,7 @@
 - **Matching isolated API Preview:** https://coinbundlecap-staging-integration-rogue-police-api-staging.leprechaunxyz.workers.dev
 - **Demo video:** Not recorded or published yet. The [2:50-minute recording script](demo-script.md) is ready.
 
-The canonical staging application contains the merged PR #6 release, including token and wallet investigations and historical-wallet intelligence. The newer Evidence Dossier, Markdown report export and related UI are on draft PR #8. Both PR #8 Cloudflare Preview builds succeeded, and the Preview web worker routes to its own API Preview and disposable D1 database. A live browser acceptance pass of that Preview remains outstanding; build success is not represented as browser verification. PR #8 remains open and draft, and has not been promoted to canonical staging.
+The canonical staging application contains the merged PR #6 release, including token and wallet investigations and historical-wallet intelligence. The newer Evidence Dossier, Markdown report export and related UI are on draft PR #8. The PR #8 API Preview rebuild after provider-registry cleanup succeeded. The latest Web Preview rebuild is still running; the prior Web Preview build on the current application-code commit succeeded. The Preview web worker routes to its own API Preview and disposable D1 database. A live browser acceptance pass remains outstanding; build success is not represented as browser verification. PR #8 remains open and draft, and has not been promoted to canonical staging.
 
 ## Short description
 
@@ -99,8 +99,8 @@ A live browser smoke test of the current PR #8 Preview remains outstanding. Requ
 - [x] Real dated staging case study with source and coverage limitations.
 - [x] Demo script under three minutes.
 - [x] PR #6 merged and its historical-wallet-intelligence release deployed to canonical staging.
-- [x] PR #8 Evidence Dossier implementation and isolated Cloudflare Preview builds completed.
-- [x] CI #1072 passed after provider-scaffolding removal (application-code commit noted above; subsequent documentation-only changes).
+- [x] PR #8 Evidence Dossier implementation; API Preview rebuild succeeded and prior Web Preview build succeeded on the current application-code commit. Latest Web Preview rebuild remains in progress.
+- [x] CI #1077 passed on the latest PR head after provider registry cleanup (unit tests, typecheck, API Worker bundle, lint and frontend production build; staging publish/bundle snapshot skipped).
 - [ ] Live browser acceptance of current PR #8 Preview and all dossier/export scenarios.
 - [ ] PR #8 release review and explicit approval before merge or canonical staging promotion.
 - [ ] Record and publish a real application demo video (maximum three minutes), viewable by anyone with the link.
