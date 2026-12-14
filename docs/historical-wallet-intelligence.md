@@ -106,7 +106,7 @@ The initial registry is bundled with the Worker and is read-only. No new Worker,
 
 ## Validation checkpoint — 2026-12-14
 
-- GitHub Actions CI run #1072 passed after provider-scaffolding removal; CI #1076 passed on the subsequent documentation-updated head. CI #1077 (`49402544622`) passed on the current PR head after removal of the stale provider registry entry: unit tests, typecheck, API Worker bundle, lint and frontend production build. Staging publish/bundle-snapshot steps were skipped.
+- GitHub Actions CI run #1072 passed after provider-scaffolding removal; CI #1076 passed on the subsequent documentation-updated head. CI #1077 (`49402544622`) passed on code-complete commit `ea77a6a1d80f5b513d3a1fb0ed90d9a7d3b8de6d` after removal of the stale provider registry entry: unit tests, typecheck, API Worker bundle, lint and frontend production build. Subsequent PR head changes were documentation-only. Staging publish/bundle-snapshot steps were skipped.
 - PR #8 Cloudflare API Preview build `9858930e-40a6-4713-90c9-6f64806d99e6` succeeded on cleanup commit `c81bcec81320028f5f65154cc6b181958b9ea8d8` and deployed to the existing Preview URL.
 - PR #8 Web Preview build `fcdf4109-6a9d-4ea5-9e6a-3bff2f1b6680` succeeded on cleanup commit `c81bcec81320028f5f65154cc6b181958b9ea8d8`; the API Preview build `9858930e-40a6-4713-90c9-6f64806d99e6` also succeeded on that commit. The Web Preview points to the matching API Preview, not canonical staging.
 - The API Preview binds the isolated `rogue-police-preview-db` database (`552ecff0-0fe1-4170-9185-dec4bbb135de`), separate from canonical staging and production D1.
