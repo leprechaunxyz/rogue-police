@@ -1636,7 +1636,22 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
     try {
       const response = await request("/api/v2/investigations/" + encodeURIComponent(investigationId));
       const caseFile = response.result as V2Case;
-      const report = buildEvidenceReportMarkdown(caseFile);
+      const supplemental = {
+        ...(walletResult?.investigationId === investigationId ? {
+          wallet: walletResult.wallet,
+          walletBehavioralDna: walletResult.behavioralDna,
+          walletIntelligence: walletResult.walletIntelligence,
+          historicalPoolMatches: visibleSolrpdsMatches,
+        } : {}),
+        ...(result?.investigationId === investigationId ? {
+          token: {
+            activity: result.activity,
+            marketHistory: result.marketHistory,
+            walletCohortIntelligence: result.walletCohortIntelligence,
+          },
+        } : {}),
+      };
+      const report = buildEvidenceReportMarkdown({ ...caseFile, supplemental });
       const digest = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(report));
       const sha256 = Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
       const document = report + "\n---\nIntegrity: SHA-256\nDigest: " + sha256 + "\nScope: digest covers the report content above this integrity footer.\n";
