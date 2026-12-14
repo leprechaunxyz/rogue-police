@@ -24,7 +24,7 @@ function fakeDatabase() {
     prepare: vi.fn(() => statement),
     batch,
   } as unknown as D1Database;
-  return { db, batch };
+  return { db, batch, statement };
 }
 
 function holderChartPayload(points = 30, startCount = 5000, dailyChange = 5) {
@@ -425,7 +425,7 @@ describe("investigateToken", () => {
   });
 
   it("paginates token OHLCV backwards and retains the full available series", async () => {
-    const { db } = fakeDatabase();
+    const { db, statement } = fakeDatabase();
     const client = healthyClient();
     const firstPage = ohlcvPayload(30, Date.UTC(2026, 10, 12));
     const secondPage = ohlcvPayload(30, Date.UTC(2026, 4, 12));
@@ -454,6 +454,12 @@ describe("investigateToken", () => {
     expect(result.marketHistory.complete).toBe(true);
     expect(result.marketHistory.historyTruncated).toBe(false);
     expect(result.marketHistory.candles).toHaveLength(60);
+    const recordedEndpoints = statement.bind.mock.calls
+      .map((call) => call[4])
+      .filter((value): value is string => typeof value === "string" && value.includes("/ohlcv/day"));
+    expect(recordedEndpoints).toContain(
+      `/onchain/networks/solana/tokens/${MINT}/ohlcv/day?aggregate=1&limit=183&currency=usd&include_empty_intervals=true`,
+    );
     expect(client.getPoolOhlcv).not.toHaveBeenCalled();
   });
 
