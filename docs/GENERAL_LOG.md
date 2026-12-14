@@ -1374,3 +1374,13 @@ The previous Preview notes above describe an earlier configuration and are super
 - Latest PR #8 head: `71a87a70ad2bac45cc458d694ecc6eb9193f46b4`. The latest runtime-source commit remains `c813d62a39dda54824dd2acc9ae9bf04a58be5c7`; later differences are the Preview-only web API target and documentation. CI #1062 passed after the Preview routing change; subsequent changes are documentation-only.
 - Provider API endpoint/schema request was followed up by email; no reply received yet. No adapter is implemented or claimed.
 - Actual demo recording remains outstanding. The evidence-case-study PDF layout correction could not be completed due to a file-generation tool rate limit. No production deployment, canonical staging/production D1 write, merge, paid purchase or hackathon submission occurred.
+
+
+## 2026-12-14 — PR #8 preview and CI reconciliation
+
+- Verified GitHub Actions CI #1076 on current PR #8 head `2d861f25414d18d0414d58ebf0c086efeab7d054`: unit tests, typecheck, API Worker bundle, lint and frontend production build all passed; staging publish and bundle snapshot were skipped.
+- Read-only Cloudflare Builds API check confirmed the PR #8 branch Preview has successful API build `7bba0081-ca9e-47c0-ade3-e6df71d804e7` and Web build `1ae5aa5e-1ebc-4b1d-add2-16a5533a8635`, both on application-code commit `815e272fd0fb0dc6fcfcc26c2e731711903fe920`. The current PR head has later documentation-only commits; CI #1076 passed on that head.
+- Reconciled stale provider metadata: removed the unused RugPullRadar source row from the local wallet-risk registry. No CoinBundleCap/RugPullRadar adapter, credential, external API contract or outreach is retained.
+- Corrected README deployment wording to identify Cloudflare branch Preview, not Vercel, as the isolated Preview environment.
+- Browser acceptance remains outstanding. The first browser load creates a session row in disposable Preview D1; no Preview D1 write was made because explicit approval for even disposable Preview writes has not been given.
+- PR #8 remains open/draft/unmerged. No canonical staging promotion, production deployment, merge or hackathon submission occurred.
