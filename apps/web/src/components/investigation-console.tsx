@@ -1642,6 +1642,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           walletBehavioralDna: walletResult.behavioralDna,
           walletIntelligence: walletResult.walletIntelligence,
           historicalPoolMatches: visibleSolrpdsMatches,
+          pumpFunHistory,
         } : {}),
         ...(result?.investigationId === investigationId ? {
           token: {
@@ -1649,6 +1650,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
             marketHistory: result.marketHistory,
             walletCohortIntelligence: result.walletCohortIntelligence,
           },
+          secondaryMarket,
         } : {}),
       };
       const report = buildEvidenceReportMarkdown({ ...caseFile, supplemental });
