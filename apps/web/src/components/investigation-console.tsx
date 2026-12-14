@@ -897,6 +897,24 @@ function v2WalletCaseDisplay(data: V2Case): WalletInvestigation {
       },
       interpretation: String(behavioralDnaRecord.interpretation ?? "Behavioural fingerprint was not captured in this historical case; no identity or intent inference is available."),
     },
+    walletIntelligence: report.walletIntelligence && typeof report.walletIntelligence === "object"
+      ? report.walletIntelligence as unknown as WalletInvestigation["walletIntelligence"]
+      : {
+          status: "insufficient_history",
+          label: "Historical intelligence unavailable for this saved case",
+          signals: [],
+          registryMatches: [],
+          coverage: {
+            activityWindowDays: asNumber(provider.activityWindowDays) ?? 30,
+            activityPaginationComplete: provider.paginationComplete === true,
+            pricedTradeCoverage: asNumber(behavior.pricedTradeCoverage) ?? 0,
+            observedTrades: asNumber(wallet.observedTradeCount) ?? 0,
+            observedTokens: asNumber(behavior.uniqueTradedTokens) ?? 0,
+            fullChainHistory: false,
+            registryCoverage: "partial",
+          },
+          interpretation: "This saved case predates the historical intelligence layer. No clean-wallet conclusion can be inferred.",
+        },
     assessment: {
       verdict: String(assessment.verdict ?? "INSUFFICIENT DATA"),
       confidence: String(assessment.confidence ?? "insufficient"),
