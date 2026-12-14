@@ -90,7 +90,7 @@ export class CoinGeckoClient {
 
   private async get<T>(path: string): Promise<T> {
     if (!path.startsWith("/onchain/") || path.includes("..")) {
-      throw new CoinGeckoError("Unsupported CoinGecko API path.", 400);
+      throw new CoinGeckoError("Only approved CoinGecko Onchain endpoints are allowed.", 400);
     }
     if (this.mode === "keyless" && !this.isKeylessPath(path)) {
       throw new CoinGeckoError(
