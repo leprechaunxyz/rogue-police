@@ -1,3 +1,11 @@
+### Latest PR #8 validation — 14 December 2026, 22:20 UTC
+
+- PR #8 remains open, draft and unmerged at head `036e3bdf20fc19b00097b1bb90c33bbeeea8eb1e`.
+- CI #1089 (`49405987508`) passed on that exact head: unit tests, typecheck, API Worker bundle, lint and frontend production build succeeded. Staging publish/deploy and bundle-snapshot steps were skipped.
+- The isolated Preview D1 schema is now prepared: `api_rate_limits` and `browser_sessions` were applied only to `rogue-police-preview-db`; verification confirmed those tables and the investigations/observations tables have zero rows.
+- Browser acceptance remains outstanding because the previously reported Browser Rendering HTTP 429 retry window has not elapsed. No browser session or case was created. Wait for the retry window before attempting browser automation.
+- No merge, canonical staging/production deployment, paid service or submission occurred.
+
 ### PR #8 CI #1088 passed — 2026-12-14
 
 - Exact PR head `756476bc9bca8a46dd6b4d536f668f67ac4f1606`; CI run `49405683448` (#1088) completed successfully.
