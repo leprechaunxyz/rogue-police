@@ -123,9 +123,9 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
   const pumpFunFundingWalk = asRecord(pumpFunHistory.fundingWalk);
   const secondaryMarket = asRecord(supplemental.secondaryMarket);
   const tokenSupplement = asRecord(supplemental.token ?? (Object.keys(asRecord(supplemental.activity)).length ? supplemental : {}));
-  const tokenActivity = asRecord(tokenSupplement.activity);
-  const tokenMarketHistory = asRecord(tokenSupplement.marketHistory);
-  const cohort = asRecord(tokenSupplement.walletCohortIntelligence);
+  const tokenActivity = asRecord(supplemental.activity ?? tokenSupplement.activity);
+  const tokenMarketHistory = asRecord(supplemental.marketHistory ?? tokenSupplement.marketHistory);
+  const cohort = asRecord(supplemental.walletCohortIntelligence ?? tokenSupplement.walletCohortIntelligence);
   const cohortSignals = asArray(cohort.signals).map(asRecord);
   const supplementalRows: string[] = [];
   if (Object.keys(wallet).length || Object.keys(walletIntelligence).length) {
