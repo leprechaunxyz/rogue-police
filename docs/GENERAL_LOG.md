@@ -1296,3 +1296,15 @@ For each substantive work session, record:
 - CI run 938 reached the API unit tests and exposed a bad test fixture: one missing token address out of ten still leaves 90% token-address coverage, which correctly passes the configured >=80% threshold. The test incorrectly expected that sample to be insufficient.
 - Corrected the fixture to omit three of ten token addresses (70% coverage), so it now tests the intended below-threshold condition rather than contradicting the rule.
 - No production logic was relaxed. The earlier test results in run 938 were 144 passing / 1 failing; rerun is required on the corrected head.
+
+
+## Historical wallet intelligence coverage gates and final CI — 2026-12-14
+
+- Wallet-level negative results now require at least 10 observed trades, complete trade/transfer pagination, and >=80% priced-trade, token-address and timestamp coverage. Token-cohort negative results additionally require >=80% sender and timestamp coverage. Positive review signals may still be emitted from partial samples, but the UI exposes the coverage and warnings.
+- The wallet interval is named as the first observed buy-to-sell interval, not a lot-level holding period; the provider sample does not contain lot matching.
+- Added explicit UI mapping for token timestamp coverage and regression tests for sparse token-address, sender and timestamp samples. The missing-token fixture was corrected to 70% coverage so it tests below the 80% threshold.
+- GitHub Actions CI run #944 (run ID `49347944668`) passed on exact PR #6 head `209acc99342d31b73aa838c10b378135e93c1a80`: unit tests, TypeScript typecheck, API Worker dry-run bundle, lint and frontend production build. Staging publication and bundle-commit steps were skipped.
+- An isolated Cloudflare web Preview was built at `https://historical-wallet-intelligence-rogue-police-web-staging.leprechaunxyz.workers.dev`; its API URL still targets canonical staging. It is not an isolated API/D1 preview, so no investigation requests were sent through it.
+- Vercel Preview remains blocked by the Hobby daily deployment rate limit. No end-to-end runtime validation of PR #6 is claimed.
+- The hackathon submission checklist still lacks the public demo video. No submission has been made on the user's behalf.
+- PR #6 remains open, draft and unmerged; PR #5 remains unchanged at `6623f7305eb450c9667f8a719e0345f4dedebfb5`, open, draft and unmerged. No canonical staging/production deployment, D1 mutation, paid source, secret configuration, billing change or merge occurred.
