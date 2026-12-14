@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { fetchPumpFunDeployerHistory, fetchPumpFunWalletProfile } from "./pumpdata";
+import { fetchPumpFunDeployerHistory, fetchPumpFunFundingWalk, fetchPumpFunWalletProfile } from "./pumpdata";
 
 const ADDRESS = "11111111111111111111111111111111";
 
@@ -125,6 +125,61 @@ describe("fetchPumpFunDeployerHistory", () => {
 
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(fetchImpl.mock.calls[0]?.[0]).toBe("https://pumpdata.fun/free/wallets");
+    expect(result.status).toBe("rate_limited");
+    expect(result.message).toContain("No paid fallback");
+  });
+
+  it("maps a completed first-SOL funding walk and shared-funder observations", async () => {
+    const fetchImpl = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      expect(init?.method).toBe("POST");
+      return new Response(JSON.stringify({
+        address: ADDRESS,
+        state: "done",
+        answer: "First SOL came from a source wallet.",
+        hops: [{
+          wallet: ADDRESS,
+          funder: "11111111111111111111111111111112",
+          amount_sol: 1.25,
+          method: "transfer",
+          at: "2026-12-01T00:00:00Z",
+          slot: 123,
+          signature: "signature123",
+        }],
+        stop: { reason: "busy", why: "Reached a high-activity wallet." },
+        shared_funders: [{
+          funder: "11111111111111111111111111111112",
+          also_funded_first: ["11111111111111111111111111111113"],
+          sample: ["11111111111111111111111111111113"],
+          walks_through: [],
+        }],
+        walked_at: "2026-12-14T00:00:00Z",
+      }), { status: 200 });
+    });
+    const result = await fetchPumpFunFundingWalk(ADDRESS, fetchImpl as unknown as typeof fetch);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(fetchImpl.mock.calls[0]?.[0]).toBe(`https://pumpdata.fun/wallet/${ADDRESS}/funding`);
+    expect(result.status).toBe("available");
+    expect(result.hops[0]?.method).toBe("transfer");
+    expect(result.hops[0]?.amountSol).toBe(1.25);
+    expect(result.sharedFunders[0]?.alsoFundedFirst).toHaveLength(1);
+    expect(result.walkedAt).toBe("2026-12-14T00:00:00Z");
+  });
+
+  it("surfaces queued funding walks without inventing a completed chain", async () => {
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({
+      state: "running",
+      position: 1,
+    }), { status: 202 }));
+    const result = await fetchPumpFunFundingWalk(ADDRESS, fetchImpl as unknown as typeof fetch);
+    expect(result.status).toBe("queued");
+    expect(result.hops).toEqual([]);
+    expect(result.message).toContain("processing");
+  });
+
+  it("never attempts a paid funding lookup after a free-limit response", async () => {
+    const fetchImpl = vi.fn(async () => new Response("{}", { status: 429 }));
+    const result = await fetchPumpFunFundingWalk(ADDRESS, fetchImpl as unknown as typeof fetch);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(result.status).toBe("rate_limited");
     expect(result.message).toContain("No paid fallback");
   });
