@@ -8,7 +8,7 @@
       "url": "https://rugpullradar.online",
       "kind": "repeat-deployer-patterns",
       "access": "provider-api-key",
-      "status": "awaiting-free-trial-key",
+      "status": "credentials-configured-staging-only-endpoint-integration-pending",
       "refreshHours": 24,
       "retractionPolicy": "Remove or mark a record retracted when it disappears from the provider response.",
       "displayPolicy": "Preserve the provider's exact pattern and confirmed/likely status; include retrieval time, source link and automated/may-be-wrong caveat."
