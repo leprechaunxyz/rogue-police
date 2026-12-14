@@ -42,9 +42,25 @@ Solana is the target network, not a cosmetic label. The product validates native
 
 The public staging workflow has successfully investigated and persisted the supplied Solana mint 8VLwJvZyp8pXQtHazQXXYx4U6doBpz3hrvTi9FHDTki5. The verified browser report included a -65.32% close-to-close change across two daily OHLCV candles, 99.99% of supply across the ten highest-ranked holder records in an eleven-record sample, a supported-pool liquidity-removal observation, and CoinGecko-reported revoked mint and freeze authorities. The CoinGecko trade request timed out with HTTP 408, so the UI marks trade activity and sender concentration unavailable. The verdict remained INSUFFICIENT DATA; observed risk findings remained visible. Two candles are not a verified 30-day history, holder concentration is not proof of collusion, and a liquidity event does not establish intent.
 
+## Vercel Preview acceptance — 14 December 2026
+
+The current interactive branch Preview is [RugDossier on Vercel](https://rogue-police-k4x2p04xq-leprechaunxyz-3113.vercel.app) (deployment `dpl_6jEjfJiViktFLi66uVDVrFGs1HMW`, source commit `4bc1dd07996ce1a77430fb79e16084e49c33b7c4`, READY). Vercel deployment protection is enabled; the submission/review link must include the temporary share token supplied separately.
+
+Authenticated browser acceptance on this Preview confirmed:
+
+- Session bootstrap returned HTTP 200 and set `rp_session` with `HttpOnly; Secure; SameSite=Lax`.
+- The API health route returned HTTP 200 with the Cloudflare staging database reachable and CoinGecko configured.
+- A fresh Wrapped SOL mint investigation returned live CoinGecko data, persisted a partial case, and correctly returned `INSUFFICIENT DATA` rather than inferring a healthy verdict from incomplete evidence. The bounded holder, pool, trade and OHLCV samples expose their coverage/truncation limits.
+- The saved token case reopened in the UI. **Export Evidence JSON** downloaded a 4.37 MB `rogue-police.case-export.v1` document with a SHA-256 integrity record.
+- A live wallet investigation returned CoinGecko balance, trade, transfer and PnL observations with explicit page-limit/partial-history caveats. The Helius graph route returned a real transfer and counterparty, and the UI rendered the SVG wallet graph with complete pagination for that returned sample.
+- The Vercel same-origin market-snapshot route is now present. DEX Screener returned HTTP 429 during the live run; the UI reports the secondary snapshot as unavailable and does not substitute it into CoinGecko scoring.
+- Mobile viewport testing at 390 px showed no horizontal overflow and no uncaught JavaScript errors.
+
+The Preview frontend proxies to the existing canonical Cloudflare staging API. The PR API source itself has not been deployed to canonical staging; no production deployment or promotion was performed. The temporary Vercel share link expires, so regenerate it for a later review window.
+
 ## Run it
 
-Open the [live application](https://rogue-police-web-staging.leprechaunxyz.workers.dev), paste any Solana mint address and click **Investigate**, inspect the evidence and limitations, then reopen the saved case and export the evidence JSON. See [README setup instructions](../README.md) for local development.
+Open the [current interactive Preview](https://rogue-police-k4x2p04xq-leprechaunxyz-3113.vercel.app) using the separately supplied temporary share link, paste any Solana mint address and click **Investigate**, inspect the evidence and limitations, then reopen the saved case and export the evidence JSON. See [README setup instructions](../README.md) for local development.
 
 ## Submission checklist
 
@@ -55,5 +71,6 @@ Open the [live application](https://rogue-police-web-staging.leprechaunxyz.worke
 - [x] Visible CoinGecko API attribution
 - [x] 2:45-minute product walkthrough script
 - [x] Two app visuals in README (full-page live screenshot and a wallet-form detail crop)
-- [ ] Verify a live authenticated Helius transfer-graph request in staging (the Worker secret binding is present; runtime retrieval is not yet verified)
+- [x] Verify a live authenticated Helius transfer-graph request through Vercel Preview (one observed transfer and counterparty; completeness is limited to the returned provider sample)
+- [x] Verify saved token case reopen and SHA-256-protected JSON evidence download in the interactive Preview
 - [ ] Public demo video link (maximum three minutes)
