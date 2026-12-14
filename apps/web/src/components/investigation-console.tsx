@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { deriveRecentOhlcvWindow, extractOhlcvCandles, isTradeWindowCoverageVerified } from "@rogue-police/forensics";
 import { deriveSparseTradeAnnotation } from "../lib/trade-window-annotation";
 import type { FormEvent } from "react";
@@ -876,6 +876,8 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
   const [walletError, setWalletError] = useState("");
   const [walletResult, setWalletResult] = useState<WalletInvestigation | null>(null);
   const [walletGraph, setWalletGraph] = useState<WalletGraph | null>(null);
+  const [walletGraphLoading, setWalletGraphLoading] = useState(false);
+  const tabScrollPositions = useRef<Record<string, number>>({});
   const [walletGraphError, setWalletGraphError] = useState("");
   const [secondaryMarket, setSecondaryMarket] = useState<DexScreenerMarketSnapshot | null>(null);
   const [secondaryMarketLoading, setSecondaryMarketLoading] = useState(false);
@@ -890,6 +892,16 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
   const [sessionReady, setSessionReady] = useState(false);
   const [healthChecked, setHealthChecked] = useState(false);
   const [sessionError, setSessionError] = useState("");
+
+  useEffect(() => {
+    const savePosition = () => { tabScrollPositions.current[activeTab] = window.scrollY; };
+    window.addEventListener("scroll", savePosition, { passive: true });
+    return () => window.removeEventListener("scroll", savePosition);
+  }, [activeTab]);
+
+  useLayoutEffect(() => {
+    window.scrollTo(0, tabScrollPositions.current[activeTab] ?? 0);
+  }, [activeTab]);
 
   const tradeEndpointUnavailable = result?.provider?.unavailableEndpoints.find((item) => item.endpoint.includes("/trades")) ?? null;
   const chartCandles = useMemo(() => {
@@ -1069,6 +1081,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
     setWalletAddress(address);
     setWalletError("");
     setWalletGraphError("");
+    setWalletGraphLoading(v2Available);
     setWalletResult(null);
     setWalletGraph(null);
     setTokenHistory(null);
@@ -1091,10 +1104,15 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         } catch (cause) {
           setWalletGraph(null);
           setWalletGraphError(cause instanceof Error ? cause.message : "Saved wallet connections could not be loaded.");
+        } finally {
+          setWalletGraphLoading(false);
         }
+      } else {
+        setWalletGraphLoading(false);
       }
     } catch (cause) {
       setWalletError(cause instanceof Error ? cause.message : "Wallet investigation failed.");
+      setWalletGraphLoading(false);
     } finally {
       setWalletLoading(false);
     }
@@ -1317,10 +1335,12 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           <div className="limitations"><p className="micro-label">INTERPRETATION RULE</p><p>Wallet PnL, activity counts and transfers are observations, not proof of manipulation. Shared counterparties or timing patterns require corroboration before any coordination claim.</p></div>
         </article>
       </section>}
-      {activeTab === "graph" && walletResult && (walletGraph || walletGraphError) && <section className="results" aria-live="polite">
+      {activeTab === "graph" && walletResult && <section className="results" aria-live="polite">
         <article className="panel evidence-panel">
           <div className="panel-heading"><h3>{walletGraph?.source === "helius" ? "Wallet transfer graph" : "Saved case links"}</h3><span>{walletGraph?.source === "helius" ? `${walletGraph.transferCount} transfers · ${walletGraph.connectionCount} counterparties` : `${walletGraph?.connectionCount ?? 0} saved case connections`}</span></div>
+          {walletGraphLoading && <p className="muted">Retrieving wallet transfers and building the graph…</p>}
           {walletGraphError && <p className="error-banner" role="alert">Wallet investigation completed, but the graph could not be loaded: {walletGraphError}</p>}
+          {!walletGraphLoading && !walletGraph && !walletGraphError && <p className="muted">No graph data is available for this wallet yet.</p>}
           {walletGraph?.source === "helius" && <>
             <p className="muted">Source: Helius Wallet API · on-chain transfer observations · not included in CoinGecko risk scoring. {walletGraph.paginationComplete ? "The returned transfer history is complete for the provider cursor." : "The returned history is bounded; more transfers may exist."}</p>
             {walletGraph.edges.length ? <>
@@ -1386,12 +1406,14 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
 
         <div className="metric-grid">
           <article className="metric-card verdict-card"><p className="micro-label">OVERALL ASSESSMENT</p><strong className={verdictClass}>{result.verdict}</strong><p>{result.verdict_reason}</p></article>
-          <article className="metric-card"><p className="micro-label">COMPOSITE RISK</p><strong>{result.composite_risk_score == null ? "Not scored" : result.composite_risk_score + "/100"}</strong><div className="meter"><span style={{ width: (result.composite_risk_score ?? 0) + "%" }} /></div><p>{result.composite_risk_score == null ? "Insufficient eligible evidence for a reliable score." : "Composite score from eligible evidence; review coverage and caveats below."}</p></article>
-          <article className="metric-card"><p className="micro-label">{result.api_version === "v2" ? "RELATED WALLET LINKS" : "WALLETS EXAMINED"}</p><strong>{result.wallets_examined}</strong><p>{result.api_version === "v2" ? "Observed top-holder relationships; not independent wallet verdicts." : `${result.collapse_candidates} target-token drawdown candidates`}</p></article>
         </div>
         <div className="asset-card">
           <div><p className="micro-label">ASSET UNDER INVESTIGATION</p><h3>{result.token.name} <span>{result.token.symbol}</span></h3><p className="address">{result.token.address}</p></div>
           <div className="asset-price"><strong>{money(result.token.price_usd)}</strong><span>Current observed price</span></div>
+        </div>
+        <div className="metric-grid two report-support-metrics">
+          <article className="metric-card"><p className="micro-label">COMPOSITE RISK</p><strong>{result.composite_risk_score == null ? "Not scored" : result.composite_risk_score + "/100"}</strong><div className="meter"><span style={{ width: (result.composite_risk_score ?? 0) + "%" }} /></div><p>{result.composite_risk_score == null ? "Insufficient eligible evidence for a reliable score." : "Composite score from eligible evidence; review coverage and caveats below."}</p></article>
+          <article className="metric-card"><p className="micro-label">{result.api_version === "v2" ? "RELATED WALLET LINKS" : "WALLETS EXAMINED"}</p><strong>{result.wallets_examined}</strong><p>{result.api_version === "v2" ? "Observed top-holder relationships; not independent wallet verdicts." : `${result.collapse_candidates} target-token drawdown candidates`}</p></article>
         </div>
         {result.api_version === "v2" && (result.provider?.unavailableEndpoints.length ?? 0) > 0 && <article className="panel data-gap-panel">
           <div className="panel-heading"><h3>Data retrieval gaps</h3><span>{result.provider?.unavailableEndpoints.length} endpoint failures</span></div>
@@ -1549,7 +1571,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         <div className="section-heading"><div><p className="eyebrow">PERSISTENT CASE MEMORY</p><h2>Recent investigations</h2></div><button className="refresh-button" onClick={() => void loadHistory()} type="button">REFRESH</button></div>
         <div className="history-panel">{historyLoading ? <p className="muted">Loading investigation history…</p> : history.length ? history.map((item) => <button type="button" className="history-item" key={item.id} onClick={() => void openHistory(item.id)}><span><b>{item.token_name || item.token_symbol || "Unknown token"}</b><code>{shorten(item.token_address)}</code></span><span className="history-right"><b>{item.verdict}</b><small>{new Date(item.created_at).toLocaleString()}</small></span></button>) : <p className="muted">No saved investigations in this browser session yet.</p>}</div>
       </section>}
-      {activeTab === "graph" && !walletResult && <section className="results"><article className="panel"><div className="panel-heading"><h3>Wallet graph</h3><span>No wallet loaded</span></div><p className="muted">Investigate a wallet first. The graph view will show saved relationships associated with that wallet.</p><button type="button" className="refresh-button" onClick={() => setActiveTab("wallet")}>GO TO WALLET INVESTIGATION</button></article></section>}
+      {activeTab === "graph" && !walletResult && <section className="results"><article className="panel"><div className="panel-heading"><h3>Wallet graph</h3><span>{result ? "Token case active" : "No wallet loaded"}</span></div><p className="muted">{result ? `This token case reports ${result.wallets_examined} related wallet links as an aggregate only. The current token API does not return address-level counterparties, so there are no token graph edges to draw here yet. Run a wallet investigation to populate the transfer graph.` : "Investigate a wallet first. The graph view will show saved relationships associated with that wallet."}</p><button type="button" className="refresh-button" onClick={() => setActiveTab("wallet")}>GO TO WALLET INVESTIGATION</button></article></section>}
       <nav className="bottom-tabs" aria-label="Main navigation">
         <button type="button" className={activeTab === "token" ? "active" : ""} onClick={() => setActiveTab("token")}>TOKEN</button>
         <button type="button" className={activeTab === "wallet" ? "active" : ""} onClick={() => setActiveTab("wallet")}>WALLET</button>
