@@ -23,7 +23,7 @@ Add an explainable, low-cost wallet-behaviour triage layer without making the pr
 | PumpData | Pump.fun wallet profile, creator history and first-SOL funding path | Existing opt-in free endpoints; Pump.fun-specific and not a wallet-wide rug registry |
 | RugPullRadar | Repeat-deployer pattern records | Provider accepted the display model and promised a free one-month key; key not present at last verified checkpoint. No scraping workaround is permitted by its terms |
 | SolRPDS | Historical Solana pool/token liquidity and inactivity behaviour | Public CC BY 4.0 dataset; research/validation only, not wallet-address labels |
-| SolArchive | Historical Solana transactions, accounts and token snapshots in Parquet | Public CC BY 4.0 archive; large offline indexing source, not a low-latency API |
+| SolArchive | Historical Solana transactions, accounts and token snapshots in Parquet | Public CC BY 4.0 archive; large offline indexing source, not a low-latency API |\n| SolRugDetector research | 2025 Solana rug-pull token labels and syndicate analysis | Paper reports 117 manually verified tokens, 76,469 candidates, 7,322 profitable addresses and 78 groups; machine-readable wallet-label feed and reuse terms not verified, so not ingested |
 | Crime Wallets community list | Addresses associated with aged-wallet sale listings | 4,816-address community list identified; no repository LICENSE file found, so not imported or redistributed pending permission/licence clarification |
 | AllenHark community list | Pump.fun scammer/launcher labels | Referenced as a daily public source by Wallet Sleuth methodology; original feed URL and licence not independently verified, so not imported |
 | Other community-maintained lists | Supplementary source records | Each candidate must pass licence/terms, provenance, scope and update-cadence review before inclusion |
@@ -37,6 +37,17 @@ Add an explainable, low-cost wallet-behaviour triage layer without making the pr
 - [Crime Wallets](https://github.com/ashantilagos/crimewallets) describes 4,816 addresses found in aged-wallet sale listings. This may be a coordination-risk lead, not proof of rug participation. No LICENSE file was found, so the addresses are not copied or redistributed.
 - [Wallet Sleuth's source methodology](https://walletsleuth.app/docs/methodology/sources) identifies an AllenHark daily Pump.fun scammer/launcher list, but the original feed URL and licence still require verification.
 - No third-party list is treated as a clean/dirty truth set. Imported records must retain exact label semantics, source dates and evidence links.
+
+
+## SolRPDS static index now included in the wallet investigation
+
+- Pinned source: [DeFiLabX/SolRPDS](https://github.com/DeFiLabX/SolRPDS), commit `43416d75d2c82d09c6c6e9221ba730f5c8440211`, CC BY 4.0.
+- Parsed all four published CSVs: 116,304 source rows and 33,358 distinct mint addresses. The compact index retains the 19,293 mints with at least one pool-pair row marked `Inactive`, covering 22,389 inactive pool-pair observations.
+- Static output is split into 16 JSON shards under `apps/web/public/data/solrpds/`; the manifest records attribution, source commit, date window and deterministic FNV-1a shard mapping.
+- Wallet investigations expose the token addresses in the observed CoinGecko trade sample. The browser loads only the required shards and matches those tokens against the SolRPDS index.
+- The UI reports historical inactive-pool exposure with the token, pool, counts and source date. It does **not** classify the wallet as a rugger, blacklist the address, or claim the wallet caused/profited from the pool inactivity.
+- Rebuild command: `node scripts/build-solrpds-token-index.mjs`. It downloads the pinned CC BY 4.0 CSV snapshots and regenerates all shards and the manifest. Regression tests run through `node --test scripts/build-solrpds-token-index.test.mjs` (also included in the root test script).
+- The source window ends 2024-11-01. It is retrospective token/pool context, not a current live feed and not full wallet history.
 
 ## Interpretation rules
 
