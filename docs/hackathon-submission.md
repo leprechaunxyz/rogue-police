@@ -12,7 +12,7 @@
 - **Matching isolated API Preview:** https://coinbundlecap-staging-integration-rogue-police-api-staging.leprechaunxyz.workers.dev
 - **Demo video:** Not recorded or published yet. The [2:50-minute recording script](demo-script.md) is ready.
 
-The canonical staging application contains the merged PR #6 release, including token and wallet investigations and historical-wallet intelligence. The newer Evidence Dossier, Markdown report export and related UI are on draft PR #8. The PR #8 API Preview rebuild after provider-registry cleanup succeeded. The latest Web Preview rebuild is still running; the prior Web Preview build on the current application-code commit succeeded. The Preview web worker routes to its own API Preview and disposable D1 database. A live browser acceptance pass remains outstanding; build success is not represented as browser verification. PR #8 remains open and draft, and has not been promoted to canonical staging.
+The canonical staging application contains the merged PR #6 release, including token and wallet investigations and historical-wallet intelligence. The newer Evidence Dossier, Markdown report export and related UI are on draft PR #8. The PR #8 API and Web Preview rebuilds after provider-registry cleanup both succeeded and updated their existing Preview URLs. The Preview web worker routes to its own API Preview and disposable D1 database. A live browser acceptance pass remains outstanding; build success is not represented as browser verification. PR #8 remains open and draft, and has not been promoted to canonical staging.
 
 ## Short description
 
