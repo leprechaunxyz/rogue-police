@@ -20,7 +20,7 @@ describe("buildEvidenceReportMarkdown", () => {
     expect(report).toContain("INSUFFICIENT DATA");
     expect(report).toContain("Liquidity removal observed");
     expect(report).toContain("Classification: observed");
-    expect(report).toContain("Related wallet: WalletAddress");
+    expect(report).toContain("Related wallet: [WalletAddress](https://solscan.io/account/WalletAddress)");
     expect(report).toContain("Source observation: coingecko /tokens/MintAddress/pools (partial)");
     expect(report).toContain("/tokens/MintAddress/pools");
     expect(report).toContain("pageCount=2; hasMore=true");
