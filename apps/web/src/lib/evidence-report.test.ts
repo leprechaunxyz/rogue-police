@@ -60,7 +60,7 @@ describe("buildEvidenceReportMarkdown", () => {
             walletIntelligence: {
               interpretation: "A review lead, not a verdict.",
               coverage: { registryCoverage: "partial", fullChainHistory: false },
-              signals: [{ label: "Repeated rapid exits", summary: "Observed across three tokens.", threshold: "3 tokens / 10 trades", evidence: [{ tokenAddress: "Mint", buys: 2, sells: 3, firstBuyToSellMinutes: 4 }] }],
+              signals: [{ label: "Repeated rapid exits", summary: "Observed across three tokens.", threshold: "3 tokens / 10 trades", evidence: [{ tokenAddress: "Mint", buys: 2, sells: 3, firstBuyAt: "2026-12-12T10:00:00Z", firstSellAt: "2026-12-12T10:04:00Z", firstBuyToSellMinutes: 4 }] }],
               registryMatches: [],
               sanctionsMatches: [],
               sanctionsEvaluated: true,
@@ -75,7 +75,8 @@ describe("buildEvidenceReportMarkdown", () => {
     expect(report).toContain("Priced-trade coverage: 90%");
     expect(report).toContain("Repeated rapid exits");
     expect(report).toContain("2 buys / 3 sells");
-    expect(report).toContain("first observed buy-to-sell interval 4 minutes");
+    expect(report).toContain("first observed buy 2026-12-12T10:00:00Z; first observed sell 2026-12-12T10:04:00Z");
+    expect(report).toContain("not a lot-matched holding period");
     expect(report).toContain("Snapshot evaluated: 2026-09-13");
     expect(report).toContain("full-chain history: no");
   });
