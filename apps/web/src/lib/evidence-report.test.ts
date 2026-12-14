@@ -79,6 +79,7 @@ describe("buildEvidenceReportMarkdown", () => {
     expect(report).toContain("not a lot-matched holding period");
     expect(report).toContain("Snapshot evaluated: 2026-09-13");
     expect(report).toContain("full-chain history: no");
+    expect(report).not.toContain("### Token activity sample");
   });
 
   it("reads token supplements from the persisted snapshot report", () => {
