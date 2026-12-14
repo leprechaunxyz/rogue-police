@@ -97,6 +97,6 @@ The initial registry is bundled with the Worker and is read-only. No new Worker,
 ## Coverage semantics refinement
 
 - Wallet-level rapid-exit evidence is named as the **first observed buy-to-sell interval**, not a holding period. CoinGecko trade samples do not provide lot-level inventory matching, so the interval must not be presented as a true position holding duration.
-- A wallet sample is only described as having no configured pattern when it contains at least 10 trades, pagination is complete, and priced-trade coverage is at least 80%. Otherwise the result remains insufficient for a negative conclusion.
+- A wallet sample is only described as having no configured pattern when it contains at least 10 trades, pagination is complete, and priced-trade, token-address and timestamp coverage are each at least 80%. Otherwise the result remains insufficient for a negative conclusion.
 - Token-cohort no-pattern results additionally require at least 80% sender coverage and at least 80% timestamp coverage, as well as complete pagination and at least 10 trades. Positive review signals can still be emitted from partial samples, but their coverage caveats remain visible.
-- UI coverage rows expose priced, sender and timestamp coverage so an investigator can distinguish "no pattern crossed the threshold" from "the available sample could not support a meaningful negative result".
+- UI coverage rows expose priced, token-address, sender and timestamp coverage so an investigator can distinguish "no pattern crossed the threshold" from "the available sample could not support a meaningful negative result".
