@@ -52,11 +52,7 @@ No match, no detected pattern, or unavailable data does not establish safety. Bo
 
 ## Example case
 
-See [the real staging evidence case study](evidence-dossier-example.md) for a point-in-time investigation showing observed authority state, a derived market-risk signal, neutral holder relationships and explicit unavailable/partial endpoints. It is intentionally labelled **INSUFFICIENT DATA** rather than forcing a rug verdict.
-
-## Example
-
-See [Evidence Dossier — real staging case example](evidence-dossier-example.md) for a dated, read-only case showing how source observations, derived signals and coverage gaps are presented. It is a historical snapshot, not a current recommendation or a definitive classification.
+See [the real staging evidence case study](evidence-dossier-example.md) for a dated, read-only investigation showing observed authority state, a derived market-risk signal, neutral holder relationships and explicit unavailable/partial endpoints. It is intentionally labelled **INSUFFICIENT DATA** rather than forcing a rug verdict. It is a historical snapshot, not a current recommendation or definitive classification.
 
 ## Verification
 
