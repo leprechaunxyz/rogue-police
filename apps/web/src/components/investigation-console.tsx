@@ -1375,13 +1375,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
       {activeTab === "token" && result && <section className="results" aria-live="polite">
         <div className="section-heading"><div><p className="eyebrow">CASE FILE / {new Date(result.scanned_at).toLocaleString()}</p><h2>Investigation results</h2></div><div className="header-actions"><span className="coverage-tag">{result.confidence} confidence{result.provider_coverage == null ? "" : ` · ${Math.round(result.provider_coverage * 100)}% provider coverage`}</span>{result.investigationId && <button type="button" className="refresh-button" disabled={exportingCaseId === result.investigationId} onClick={() => void exportCase(result.investigationId!)}>{exportingCaseId === result.investigationId ? "EXPORTING…" : "EXPORT EVIDENCE JSON"}</button>}</div></div>
         {exportError && <p className="error-banner">{exportError}</p>}
-        {result.api_version === "v2" && (result.provider?.unavailableEndpoints.length ?? 0) > 0 && <article className="panel data-gap-panel">
-          <div className="panel-heading"><h3>Data retrieval gaps</h3><span>{result.provider?.unavailableEndpoints.length} endpoint failures</span></div>
-          <p className="muted">These are source or retrieval gaps, not evidence that activity, holders or liquidity are zero. Affected metrics are left unassessed rather than guessed.</p>
-          {result.provider?.unavailableEndpoints.map((item, index) => <div className="detail-row" key={index}>
-            <span>{shorten(item.endpoint)}</span><b>HTTP {item.status || "unknown"} · {item.reason}</b>
-          </div>)}
-        </article>}
+
 
         <div className="metric-grid">
           <article className="metric-card verdict-card"><p className="micro-label">OVERALL ASSESSMENT</p><strong className={verdictClass}>{result.verdict}</strong><p>{result.verdict_reason}</p></article>
@@ -1392,6 +1386,13 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           <div><p className="micro-label">ASSET UNDER INVESTIGATION</p><h3>{result.token.name} <span>{result.token.symbol}</span></h3><p className="address">{result.token.address}</p></div>
           <div className="asset-price"><strong>{money(result.token.price_usd)}</strong><span>Current observed price</span></div>
         </div>
+        {result.api_version === "v2" && (result.provider?.unavailableEndpoints.length ?? 0) > 0 && <article className="panel data-gap-panel">
+          <div className="panel-heading"><h3>Data retrieval gaps</h3><span>{result.provider?.unavailableEndpoints.length} endpoint failures</span></div>
+          <p className="muted">These are source or retrieval gaps, not evidence that activity, holders or liquidity are zero. Affected metrics are left unassessed rather than guessed.</p>
+          {result.provider?.unavailableEndpoints.map((item, index) => <div className="detail-row" key={index}>
+            <span>{shorten(item.endpoint)}</span><b>HTTP {item.status || "unknown"} · {item.reason}</b>
+          </div>)}
+        </article>}
         {result.marketHistory?.candles && result.marketHistory.candles.length > 1 && <article className="panel market-chart-panel">
           <div className="panel-heading"><h3>Price history</h3><span className={chartDirection === "up" ? "chart-change up" : "chart-change down"}>{chartCandles.length > 1 ? `${chartDirection === "up" ? "+" : ""}${(((chartCandles[chartCandles.length - 1].close / chartCandles[0].close) - 1) * 100).toFixed(2)}%` : "—"} · {chartCandles.length} points</span></div>
           <div className="chart-controls">
