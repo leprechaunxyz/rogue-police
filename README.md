@@ -7,6 +7,7 @@ RugDossier is an evidence-led Solana token and wallet forensic intelligence cons
 **Hackathon track:** Long Tail — Analytics, Data & Media  
 **Repository:** https://github.com/leprechaunxyz/rogue-police  
 **Submission brief:** [Long Tail project description and checklist](docs/hackathon-submission.md)  
+**Evidence dossier:** [Presentation semantics and readable report export](docs/evidence-dossier.md)  
 **Demo video script:** [2:50-minute product walkthrough](docs/demo-script.md). A public video URL still needs to be added before final submission.
 
 ## Long Tail hackathon feature (built during 1–15 December 2026)
@@ -20,7 +21,8 @@ The feature is a working investigation tool, not a static report or a restyled B
 1. Open the [canonical Cloudflare staging app](https://rogue-police-web-staging.leprechaunxyz.workers.dev).
 2. Paste any Solana mint address and click **Investigate** to run the scan.
 3. Read the observed findings separately from evidence coverage, confidence and unavailable sources.
-4. Reopen the saved investigation in the same browser session and export its evidence JSON.
+4. Review the Evidence Dossier, separating observed records from review interpretation.
+5. Export the readable Markdown report and the structured, integrity-checked JSON case.
 
 The mint is a reproducible demonstration input, not a pre-written verdict. CoinGecko responses can change between runs; the report must always be read with its retrieval time and coverage limitations.
 
