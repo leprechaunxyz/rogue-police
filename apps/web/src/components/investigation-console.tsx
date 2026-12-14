@@ -667,7 +667,19 @@ function v2CaseDisplay(data: V2Case): Investigation {
         },
         interpretation: String(cohortRecord.interpretation ?? "Cohort interpretation unavailable."),
       }
-    : undefined;
+    : {
+        status: "insufficient_history",
+        signals: [],
+        coverage: {
+          requestedWindowDays: 30,
+          paginationComplete: false,
+          senderCoverage: 0,
+          observedTrades: 0,
+          observedSenders: 0,
+          fullChainHistory: false,
+        },
+        interpretation: "This saved case predates token-cohort analysis and has not been backfilled. No conclusion can be drawn from the missing historical sample.",
+      };
   const holderTrendRecord = asRecord(report.holderTrend);
   const holderTrend: HolderTrend = {
     requestedDays: asNumber(holderTrendRecord.requestedDays) ?? 30,
