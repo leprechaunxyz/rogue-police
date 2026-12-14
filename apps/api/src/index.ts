@@ -13,6 +13,7 @@ export interface WorkerEnv {
   DB?: D1Database;
   COINGECKO_API_KEY?: string;
   HELIUS_API_KEY?: string;
+  COINBUNDLECAP_API_KEY?: string;
   ROGUE_POLICE_PROXY_SECRET?: string;
 }
 
@@ -161,6 +162,7 @@ const worker = {
           databaseReachable,
           coinGeckoConfigured: Boolean(env.COINGECKO_API_KEY),
           heliusConfigured: Boolean(env.HELIUS_API_KEY),
+          coinBundleCapConfigured: Boolean(env.COINBUNDLECAP_API_KEY),
           externalDataProvider: "CoinGecko",
         },
         databaseReachable ? 200 : 503,
