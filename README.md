@@ -52,6 +52,8 @@ The product accepts native Solana token mint addresses and Solana wallet address
 - A provisional evidence aggregation model separating observed facts, derived measurements, hypotheses and neutral annotations.
 - December 12 sparse-market reporting: severe CoinGecko OHLCV drawdowns are surfaced as market-risk evidence even when few trades are observed; low activity is a separate neutral annotation, not proof of fraud or a rug pull.
 
+The separate historical-wallet-intelligence work in [draft PR #6](https://github.com/leprechaunxyz/rogue-police/pull/6) adds: a versioned SolRPDS historical inactive-pool index; separately labelled, dated OFAC snapshot matching; repeated rapid buy-to-sell and sell-through wallet review signals; and token-cohort rapid-trading / sell-burst signals. These are evidence leads, not fraud labels, automatic blacklists or proof of coordination. They use the existing bounded CoinGecko sample and do not claim lifetime chain coverage. The PR remains draft and is not part of the default branch or canonical staging deployment.
+ 
 The risk methodology is provisional, not an empirically calibrated probability model. The app does not claim to prove a rug pull from a price collapse or a small trade sample.
 
 ## Demo walkthrough
@@ -90,6 +92,7 @@ CoinGecko supplies primary market/token observations; Helius optionally supplies
 - Solana wallet balances, trades, transfers and PnL observations.
 - Bounded pagination with explicit sample completeness.
 - Descriptive trading behaviour and a behavioural fingerprint.
+- Draft PR #6 adds review-only multi-token rapid-exit and sell-through signals, plus explicit priced-trade, token-address and timestamp coverage gates.
 - Persistent wallet-to-token relationships and case history.
 
 Wallet relationships describe observed participation only. They do not prove beneficial ownership, control, coordination or wrongdoing.

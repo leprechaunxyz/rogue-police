@@ -1,0 +1,36 @@
+{
+  "schemaVersion": "1.0.0",
+  "source": {
+    "name": "SolRPDS",
+    "repository": "https://github.com/DeFiLabX/SolRPDS",
+    "commit": "43416d75d2c82d09c6c6e9221ba730f5c8440211",
+    "license": "CC BY 4.0",
+    "attribution": "Data from SolRPDS (Alhaidari et al., CODASPY 2025), licensed CC BY 4.0.",
+    "observationWindow": "2021-02-12 through 2024-11-01",
+    "labelSemantics": "INACTIVITY_STATUS is a historical pool-inactivity label. It is not a verified wallet label or a definitive rug-pull verdict."
+  },
+  "generatedAt": "2026-12-14T00:00:00.000Z",
+  "sourceRows": 116304,
+  "tokenCount": 19293,
+  "inactivePoolPairs": 22389,
+  "shardCount": 16,
+  "hash": "FNV-1a 32-bit over UTF-16 code units, modulo 16",
+  "shards": [
+    "/data/solrpds/00.json",
+    "/data/solrpds/01.json",
+    "/data/solrpds/02.json",
+    "/data/solrpds/03.json",
+    "/data/solrpds/04.json",
+    "/data/solrpds/05.json",
+    "/data/solrpds/06.json",
+    "/data/solrpds/07.json",
+    "/data/solrpds/08.json",
+    "/data/solrpds/09.json",
+    "/data/solrpds/10.json",
+    "/data/solrpds/11.json",
+    "/data/solrpds/12.json",
+    "/data/solrpds/13.json",
+    "/data/solrpds/14.json",
+    "/data/solrpds/15.json"
+  ]
+}

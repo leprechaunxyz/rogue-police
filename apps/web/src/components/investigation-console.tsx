@@ -74,6 +74,19 @@ type TokenActivity = {
   paginationComplete: boolean;
   recordsTruncated: boolean;
 };
+type TokenCohortIntelligence = {
+  status: string;
+  signals: Array<{
+    id: string;
+    label: string;
+    severity: string;
+    summary: string;
+    threshold: string;
+    evidence: Array<{ sender: string; buys: number; sells: number; firstBuyAt: string | null; firstSellAt: string | null; firstBuyToSellMinutes: number | null; sellVolumeUsd: number | null }>;
+  }>;
+  coverage: { requestedWindowDays: number; paginationComplete: boolean; senderCoverage: number; senderCoverageAdequate?: boolean; timestampCoverage?: number; timestampCoverageAdequate?: boolean; observedTrades: number; observedSenders: number; fullChainHistory: boolean };
+  interpretation: string;
+};
 type DexScreenerMarketSnapshot = {
   source: "dexscreener";
   chain: "solana";
@@ -100,6 +113,7 @@ type DexScreenerMarketSnapshot = {
 type Investigation = {
   token: { address: string; name: string; symbol: string; image_url?: string | null; price_usd: number | null; liquidity_usd: number | null; market_cap_usd: number | null; fdv_usd: number | null; top10_holder_concentration_pct?: number | null; top_holders_sampled?: number | null };
   activity?: TokenActivity;
+  walletCohortIntelligence?: TokenCohortIntelligence;
   holderTrend?: HolderTrend;
   marketHistory?: MarketHistory;
   verdict: string;
@@ -233,6 +247,20 @@ type PumpFunHistoryResult = {
   launchChecks: PumpFunLaunchCheck[];
 };
 
+type SolrpdsTokenRecord = {
+  inactivePoolCount: number;
+  observedPoolCount: number;
+  inactivityShare: number | null;
+  evidence: { poolAddress: string; lastPoolActivityAt: string | null; lastSwapAt?: string | null; lastSwapSignature?: string | null };
+};
+type SolrpdsShard = { tokens?: Record<string, SolrpdsTokenRecord> };
+type SolrpdsMatch = { mint: string; record: SolrpdsTokenRecord };
+function solrpdsShardForMint(mint: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < mint.length; i += 1) hash = Math.imul(hash ^ mint.charCodeAt(i), 16777619) >>> 0;
+  return hash % 16;
+}
+
 type WalletInvestigation = {
   investigationId: string;
   status: "partial" | "failed";
@@ -287,6 +315,24 @@ type WalletInvestigation = {
     pnlWinRate: number | null;
     pricedTradeCoverage: number | null;
     sample: { tradeCount: number; transferCount: number; activeTradeDays: number; requestedWindowDays: number; paginationComplete: boolean };
+    interpretation: string;
+  };
+  walletIntelligence: {
+    observedTokenAddresses: string[];
+    status: string;
+    label: string;
+    signals: Array<{
+      id: string; label: string; severity: "informational" | "review"; summary: string;
+      threshold: string;
+      evidence: Array<{ tokenAddress: string; buys: number; sells: number; firstBuyAt: string | null; firstSellAt: string | null; firstBuyToSellMinutes: number | null; buyVolumeUsd: number | null; sellVolumeUsd: number | null }>;
+    }>;
+    registryMatches: Array<{ address: string; sourceId: string; sourceStatus: string; pattern: string; evidenceUrl: string; observedAt: string; sourceName: string; sourceUrl: string | null }>;
+    sanctionsMatches: Array<{ address: string; chain: string; asset: string; sanctionsProgram: string; entityName: string; sdnEntry: string; sourceName: string; sourceUrl: string; snapshotDate: string; reverifyBeforeReliance: boolean }>;
+    sanctionsEvaluated: boolean;
+    sanctionsSnapshotDate: string;
+    sanctionsSourceUrl: string;
+    sources: Array<{ id: string; name: string; url: string; status: string }>;
+    coverage: { activityWindowDays: number; activityPaginationComplete: boolean; pricedTradeCoverage: number; pricedCoverageAdequate?: boolean; tokenAddressCoverage?: number; tokenAddressCoverageAdequate?: boolean; timestampCoverage?: number; timestampCoverageAdequate?: boolean; observedTrades: number; observedTokens: number; fullChainHistory: boolean; registryCoverage: string };
     interpretation: string;
   };
   assessment: { verdict: string; confidence: string; coverage: number };
@@ -425,6 +471,7 @@ type V2TokenResult = {
   relatedWallets: number;
   evidence: Array<{ id: string; domain: string; title: string; detail: string; polarity: string; severity: number; confidence: number; evidenceClass: string; relatedEntityAddress: string | null }>;
   activity?: TokenActivity;
+  walletCohortIntelligence?: TokenCohortIntelligence;
 };
 type V2Case = {
   investigation: Record<string, unknown>;
@@ -450,7 +497,7 @@ function asString(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value.trim() : null;
 }
 function v2Display(result: V2TokenResult): Investigation {
-  const { token, assessment, provider, activity, holderTrend } = result;
+  const { token, assessment, provider, activity, holderTrend, walletCohortIntelligence } = result;
   const rawMarketHistory = result.marketHistory;
   const marketHistory: MarketHistory = {
     ...rawMarketHistory,
@@ -487,6 +534,7 @@ function v2Display(result: V2TokenResult): Investigation {
   }
   return {
     activity,
+    walletCohortIntelligence,
     holderTrend,
     marketHistory,
     provider,
@@ -583,6 +631,61 @@ function v2CaseDisplay(data: V2Case): Investigation {
   const report = asRecord(snapshotPayload.report);
   const tokenReport = asRecord(report.token);
   const activityRecord = asRecord(report.activity);
+  const cohortRecord = asRecord(report.walletCohortIntelligence);
+  const walletCohortIntelligence: TokenCohortIntelligence | undefined = Object.keys(cohortRecord).length
+    ? {
+        status: String(cohortRecord.status ?? "insufficient_history"),
+        signals: Array.isArray(cohortRecord.signals) ? cohortRecord.signals.map((value) => {
+          const signal = asRecord(value);
+          return {
+            id: String(signal.id ?? ""),
+            label: String(signal.label ?? "Cohort pattern"),
+            severity: String(signal.severity ?? "review"),
+            summary: String(signal.summary ?? ""),
+            threshold: String(signal.threshold ?? ""),
+            evidence: Array.isArray(signal.evidence) ? signal.evidence.map((entry) => {
+              const item = asRecord(entry);
+              return {
+                sender: String(item.sender ?? ""),
+                buys: asNumber(item.buys) ?? 0,
+                sells: asNumber(item.sells) ?? 0,
+                firstBuyAt: asString(item.firstBuyAt),
+                firstSellAt: asString(item.firstSellAt),
+                firstBuyToSellMinutes: asNumber(item.firstBuyToSellMinutes),
+                sellVolumeUsd: asNumber(item.sellVolumeUsd),
+              };
+            }) : [],
+          };
+        }) : [],
+        coverage: {
+          requestedWindowDays: asNumber(asRecord(cohortRecord.coverage).requestedWindowDays) ?? 30,
+          paginationComplete: asRecord(cohortRecord.coverage).paginationComplete === true,
+          senderCoverage: asNumber(asRecord(cohortRecord.coverage).senderCoverage) ?? 0,
+          senderCoverageAdequate: asRecord(cohortRecord.coverage).senderCoverageAdequate === true,
+          timestampCoverage: asNumber(asRecord(cohortRecord.coverage).timestampCoverage) ?? 0,
+          timestampCoverageAdequate: asRecord(cohortRecord.coverage).timestampCoverageAdequate === true,
+          observedTrades: asNumber(asRecord(cohortRecord.coverage).observedTrades) ?? 0,
+          observedSenders: asNumber(asRecord(cohortRecord.coverage).observedSenders) ?? 0,
+          fullChainHistory: asRecord(cohortRecord.coverage).fullChainHistory === true,
+        },
+        interpretation: String(cohortRecord.interpretation ?? "Cohort interpretation unavailable."),
+      }
+    : {
+        status: "insufficient_history",
+        signals: [],
+        coverage: {
+          requestedWindowDays: 30,
+          paginationComplete: false,
+          senderCoverage: 0,
+          senderCoverageAdequate: false,
+          timestampCoverage: 0,
+          timestampCoverageAdequate: false,
+          observedTrades: 0,
+          observedSenders: 0,
+          fullChainHistory: false,
+        },
+        interpretation: "This saved case predates token-cohort analysis and has not been backfilled. No conclusion can be drawn from the missing historical sample.",
+      };
   const holderTrendRecord = asRecord(report.holderTrend);
   const holderTrend: HolderTrend = {
     requestedDays: asNumber(holderTrendRecord.requestedDays) ?? 30,
@@ -787,6 +890,7 @@ function v2CaseDisplay(data: V2Case): Investigation {
     marketHistory,
     relatedWallets,
     activity,
+    walletCohortIntelligence,
     evidence,
   });
 }
@@ -885,6 +989,30 @@ function v2WalletCaseDisplay(data: V2Case): WalletInvestigation {
       },
       interpretation: String(behavioralDnaRecord.interpretation ?? "Behavioural fingerprint was not captured in this historical case; no identity or intent inference is available."),
     },
+    walletIntelligence: report.walletIntelligence && typeof report.walletIntelligence === "object"
+      ? report.walletIntelligence as unknown as WalletInvestigation["walletIntelligence"]
+      : {
+          status: "insufficient_history",
+          label: "Historical intelligence unavailable for this saved case",
+          signals: [],
+          observedTokenAddresses: [],
+          registryMatches: [],
+          sanctionsMatches: [],
+          sanctionsEvaluated: false,
+          sanctionsSnapshotDate: "",
+          sanctionsSourceUrl: "",
+          sources: [],
+          coverage: {
+            activityWindowDays: asNumber(provider.activityWindowDays) ?? 30,
+            activityPaginationComplete: provider.paginationComplete === true,
+            pricedTradeCoverage: asNumber(behavior.pricedTradeCoverage) ?? 0,
+            observedTrades: asNumber(wallet.observedTradeCount) ?? 0,
+            observedTokens: asNumber(behavior.uniqueTradedTokens) ?? 0,
+            fullChainHistory: false,
+            registryCoverage: "partial",
+          },
+          interpretation: "This saved case predates the historical intelligence layer. No clean-wallet conclusion can be inferred.",
+        },
     assessment: {
       verdict: String(assessment.verdict ?? "INSUFFICIENT DATA"),
       confidence: String(assessment.confidence ?? "insufficient"),
@@ -987,6 +1115,9 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
   const [walletLoading, setWalletLoading] = useState(false);
   const [walletError, setWalletError] = useState("");
   const [walletResult, setWalletResult] = useState<WalletInvestigation | null>(null);
+  const [solrpdsMatches, setSolrpdsMatches] = useState<SolrpdsMatch[]>([]);
+  const [solrpdsLoading, setSolrpdsLoading] = useState(false);
+  const [solrpdsError, setSolrpdsError] = useState("");
   const [pumpFunHistory, setPumpFunHistory] = useState<PumpFunHistoryResult | null>(null);
   const [pumpFunHistoryLoading, setPumpFunHistoryLoading] = useState(false);
   const [pumpFunHistoryError, setPumpFunHistoryError] = useState("");
@@ -1019,6 +1150,50 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
     window.scrollTo(0, tabScrollPositions.current[activeTab] ?? 0);
   }, [activeTab]);
 
+  useEffect(() => {
+    const addresses = walletResult?.walletIntelligence.observedTokenAddresses ?? [];
+    if (!walletResult || addresses.length === 0) return;
+    let cancelled = false;
+    const uniqueAddresses = [...new Set(addresses)];
+    const shardIds = [...new Set(uniqueAddresses.map(solrpdsShardForMint))];
+    Promise.resolve().then(() => {
+      if (cancelled) return [];
+      setSolrpdsLoading(true);
+      setSolrpdsError("");
+      return Promise.all(shardIds.map(async (shardId) => {
+        const response = await fetch(`/data/solrpds/${String(shardId).padStart(2, "0")}.json`, { cache: "force-cache" });
+        if (!response.ok) throw new Error(`Historical dataset shard ${shardId} returned HTTP ${response.status}.`);
+        return await response.json() as SolrpdsShard;
+      }));
+    }).then((shards) => {
+      if (cancelled) return;
+      const records = new Map<string, SolrpdsTokenRecord>();
+      for (const shard of shards) {
+        for (const [mint, record] of Object.entries(shard.tokens ?? {})) records.set(mint, record);
+      }
+      const matches = uniqueAddresses.flatMap((mint) => {
+        const record = records.get(mint);
+        return record ? [{ mint, record }] : [];
+      }).sort((a, b) =>
+        (b.record.inactivityShare ?? 0) - (a.record.inactivityShare ?? 0) ||
+        b.record.inactivePoolCount - a.record.inactivePoolCount
+      );
+      setSolrpdsMatches(matches);
+    }).catch((error) => {
+      if (!cancelled) {
+        setSolrpdsMatches([]);
+        setSolrpdsError(error instanceof Error ? error.message : "Historical token index could not be loaded.");
+      }
+    }).finally(() => {
+      if (!cancelled) setSolrpdsLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, [walletResult]);
+
+  const hasObservedTokens = (walletResult?.walletIntelligence.observedTokenAddresses.length ?? 0) > 0;
+  const visibleSolrpdsMatches = solrpdsMatches.filter(({ mint }) =>
+    walletResult?.walletIntelligence.observedTokenAddresses.includes(mint) ?? false,
+  );
   const tradeEndpointUnavailable = result?.provider?.unavailableEndpoints.find((item) => item.endpoint.includes("/trades")) ?? null;
   const chartCandles = useMemo(() => {
     const candles = result?.marketHistory?.candles ?? [];
@@ -1517,6 +1692,46 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         </div>
         <p className="muted">{walletResult.behavioralDna.interpretation} Sample: {walletResult.behavioralDna.sample.tradeCount} trades, {walletResult.behavioralDna.sample.transferCount} transfers, {walletResult.behavioralDna.sample.requestedWindowDays}-day requested window; pagination {walletResult.behavioralDna.sample.paginationComplete ? "complete for returned responses" : "partial or unknown"}.</p>
         <p className="muted">These are descriptive aggregates from CoinGecko-observed activity. They do not establish intent, common ownership, manipulation, causation or price impact.</p>
+        <article className="panel evidence-panel wallet-intelligence-panel">
+          <div className="panel-heading"><h3>Historical wallet intelligence</h3><span>{walletResult.walletIntelligence.label}</span></div>
+          <div className="detail-row"><span>Local evidence registry</span><b>{walletResult.walletIntelligence.registryMatches.length} matching source record(s)</b></div>
+          <div className="detail-row"><span>SolRPDS historical pool check</span><b>{hasObservedTokens && solrpdsLoading ? "checking observed tokens…" : `${visibleSolrpdsMatches.length} / ${walletResult.walletIntelligence.observedTokenAddresses.length} observed tokens matched`}</b></div>
+          {visibleSolrpdsMatches.map(({ mint, record }) => <div className="detail-row" key={mint}>
+            <span><a href={`https://solscan.io/token/${mint}`} target="_blank" rel="noreferrer">{shorten(mint)}</a></span>
+            <b>{record.inactivePoolCount}/{record.observedPoolCount} historical pools inactive · {record.inactivityShare == null ? "share unavailable" : Math.round(record.inactivityShare * 100) + "%"} · {record.evidence.lastPoolActivityAt ?? "date unavailable"} · <a href={`https://solscan.io/account/${record.evidence.poolAddress}`} target="_blank" rel="noreferrer">pool evidence</a></b>
+          </div>)}
+          {hasObservedTokens && solrpdsError && <p className="muted">Historical token dataset unavailable: {solrpdsError}</p>}
+          {hasObservedTokens && !solrpdsLoading && !solrpdsError && visibleSolrpdsMatches.length === 0 && <p className="muted">No observed token matched an inactive-pool record in this 2021–November 2024 dataset. This is not evidence that the wallet or its tokens are clean.</p>}
+          <p className="muted">SolRPDS records historical pool inactivity, not a definitive rug classification or wallet attribution. A match means this wallet traded the token in the current CoinGecko sample; it does not establish that the wallet caused, coordinated, or profited from the pool&apos;s inactivity.</p>
+          <div className="detail-row"><span>Configured source catalogue</span><b>{walletResult.walletIntelligence.sources.length} sources tracked · {walletResult.walletIntelligence.sources.filter((source) => source.status.includes("available")).length} available/research sources</b></div>
+          {walletResult.walletIntelligence.sources.map((source) => <div className="detail-row" key={source.id}>
+            <span><a href={source.url} target="_blank" rel="noreferrer">{source.name}</a></span>
+            <b>{source.status.replaceAll("-", " ")}</b>
+          </div>)}
+          {walletResult.walletIntelligence.registryMatches.map((match) => <div className="detail-row" key={match.sourceId + match.observedAt}>
+            <span>{match.sourceName} · {match.sourceStatus}</span>
+            <b>{match.pattern} · {new Date(match.observedAt).toLocaleString()} · <a href={match.evidenceUrl} target="_blank" rel="noreferrer">evidence</a></b>
+          </div>)}
+          <div className="detail-row"><span>OFAC sanctions snapshot · {walletResult.walletIntelligence.sanctionsEvaluated ? walletResult.walletIntelligence.sanctionsSnapshotDate : "not evaluated for this saved case"}</span><b>{walletResult.walletIntelligence.sanctionsEvaluated ? `${walletResult.walletIntelligence.sanctionsMatches.length} Solana address match(es)` : "Not evaluated"}</b></div>
+          {walletResult.walletIntelligence.sanctionsMatches.map((match) => <div className="detail-row" key={match.sdnEntry}>
+            <span>{match.entityName} · SDN {match.sdnEntry}</span>
+            <b>{match.sanctionsProgram} · <a href={match.sourceUrl} target="_blank" rel="noreferrer">official source</a></b>
+          </div>)}
+          <p className="muted">Sanctions matches are a separate compliance signal, not a rug or scam label. This is a historical {walletResult.walletIntelligence.sanctionsSnapshotDate} snapshot; absence of a match is not a current sanctions clearance. Re-verify against the official OFAC list before relying on it.</p>
+          {walletResult.walletIntelligence.signals.length > 0 ? walletResult.walletIntelligence.signals.map((signal) => <div className="metric-card" key={signal.id}>
+            <p className="micro-label">{signal.severity === "review" ? "REVIEW SIGNAL" : "OBSERVATION"}</p>
+            <strong>{signal.label}</strong>
+            <p>{signal.summary}</p>
+            <p className="muted">Rule: {signal.threshold}</p>
+            {signal.evidence.map((item) => <div className="detail-row" key={item.tokenAddress}>
+              <span>{shorten(item.tokenAddress)}</span>
+              <b>{item.buys} buys / {item.sells} sells · {item.firstBuyToSellMinutes == null ? "first buy-to-sell interval unknown" : item.firstBuyToSellMinutes + " min first observed buy-to-sell interval"}</b>
+            </div>)}
+          </div>) : <p className="muted">No configured pattern crossed its review threshold in this sample. This is not a clean-wallet determination.</p>}
+          <div className="detail-row"><span>Observed tokens / trades</span><b>{walletResult.walletIntelligence.coverage.observedTokens} / {walletResult.walletIntelligence.coverage.observedTrades}</b></div>
+          <div className="detail-row"><span>Window / pagination / evidence coverage</span><b>{walletResult.walletIntelligence.coverage.activityWindowDays} days · {walletResult.walletIntelligence.coverage.activityPaginationComplete ? "complete within provider response" : "partial or unknown"} · priced {Math.round(walletResult.walletIntelligence.coverage.pricedTradeCoverage * 100)}% · token {Math.round((walletResult.walletIntelligence.coverage.tokenAddressCoverage ?? 0) * 100)}% · timestamp {Math.round((walletResult.walletIntelligence.coverage.timestampCoverage ?? 0) * 100)}%</b></div>
+          <div className="limitations"><p className="micro-label">COVERAGE WARNING</p><p>{walletResult.walletIntelligence.interpretation} The current index is not a full-chain historical blacklist; the local registry contains only records that have been independently sourced and reviewed.</p></div>
+        </article>
         {walletResult.annotations.length > 0 && <>
           <div className="section-heading"><span>OBSERVED SAMPLE NOTES</span><span>PROVENANCE-LINKED · NOT SCORED</span></div>
           <div className="metric-grid two">
@@ -1713,6 +1928,28 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
             </div>
             <p className="muted">{tradeEndpointUnavailable ? `CoinGecko trade request unavailable (HTTP ${tradeEndpointUnavailable.status}); trade activity, sender concentration and pagination cannot be assessed. Zero retrieved records do not mean zero market activity.` : <>Trade aggregates are descriptive. They do not establish price impact, manipulation, wash trading, intent or common ownership. Cursor coverage: {result.activity.paginationComplete ? "pagination exhausted for the returned response" : result.activity.recordsTruncated ? "bounded page limit reached; more trades remain" : "partial or not returned"}. The {result.activity.requestedWindowDays}-day sample uses {result.provider?.tradeSamplingMode === "time_stratified_range" ? `${result.provider?.tradeSampleWindowCount ?? 0} time-stratified windows` : "legacy cursor pagination"}; {result.provider?.tradeSamplingMode === "time_stratified_range" ? "CoinGecko exact-range access is available" : "exact-range access is not available and the legacy fallback is in use"}; {result.provider?.tradeWindowVerified ? "all ten query windows completed; observed trade count remains descriptive." : "query coverage is incomplete because some requested windows or pages remain unverified."}</>}</p>
           </>
+        )}
+        {result.api_version === "v2" && result.walletCohortIntelligence && (
+          <article className="panel evidence-panel">
+            <div className="panel-heading"><h3>Trader cohort behaviour</h3><span>{result.walletCohortIntelligence.status.replaceAll("_", " ")}</span></div>
+            <div className="detail-row"><span>Observed token-trade sample</span><b>{result.walletCohortIntelligence.coverage.observedTrades} trades · {result.walletCohortIntelligence.coverage.observedSenders} transaction senders</b></div>
+            <div className="detail-row"><span>Sender / timestamp coverage</span><b>{Math.round(result.walletCohortIntelligence.coverage.senderCoverage * 100)}% / {Math.round((result.walletCohortIntelligence.coverage.timestampCoverage ?? 0) * 100)}% · {result.walletCohortIntelligence.coverage.paginationComplete ? "pagination complete for returned window" : "partial or unverified pagination"}</b></div>
+            {result.walletCohortIntelligence.signals.length > 0 ? result.walletCohortIntelligence.signals.map((signal) => (
+              <div className="metric-card" key={signal.id}>
+                <p className="micro-label">REVIEW SIGNAL · NOT A VERDICT</p>
+                <strong>{signal.label}</strong>
+                <p>{signal.summary}</p>
+                <p className="muted">Rule: {signal.threshold}</p>
+                {signal.evidence.map((item) => (
+                  <div className="detail-row" key={signal.id + item.sender}>
+                    <span><a href={`https://solscan.io/account/${item.sender}`} target="_blank" rel="noreferrer">{shorten(item.sender)}</a></span>
+                    <b>{item.buys} buys / {item.sells} sells · {item.firstBuyToSellMinutes == null ? "buy-to-sell interval unavailable" : `${item.firstBuyToSellMinutes} min first observed interval`}</b>
+                  </div>
+                ))}
+              </div>
+            )) : <p className="muted">{result.walletCohortIntelligence.status === "no_pattern_detected_in_sample" ? "No configured cohort pattern was detected in this complete returned sample. This is not evidence that the token or its traders are safe." : "Insufficient sender or trade history to evaluate the configured cohort patterns."}</p>}
+            <p className="muted">{result.walletCohortIntelligence.interpretation}</p>
+          </article>
         )}
         {result.api_version === "v2" ? (
           <div className="metric-grid two">
