@@ -6,7 +6,7 @@ import { enforceScanRateLimit, enforceSessionCreationRateLimit } from "./rate-li
 import { resolveTrustedClientIp } from "./trusted-client-ip";
 import { getInvestigationCase, getTokenHistory, getWalletGraph, listInvestigationCases, type D1Database } from "./storage";
 import { investigateWallet, isValidSolanaWallet } from "./wallet-investigation-service";
-import { fetchPumpFunDeployerHistory, fetchPumpFunFundingWalk, fetchPumpFunWalletProfile } from "./pumpdata";
+import { fetchPumpFunDeployerHistory, fetchPumpFunFundingWalk, fetchPumpFunLaunchCheck, fetchPumpFunWalletProfile } from "./pumpdata";
 
 export interface WorkerEnv {
   APP_ORIGIN?: string;
@@ -459,7 +459,11 @@ const worker = {
         fetchPumpFunDeployerHistory(address),
         fetchPumpFunFundingWalk(address),
       ]);
-      return json({ result: { walletProfile, deployerHistory, fundingWalk } }, 200, cors);
+      // Check only the two newest launches to keep keyless provider usage bounded.
+      const launchChecks = await Promise.all(
+        deployerHistory.recentLaunches.slice(0, 2).map((launch) => fetchPumpFunLaunchCheck(launch.mint)),
+      );
+      return json({ result: { walletProfile, deployerHistory, fundingWalk, launchChecks } }, 200, cors);
     }
 
     return json(
