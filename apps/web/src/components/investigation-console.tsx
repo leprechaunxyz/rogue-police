@@ -1226,7 +1226,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
       const sampleCounts = entry.buys + " buys / " + entry.sells + " sells";
       return [
         ...(entry.firstBuyAt ? [{ at: entry.firstBuyAt, kind: "First observed buy", title: signal.label + " · " + tokenLabel, detail: sampleCounts + " in the returned sample." }] : []),
-        ...(entry.firstSellAt ? [{ at: entry.firstSellAt, kind: "First observed sell", title: signal.label + " · " + tokenLabel, detail: "First observed buy-to-sell interval " + (entry.firstBuyToSellMinutes == null ? "unknown" : entry.firstBuyToSellMinutes + " minutes") + "; not a lot-matched holding period." }] : []),
+        ...(entry.firstSellAt ? [{ at: entry.firstSellAt, kind: "First observed sell after buy", title: signal.label + " · " + tokenLabel, detail: "First observed buy-to-sell interval " + (entry.firstBuyToSellMinutes == null ? "unknown" : entry.firstBuyToSellMinutes + " minutes") + "; not a lot-matched holding period." }] : []),
       ];
     })),
     ...(walletResult?.walletIntelligence.registryMatches ?? []).map((match) => ({ at: match.observedAt, kind: "Registry evidence", title: match.sourceName, detail: match.pattern })),
