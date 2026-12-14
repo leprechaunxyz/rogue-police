@@ -1,3 +1,12 @@
+### PR #8 acceptance-readiness update — 2026-12-14 22:10 UTC
+
+- Re-checked PR #8: open, draft, unmerged; exact head at the start of this pass was `d96ac9b66428984fc8e5628b46e6c3f1fcb15bee`.
+- CI #1082 (`49403422381`) passed on that exact head: unit tests, typecheck, API Worker bundle, lint and frontend production build. Staging publish/deploy and bundle-snapshot jobs were skipped.
+- Latest isolated Cloudflare API and Web Preview builds both succeeded after provider-registry cleanup; Web Preview routes to its matching API Preview and disposable D1, not canonical staging.
+- User explicitly authorized disposable Preview D1 session/case writes for browser acceptance. First Browser Rendering attempt was rejected with HTTP 429 and a 7,099-second retry window before a browser session started; no browser session and no D1 rows were created. Do not retry before the retry window expires.
+- Static review of Evidence Dossier/report code confirms report generation from the saved v2 case payload, explicit missing-data semantics, HTTPS-only external evidence links, Markdown escaping, separate observed/source records, and SHA-256 integrity footer. JSON remains the structured case export.
+- Updated PR #8 verification/remaining-work notes, hackathon submission brief and README to reflect exact CI and browser blocker. PR remains draft/unmerged. No staging or production deployment, no merge and no hackathon submission.
+
 ### Provider independence and submission-readiness pass — 2026-12-14 21:35 UTC
 
 - Followed project direction: no provider emails, access requests or external API-contract follow-ups. CoinBundleCap/RugPullRadar is not integrated and is not a runtime dependency.
