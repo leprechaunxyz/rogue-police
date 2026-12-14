@@ -71,7 +71,7 @@ describe("wallet historical intelligence", () => {
   it("does not report no-pattern when token addresses are missing", () => {
     const trades = Array.from({ length: 10 }, (_, index) => ({
       kind: index % 2 ? "sell" : "buy",
-      tokenAddress: index === 0 ? null : "A",
+      tokenAddress: index < 3 ? null : "A",
       timestamp: 1_700_000_000_000 + index * 100_000,
       volumeUsd: 100,
     }));
