@@ -189,9 +189,36 @@ type PumpFunWalletProfile = {
   } | null;
 };
 
+type PumpFunFundingWalk = {
+  status: "available" | "queued" | "rate_limited" | "unavailable";
+  address: string;
+  state: string | null;
+  answer: string | null;
+  hops: Array<{
+    wallet: string;
+    funder: string;
+    amountSol: number | null;
+    method: string;
+    at: string | null;
+    slot: number | null;
+    signature: string | null;
+  }>;
+  stopReason: string | null;
+  stopWhy: string | null;
+  sharedFunders: Array<{
+    funder: string;
+    alsoFundedFirst: string[];
+    sample: string[];
+    walksThrough: string[];
+  }>;
+  walkedAt: string | null;
+  message: string | null;
+};
+
 type PumpFunHistoryResult = {
   walletProfile: PumpFunWalletProfile;
   deployerHistory: PumpFunDeployerHistory;
+  fundingWalk: PumpFunFundingWalk;
 };
 
 type WalletInvestigation = {
@@ -1550,7 +1577,22 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
             {pumpFunHistory.deployerHistory.status === "no_launches" && <p className="muted">{pumpFunHistory.deployerHistory.message ?? "No Pump.fun launches appear in this provider record."}</p>}
             {pumpFunHistory.deployerHistory.status === "rate_limited" && <p className="muted">{pumpFunHistory.deployerHistory.message ?? "Free deployer-history limit reached; no paid fallback was attempted."}</p>}
             {pumpFunHistory.deployerHistory.status === "unavailable" && <p className="muted">{pumpFunHistory.deployerHistory.message ?? "Pump.fun deployer history is unavailable."}</p>}
-            <div className="limitations"><p className="micro-label">COVERAGE AND INTERPRETATION</p><p>Provider classes such as bot, supply_seller, winner and net_loser are rule-based Pump.fun activity descriptions, not intent or rug-participant verdicts. “Dead next day” is a provider-defined outcome; the public methodology does not fully specify its exact threshold. This lookup does not identify prior rug participants. Wallet SOL in/out and PnL cover only Pump.fun bonding-curve trades and PumpSwap pools quoted in SOL; cross-DEX arbitrage may appear negative when its other-venue sell leg is excluded. Other launchpads/DEXs and some older post-graduation Raydium trading are excluded. Source data may be incomplete or unavailable.</p></div>
+            <div className="section-heading"><span>FIRST-SOL FUNDING PATH</span><span>UP TO FIVE HOPS</span></div>
+            {pumpFunHistory.fundingWalk.status === "available" && <>
+              {pumpFunHistory.fundingWalk.walkedAt && <div className="detail-row"><span>Walk completed</span><b>{new Date(pumpFunHistory.fundingWalk.walkedAt).toLocaleString()}</b></div>}
+              {pumpFunHistory.fundingWalk.answer && <p className="muted">{pumpFunHistory.fundingWalk.answer}</p>}
+              {pumpFunHistory.fundingWalk.hops.length > 0 ? pumpFunHistory.fundingWalk.hops.map((hop, index) => <div className="detail-row" key={hop.signature ?? `${hop.wallet}-${index}`}>
+                <span>HOP {index + 1} · {shorten(hop.wallet)}</span>
+                <b>Funded by <a href={`https://solscan.io/account/${encodeURIComponent(hop.funder)}`} target="_blank" rel="noreferrer">{shorten(hop.funder)}</a> · {hop.amountSol == null ? "Amount unknown" : `${hop.amountSol.toFixed(4)} SOL`} · {hop.method === "fee_payer" ? "Fee payer only (weaker attribution)" : hop.method} · {hop.at ? new Date(hop.at).toLocaleString() : "Time unknown"}{hop.signature ? <> · <a href={`https://solscan.io/tx/${encodeURIComponent(hop.signature)}`} target="_blank" rel="noreferrer">transaction</a></> : null}</b>
+              </div>) : <p className="muted">No funding hops were returned for this wallet.</p>}
+              {pumpFunHistory.fundingWalk.sharedFunders.map((item) => <div className="detail-row" key={item.funder}>
+                <span>SHARED FIRST FUNDER · {shorten(item.funder)}</span>
+                <b>{item.alsoFundedFirst.length} other wallet(s) share this first funder{item.sample.length ? ` · sample: ${item.sample.slice(0, 3).map(shorten).join(", ")}` : ""}</b>
+              </div>)}
+              {pumpFunHistory.fundingWalk.stopReason && <div className="detail-row"><span>Walk stopped</span><b>{pumpFunHistory.fundingWalk.stopReason}{pumpFunHistory.fundingWalk.stopWhy ? ` · ${pumpFunHistory.fundingWalk.stopWhy}` : ""}</b></div>}
+            </>}
+            {pumpFunHistory.fundingWalk.status !== "available" && <p className="muted">{pumpFunHistory.fundingWalk.message ?? "Funding path is not available."}</p>}
+            <div className="limitations"><p className="micro-label">COVERAGE AND INTERPRETATION</p><p>Provider classes such as bot, supply_seller, winner and net_loser are rule-based Pump.fun activity descriptions, not intent or rug-participant verdicts. “Dead next day” is a provider-defined outcome; the public methodology does not fully specify its exact threshold. Funding paths follow the first SOL received only, stop after at most five hops or at high-activity wallets, and do not prove common ownership or coordination. A fee_payer hop identifies only the transaction fee payer. Wallet SOL in/out and PnL cover only Pump.fun bonding-curve trades and PumpSwap pools quoted in SOL; cross-DEX arbitrage may appear negative when its other-venue sell leg is excluded. Other launchpads/DEXs and some older post-graduation Raydium trading are excluded. Source data may be incomplete or unavailable.</p></div>
           </>}
         </article>
       </section>}
