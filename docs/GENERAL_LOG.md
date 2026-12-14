@@ -1242,3 +1242,17 @@ For each substantive work session, record:
 - Final local validation: 21 forensics tests, 6 web proxy tests and 112 API tests passed (139 total); ESLint, workspace TypeScript checks and Next.js production build passed. Vercel Preview build completed on the exact source commit. GitHub Actions still has no new workflow run attached to this GitHub-API-written commit; local validation and Vercel build evidence are kept distinct.
 - README, hackathon submission brief and architecture deployment boundary now point to the final Preview. The public demo video (maximum three minutes) remains the only identified submission asset not produced; the existing demo script has not been rendered into a video.
 - The live acceptance run created browser-session and investigation records through normal application workflows in staging D1. No manual D1 mutation, schema change or migration occurred. No canonical staging API deployment, production deployment, alias change, billing/plan change, merge or LoneWolf action occurred. PR #5 remains draft, open and unmerged.
+
+
+## Historical wallet intelligence first implementation — 2026-12-14
+
+- Created a separate `historical-wallet-intelligence` branch from the frozen PR #5 head `6623f7305eb450c9667f8a719e0345f4dedebfb5`; PR #5 itself was not modified.
+- Added a versioned static source registry with explicit provider access, attribution, refresh and retraction policies. It contains no fabricated or unverified wallet addresses.
+- Added deterministic review signals for repeated rapid buy/sell round trips across multiple tokens and repeated multi-token sell-through. Each signal preserves thresholds and token-level observations and is explicitly not a fraud/rug verdict or automatic blacklist.
+- Integrated the derived intelligence object into wallet investigation persistence/response and added a UI panel for source matches, pattern evidence and coverage.
+- Older saved wallet cases without the new object remain explicitly unavailable/insufficient; no historical values are invented.
+- Added unit tests for repeated patterns, sparse samples, no-clean-wallet inference and exact source-label preservation.
+- Important limitation: this first implementation operates on the existing CoinGecko 30-day bounded wallet trade sample. It does not yet provide lifetime Solana coverage, token-holder cohort extraction, cross-wallet cluster analysis, or a populated third-party blacklist registry.
+- RugPullRadar's free one-month key remained outstanding at the last provider check. Its public site is not scraped as an API workaround. Community lists are not ingested until their terms, provenance, scope and label semantics are verified.
+- Hosting deliberately remains read-only and bundled with the existing Worker; no new Worker, D1 migration, scheduled indexer, paid source, account, secret, canonical deployment or merge was created.
+- CI and runtime validation are pending for this branch. No end-to-end or live provider validation is claimed.
