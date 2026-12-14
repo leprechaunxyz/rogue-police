@@ -1,3 +1,11 @@
+### Isolated Preview D1 schema readiness — 2026-12-14
+
+- Read-only Cloudflare D1 inspection confirmed the branch Preview database `rogue-police-preview-db` (`552ecff0-0fe1-4170-9185-dec4bbb135de`) is distinct from canonical staging DB `9b1aa79d-bc22-49a2-a4b9-9c5ac106356f`.
+- Before setup, the Preview DB had the forensic foundation and observation-scope schema, but lacked `api_rate_limits` and `browser_sessions`; no migration ledger table was present.
+- Applied only the additive SQL from `0002_rate_limits.sql` and `0003_browser_sessions.sql` to the isolated Preview DB. Did not rerun the already-present observation-scope migration.
+- Read-only verification confirmed both tables now exist and `api_rate_limits`, `browser_sessions`, `investigations`, and `observations` each contain zero rows. Verification queries reported `changed_db=false` and `rows_written=0`.
+- This prepares the authorized Preview-only browser-session and saved-case acceptance workflow. Browser automation remains blocked until the previously reported 7,099-second Cloudflare Browser Rendering retry window expires. No canonical staging/production D1 change, Worker promotion, merge or submission occurred.
+
 ### Latest PR #8 CI verification — 2026-12-14
 
 - PR #8 current head at verification: `5d875db37995b71f7977b6684b58d16a32f42941`; PR remains open, draft and unmerged.
