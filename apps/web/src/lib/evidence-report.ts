@@ -216,7 +216,7 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
         const url = safeHttpUrl(match.sourceUrl);
         supplementalRows.push("- " + text(match.entityName) + " · SDN " + text(match.sdnEntry) + " · " + text(match.sanctionsProgram) + " · snapshot " + rawText(match.snapshotDate) + (url ? " · [official source](<" + url + ">)" : ""));
       }
-    } else supplementalRows.push("- No sanctions address match was recorded. Snapshot evaluated: " + (walletIntelligence.sanctionsEvaluated === true ? text(walletIntelligence.sanctionsSnapshotDate) : "not evaluated"));
+    } else supplementalRows.push(hasSanctionsMatches ? "- No sanctions address match was recorded. Snapshot evaluated: " + (walletIntelligence.sanctionsEvaluated === true ? rawText(walletIntelligence.sanctionsSnapshotDate) : "not evaluated") : "- Sanctions lookup was not included in this report payload.");
     supplementalRows.push("");
     supplementalRows.push("### Historical pool exposure");
     if (poolMatches.length) {
