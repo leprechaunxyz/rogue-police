@@ -894,12 +894,13 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
   const tradeEndpointUnavailable = result?.provider?.unavailableEndpoints.find((item) => item.endpoint.includes("/trades")) ?? null;
   const chartCandles = useMemo(() => {
     const candles = result?.marketHistory?.candles ?? [];
-    const rangeMs = chartRange === "30D" ? 30 * 86_400_000
-      : chartRange === "90D" ? 90 * 86_400_000
-      : chartRange === "1Y" ? 365 * 86_400_000
+    // CoinGecko OHLCV timestamps are Unix seconds, not milliseconds.
+    const rangeSeconds = chartRange === "30D" ? 30 * 86_400
+      : chartRange === "90D" ? 90 * 86_400
+      : chartRange === "1Y" ? 365 * 86_400
       : Number.POSITIVE_INFINITY;
     const latestTimestamp = candles[candles.length - 1]?.timestamp ?? 0;
-    const cutoff = rangeMs === Number.POSITIVE_INFINITY ? 0 : latestTimestamp - rangeMs;
+    const cutoff = rangeSeconds === Number.POSITIVE_INFINITY ? 0 : latestTimestamp - rangeSeconds;
     return candles.filter((candle) => candle.timestamp >= cutoff);
   }, [result, chartRange]);
   const chartDirection = chartCandles.length > 1 && chartCandles[chartCandles.length - 1].close >= chartCandles[0].close ? "up" : "down";
