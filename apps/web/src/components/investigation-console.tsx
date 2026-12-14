@@ -1072,12 +1072,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
 
   useEffect(() => {
     const addresses = walletResult?.walletIntelligence.observedTokenAddresses ?? [];
-    if (!walletResult || addresses.length === 0) {
-      setSolrpdsMatches([]);
-      setSolrpdsLoading(false);
-      setSolrpdsError("");
-      return;
-    }
+    if (!walletResult || addresses.length === 0) return;
     let cancelled = false;
     const uniqueAddresses = [...new Set(addresses)];
     const shardIds = [...new Set(uniqueAddresses.map(solrpdsShardForMint))];
@@ -1112,6 +1107,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
     return () => { cancelled = true; };
   }, [walletResult]);
 
+  const visibleSolrpdsMatches = walletResult?.walletIntelligence.observedTokenAddresses.length ? solrpdsMatches : [];
   const tradeEndpointUnavailable = result?.provider?.unavailableEndpoints.find((item) => item.endpoint.includes("/trades")) ?? null;
   const chartCandles = useMemo(() => {
     const candles = result?.marketHistory?.candles ?? [];
@@ -1613,14 +1609,14 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         <article className="panel evidence-panel wallet-intelligence-panel">
           <div className="panel-heading"><h3>Historical wallet intelligence</h3><span>{walletResult.walletIntelligence.label}</span></div>
           <div className="detail-row"><span>Local evidence registry</span><b>{walletResult.walletIntelligence.registryMatches.length} matching source record(s)</b></div>
-          <div className="detail-row"><span>SolRPDS historical pool check</span><b>{solrpdsLoading ? "checking observed tokens…" : `${solrpdsMatches.length} / ${walletResult.walletIntelligence.observedTokenAddresses.length} observed tokens matched`}</b></div>
-          {solrpdsMatches.map(({ mint, record }) => <div className="detail-row" key={mint}>
+          <div className="detail-row"><span>SolRPDS historical pool check</span><b>{solrpdsLoading ? "checking observed tokens…" : `${visibleSolrpdsMatches.length} / ${walletResult.walletIntelligence.observedTokenAddresses.length} observed tokens matched`}</b></div>
+          {visibleSolrpdsMatches.map(({ mint, record }) => <div className="detail-row" key={mint}>
             <span><a href={`https://solscan.io/token/${mint}`} target="_blank" rel="noreferrer">{shorten(mint)}</a></span>
             <b>{record.inactivePoolCount}/{record.observedPoolCount} historical pools inactive · {record.inactivityShare == null ? "share unavailable" : Math.round(record.inactivityShare * 100) + "%"} · {record.evidence.lastPoolActivityAt ?? "date unavailable"} · <a href={`https://solscan.io/account/${record.evidence.poolAddress}`} target="_blank" rel="noreferrer">pool evidence</a></b>
           </div>)}
           {solrpdsError && <p className="muted">Historical token dataset unavailable: {solrpdsError}</p>}
-          {!solrpdsLoading && !solrpdsError && solrpdsMatches.length === 0 && <p className="muted">No observed token matched an inactive-pool record in this 2021–November 2024 dataset. This is not evidence that the wallet or its tokens are clean.</p>}
-          <p className="muted">SolRPDS records historical pool inactivity, not a definitive rug classification or wallet attribution. A match means this wallet traded the token in the current CoinGecko sample; it does not establish that the wallet caused, coordinated, or profited from the pool's inactivity.</p>
+          {!solrpdsLoading && !solrpdsError && visibleSolrpdsMatches.length === 0 && <p className="muted">No observed token matched an inactive-pool record in this 2021–November 2024 dataset. This is not evidence that the wallet or its tokens are clean.</p>}
+          <p className="muted">SolRPDS records historical pool inactivity, not a definitive rug classification or wallet attribution. A match means this wallet traded the token in the current CoinGecko sample; it does not establish that the wallet caused, coordinated, or profited from the pool&apos;s inactivity.</p>
           <div className="detail-row"><span>Configured source catalogue</span><b>{walletResult.walletIntelligence.sources.length} sources tracked · {walletResult.walletIntelligence.sources.filter((source) => source.status.includes("available")).length} available/research sources</b></div>
           {walletResult.walletIntelligence.sources.map((source) => <div className="detail-row" key={source.id}>
             <span><a href={source.url} target="_blank" rel="noreferrer">{source.name}</a></span>
