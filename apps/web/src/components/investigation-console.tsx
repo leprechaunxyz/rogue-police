@@ -1635,16 +1635,14 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           <article className="panel"><div className="panel-heading"><h3>{result.api_version === "v2" ? "Evidence domains" : "Token signals"}</h3><span>{result.token_signals.length} domains</span></div>{result.token_signals.length ? result.token_signals.map((item, index) => <div className="detail-row" key={index}><span>{item.label}</span><b>{item.detail}</b></div>) : <p className="muted">No material token signals returned.</p>}<div className="detail-row"><span>Pool liquidity</span><b>{money(result.token.liquidity_usd)}</b></div><div className="detail-row"><span>Market capitalisation</span><b>{money(result.token.market_cap_usd)}</b></div><div className="detail-row"><span>Fully diluted valuation</span><b>{money(result.token.fdv_usd)}</b></div></article>
           <article className="panel"><div className="panel-heading"><h3>{result.api_version === "v2" ? "Linked wallet leads" : "Wallet behaviour"}</h3><span>{result.api_version === "v2" ? (result.related_wallets ?? 0) + " links" : result.wallet_findings.length + " patterns"}</span></div>{result.api_version === "v2" ? (
             <>
-              <p className="muted">Observed top-holder and transaction-sender relationships are linked to this case with CoinGecko provenance. These are leads, not wallet risk verdicts. Investigate an address to inspect its separately captured activity and PnL evidence.</p>
-              {result.evidence.filter((item) => item.relatedEntityAddress).map((item, index) => (
-                <div className="wallet-item" key={item.relatedEntityAddress + "-" + index}>
-                  <div className="wallet-title"><b>{item.label}</b><button type="button" className="refresh-button" onClick={() => void loadWallet(item.relatedEntityAddress ?? "")} disabled={walletLoading}>INVESTIGATE WALLET</button></div>
-                  <code>{item.relatedEntityAddress}</code>
-                  <p>{item.detail}</p>
+              <p className="muted">These are observed holder and transaction-sender relationships, not verified beneficial owners. Automatic historical rug-behaviour screening is not yet implemented, so no wallet is labelled safe or suspicious. Grey means unclassified, not safe.</p>
+              {tokenRelatedWallets.length ? tokenRelatedWallets.map((wallet) => (
+                <div className="wallet-item" key={wallet.address}>
+                  <div className="wallet-title"><b>{wallet.labels.slice(0, 2).join(" · ") || "Observed linked address"}</b><span className="neutral">UNSCREENED</span></div>
+                  <code>{wallet.address}</code>
                 </div>
-              ))}
-              {!result.evidence.some((item) => item.relatedEntityAddress) && <p className="muted">No wallet relationships were returned in this investigation sample.</p>}
-            </>
+              )) : <p className="muted">No individual wallet addresses were returned in this investigation sample.</p>}
+</>
           ) : result.wallet_findings.length ? result.wallet_findings.map((item, index) => <div className="wallet-item" key={item.wallet_address + index}><div className="wallet-title"><b>{item.pattern}</b><span>{item.risk_score}/100</span></div><code>{item.wallet_address}</code><p>{item.summary}</p>{item.evidence.map((evidence, i) => <div className="detail-row" key={i}><span>{evidence.symbol} · {shorten(evidence.token_address)}</span><b>{evidence.drawdown_pct}% drawdown</b></div>)}</div>) : <p className="muted">No sampled wallet matched the current legacy heuristic. This is not proof of safety.</p>}</article>
         </div>
         <details className="panel evidence-panel detail-disclosure"><summary><span>Evidence coverage & limitations</span><small>{result.evidence.length} evidence groups · {result.limitations.length} caveats</small></summary>
@@ -1658,15 +1656,16 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
       </section>}
       {activeTab === "graph" && !walletResult && result && <section className="results" aria-live="polite">
         <article className="panel evidence-panel token-related-graph">
-          <div className="panel-heading"><h3>Linked wallet leads</h3><span>{tokenRelatedWallets.length} addresses found</span></div>
-          <p className="muted">These addresses were found in token evidence. A relationship is not a fraud finding. Each wallet must be investigated separately before a risk status can be assigned.</p>
-          {tokenRelatedWallets.length > 0 ? <>
-            {tokenRelatedWallets.map((wallet) => <div className="detail-row" key={wallet.address}>
-              <span><code>{wallet.address}</code><small>{wallet.labels.slice(0, 2).join(" · ")}</small><small>Wallet history not yet investigated.</small></span>
-              <div className="header-actions"><b>NOT SCREENED</b><button type="button" className="refresh-button" onClick={() => void loadWallet(wallet.address)} disabled={walletLoading}>INVESTIGATE</button></div>
-            </div>)}
-            {tokenRelatedWallets.length > 12 && <p className="muted">All {tokenRelatedWallets.length} linked addresses are listed above.</p>}
-          </> : <p className="muted">The assessment reports {result.wallets_examined} related-wallet links in aggregate, but this saved response contains no individual wallet addresses. The aggregate is not enough to draw address-level edges. A provider/API enhancement is required to retrieve the full related-wallet set.</p>}
+          <div className="panel-heading"><h3>Wallet risk screening</h3><span>{tokenRelatedWallets.length} linked addresses</span></div>
+          <div className="metric-grid two">
+            <article className="metric-card"><p className="micro-label">WALLETS SCREENED</p><strong className="neutral">0 / {tokenRelatedWallets.length}</strong><p>Automatic historical screening is not yet available in this release.</p></article>
+            <article className="metric-card"><p className="micro-label">SUSPICIOUS WALLET SHARE</p><strong className="neutral">—</strong><p>Not calculable until linked wallets have been screened. Unscreened is not the same as safe.</p></article>
+          </div>
+          <p className="muted">These are observed address leads, not a verified holder list or proof of common ownership. All addresses currently remain grey because the backend does not yet perform historical rug-operator screening.</p>
+          {tokenRelatedWallets.length > 0 ? tokenRelatedWallets.map((wallet) => <div className="detail-row" key={wallet.address}>
+            <span><code>{wallet.address}</code><small>{wallet.labels.slice(0, 2).join(" · ") || "Observed evidence link"}</small></span>
+            <b className="neutral">UNSCREENED</b>
+          </div>) : <p className="muted">The assessment reports {result.wallets_examined} related-wallet links in aggregate, but no individual addresses were returned. Address-level screening requires the provider/API to return those addresses.</p>}
           <button type="button" className="refresh-button" onClick={() => switchTab("token")}>BACK TO TOKEN REPORT</button>
         </article>
       </section>}
