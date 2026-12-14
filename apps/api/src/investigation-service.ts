@@ -549,9 +549,9 @@ async function captureTokenOhlcv(
   client: CoinGeckoTokenSource,
   fallbackPoolAddress: string | null,
 ): Promise<ProviderCall> {
-  const tokenEndpoint = `/onchain/networks/solana/tokens/${address}/ohlcv/day?aggregate=1&limit=1000&currency=usd&include_empty_intervals=true`;
+  const tokenEndpoint = `/onchain/networks/solana/tokens/${address}/ohlcv/day?aggregate=1&limit=${OHLCV_HISTORY_PAGE_DAYS}&currency=usd&include_empty_intervals=true`;
   const poolEndpoint = fallbackPoolAddress
-    ? `/onchain/networks/solana/pools/${fallbackPoolAddress}/ohlcv/day?aggregate=1&limit=1000&currency=usd&include_empty_intervals=true`
+    ? `/onchain/networks/solana/pools/${fallbackPoolAddress}/ohlcv/day?aggregate=1&limit=${OHLCV_HISTORY_PAGE_DAYS}&currency=usd&include_empty_intervals=true`
     : null;
   const summarize = (history: OhlcvHistory) => {
     const points = history.points;
