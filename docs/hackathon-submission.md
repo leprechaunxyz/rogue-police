@@ -8,6 +8,7 @@
 ## Product links and release status
 
 - **Public app link:** https://tokencasebook.vercel.app — custom-domain alias to the isolated PR #8 Vercel Preview.
+- **Brand deployment status (15 December 2026):** The TokenCasebook rebrand is committed and CI #1122 passed. The Vercel project and branch-scoped alias are renamed/verified; the previous Rogue Police alias redirects here. A fresh deployment is blocked by the Vercel Hobby daily deployment API limit (HTTP 402; retry after 24 hours). The alias currently resolves to the prior READY build, which predates the new wordmark; do not claim the branded UI is live until a fresh build is READY.
 - **Canonical staging application:** https://rogue-police-web-staging.leprechaunxyz.workers.dev — merged PR #6 release; does not contain PR #8's Evidence Dossier.
 - **PR #8 deployment:** READY on commit `e383290069a1348255a2752ca01f21840fd8621a`; branch-scoped API origin is configured for the isolated API Preview and disposable D1. The public alias landing page returned HTTP 200. This build predates final runtime follow-up `70f0a93`, and interactive browser acceptance is still outstanding.
 - **Isolated API Preview:** https://coinbundlecap-staging-integration-rogue-police-api-staging.leprechaunxyz.workers.dev (backend target for the future Vercel Preview; not a judge-facing UI link).
