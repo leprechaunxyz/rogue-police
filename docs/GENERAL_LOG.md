@@ -1265,3 +1265,13 @@ For each substantive work session, record:
 - GitHub combined status shows Vercel failure due the daily Hobby build-rate limit; no Vercel Preview deployment was produced.
 - PR #6 remains open, draft and unmerged. PR #5 remains unchanged and open/draft/unmerged.
 - No Cloudflare isolated Preview deployment or interactive runtime smoke test was performed for this new branch. No live RugPullRadar key/API call occurred. CI success is not end-to-end runtime validation.
+
+
+## Public historical-data source audit and final validation — 2026-12-14
+
+- Added source catalogue entries for SolRPDS (CC BY 4.0, token/pool liquidity history), SolArchive (CC BY 4.0, raw historical Solana Parquet archive), Crime Wallets (4,816 aged-wallet-sale-listing addresses; no repository LICENSE found, so not imported), and AllenHark (referenced as a daily public Pump.fun list by Wallet Sleuth methodology; original feed/licence unverified, so not imported).
+- The public-source audit is documented in `docs/historical-wallet-intelligence.md` and the source catalogue is visible in the wallet intelligence panel.
+- SolRPDS is a token/pool research dataset, not wallet-level rug evidence. SolArchive is a large offline indexing source, not a low-latency API; no archive-scale indexing job was run.
+- Final code head before this documentation-only append: `c277f2d2ecb5130627fb2ac359840b3748309e8c`. GitHub Actions CI #889 (run ID `49341099502`) passed: unit tests, TypeScript, Worker dry-run bundle, lint and frontend production build. Staging publication steps skipped.
+- Vercel still fails with the Hobby daily build-rate limit. No Vercel Preview, Cloudflare Preview, interactive runtime smoke test or live provider validation is claimed.
+- PR #6 remains open/draft/unmerged; PR #5 remains unchanged at `6623f7305eb450c9667f8a719e0345f4dedebfb5`, open/draft/unmerged. No canonical deployment, D1 mutation, secret configuration, paid data/API use or merge.
