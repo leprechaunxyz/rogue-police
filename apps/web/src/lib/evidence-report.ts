@@ -42,7 +42,7 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
   const evidence = asArray(root.evidence).map(asRecord);
   const evidenceLinks = asArray(root.evidenceLinks).map(asRecord);
   const entityType = text(subject.entity_type, "subject");
-  const address = text(subject.address, "Unknown address");
+  const address = text(subject.address, "");
   const metadata = asRecord(subject.metadata);
   const name = text(metadata.name, entityType === "wallet" ? "Solana wallet" : "Solana token");
   const symbol = text(metadata.symbol, "");
@@ -52,6 +52,7 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
   const coverage = formatPercent(assessment.coverage);
   const createdAt = text(investigation.created_at, "Not recorded");
   const updatedAt = text(investigation.updated_at, "Not recorded");
+  const caseStatus = text(investigation.status, "Not recorded");
   const limitations = [
     ...asArray(assessment.limitations),
     ...asArray(report.limitations),
@@ -61,6 +62,9 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
     const link = evidenceLinks.find((candidate) => candidate.evidence_id === id);
     const relatedAddress = text(link?.related_entity_address, "");
     const relatedType = text(link?.related_entity_type, "entity");
+    const relatedReference = relatedAddress
+      ? `[${relatedAddress}](https://solscan.io/${relatedType === "token" ? "token" : "account"}/${encodeURIComponent(relatedAddress)})`
+      : "None linked";
     const observationId = text(item.observation_id, "");
     const observation = observations.find((candidate) => candidate.id === observationId);
     const sourceProvider = text(observation?.provider, "Provider not recorded");
@@ -74,7 +78,7 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
       `- Severity: ${typeof item.severity === "number" ? item.severity : "Not recorded"}`,
       `- Confidence: ${formatPercent(item.confidence)}`,
       `- Source observation: ${sourceProvider} ${sourceEndpoint} (${sourceCompleteness})`,
-      `- Related ${relatedType}: ${relatedAddress || "None linked"}`,
+      `- Related ${relatedType}: ${relatedReference}`,
       "",
       text(item.detail, "No supporting detail was recorded."),
     ].join("\n");
@@ -86,9 +90,11 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
       : "No pagination metadata";
     return `| ${escapeTable(text(item.provider, "Provider not recorded"))} | ${escapeTable(text(item.endpoint))} | ${escapeTable(text(item.completeness, "unknown"))} | ${escapeTable(paginationSummary)} |`;
   });
-  const subjectLink = entityType === "wallet"
-    ? `https://solscan.io/account/${encodeURIComponent(address)}`
-    : `https://solscan.io/token/${encodeURIComponent(address)}`;
+  const subjectLink = address
+    ? entityType === "wallet"
+      ? `https://solscan.io/account/${encodeURIComponent(address)}`
+      : `https://solscan.io/token/${encodeURIComponent(address)}`
+    : "";
   const sourceSection = observations.length
     ? "The endpoint paths and pagination metadata below are copied from this case's recorded observations. The original provider payloads remain available in the accompanying JSON case export."
     : "No endpoint observation records were attached to this case payload.";
@@ -99,7 +105,8 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
     `- Case ID: ${caseId}`,
     `- Subject: ${name}${symbol ? ` (${symbol})` : ""}`,
     `- Subject type: ${entityType}`,
-    `- Address: [${address}](${subjectLink})`,
+    `- Address: ${subjectLink ? `[${address}](${subjectLink})` : "Not recorded"}`,
+    `- Case status: ${caseStatus}`,
     `- Case created: ${createdAt}`,
     `- Case updated: ${updatedAt}`,
     "",
