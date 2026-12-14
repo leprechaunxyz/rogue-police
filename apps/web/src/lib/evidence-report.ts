@@ -61,6 +61,10 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
     const link = evidenceLinks.find((candidate) => candidate.evidence_id === id);
     const relatedAddress = text(link?.related_entity_address, "");
     const relatedType = text(link?.related_entity_type, "entity");
+    const observationId = text(item.observation_id, "");
+    const observation = observations.find((candidate) => candidate.id === observationId);
+    const sourceEndpoint = text(observation?.endpoint, "Not directly linked");
+    const sourceCompleteness = text(observation?.completeness, "unknown");
     return [
       `### ${text(item.title, "Evidence item")}`,
       `- Domain: ${text(item.domain)}`,
@@ -68,6 +72,7 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
       `- Polarity: ${text(item.polarity, "neutral")}`,
       `- Severity: ${typeof item.severity === "number" ? item.severity : "Not recorded"}`,
       `- Confidence: ${formatPercent(item.confidence)}`,
+      `- Source observation: ${sourceEndpoint} (${sourceCompleteness})`,
       `- Related ${relatedType}: ${relatedAddress || "None linked"}`,
       "",
       text(item.detail, "No supporting detail was recorded."),
