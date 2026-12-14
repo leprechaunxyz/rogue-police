@@ -109,3 +109,15 @@ The initial registry is bundled with the Worker and is read-only. No new Worker,
 - The preview's `ROGUE_POLICE_API_URL` remains the canonical `rogue-police-api-staging` Worker. It validates the web/static-asset build only, not the new API runtime. Authenticated investigation flows must not be run there because they could write to staging D1.
 - Vercel did not produce an exact-head Preview because the Hobby daily deployment quota remains a blocker.
 - No isolated API Worker Preview with a disposable D1 database has been created. Live API/provider runtime verification remains outstanding; no canonical staging/production deployment or D1 mutation has occurred.
+
+
+## CoinBundleCap / RugPullRadar integration terms and implementation boundary
+
+- Credential: the free API key is stored only as the Cloudflare staging Worker secret `COINBUNDLECAP_API_KEY`; never put it in browser code, source control, or logs.
+- Authentication: provider specifies `x-api-key` (or `Authorization: Bearer`) on every API call.
+- Limits: 60 requests/minute and 10,000/day. Initial integration must be on-demand and bounded; no bulk historical import is planned.
+- Attribution: show RugPullRadar as the evidence source and link each provider flag to its report when the API supplies a stable report URL. Also show `Data: CoinBundleCap` linked to `https://coinbundlecap.com/?ref=rugdossier&src=<placement>` wherever provider data appears.
+- Semantics: preserve provider pattern and `confirmed` / `likely` status unchanged. The provider's assessments are automated and may be wrong; they remain separate from RugDossier's own verdict and score.
+- Retractions: the provider removes retracted flags from API responses. If RugDossier later persists these records, refresh at least daily and remove/mark absent records as retracted. Current implementation does not persist provider flags in D1.
+- Commercial boundary: free development/testing and free product use with attribution are covered. If provider data is later included in paid user features, terms and any revenue share must be agreed before those features launch. No paid terms have been accepted.
+- The credential email describes a one-month trial; the provider separately states free parts remain free with attribution afterwards. Exact API endpoint paths and response schemas are pending the provider's developer reference.
