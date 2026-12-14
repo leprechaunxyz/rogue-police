@@ -1,0 +1,3 @@
+Operational deployment marker for the approved RugDossier staging release.
+
+The application source tree at this commit is the same as merge commit f9b3fcdfbf3f02bc9b094ee77d70eda79f289751. This file is not imported or bundled by the Worker. It exists only to trigger the existing Cloudflare Workers Builds production pipeline for the staging Workers.
