@@ -193,4 +193,18 @@ describe("buildEvidenceReportMarkdown", () => {
     expect(report).toContain("feed the risk score");
   });
 
+  it("escapes untrusted report text and rejects non-HTTPS source links", () => {
+    const report = buildEvidenceReportMarkdown({
+      evidence: [{ id: "unsafe", title: "<script>alert(1)</script>", detail: "<img src=x onerror=alert(1)>" }],
+      supplemental: {
+        walletIntelligence: {
+          registryMatches: [{ sourceName: "Untrusted source", pattern: "pattern", observedAt: "2026-12-14", evidenceUrl: "javascript:alert(1)" }],
+        },
+      },
+    });
+    expect(report).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
+    expect(report).toContain("&lt;img src=x onerror=alert(1)&gt;");
+    expect(report).not.toContain("](javascript:");
+  });
+
 });
