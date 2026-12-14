@@ -22,7 +22,21 @@ Add an explainable, low-cost wallet-behaviour triage layer without making the pr
 | CoinGecko Onchain API | Wallet trades/transfers/PnL observations | Existing integration; trade/transfer window is 30 days and bounded to ten pages |
 | PumpData | Pump.fun wallet profile, creator history and first-SOL funding path | Existing opt-in free endpoints; Pump.fun-specific and not a wallet-wide rug registry |
 | RugPullRadar | Repeat-deployer pattern records | Provider accepted the display model and promised a free one-month key; key not present at last verified checkpoint. No scraping workaround is permitted by its terms |
-| Community-maintained public lists | Supplementary source records | Not imported yet: each candidate must pass licence/terms, provenance, scope and update-cadence review before inclusion |
+| SolRPDS | Historical Solana pool/token liquidity and inactivity behaviour | Public CC BY 4.0 dataset; research/validation only, not wallet-address labels |
+| SolArchive | Historical Solana transactions, accounts and token snapshots in Parquet | Public CC BY 4.0 archive; large offline indexing source, not a low-latency API |
+| Crime Wallets community list | Addresses associated with aged-wallet sale listings | 4,816-address community list identified; no repository LICENSE file found, so not imported or redistributed pending permission/licence clarification |
+| AllenHark community list | Pump.fun scammer/launcher labels | Referenced as a daily public source by Wallet Sleuth methodology; original feed URL and licence not independently verified, so not imported |
+| Other community-maintained lists | Supplementary source records | Each candidate must pass licence/terms, provenance, scope and update-cadence review before inclusion |
+
+
+
+## Public-source audit
+
+- [SolRPDS](https://github.com/DeFiLabX/SolRPDS) is licensed CC BY 4.0 and contains historical liquidity-pool/token observations (liquidity additions/removals, ratios, timestamps and inactivity status). It supports token-level rug-pattern research, not wallet-level blacklist matching.
+- [SolArchive](https://solarchive.org/) publishes Solana transaction, account and token snapshots in Parquet under CC BY 4.0. It is a promising no-key source for an offline, targeted index, but the archive is very large and does not provide a lightweight wallet-history lookup API.
+- [Crime Wallets](https://github.com/ashantilagos/crimewallets) describes 4,816 addresses found in aged-wallet sale listings. This may be a coordination-risk lead, not proof of rug participation. No LICENSE file was found, so the addresses are not copied or redistributed.
+- [Wallet Sleuth's source methodology](https://walletsleuth.app/docs/methodology/sources) identifies an AllenHark daily Pump.fun scammer/launcher list, but the original feed URL and licence still require verification.
+- No third-party list is treated as a clean/dirty truth set. Imported records must retain exact label semantics, source dates and evidence links.
 
 ## Interpretation rules
 
