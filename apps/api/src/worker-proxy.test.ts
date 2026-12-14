@@ -1,9 +1,30 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { proxyWorker } from "../../web/src/lib/worker-proxy";
+import { proxyWorker, resolveWorkerOrigin } from "../../web/src/lib/worker-proxy";
 
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
+});
+
+describe("resolveWorkerOrigin", () => {
+  it("defaults Vercel Preview deployments to the staging API", () => {
+    expect(resolveWorkerOrigin({ vercelEnv: "preview" })).toBe(
+      "https://rogue-police-api-staging.leprechaunxyz.workers.dev",
+    );
+  });
+
+  it("preserves an explicit API origin for a Preview branch", () => {
+    expect(resolveWorkerOrigin({
+      vercelEnv: "preview",
+      apiUrl: "https://custom-staging.example.workers.dev/",
+    })).toBe("https://custom-staging.example.workers.dev");
+  });
+
+  it("keeps production as the default outside Preview", () => {
+    expect(resolveWorkerOrigin({ vercelEnv: "production" })).toBe(
+      "https://rogue-police-api.leprechaunxyz.workers.dev",
+    );
+  });
 });
 
 describe("proxyWorker", () => {
