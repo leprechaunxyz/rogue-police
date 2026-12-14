@@ -1323,3 +1323,16 @@ The Evidence Dossier is implemented on PR #8:
 - Tests cover provenance, chronology, missing data, report supplements, licensing, source limitations and URL/text sanitization.
 
 No production deployment, D1 write/migration, paid service, merge or hackathon submission is authorized by this work. The web preview Worker is a branch-specific deployment, but its API URL points to the canonical staging API; the API preview also binds the existing staging D1. Do not run stateful investigation/save flows in this preview. No D1 writes were performed.
+
+
+## 2026-12-14 — Evidence Dossier branch preview deployed
+
+Cloudflare Workers Builds preview build `b43c0028-a17c-4c9a-aa81-d837c2fb51ae` succeeded for application commit `c813d62a39dda54824dd2acc9ae9bf04a58be5c7`. It ran workspace tests, lint, typecheck, Next.js/OpenNext production build and `wrangler preview`. The build logs show 157 API tests, 24 web tests, 3 forensics tests and 3 token-pool dataset checks passing.
+
+- Branch preview alias: https://coinbundlecap-staging-integration-rogue-police-web-staging.leprechaunxyz.workers.dev
+- Unique preview deployment: https://8df0e1c1-rogue-police-web-staging.leprechaunxyz.workers.dev
+- API preview: https://coinbundlecap-staging-integration-rogue-police-api-staging.leprechaunxyz.workers.dev (API source unchanged since its successful preview build).
+- GitHub CI #1046 passed on the tested application commit; follow-on CI #1051–#1055 passed on documentation updates. No application-source changes followed c813; the current branch head changes only documentation.
+- The web preview is a branch-specific Worker but its `ROGUE_POLICE_API_URL` still points to the canonical staging API. The API preview also binds the existing staging D1. No stateful smoke flow was run, no D1 write/migration occurred, and no production/canonical staging Worker was updated.
+- Browser retrieval could not access the preview hostname; deployment success is confirmed from Cloudflare build logs, but runtime HTTP health remains unverified.
+
