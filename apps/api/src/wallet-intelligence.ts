@@ -125,7 +125,16 @@ export function deriveWalletIntelligence(
   }));
 
   const pricedCoverageAdequate = coverage.pricedTradeCoverage >= 0.8;
-  const sampleComplete = trades.length >= 10 && coverage.paginationComplete && pricedCoverageAdequate;
+  const tokenAddressCoverage = trades.length
+    ? trades.filter((trade) => Boolean(trade.tokenAddress)).length / trades.length
+    : 0;
+  const timestampCoverage = trades.length
+    ? trades.filter((trade) => trade.timestamp !== null).length / trades.length
+    : 0;
+  const tokenAddressCoverageAdequate = tokenAddressCoverage >= 0.8;
+  const timestampCoverageAdequate = timestampCoverage >= 0.8;
+  const sampleComplete = trades.length >= 10 && coverage.paginationComplete &&
+    pricedCoverageAdequate && tokenAddressCoverageAdequate && timestampCoverageAdequate;
   const status = registryMatches.length
     ? "source_record_found"
     : signals.length
@@ -159,11 +168,15 @@ export function deriveWalletIntelligence(
       activityPaginationComplete:coverage.paginationComplete,
       pricedTradeCoverage:coverage.pricedTradeCoverage,
       pricedCoverageAdequate,
+      tokenAddressCoverage:round(tokenAddressCoverage),
+      tokenAddressCoverageAdequate,
+      timestampCoverage:round(timestampCoverage),
+      timestampCoverageAdequate,
       observedTrades:trades.length,
       observedTokens:tokenEvidence.length,
       fullChainHistory:false,
       registryCoverage:"partial",
     },
-    interpretation:"This is an evidence triage layer, not an automatic blacklist. Pattern signals are generated from the explicitly observed CoinGecko sample; registry records preserve source labels. A no-pattern result requires at least 10 trades, complete pagination and >=80% priced-trade coverage. No adverse record or no detected pattern is not evidence that a wallet is clean. Shared funders, counterparties and timing do not establish common ownership or coordination.",
+    interpretation:"This is an evidence triage layer, not an automatic blacklist. Pattern signals are generated from the explicitly observed CoinGecko sample; registry records preserve source labels. A no-pattern result requires at least 10 trades, complete pagination and >=80% priced-trade, token-address and timestamp coverage. No adverse record or no detected pattern is not evidence that a wallet is clean. Shared funders, counterparties and timing do not establish common ownership or coordination.",
   };
 }
