@@ -85,7 +85,7 @@ PR #8 is open and draft. Its API Preview build and Web Preview build both comple
 
 GitHub Actions CI run [#1072](https://github.com/leprechaunxyz/rogue-police/actions/runs/49397993112) passed after removal of the unused provider HTTP/attribution helpers and Worker bindings. Unit tests, typecheck, API Worker bundle, lint and frontend production build all passed; staging publish/bundle-snapshot steps were skipped. The tested application-code commit was `f126c9fbc3c7d1c9371427c445e74e04aa068b52`; subsequent PR updates recorded in the project log were documentation-only. This is code/CI validation, not browser acceptance.
 
-A live browser smoke test of the current PR #8 Preview remains outstanding. Required acceptance scenarios are: new token investigation, wallet investigation, saved-case reopen, partial/empty/legacy case rendering, Evidence Dossier chronology, Markdown export and structured JSON export. Do not describe Preview builds or unit tests as a substitute for this browser acceptance.
+A live browser smoke test of the current PR #8 Preview remains outstanding. The user has authorized disposable Preview D1 session and case writes for acceptance. The first Cloudflare Browser Rendering attempt was rejected with HTTP 429 and a 7,099-second retry window before a browser session started; no test rows were written. Do not retry until the retry window has expired. Required acceptance scenarios are: new token investigation, wallet investigation, saved-case reopen, partial/empty/legacy case rendering, Evidence Dossier chronology, Markdown export and structured JSON export. Do not describe Preview builds or unit tests as a substitute for this browser acceptance.
 
 ## Submission checklist
 
@@ -99,8 +99,8 @@ A live browser smoke test of the current PR #8 Preview remains outstanding. Requ
 - [x] Real dated staging case study with source and coverage limitations.
 - [x] Demo script under three minutes.
 - [x] PR #6 merged and its historical-wallet-intelligence release deployed to canonical staging.
-- [x] PR #8 Evidence Dossier implementation; API Preview rebuild succeeded and prior Web Preview build succeeded on the current application-code commit. Latest Web Preview rebuild remains in progress.
-- [x] CI #1077 passed on the latest PR head after provider registry cleanup (unit tests, typecheck, API Worker bundle, lint and frontend production build; staging publish/bundle snapshot skipped).
+- [x] PR #8 Evidence Dossier implementation; latest isolated API and Web Preview rebuilds both succeeded on cleanup commit `c81bcec81320028f5f65154cc6b181958b9ea8d8`.
+- [x] CI #1082 (`49403422381`) passed on the exact PR head `d96ac9b66428984fc8e5628b46e6c3f1fcb15bee` (unit tests, typecheck, API Worker bundle, lint and frontend production build; staging publish/deploy and bundle-snapshot steps skipped).
 - [ ] Live browser acceptance of current PR #8 Preview and all dossier/export scenarios.
 - [ ] PR #8 release review and explicit approval before merge or canonical staging promotion.
 - [ ] Record and publish a real application demo video (maximum three minutes), viewable by anyone with the link.
