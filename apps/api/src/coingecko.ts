@@ -78,14 +78,14 @@ export class CoinGeckoClient {
     this.fetchImpl = options.fetchImpl ?? ((input, init) => globalThis.fetch(input, init));
     this.baseUrl = (options.baseUrl ?? (this.apiKey
       ? "https://pro-api.coingecko.com/api/v3"
-      : "https://api.geckoterminal.com/api/v2")).replace(/\\/$/, "");
+      : "https://api.geckoterminal.com/api/v2")).replace(/\/$/, "");
   }
 
   private isKeylessPath(path: string): boolean {
     const pathname = path.split("?", 1)[0] ?? path;
-    return /^\\/onchain\\/networks\\/solana\\/tokens\\/[1-9A-HJ-NP-Za-km-z]{32,44}(?:\\/info)?$/.test(pathname) ||
-      /^\\/onchain\\/networks\\/solana\\/pools\\/[1-9A-HJ-NP-Za-km-z]{32,44}\\/trades$/.test(pathname) ||
-      /^\\/onchain\\/networks\\/solana\\/pools\\/[1-9A-HJ-NP-Za-km-z]{32,44}\\/ohlcv\\/(?:minute|hour|day)$/.test(pathname);
+    return /^\/onchain\/networks\/solana\/tokens\/[1-9A-HJ-NP-Za-km-z]{32,44}(?:\/info)?$/.test(pathname) ||
+      /^\/onchain\/networks\/solana\/pools\/[1-9A-HJ-NP-Za-km-z]{32,44}\/trades$/.test(pathname) ||
+      /^\/onchain\/networks\/solana\/pools\/[1-9A-HJ-NP-Za-km-z]{32,44}\/ohlcv\/(?:minute|hour|day)$/.test(pathname);
   }
 
   private async get<T>(path: string): Promise<T> {
@@ -99,7 +99,7 @@ export class CoinGeckoClient {
       );
     }
 
-    const requestPath = this.mode === "keyless" ? path.replace(/^\\/onchain/, "") : path;
+    const requestPath = this.mode === "keyless" ? path.replace(/^\/onchain/, "") : path;
     const headers: Record<string, string> = { accept: "application/json" };
     if (this.apiKey) headers["x-cg-pro-api-key"] = this.apiKey;
     const response = await this.fetchImpl(`${this.baseUrl}${requestPath}`, {
