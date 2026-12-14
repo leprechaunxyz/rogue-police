@@ -127,7 +127,7 @@ type Investigation = {
   collapse_candidates: number;
   token_signals: Array<{ label: string; detail: string }>;
   wallet_findings: WalletFinding[];
-  evidence: Array<{ id?: string; domain?: string; title?: string; severity?: number | null; confidence?: number | null; relatedEntityType?: string | null; sourceProvider?: string | null; sourceEndpoint?: string | null; sourceCompleteness?: string | null; label: string; detail: string; relatedEntityAddress?: string | null; polarity?: string; evidenceClass?: string }>;
+  evidence: Array<{ id?: string; domain?: string; title?: string; severity?: number | null; confidence?: number | null; relatedEntityType?: string | null; sourceProvider?: string | null; sourceEndpoint?: string | null; sourceCompleteness?: string | null; sourceObservedAt?: string | null; sourceTimeType?: string | null; label: string; detail: string; relatedEntityAddress?: string | null; polarity?: string; evidenceClass?: string }>;
   limitations: string[];
   scanned_at: string;
   api_version?: "v2";
@@ -470,14 +470,14 @@ type V2TokenResult = {
     };
   };
   relatedWallets: number;
-  evidence: Array<{ id: string; domain: string; title: string; detail: string; polarity: string; severity: number | null; confidence: number | null; evidenceClass: string; relatedEntityAddress: string | null; relatedEntityType: string | null; sourceProvider: string | null; sourceEndpoint: string | null; sourceCompleteness: string | null }>;
+  evidence: Array<{ id: string; domain: string; title: string; detail: string; polarity: string; severity: number | null; confidence: number | null; evidenceClass: string; relatedEntityAddress: string | null; relatedEntityType: string | null; sourceProvider: string | null; sourceEndpoint: string | null; sourceCompleteness: string | null; sourceObservedAt: string | null; sourceTimeType: string | null }>;
   activity?: TokenActivity;
   walletCohortIntelligence?: TokenCohortIntelligence;
 };
 type V2Case = {
   investigation: Record<string, unknown>;
   subject: Record<string, unknown>;
-  observations: Array<{ id?: string; provider?: string; endpoint: string; completeness: string; pagination?: unknown; payload: unknown }>;
+  observations: Array<{ id?: string; provider?: string; endpoint: string; event_at?: string | null; retrieved_at?: string | null; completeness: string; pagination?: unknown; payload: unknown }>;
   evidence: Array<Record<string, unknown>>;
   evidenceLinks: Array<Record<string, unknown>>;
   snapshots: Array<{ payload: unknown }>;
@@ -591,6 +591,8 @@ function v2Display(result: V2TokenResult): Investigation {
       sourceProvider: item.sourceProvider,
       sourceEndpoint: item.sourceEndpoint,
       sourceCompleteness: item.sourceCompleteness,
+      sourceObservedAt: item.sourceObservedAt,
+      sourceTimeType: item.sourceTimeType,
     })),
     limitations: [...assessment.limitations, ...issues, `CoinGecko endpoint coverage: ${Math.round(provider.coverage * 100)}%.`],
     scanned_at: new Date().toISOString(),
@@ -863,6 +865,8 @@ function v2CaseDisplay(data: V2Case): Investigation {
       sourceProvider: asString(data.observations.find((observation) => observation.id === item.observation_id)?.provider),
       sourceEndpoint: asString(data.observations.find((observation) => observation.id === item.observation_id)?.endpoint),
       sourceCompleteness: asString(data.observations.find((observation) => observation.id === item.observation_id)?.completeness),
+      sourceObservedAt: asString(data.observations.find((observation) => observation.id === item.observation_id)?.event_at) ?? asString(data.observations.find((observation) => observation.id === item.observation_id)?.retrieved_at),
+      sourceTimeType: asString(data.observations.find((observation) => observation.id === item.observation_id)?.event_at) ? "Source event time" : asString(data.observations.find((observation) => observation.id === item.observation_id)?.retrieved_at) ? "Retrieved at" : null,
     };
   });
   if (
@@ -1214,6 +1218,12 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
   const visibleSolrpdsMatches = solrpdsMatches.filter(({ mint }) =>
     walletResult?.walletIntelligence.observedTokenAddresses.includes(mint) ?? false,
   );
+  const walletEvidenceTimeline = [
+    ...(walletResult?.walletIntelligence.registryMatches ?? []).map((match) => ({ at: match.observedAt, kind: "Registry evidence", title: match.sourceName, detail: match.pattern })),
+    ...(walletResult?.walletIntelligence.sanctionsMatches ?? []).map((match) => ({ at: walletResult?.walletIntelligence.sanctionsSnapshotDate ?? "", kind: "Sanctions snapshot", title: match.entityName, detail: match.sanctionsProgram + " · separate compliance signal" })),
+    ...visibleSolrpdsMatches.flatMap(({ mint, record }) => record.evidence.lastPoolActivityAt ? [{ at: record.evidence.lastPoolActivityAt, kind: "Historical pool activity", title: shorten(mint), detail: record.inactivePoolCount + " of " + record.observedPoolCount + " observed pools inactive in the historical dataset" }] : []),
+  ].filter((item) => item.at && !Number.isNaN(Date.parse(item.at))).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  const tokenEvidenceTimeline = (result?.evidence ?? []).filter((item) => item.sourceObservedAt && !Number.isNaN(Date.parse(item.sourceObservedAt))).sort((a, b) => Date.parse(a.sourceObservedAt!) - Date.parse(b.sourceObservedAt!));
   const tradeEndpointUnavailable = result?.provider?.unavailableEndpoints.find((item) => item.endpoint.includes("/trades")) ?? null;
   const chartCandles = useMemo(() => {
     const candles = result?.marketHistory?.candles ?? [];
@@ -1718,6 +1728,10 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
             <div><h4>Observed facts</h4><p>{walletResult.wallet.balanceAssetCount} balance assets; {walletResult.behavioralDna.sample.tradeCount} returned trades; {walletResult.behavioralDna.sample.transferCount} returned transfers. Priced-trade coverage: {walletResult.behavioralDna.pricedTradeCoverage == null ? "not recorded" : Math.round(walletResult.behavioralDna.pricedTradeCoverage * 100) + "%"}. Pagination: {walletResult.behavioralDna.sample.paginationComplete ? "complete within returned responses" : "partial or unknown"}.</p></div>
             <div><h4>Interpretation requiring review</h4>{walletResult.walletIntelligence.signals.length ? walletResult.walletIntelligence.signals.map((signal) => <p key={signal.id}><b>{signal.label}:</b> {signal.summary}</p>) : <p>No configured wallet pattern crossed its review threshold in this sample. This is not a clean-wallet determination.</p>}</div>
           </div>
+          <div className="dossier-timeline-block">
+            <h4>Timestamped evidence chronology</h4>
+            {walletEvidenceTimeline.length ? <ol className="dossier-timeline">{walletEvidenceTimeline.map((item, index) => <li key={item.kind + item.at + index}><time>{new Date(item.at).toLocaleString()}</time><strong>{item.title}</strong><span>{item.kind}</span><p>{item.detail}</p></li>)}</ol> : <p className="muted">No timestamped registry, sanctions or historical-pool matches are linked to this wallet sample. Behavioural signals remain separately described above because they are not a complete transaction chronology.</p>}
+          </div>
           <p className="dossier-footnote">Source detail and limitations are retained below and in the structured case export. A historical token exposure does not attribute responsibility to the wallet; sanctions evidence is a separate dated compliance signal.</p>
         </article>
         <div className="metric-grid">
@@ -1936,13 +1950,17 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
             <div className="dossier-summary-item"><span>Reassuring observations</span><strong>{result.evidence.filter((item) => item.polarity === "reassuring").length}</strong><small>Do not cancel unrelated risk evidence</small></div>
             <div className="dossier-summary-item"><span>Neutral / contextual items</span><strong>{result.evidence.filter((item) => !item.polarity || item.polarity === "neutral").length}</strong><small>Coverage, context and annotations</small></div>
           </div>
+          <div className="dossier-timeline-block">
+            <h4>Evidence chronology</h4>
+            {tokenEvidenceTimeline.length ? <ol className="dossier-timeline">{tokenEvidenceTimeline.map((item, index) => <li key={(item.id ?? item.label) + index}><time>{new Date(item.sourceObservedAt!).toLocaleString()}</time><strong>{item.title ?? item.label}</strong><span>{item.sourceTimeType ?? "Source timestamp"} · {item.sourceProvider ?? "provider not recorded"} · {item.sourceCompleteness ?? "completeness unknown"}</span><p>{item.detail}</p></li>)}</ol> : <p className="muted">No item-level source timestamps are linked to the current evidence sample. Retrieval timestamps and endpoint coverage remain available in the full source record.</p>}
+          </div>
           <div className="dossier-evidence-list">
             {result.evidence.length ? result.evidence.map((item, index) => (
               <section className="dossier-evidence-item" key={item.id ?? item.label + "-" + index}>
                 <div className="dossier-item-meta"><span className={"evidence-pill " + (item.polarity ?? "neutral")}>{item.polarity ?? "unclassified"}</span><span className="evidence-class">{item.evidenceClass ?? "legacy / unclassified"}</span><span className="evidence-domain">{item.domain ?? "Domain not recorded"}</span></div>
                 <h4>{item.title ?? item.label}</h4>
                 <p>{item.detail}</p>
-                <div className="dossier-item-foot">{item.confidence == null ? "Confidence not separately recorded" : "Evidence confidence " + Math.round(item.confidence * 100) + "%"}{item.severity == null ? "" : " · severity " + item.severity}{item.sourceEndpoint ? " · Source: " + (item.sourceProvider ?? "provider unrecorded") + " " + item.sourceEndpoint + " (" + (item.sourceCompleteness ?? "completeness unknown") + ")" : " · Item-level source observation not linked"}{item.relatedEntityAddress ? <> · Related {item.relatedEntityType ?? "entity"}: <a href={item.relatedEntityType === "token" ? "https://solscan.io/token/" + encodeURIComponent(item.relatedEntityAddress) : "https://solscan.io/account/" + encodeURIComponent(item.relatedEntityAddress)} target="_blank" rel="noreferrer">{shorten(item.relatedEntityAddress)}</a></> : ""}</div>
+                <div className="dossier-item-foot">{item.confidence == null ? "Confidence not separately recorded" : "Evidence confidence " + Math.round(item.confidence * 100) + "%"}{item.severity == null ? "" : " · severity " + item.severity}{item.sourceEndpoint ? " · Source: " + (item.sourceProvider ?? "provider unrecorded") + " " + item.sourceEndpoint + " (" + (item.sourceCompleteness ?? "completeness unknown") + ")" : " · Item-level source observation not linked"}{item.sourceObservedAt ? " · " + (item.sourceTimeType ?? "Source timestamp") + ": " + new Date(item.sourceObservedAt).toLocaleString() : ""}{item.relatedEntityAddress ? <> · Related {item.relatedEntityType ?? "entity"}: <a href={item.relatedEntityType === "token" ? "https://solscan.io/token/" + encodeURIComponent(item.relatedEntityAddress) : "https://solscan.io/account/" + encodeURIComponent(item.relatedEntityAddress)} target="_blank" rel="noreferrer">{shorten(item.relatedEntityAddress)}</a></> : ""}</div>
               </section>
             )) : <p className="muted">No evidence items were attached to this investigation. The correct result is insufficient evidence, not a clean bill of health.</p>}
           </div>
