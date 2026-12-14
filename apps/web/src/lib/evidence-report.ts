@@ -11,7 +11,10 @@ function asArray(value: unknown): unknown[] {
 }
 
 function text(value: unknown, fallback = "Not recorded"): string {
-  return typeof value === "string" && value.trim() ? value.trim() : fallback;
+  if (typeof value === "string" && value.trim()) return value.trim();
+  if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  if (typeof value === "boolean") return String(value);
+  return fallback;
 }
 
 function formatPercent(value: unknown): string {
