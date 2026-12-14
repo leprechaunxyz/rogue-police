@@ -867,7 +867,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
   const [resumeCaseId, setResumeCaseId] = useState<string | null>(null);
   const [resuming, setResuming] = useState(false);
   const resumeStarted = useRef(false);
-  const [chartRange, setChartRange] = useState<"30D" | "90D" | "1Y" | "ALL">("30D");
+  const chartRange = "30D" as const;
   const [activeTab, setActiveTab] = useState<"token" | "wallet" | "graph" | "cases">("token");
   const [loading, setLoading] = useState(false);
   const [loadingStage, setLoadingStage] = useState(0);
@@ -915,14 +915,10 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
   const chartCandles = useMemo(() => {
     const candles = result?.marketHistory?.candles ?? [];
     // CoinGecko OHLCV timestamps are Unix seconds, not milliseconds.
-    const rangeSeconds = chartRange === "30D" ? 30 * 86_400
-      : chartRange === "90D" ? 90 * 86_400
-      : chartRange === "1Y" ? 365 * 86_400
-      : Number.POSITIVE_INFINITY;
     const latestTimestamp = candles[candles.length - 1]?.timestamp ?? 0;
-    const cutoff = rangeSeconds === Number.POSITIVE_INFINITY ? 0 : latestTimestamp - rangeSeconds;
+    const cutoff = latestTimestamp - 30 * 86_400;
     return candles.filter((candle) => candle.timestamp >= cutoff);
-  }, [result, chartRange]);
+  }, [result]);
   const chartDirection = chartCandles.length > 1 && chartCandles[chartCandles.length - 1].close >= chartCandles[0].close ? "up" : "down";
   const tokenRelatedWallets = useMemo(() => {
     const addresses = new Map<string, string[]>();
@@ -1528,9 +1524,6 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         </div>
         {result.marketHistory?.candles && result.marketHistory.candles.length > 1 && <article className="panel market-chart-panel">
           <div className="panel-heading"><h3>Price history</h3><span className={chartDirection === "up" ? "chart-change up" : "chart-change down"}>{chartRange} · {chartCandles.length > 1 ? `${chartDirection === "up" ? "+" : ""}${(((chartCandles[chartCandles.length - 1].close / chartCandles[0].close) - 1) * 100).toFixed(2)}%` : "—"} · {chartCandles.length} points</span></div>
-          <div className="chart-controls">
-            {(["30D", "90D", "1Y", "ALL"] as const).map((range) => <button type="button" key={range} className={chartRange === range ? "active" : ""} aria-pressed={chartRange === range} onClick={() => setChartRange(range)}>{range}</button>)}
-          </div>
           {chartCandles.length > 1 ? <svg className="market-chart" viewBox="0 0 720 210" role="img" aria-label={`Daily closing price from ${chartCandles[0].date} to ${chartCandles[chartCandles.length - 1].date}`}>
             <line x1="18" y1="24" x2="702" y2="24" />
             <line x1="18" y1="106" x2="702" y2="106" />
@@ -1660,9 +1653,9 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         )}
         <div className="detail-grid">
           <article className="panel"><div className="panel-heading"><h3>{result.api_version === "v2" ? "Evidence domains" : "Token signals"}</h3><span>{result.token_signals.length} domains</span></div>{result.token_signals.length ? result.token_signals.map((item, index) => <div className="detail-row" key={index}><span>{item.label}</span><b>{item.detail}</b></div>) : <p className="muted">No material token signals returned.</p>}<div className="detail-row"><span>Pool liquidity</span><b>{money(result.token.liquidity_usd)}</b></div><div className="detail-row"><span>Market capitalisation</span><b>{money(result.token.market_cap_usd)}</b></div><div className="detail-row"><span>Fully diluted valuation</span><b>{money(result.token.fdv_usd)}</b></div></article>
-          <article className="panel"><div className="panel-heading"><h3>{result.api_version === "v2" ? "Wallet graph" : "Wallet behaviour"}</h3><span>{result.api_version === "v2" ? (result.related_wallets ?? 0) + " links" : result.wallet_findings.length + " patterns"}</span></div>{result.api_version === "v2" ? (
+          <article className="panel"><div className="panel-heading"><h3>{result.api_version === "v2" ? "Linked wallet leads" : "Wallet behaviour"}</h3><span>{result.api_version === "v2" ? (result.related_wallets ?? 0) + " links" : result.wallet_findings.length + " patterns"}</span></div>{result.api_version === "v2" ? (
             <>
-              <p className="muted">Observed top-holder and transaction-sender relationships are linked to the case with CoinGecko provenance. Select an address to load it into the independent wallet investigation form. These links do not establish common ownership, control, coordination or wrongdoing.</p>
+              <p className="muted">Observed top-holder and transaction-sender relationships are linked to this case with CoinGecko provenance. These are leads, not wallet risk verdicts. Investigate an address to inspect its separately captured activity and PnL evidence.</p>
               {result.evidence.filter((item) => item.relatedEntityAddress).map((item, index) => (
                 <div className="wallet-item" key={item.relatedEntityAddress + "-" + index}>
                   <div className="wallet-title"><b>{item.label}</b><button type="button" className="refresh-button" onClick={() => void loadWallet(item.relatedEntityAddress ?? "")} disabled={walletLoading}>INVESTIGATE WALLET</button></div>
@@ -1685,30 +1678,12 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
       </section>}
       {activeTab === "graph" && !walletResult && result && <section className="results" aria-live="polite">
         <article className="panel evidence-panel token-related-graph">
-          <div className="panel-heading"><h3>Token-related wallets</h3><span>{tokenRelatedWallets.length} address-level links available</span></div>
-          <p className="muted">Evidence-linked addresses returned in this token case. These are observed entity links, not proof of common ownership or transfer paths.</p>
+          <div className="panel-heading"><h3>Linked wallet leads</h3><span>{tokenRelatedWallets.length} addresses found</span></div>
+          <p className="muted">These addresses were found in token evidence. A relationship is not a fraud finding. Each wallet must be investigated separately before a risk status can be assigned.</p>
           {tokenRelatedWallets.length > 0 ? <>
-            <div className="wallet-graph-visual token-wallet-visual">
-              <svg viewBox="0 0 720 360" role="img" aria-label="Token connected to addresses identified in investigation evidence">
-                <circle cx="360" cy="150" r="58" fill="#e8f1fa" stroke="#2563a6" strokeWidth="2" />
-                <text x="360" y="146" textAnchor="middle" fill="#183b5b" fontSize="13" fontWeight="700">TOKEN</text>
-                <text x="360" y="165" textAnchor="middle" fill="#526173" fontSize="9">{shorten(result.token.address)}</text>
-                {tokenRelatedWallets.slice(0, 12).map((wallet, index, visible) => {
-                  const angle = -Math.PI / 2 + (Math.PI * 2 * index) / Math.max(visible.length, 1);
-                  const x = 360 + Math.cos(angle) * 255;
-                  const y = 150 + Math.sin(angle) * 115;
-                  return <g key={wallet.address}>
-                    <line x1="360" y1="150" x2={x} y2={y} stroke="#91a8bd" strokeWidth="1.5" />
-                    <circle cx={x} cy={y} r="24" fill="#edf7f0" stroke="#15803d" strokeWidth="1.5" />
-                    <text x={x} y={y + 3} textAnchor="middle" fill="#1c5131" fontSize="8">{index + 1}</text>
-                    <text x={x} y={y + 39} textAnchor="middle" fill="#34495e" fontSize="9">{shorten(wallet.address)}</text>
-                  </g>;
-                })}
-              </svg>
-            </div>
             {tokenRelatedWallets.map((wallet) => <div className="detail-row" key={wallet.address}>
-              <span><code>{wallet.address}</code><small>{wallet.labels.slice(0, 2).join(" · ")}</small></span>
-              <b>Evidence-linked</b>
+              <span><code>{wallet.address}</code><small>{wallet.labels.slice(0, 2).join(" · ")}</small><small>Wallet history not yet investigated.</small></span>
+              <div className="header-actions"><b>NOT SCREENED</b><button type="button" className="refresh-button" onClick={() => void loadWallet(wallet.address)} disabled={walletLoading}>INVESTIGATE</button></div>
             </div>)}
             {tokenRelatedWallets.length > 12 && <p className="muted">The diagram shows the first 12 of {tokenRelatedWallets.length} addresses; the full evidence-linked list is shown above.</p>}
           </> : <p className="muted">The assessment reports {result.wallets_examined} related-wallet links in aggregate, but this saved response contains no individual wallet addresses. The aggregate is not enough to draw address-level edges. A provider/API enhancement is required to retrieve the full related-wallet set.</p>}
