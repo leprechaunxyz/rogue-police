@@ -298,6 +298,7 @@ type WalletInvestigation = {
       evidence: Array<{ tokenAddress: string; buys: number; sells: number; firstBuyAt: string | null; firstSellAt: string | null; holdMinutes: number | null; buyVolumeUsd: number | null; sellVolumeUsd: number | null }>;
     }>;
     registryMatches: Array<{ address: string; sourceId: string; sourceStatus: string; pattern: string; evidenceUrl: string; observedAt: string; sourceName: string; sourceUrl: string | null }>;
+    sources: Array<{ id: string; name: string; url: string; status: string }>;
     coverage: { activityWindowDays: number; activityPaginationComplete: boolean; pricedTradeCoverage: number; observedTrades: number; observedTokens: number; fullChainHistory: boolean; registryCoverage: string };
     interpretation: string;
   };
@@ -904,6 +905,7 @@ function v2WalletCaseDisplay(data: V2Case): WalletInvestigation {
           label: "Historical intelligence unavailable for this saved case",
           signals: [],
           registryMatches: [],
+          sources: [],
           coverage: {
             activityWindowDays: asNumber(provider.activityWindowDays) ?? 30,
             activityPaginationComplete: provider.paginationComplete === true,
@@ -1550,6 +1552,11 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         <article className="panel evidence-panel wallet-intelligence-panel">
           <div className="panel-heading"><h3>Historical wallet intelligence</h3><span>{walletResult.walletIntelligence.label}</span></div>
           <div className="detail-row"><span>Local evidence registry</span><b>{walletResult.walletIntelligence.registryMatches.length} matching source record(s)</b></div>
+          <div className="detail-row"><span>Configured source catalogue</span><b>{walletResult.walletIntelligence.sources.length} sources tracked · {walletResult.walletIntelligence.sources.filter((source) => source.status.includes("available")).length} available/research sources</b></div>
+          {walletResult.walletIntelligence.sources.map((source) => <div className="detail-row" key={source.id}>
+            <span><a href={source.url} target="_blank" rel="noreferrer">{source.name}</a></span>
+            <b>{source.status.replaceAll("-", " ")}</b>
+          </div>)}
           {walletResult.walletIntelligence.registryMatches.map((match) => <div className="detail-row" key={match.sourceId + match.observedAt}>
             <span>{match.sourceName} · {match.sourceStatus}</span>
             <b>{match.pattern} · {new Date(match.observedAt).toLocaleString()} · <a href={match.evidenceUrl} target="_blank" rel="noreferrer">evidence</a></b>
