@@ -15,8 +15,9 @@ migrations_dir = "migrations"
 enabled = true
 head_sampling_rate = 1
 
-# COINGECKO_API_KEY is provisioned separately as a Cloudflare Worker secret.
+# COINGECKO_API_KEY and optional RAIDEN_API_KEY are provisioned separately as Cloudflare Worker secrets.
 # Never place provider credentials in this manifest or commit them to Git.
+# RAIDEN_API_KEY enables separately attributed pump.fun rug-history wallet screening only.
 
 [triggers]
 crons = ["0 * * * *"]
