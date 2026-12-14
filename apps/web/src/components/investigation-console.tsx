@@ -29,7 +29,7 @@ type MarketHistory = {
   priceChangeWindowPoints: number;
   priceChangeWindowStartDate: string | null;
   priceChangeWindowEndDate: string | null;
-  candles?: Array<{ timestamp: number; date: string; open: number; high: number; low: number; close: number; volumeUsd: number }>;
+  candles?: Array<{ timestamp: number; date: string; close: number }>;
   pageCount?: number;
   historyTruncated?: boolean;
   complete: boolean;
