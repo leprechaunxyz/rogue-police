@@ -149,7 +149,7 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
         supplementalRows.push("  - Rule threshold: " + text(signal.threshold));
         for (const entryValue of asArray(signal.evidence)) {
           const entry = asRecord(entryValue);
-          supplementalRows.push("  - " + text(entry.tokenAddress, "Token not recorded") + ": " + text(entry.buys, "—") + " buys / " + text(entry.sells, "—") + " sells; first observed buy-to-sell interval " + text(entry.firstBuyToSellMinutes, "unknown") + " minutes.");
+          supplementalRows.push("  - " + text(entry.tokenAddress, "Token not recorded") + ": " + text(entry.buys, "—") + " buys / " + text(entry.sells, "—") + " sells; first observed buy " + text(entry.firstBuyAt) + "; first observed sell " + text(entry.firstSellAt) + "; first observed buy-to-sell interval " + text(entry.firstBuyToSellMinutes, "unknown") + " minutes. This interval is not a lot-matched holding period.");
         }
       }
     } else {
