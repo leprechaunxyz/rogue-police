@@ -33,6 +33,8 @@ The mint is a reproducible demonstration input, not a pre-written verdict. CoinG
 
 ## Screenshots
 
+These are genuine captures from the pre-rebrand application build, not mockups. Refresh them from the branded TokenCasebook deployment after the Vercel deployment quota resets and browser acceptance passes; until then, the screenshots may still show the previous wordmark.
+
 ![TokenCasebook live application](docs/assets/rogue-police-home.png)
 
 ![Wallet investigation entry panel detail crop from the live app](docs/assets/rogue-police-wallet-form-detail.svg)
