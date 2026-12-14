@@ -7,7 +7,7 @@ TokenCasebook is an evidence-led Solana token and wallet forensic intelligence c
 **Canonical staging app:** https://rogue-police-web-staging.leprechaunxyz.workers.dev  
 **Backend:** The public Vercel alias currently targets PR #8's READY Preview deployment on commit `e383290069a1348255a2752ca01f21840fd8621a`. Its branch-scoped API origin is configured for the isolated PR #8 API Preview and disposable D1. The deployment predates the final small runtime follow-up `70f0a93`; its server-rendered landing page returned HTTP 200. A read-only `/api/v2/health` check returned HTTP 200 and confirmed D1 reachable, but `coinGeckoConfigured` and `heliusConfigured` were false on the Preview API, so live investigations are not yet usable. Interactive browser acceptance is still outstanding. Canonical Cloudflare staging remains the review environment for merged PR #6 features.  
 **Hackathon track:** Long Tail — Analytics, Data & Media  
-**Repository:** https://github.com/leprechaunxyz/rogue-police  
+**Source repository:** https://github.com/leprechaunxyz/rogue-police (legacy GitHub slug; product brand is TokenCasebook)  
 **Submission brief:** [Long Tail project description and checklist](docs/hackathon-submission.md)  
 **Brand identity:** [TokenCasebook naming, voice and visual direction](docs/brand-identity.md)  
 **Evidence dossier:** [Presentation semantics and readable report export](docs/evidence-dossier.md)  
