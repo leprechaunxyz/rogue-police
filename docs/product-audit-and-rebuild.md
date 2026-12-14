@@ -26,7 +26,7 @@
 - Independent CoinGecko wallet balances, trades, transfers and PnL.
 - DEX Screener current-pair snapshot, separately attributed and excluded from token risk scoring.
 - Optional Helius parsed transfer/counterparty graph, separately attributed and excluded from token risk scoring.
-- Optional Raiden Terminal wallet dump-history screening is now implemented on this branch as a separately attributed source. It checks up to 60 linked addresses per token case, at one 500-record page per wallet, with four concurrent requests and a five-minute best-effort Worker-isolate cache. Operator or same-slot co-dumper matches are SUSPICIOUS; sniper-only matches are WATCH; a complete no-match is NO KNOWN RUG HISTORY; truncated or unavailable history is INCONCLUSIVE. This source does not alter CoinGecko token scoring. It requires the optional `RAIDEN_API_KEY` Worker secret and is not enabled in staging yet.
+- Historical wallet rug-participation screening is disabled in the current Preview. The previous Raiden Terminal adapter, endpoint and secret configuration were removed after the user approved bypassing an inaccessible Raiden account. CoinGecko wallet balances, trades, transfers and PnL remain available for independent wallet investigations, but their behavioural indicators are descriptive and no calibrated safe/suspicious verdict is inferred. Helius remains a transfer-counterparty graph source only; it is not a rug-history label database.
 - Session-scoped case history and JSON export.
 - Demo mint shortcut removed from the application form.
 - First UI pass on this branch: RugDossier wordmark/metadata, tighter dashboard spacing and reduced explanatory clutter.
