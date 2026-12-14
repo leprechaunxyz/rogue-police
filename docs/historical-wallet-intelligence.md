@@ -23,7 +23,8 @@ Add an explainable, low-cost wallet-behaviour triage layer without making the pr
 | PumpData | Pump.fun wallet profile, creator history and first-SOL funding path | Existing opt-in free endpoints; Pump.fun-specific and not a wallet-wide rug registry |
 | RugPullRadar | Repeat-deployer pattern records | Provider accepted the display model and promised a free one-month key; key not present at last verified checkpoint. No scraping workaround is permitted by its terms |
 | SolRPDS | Historical Solana pool/token liquidity and inactivity behaviour | Public CC BY 4.0 dataset; research/validation only, not wallet-address labels |
-| SolArchive | Historical Solana transactions, accounts and token snapshots in Parquet | Public CC BY 4.0 archive; large offline indexing source, not a low-latency API |\n| SolRugDetector research | 2025 Solana rug-pull token labels and syndicate analysis | Paper reports 117 manually verified tokens, 76,469 candidates, 7,322 profitable addresses and 78 groups; machine-readable wallet-label feed and reuse terms not verified, so not ingested |
+| SolArchive | Historical Solana transactions, accounts and token snapshots in Parquet | Public CC BY 4.0 archive; large offline indexing source, not a low-latency API |\n| SolRugDetector research | 2025 Solana rug-pull token labels and syndicate analysis | Paper reports 117 manually verified tokens, 76,469 candidates, 7,322 profitable addresses and 78 groups; dataset download/schema/terms not independently verified, so not ingested |
+| MELT | Pump.fun wallet-level trades, labels and coordination traces (co-purchase, common funder, Jito bundle) | 41,470 launches and 221,984,351 rows; CC BY-NC 4.0, so research methodology only—no product ingestion or redistribution without commercial permission |
 | OFAC SDN Solana subset | Official sanctions-designation addresses | Two Solana addresses in a CC0 re-export snapshot dated 2026-09-13; displayed as a separate sanctions signal, never as a rug/scam label; reverify against the official export before reliance |
 | Crime Wallets community list | Addresses associated with aged-wallet sale listings | 4,816-address community list identified; no repository LICENSE file found, so not imported or redistributed pending permission/licence clarification |
 | AllenHark community list | Pump.fun scammer/launcher labels | Referenced as a daily public source by Wallet Sleuth methodology; original feed URL and licence not independently verified, so not imported |
@@ -49,6 +50,14 @@ Add an explainable, low-cost wallet-behaviour triage layer without making the pr
 - The UI reports historical inactive-pool exposure with the token, pool, counts and source date. It does **not** classify the wallet as a rugger, blacklist the address, or claim the wallet caused/profited from the pool inactivity.
 - Rebuild command: `node scripts/build-solrpds-token-index.mjs`. It downloads the pinned CC BY 4.0 CSV snapshots and regenerates all shards and the manifest. Regression tests run through `node --test scripts/build-solrpds-token-index.test.mjs` (also included in the root test script).
 - The source window ends 2024-11-01. It is retrospective token/pool context, not a current live feed and not full wallet history.
+
+### MELT: relevant methodology, restricted data
+
+[MELT's dataset card](https://huggingface.co/datasets/Zinteck/MELT) and [repository](https://github.com/git-disl/MELT) describe wallet-level Pump.fun traces and three coordination sources: co-purchase transaction signatures, common funding accounts, and Jito bundle identifiers. This is directly relevant to future wallet-cluster analysis. However, the dataset is CC BY-NC 4.0, so it is **not** ingested, redistributed, or used to train a commercial RugDossier component without separate permission. Its schema and published methodology may inform independently implemented features over appropriately licensed public chain data. Its scope is Pump.fun launches, not all Solana tokens or DEX activity.
+
+### SolRugDetector: token and syndicate research
+
+[SolRugDetector](https://arxiv.org/html/2603.24625v1) reports 117 manually verified rug tokens, 76,469 token candidates from 100,063 H1 2025 launches, 7,322 profitable addresses and 78 large-scale groups. It describes creator/LP/profit-address relationships and star/cluster topologies. The paper says a dataset is released, but no independently verified direct machine-readable wallet-address download and reuse licence are available in this repository checkpoint. Treat the paper as methodology and research evidence only until the actual release and terms are checked.
 
 ## Interpretation rules
 
