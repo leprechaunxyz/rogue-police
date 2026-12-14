@@ -100,9 +100,9 @@ describe("fetchPumpFunDeployerHistory", () => {
         },
         freshness: { data_as_of: "2026-12-14T00:00:00Z" },
       },
-    }), { status: 200 })) as unknown as typeof fetch;
+    }), { status: 200 }));
 
-    const result = await fetchPumpFunWalletProfile(ADDRESS, fetchImpl);
+    const result = await fetchPumpFunWalletProfile(ADDRESS, fetchImpl as unknown as typeof fetch);
 
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(fetchImpl.mock.calls[0]?.[0]).toBe(`https://pumpdata.fun/free/wallets?addresses=${ADDRESS}`);
@@ -117,9 +117,9 @@ describe("fetchPumpFunDeployerHistory", () => {
   });
 
   it("never falls back to a paid wallet-profile endpoint when the free allowance is exhausted", async () => {
-    const fetchImpl = vi.fn(async (_input: RequestInfo | URL) => new Response("{}", { status: 402 })) as unknown as typeof fetch;
+    const fetchImpl = vi.fn(async (_input: RequestInfo | URL) => new Response("{}", { status: 402 }));
 
-    const result = await fetchPumpFunWalletProfile(ADDRESS, fetchImpl);
+    const result = await fetchPumpFunWalletProfile(ADDRESS, fetchImpl as unknown as typeof fetch);
 
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(fetchImpl.mock.calls[0]?.[0]).toBe(`https://pumpdata.fun/free/wallets?addresses=${ADDRESS}`);
