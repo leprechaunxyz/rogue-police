@@ -10,7 +10,7 @@
     "build": "pnpm --filter @rogue-police/web build",
     "lint": "pnpm --filter @rogue-police/web lint",
     "typecheck": "pnpm -r --if-present typecheck",
-    "test": "pnpm -r --if-present test"
+    "test": "pnpm -r --if-present test && node --test scripts/build-solrpds-token-index.test.mjs"
   },
   "workspaces": [
     "apps/*",
