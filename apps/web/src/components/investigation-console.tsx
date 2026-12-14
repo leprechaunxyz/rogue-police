@@ -1537,9 +1537,9 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         </article>
         <article className="panel evidence-panel pumpfun-history-panel">
           <div className="panel-heading"><h3>Pump.fun wallet history</h3><button type="button" className="refresh-button" disabled={pumpFunHistoryLoading} onClick={() => void checkPumpFunHistory()}>{pumpFunHistoryLoading ? "CHECKING…" : pumpFunHistory ? "REFRESH PUMPFUN HISTORY" : "CHECK PUMPFUN HISTORY"}</button></div>
-          <p className="muted">Optional lookup. Clicking sends this public wallet address to pumpdata.fun. RugDossier uses only its free endpoints; no API key, payment or paid fallback.</p>
+          <p className="muted">Optional lookup. Clicking sends this public wallet address to pumpdata.fun for its Pump.fun profile, deployer record and first-SOL funding walk. Free endpoints only; no API key, payment or paid fallback.</p>
           {pumpFunHistoryError && <p className="error-banner" role="alert">{pumpFunHistoryError}</p>}
-          {pumpFunHistoryLoading && <p className="muted">Retrieving Pump.fun wallet and deployer history…</p>}
+          {pumpFunHistoryLoading && <p className="muted">Retrieving Pump.fun wallet, deployer and funding history…</p>}
           {pumpFunHistory && <>
             <div className="detail-row"><span>Provider</span><b><a href="https://pumpdata.fun/pump-fun-api" target="_blank" rel="noreferrer">pumpdata.fun · Pump.fun history</a></b></div>
             {pumpFunHistory.walletProfile.dataAsOf && <div className="detail-row"><span>Wallet data as of</span><b>{pumpFunHistory.walletProfile.dataAsOf}</b></div>}
