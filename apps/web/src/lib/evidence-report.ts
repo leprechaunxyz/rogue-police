@@ -139,7 +139,7 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
     const paginationSummary = Object.keys(pagination).length
       ? Object.entries(pagination).slice(0, 8).map(([key, value]) => `${text(key)}=${text(value)}`).join("; ")
       : "No pagination metadata";
-    return `| ${escapeTable(text(item.provider, "Provider not recorded"))} | ${escapeTable(text(item.endpoint))} | ${escapeTable(text(item.completeness, "unknown"))} | ${escapeTable(text(item.event_at, ""))} | ${escapeTable(text(item.retrieved_at, ""))} | ${escapeTable(paginationSummary)} |`;
+    return `| ${escapeTable(text(item.provider, "Provider not recorded"))} | ${escapeTable(text(item.endpoint))} | ${escapeTable(text(item.completeness, "unknown"))} | ${escapeTable(text(item.event_at))} | ${escapeTable(text(item.retrieved_at))} | ${escapeTable(paginationSummary)} |`;
   });
   const subjectLink = address
     ? entityType === "wallet"
