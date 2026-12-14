@@ -44,13 +44,13 @@ Historical wallet and cohort signals are human-review leads, not fraud labels, a
 
 ## How CoinGecko API is used
 
-CoinGecko is the core market/token data source and is central to the product. The server-side CoinGecko Onchain client queries Solana token information, pools, top holders, trades, OHLCV, holder history, supported-pool liquidity events, and wallet balances, trades, transfers and PnL. Responses are retained as provenance-bearing observations with endpoint, retrieval time, payload and pagination/completeness metadata. Derived measurements and findings reference those observations.
+CoinGecko is the core market/token data source and is central to the product. With no API key, TokenCasebook uses the official public keyless GeckoTerminal endpoint set for Solana token data, included top pools, recent pool trades and pool OHLCV; this mode is globally rate-limited to one scan per minute and its recent trade sample is explicitly partial. A Demo/Pro API key unlocks the full CoinGecko Onchain set used for top holders, full trade windows, holder history, liquidity events and wallet balances/trades/transfers/PnL. Every returned response is retained as a provenance-bearing observation with endpoint, retrieval time, payload and pagination/completeness metadata.
 
-CoinGecko data is attributed in the application. Missing or unavailable CoinGecko fields remain unavailable; they are not silently replaced by a different provider. Access depth and historical range depend on the active API entitlement and the actual response.
+CoinGecko data is attributed in the application. Missing or unavailable CoinGecko fields remain unavailable; they are not silently replaced by a different provider. Keyless mode does not claim holder or wallet coverage, and it cannot support a negative/no-pattern conclusion from its bounded recent sample. Access depth and historical range depend on the active API mode, account entitlement and actual response.
 
 ## How Solana is used
 
-Solana is the actual target chain, not a cosmetic label. The product validates native Solana mint and wallet addresses and queries CoinGecko's Onchain network ID `solana`. Token pools, holder records, market trades and independent wallet activity are investigated as Solana entities. Wallet relationship views describe observed participation only. The product is read-only: it does not request wallet signatures, custody assets or execute trades.
+Solana is the actual target chain, not a cosmetic label. The product validates native Solana mint and wallet addresses and queries CoinGecko's Onchain network ID `solana`. Public keyless mode supports token/pool market observations; a CoinGecko Demo/Pro key enables holder records and independent wallet activity. Wallet relationship views describe observed participation only. The product is read-only: it does not request wallet signatures, custody assets or execute trades.
 
 ## Evidence and interpretation contract
 
