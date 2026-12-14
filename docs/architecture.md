@@ -7,6 +7,7 @@
 - DEX Screener is an optional, separately attributed current-pair snapshot only; it does not backfill CoinGecko history or contribute to the CoinGecko-derived risk score.
 - Helius Wallet API is an optional, separately attributed parsed-transfer/counterparty source; it does not replace CoinGecko wallet/market observations or affect the token risk score.
 - Historical wallet rug-participation screening is currently disabled in the Preview. Linked-wallet relationships remain observational only; no wallet safety or suspicion classification is inferred without a validated, attributable historical source.
+- Token-linked wallet rows may show CoinGecko trade-provider anomaly flags as non-scoring annotations: red `RISK FLAG` when a sender has a flagged trade, green `NO FLAG IN SAMPLE` only when the requested trade window is verified and no flag was returned, otherwise blue `NEUTRAL`. A no-flag sample is not proof of safety and these annotations do not contribute to the composite score.
 - Verified transaction-sender concentration may contribute a provisional CAUTION finding only when the 30-day trade query and pagination are complete, sender coverage is at least 80%, at least ten distinct sellers are represented, and the top five sellers account for at least 60% of priced sell volume. At 80% or higher the finding is elevated, but it is not proof of common ownership or manipulation. These thresholds require backtesting and calibration.
 - No raw RPC, Solscan, Birdeye or unlabelled provider substitution.
 - API: Cloudflare Workers.
