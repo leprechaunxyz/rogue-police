@@ -49,6 +49,7 @@ describe("getHeliusWalletGraph", () => {
     expect(result.pageCount).toBe(5);
     expect(result.paginationComplete).toBe(false);
     expect(result.recordsTruncated).toBe(true);
+    expect(result.paginationIssue).toBe("page_limit");
   });
 
   it("keeps completeness unknown when the provider says more but omits its cursor", async () => {
@@ -60,6 +61,7 @@ describe("getHeliusWalletGraph", () => {
     expect(result.paginationComplete).toBe(false);
     expect(result.recordsTruncated).toBe(true);
     expect(result.pageCount).toBe(1);
+    expect(result.paginationIssue).toBe("missing_cursor");
   });
 
   it("surfaces provider HTTP errors without pretending the graph is empty", async () => {
