@@ -269,4 +269,47 @@ describe("buildEvidenceReportMarkdown", () => {
     expect(report).toContain("Historical pool lookup was not included in this report payload.");
   });
 
+  it("escapes untrusted timestamps and case metadata before Markdown rendering", () => {
+    const report = buildEvidenceReportMarkdown({
+      investigation: {
+        created_at: "2026-12-14 | [created](https://attacker.example)",
+        updated_at: "2026-12-14 | [updated](https://attacker.example)",
+      },
+      subject: { entity_type: "wallet", address: "WalletAddress" },
+      evidence: [{ id: "e-1", title: "Observed trade", observation_id: "obs-1" }],
+      observations: [{
+        id: "obs-1",
+        event_at: "2026-12-13 | [event](https://attacker.example)",
+        retrieved_at: "2026-12-14 | [retrieved](https://attacker.example)",
+      }],
+      supplemental: {
+        walletIntelligence: {
+          signals: [{
+            label: "Review lead",
+            evidence: [{
+              firstBuyAt: "2026-12-12 | [buy](https://attacker.example)",
+              firstSellAt: "2026-12-12 | [sell](https://attacker.example)",
+            }],
+          }],
+          registryMatches: [{
+            sourceName: "Source",
+            pattern: "Pattern",
+            observedAt: "2026-12-12 | [registry](https://attacker.example)",
+          }],
+        },
+      },
+    });
+
+    expect(report).toContain("\\| \\[created\\]\\(https://attacker.example\\)");
+    expect(report).toContain("\\| \\[updated\\]\\(https://attacker.example\\)");
+    expect(report).toContain("\\| \\[event\\]\\(https://attacker.example\\)");
+    expect(report).toContain("\\| \\[retrieved\\]\\(https://attacker.example\\)");
+    expect(report).toContain("\\| \\[buy\\]\\(https://attacker.example\\)");
+    expect(report).toContain("\\| \\[sell\\]\\(https://attacker.example\\)");
+    expect(report).toContain("\\| \\[registry\\]\\(https://attacker.example\\)");
+    expect(report).not.toContain("[created](");
+    expect(report).not.toContain("[event](");
+  });
+
+
 });
