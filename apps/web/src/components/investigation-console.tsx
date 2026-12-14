@@ -1698,7 +1698,6 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
       <nav className="bottom-tabs" aria-label="Main navigation">
         <button type="button" className={activeTab === "token" ? "active" : ""} onClick={() => switchTab("token")}>TOKEN</button>
         <button type="button" className={activeTab === "wallet" ? "active" : ""} onClick={() => setActiveTab("wallet")}>WALLET</button>
-        {walletResult && <button type="button" className={activeTab === "graph" ? "active" : ""} onClick={() => switchTab("graph")}>LINKS</button>}
         <button type="button" className={activeTab === "cases" ? "active" : ""} onClick={() => switchTab("cases")}>CASES</button>
       </nav>
       <footer className="footer">RUGDOSSIER <span>·</span> SOLANA ONLY <span>·</span> EVIDENCE BEFORE VERDICT</footer>
