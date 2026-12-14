@@ -1399,3 +1399,10 @@ The previous Preview notes above describe an earlier configuration and are super
 - Confirmed Cloudflare API Preview build `9858930e-40a6-4713-90c9-6f64806d99e6` and Web Preview build `fcdf4109-6a9d-4ea5-9e6a-3bff2f1b6680` both completed successfully on cleanup commit `c81bcec81320028f5f65154cc6b181958b9ea8d8`. Both updated the existing PR #8 Preview URLs; no canonical staging or production deployment occurred.
 - CI #1077 passed on the current PR head. The API Preview build logs recorded 148 API tests, 24 web tests, 27 forensics tests and 3 SolRPDS parser tests passing; the Web Preview build completed its own test/lint/typecheck/Cloudflare build/deploy pipeline successfully.
 - Browser acceptance is the only outstanding technical validation gate before final release review. The first browser visit writes a session row to the disposable Preview D1; that write is not authorized yet, so no browser session or case has been created.
+
+
+## 2026-12-14 — Vercel Preview isolation check
+
+- Read-only Vercel inspection found a READY PR deployment on the current branch, but the project environment-variable inventory did not show a branch-specific `ROGUE_POLICE_API_URL` for that branch. The only visible branch-scoped API-origin variable is attached to a different legacy preview branch and points to canonical staging.
+- The Vercel Preview was not opened or used for acceptance because its backend routing is not proven isolated from canonical staging. No Vercel project settings or environment variables were changed.
+- The Cloudflare PR #8 Preview remains the only verified isolated UI/API pair: its Web Preview config explicitly routes to the matching API Preview, and the API Preview config binds the disposable `rogue-police-preview-db`.
