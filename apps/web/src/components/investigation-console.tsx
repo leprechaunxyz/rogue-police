@@ -901,6 +901,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [historyLoading, setHistoryLoading] = useState(true);
   const [walletAddress, setWalletAddress] = useState("");
+  const [pendingWalletTrace, setPendingWalletTrace] = useState<string | null>(null);
   const [walletLoading, setWalletLoading] = useState(false);
   const [walletError, setWalletError] = useState("");
   const [walletResult, setWalletResult] = useState<WalletInvestigation | null>(null);
@@ -1247,6 +1248,13 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
     event.preventDefault();
     await loadWallet(walletAddress);
   }
+
+  useEffect(() => {
+    if (!pendingWalletTrace) return;
+    const address = pendingWalletTrace;
+    setPendingWalletTrace(null);
+    void loadWallet(address);
+  }, [pendingWalletTrace, loadWallet]);
 
   async function openHistory(id: string) {
     setError("");
@@ -1670,7 +1678,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
               
               {tokenRelatedWallets.length ? tokenRelatedWallets.map((wallet) => (
                 <div className="wallet-item" key={wallet.address}>
-                  <div className="wallet-address-row"><div className="wallet-address-meta"><small>ADDRESS</small><code>{wallet.address}</code></div><span className={`wallet-status ${wallet.statusClass}`}>{wallet.status}</span><button type="button" className="refresh-button trace-wallet-button" onClick={loadWallet.bind(null, wallet.address)} disabled={walletLoading}>TRACE WALLET</button></div>
+                  <div className="wallet-address-row"><div className="wallet-address-meta"><small>ADDRESS</small><code>{wallet.address}</code></div><span className={`wallet-status ${wallet.statusClass}`}>{wallet.status}</span><button type="button" className="refresh-button trace-wallet-button" onClick={() => setPendingWalletTrace(wallet.address)} disabled={walletLoading}>TRACE WALLET</button></div>
                 </div>
               )) : <p className="muted">No individual wallet addresses were returned in this investigation sample.</p>}
 </>
