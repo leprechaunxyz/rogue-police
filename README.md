@@ -2,7 +2,7 @@
 
 RugDossier is an evidence-led Solana token and wallet forensic intelligence console. It collects CoinGecko observations, derives transparent measurements, connects observed entities, stores reproducible investigation cases, and reports a verdict only when evidence quality and coverage justify one.
 
-**Current interactive Preview:** https://rogue-police-k4x2p04xq-leprechaunxyz-3113.vercel.app (Vercel deployment protection is enabled; use the temporary share link supplied separately)  
+**Current interactive Preview:** https://rogue-police-583c08o21-leprechaunxyz-3113.vercel.app (Vercel deployment protection is enabled; use the temporary share link supplied separately)  
 **Cloudflare staging web:** https://rogue-police-web-staging.leprechaunxyz.workers.dev  
 **Backend:** Cloudflare staging API and D1; the Vercel Preview is a UI deployment that defaults to staging, never production.  
 **Hackathon track:** Long Tail — Analytics, Data & Media  
@@ -14,11 +14,11 @@ RugDossier is an evidence-led Solana token and wallet forensic intelligence cons
 
 This repository contains an earlier project baseline. The submission is the distinct Solana forensic-intelligence feature set developed during the Long Tail build window: CoinGecko-backed token and wallet investigations, reproducible evidence-linked case files, transparent endpoint/sample coverage, wallet-to-token relationship exploration, and evidence-led verdicts. The December 12 sparse-market reporting addition specifically ensures that severe observed market deterioration remains visible even when the trade sample is tiny, while low activity stays neutral and cannot independently imply fraud.
 
-The feature is a working investigation tool, not a static report or a restyled Builder Kit recipe. A judge can open the [current interactive Preview](https://rogue-police-k4x2p04xq-leprechaunxyz-3113.vercel.app) using the separately supplied temporary share link, run the Solana investigation, inspect the evidence and limitations, reopen the saved case in the same browser session, and export the case evidence as JSON.
+The feature is a working investigation tool, not a static report or a restyled Builder Kit recipe. A judge can open the [current interactive Preview](https://rogue-police-583c08o21-leprechaunxyz-3113.vercel.app) using the separately supplied temporary share link, run the Solana investigation, inspect the evidence and limitations, reopen the saved case in the same browser session, and export the case evidence as JSON.
 
 ## Judge quick start
 
-1. Open the [current interactive Preview](https://rogue-police-k4x2p04xq-leprechaunxyz-3113.vercel.app) using the separately supplied temporary share link.
+1. Open the [current interactive Preview](https://rogue-police-583c08o21-leprechaunxyz-3113.vercel.app) using the separately supplied temporary share link.
 2. Paste any Solana mint address and click **Investigate** to run the scan.
 3. Read the observed findings separately from evidence coverage, confidence and unavailable sources.
 4. Reopen the saved investigation in the same browser session and export its evidence JSON.
