@@ -22,7 +22,7 @@
 
 ### 1:18–1:58 — Historical wallet intelligence
 **Screen:** Open a wallet investigation. Scroll to **Historical wallet intelligence**. Show registry/source matches, behavioural review signals and coverage rows.
-**Voiceover:** “The wallet view adds historical context: independently sourced registry evidence, a dated sanctions snapshot kept separate from rug labels, and review signals for repeated rapid exits or sell-through behaviour across multiple tokens. These are leads for human review—not fraud verdicts or automatic blacklists. The panel shows the observed window, pagination, priced-trade, token-address and timestamp coverage. If the sample is insufficient, it says so rather than declaring the wallet clean.”
+**Voiceover:** “The wallet view adds historical context from evidence RugDossier can reproduce: review signals for repeated rapid exits or sell-through behaviour across multiple tokens, the separately labelled dated sanctions snapshot when an address actually matches, and historical pool context where relevant. The registry is deliberately not populated with unverified wallet labels. These signals are leads for human review—not fraud verdicts or automatic blacklists. The panel shows the observed window, pagination, priced-trade, token-address and timestamp coverage. If the sample is insufficient, it says so rather than declaring the wallet clean.”
 **Recording note:** Use a wallet with a meaningful returned sample if one is available. Do not invent a match or signal. If the sample is insufficient, show the coverage explanation as an example of the product's restraint.
 
 ### 1:58–2:18 — Token-cohort context
