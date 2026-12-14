@@ -25,6 +25,10 @@ describe("Raiden wallet rug-history screening", () => {
     expect(result.results[0].role).toBe("operator");
     expect(result.results[0].matchedEvents[0].mint).toBe(MINT);
     expect(result.creditsCost).toBe(3);
+    expect(fetchImpl).toHaveBeenCalledWith(
+      expect.stringContaining("/wallets/" + wallet("1") + "/dumps?limit=500"),
+      expect.objectContaining({ headers: expect.objectContaining({ "X-API-Key": "test-key" }) }),
+    );
   });
 
   it("flags same-slot co-dumping as suspicious but keeps it distinct from operator", async () => {
@@ -78,6 +82,16 @@ describe("Raiden wallet rug-history screening", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     await expect(screenWalletRiskHistory(["invalid"], "test-key", fetchImpl as unknown as typeof fetch)).rejects.toThrow("valid Solana");
     await expect(screenWalletRiskHistory(Array(61).fill(wallet("8")), "test-key", fetchImpl as unknown as typeof fetch)).rejects.toThrow("between 1 and 60");
+  });
+
+  it("uses the short-lived isolate cache for repeat wallet lookups", async () => {
+    const fetchImpl = vi.fn(async () => response({ data: [] }));
+    const first = await screenWalletRiskHistory([wallet("Z")], "test-key", fetchImpl as unknown as typeof fetch);
+    const second = await screenWalletRiskHistory([wallet("Z")], "test-key", fetchImpl as unknown as typeof fetch);
+    expect(first.results[0].cached).toBe(false);
+    expect(second.results[0].cached).toBe(true);
+    expect(second.creditsCost).toBe(0);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
   it("bounds parallel provider requests", async () => {
