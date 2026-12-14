@@ -1442,34 +1442,10 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           {walletGraph?.source === "helius" && <>
             <p className="muted">Source: Helius Wallet API · on-chain transfer observations · not included in CoinGecko risk scoring. {walletGraph.paginationComplete ? "The returned transfer history is complete for the provider cursor." : "The returned history is bounded; more transfers may exist."}</p>
             {walletGraph.edges.length ? <>
-              <div className="wallet-graph-visual">
-                <svg viewBox="0 0 720 440" role="img" aria-label="Vector scope of the investigated wallet and observed transfer counterparties">
-                  <circle cx="360" cy="218" r="188" fill="none" stroke="#30333f" strokeWidth="1" strokeDasharray="2 8" />
-                  <circle cx="360" cy="218" r="126" fill="none" stroke="#45495a" strokeWidth="1" strokeDasharray="3 7" />
-                  <circle cx="360" cy="218" r="72" fill="#101116" stroke="#777fa8" strokeWidth="1.5" />
-                  {walletGraph.edges.slice(0, 12).map((edge, index, visible) => {
-                    const angle = -Math.PI / 2 + (Math.PI * 2 * index) / Math.max(visible.length, 1);
-                    const orbit = index % 2 === 0 ? 126 : 188;
-                    const x = 360 + Math.cos(angle) * orbit * 1.12;
-                    const y = 218 + Math.sin(angle) * orbit * 0.68;
-                    const size = Math.min(18, 7 + Math.log2(edge.transferCount + 1) * 2);
-                    return <g key={edge.counterparty}>
-                      <line x1="360" y1="218" x2={x} y2={y} stroke="#777fa8" strokeWidth={Math.min(2, 0.75 + Math.log2(edge.transferCount + 1) * 0.25)} opacity=".72" />
-                      <circle cx={x} cy={y} r={size + 7} fill="#a8b7ff" opacity=".08" />
-                      <circle cx={x} cy={y} r={size} fill="#a8b7ff" stroke="#e6e9ff" strokeWidth="1.5" />
-                      <text x={x} y={y + size + 16} textAnchor="middle" fill="#f5f5f5" fontSize="10">{shorten(edge.counterparty)}</text>
-                      <text x={x} y={y + size + 29} textAnchor="middle" fill="#a0a0a0" fontSize="8">{edge.transferCount} tx</text>
-                    </g>;
-                  })}
-                  <circle cx="360" cy="218" r="31" fill="#f5f5f5" stroke="#a8b7ff" strokeWidth="2" />
-                  <text x="360" y="222" textAnchor="middle" fill="#080808" fontSize="10" fontWeight="700">WALLET</text>
-                  <text x="360" y="266" textAnchor="middle" fill="#b7bdd8" fontSize="9">{shorten(walletGraph.walletAddress)}</text>
-                </svg>
-              </div>
               <div className="section-heading"><span>TOP TRANSFER COUNTERPARTIES</span><span>{walletGraph.edges.length} observed addresses</span></div>
-              {walletGraph.edges.slice(0, 20).map((edge) => <div className="detail-row" key={edge.counterparty}>
-                <span><code>{shorten(edge.counterparty)}</code> · {edge.symbols.length ? edge.symbols.join(", ") : edge.mints.map(shorten).join(", ")}</span>
-                <b>{edge.transferCount} total · {edge.incomingCount} in / {edge.outgoingCount} out</b>
+              {[...walletGraph.edges].sort((a, b) => b.transferCount - a.transferCount).slice(0, 20).map((edge) => <div className="detail-row" key={edge.counterparty}>
+                <span><code>{edge.counterparty}</code><small>{edge.symbols.length ? edge.symbols.join(", ") : edge.mints.map(shorten).join(", ")}</small><small>{edge.transferCount} transfers · {edge.incomingCount} incoming / {edge.outgoingCount} outgoing</small></span>
+                <button type="button" className="refresh-button" onClick={() => void loadWallet(edge.counterparty)} disabled={walletLoading}>INVESTIGATE</button>
               </div>)}
               <p className="muted">Sample: {walletGraph.transferCount} transfers across {walletGraph.pageCount} pages. {walletGraph.paginationIssue === "page_limit" ? "The five-page retrieval cap was reached; additional history may remain." : walletGraph.paginationIssue === "missing_cursor" ? "The provider reported more history but omitted the next-page cursor; completeness is unknown." : walletGraph.paginationIssue === "missing_pagination" ? "The provider omitted pagination metadata; completeness is unknown." : walletGraph.paginationIssue === "missing_data" ? "The provider response omitted transfer records; completeness is unknown." : walletGraph.paginationComplete ? "No further pages were reported by the provider." : "The provider did not confirm pagination completeness."} Transfer amounts are not aggregated across different mints.</p>
             </> : <p className="muted">No token transfers were returned for this wallet in the retrieved sample. This does not establish that the wallet has never transacted.</p>}
@@ -1685,7 +1661,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
               <span><code>{wallet.address}</code><small>{wallet.labels.slice(0, 2).join(" · ")}</small><small>Wallet history not yet investigated.</small></span>
               <div className="header-actions"><b>NOT SCREENED</b><button type="button" className="refresh-button" onClick={() => void loadWallet(wallet.address)} disabled={walletLoading}>INVESTIGATE</button></div>
             </div>)}
-            {tokenRelatedWallets.length > 12 && <p className="muted">The diagram shows the first 12 of {tokenRelatedWallets.length} addresses; the full evidence-linked list is shown above.</p>}
+            {tokenRelatedWallets.length > 12 && <p className="muted">All {tokenRelatedWallets.length} linked addresses are listed above.</p>}
           </> : <p className="muted">The assessment reports {result.wallets_examined} related-wallet links in aggregate, but this saved response contains no individual wallet addresses. The aggregate is not enough to draw address-level edges. A provider/API enhancement is required to retrieve the full related-wallet set.</p>}
           <button type="button" className="refresh-button" onClick={() => switchTab("token")}>BACK TO TOKEN REPORT</button>
         </article>
