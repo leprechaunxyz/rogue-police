@@ -222,7 +222,7 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
     supplementalRows.push("Pump.fun provider classes, deployer statistics and funding paths are contextual leads only. They do not establish wallet intent, common ownership or rug participation.");
     supplementalRows.push("");
   }
-  if (Object.keys(tokenSupplement).length) {
+  if ([tokenSupplement.activity, tokenSupplement.marketHistory, tokenSupplement.walletCohortIntelligence].some((value) => value !== undefined && value !== null)) {
     supplementalRows.push("### Token activity sample");
     supplementalRows.push("- Trades: " + text(tokenActivity.tradeCount, "Not recorded") + " across a requested " + text(tokenActivity.requestedWindowDays, "unknown") + "-day window; verified window: " + (tokenActivity.windowVerified === true ? "yes" : "no"));
     supplementalRows.push("- Buys / sells: " + text(tokenActivity.buyCount, "Not recorded") + " / " + text(tokenActivity.sellCount, "Not recorded"));
