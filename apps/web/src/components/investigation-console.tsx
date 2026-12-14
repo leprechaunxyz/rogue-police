@@ -127,7 +127,7 @@ type Investigation = {
   collapse_candidates: number;
   token_signals: Array<{ label: string; detail: string }>;
   wallet_findings: WalletFinding[];
-  evidence: Array<{ id?: string; domain?: string; title?: string; severity?: number; confidence?: number; relatedEntityType?: string | null; label: string; detail: string; relatedEntityAddress?: string | null; polarity?: string; evidenceClass?: string }>;
+  evidence: Array<{ id?: string; domain?: string; title?: string; severity?: number; confidence?: number; relatedEntityType?: string | null; sourceEndpoint?: string | null; sourceCompleteness?: string | null; label: string; detail: string; relatedEntityAddress?: string | null; polarity?: string; evidenceClass?: string }>;
   limitations: string[];
   scanned_at: string;
   api_version?: "v2";
@@ -470,14 +470,14 @@ type V2TokenResult = {
     };
   };
   relatedWallets: number;
-  evidence: Array<{ id: string; domain: string; title: string; detail: string; polarity: string; severity: number; confidence: number; evidenceClass: string; relatedEntityAddress: string | null; relatedEntityType: string | null }>;
+  evidence: Array<{ id: string; domain: string; title: string; detail: string; polarity: string; severity: number | null; confidence: number | null; evidenceClass: string; relatedEntityAddress: string | null; relatedEntityType: string | null; sourceEndpoint: string | null; sourceCompleteness: string | null }>;
   activity?: TokenActivity;
   walletCohortIntelligence?: TokenCohortIntelligence;
 };
 type V2Case = {
   investigation: Record<string, unknown>;
   subject: Record<string, unknown>;
-  observations: Array<{ endpoint: string; completeness: string; pagination?: unknown; payload: unknown }>;
+  observations: Array<{ id?: string; endpoint: string; completeness: string; pagination?: unknown; payload: unknown }>;
   evidence: Array<Record<string, unknown>>;
   evidenceLinks: Array<Record<string, unknown>>;
   snapshots: Array<{ payload: unknown }>;
@@ -588,6 +588,8 @@ function v2Display(result: V2TokenResult): Investigation {
       severity: item.severity,
       confidence: item.confidence,
       relatedEntityType: item.relatedEntityType,
+      sourceEndpoint: item.sourceEndpoint,
+      sourceCompleteness: item.sourceCompleteness,
     })),
     limitations: [...assessment.limitations, ...issues, `CoinGecko endpoint coverage: ${Math.round(provider.coverage * 100)}%.`],
     scanned_at: new Date().toISOString(),
@@ -852,11 +854,13 @@ function v2CaseDisplay(data: V2Case): Investigation {
       title: String(item.title ?? "Finding"),
       detail: String(item.detail ?? ""),
       polarity: String(item.polarity ?? "neutral"),
-      severity: Number(item.severity ?? 0),
-      confidence: Number(item.confidence ?? 0),
+      severity: asNumber(item.severity),
+      confidence: asNumber(item.confidence),
       evidenceClass: String(item.evidence_class ?? "observed"),
       relatedEntityAddress: asString(link?.related_entity_address),
       relatedEntityType: asString(link?.related_entity_type),
+      sourceEndpoint: asString(data.observations.find((observation) => observation.id === item.observation_id)?.endpoint),
+      sourceCompleteness: asString(data.observations.find((observation) => observation.id === item.observation_id)?.completeness),
     };
   });
   if (
@@ -1933,7 +1937,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
                 <div className="dossier-item-meta"><span className={"evidence-pill " + (item.polarity ?? "neutral")}>{item.polarity ?? "unclassified"}</span><span className="evidence-class">{item.evidenceClass ?? "legacy / unclassified"}</span><span className="evidence-domain">{item.domain ?? "Domain not recorded"}</span></div>
                 <h4>{item.title ?? item.label}</h4>
                 <p>{item.detail}</p>
-                <div className="dossier-item-foot">{item.confidence == null ? "Confidence not separately recorded" : "Evidence confidence " + Math.round(item.confidence * 100) + "%"}{item.severity == null ? "" : " · severity " + item.severity}{item.relatedEntityAddress ? <> · Related {item.relatedEntityType ?? "entity"}: <a href={item.relatedEntityType === "token" ? "https://solscan.io/token/" + encodeURIComponent(item.relatedEntityAddress) : "https://solscan.io/account/" + encodeURIComponent(item.relatedEntityAddress)} target="_blank" rel="noreferrer">{shorten(item.relatedEntityAddress)}</a></> : ""}</div>
+                <div className="dossier-item-foot">{item.confidence == null ? "Confidence not separately recorded" : "Evidence confidence " + Math.round(item.confidence * 100) + "%"}{item.severity == null ? "" : " · severity " + item.severity}{item.sourceEndpoint ? " · Source: " + item.sourceEndpoint + " (" + (item.sourceCompleteness ?? "completeness unknown") + ")" : " · Item-level source observation not linked"}{item.relatedEntityAddress ? <> · Related {item.relatedEntityType ?? "entity"}: <a href={item.relatedEntityType === "token" ? "https://solscan.io/token/" + encodeURIComponent(item.relatedEntityAddress) : "https://solscan.io/account/" + encodeURIComponent(item.relatedEntityAddress)} target="_blank" rel="noreferrer">{shorten(item.relatedEntityAddress)}</a></> : ""}</div>
               </section>
             )) : <p className="muted">No evidence items were attached to this investigation. The correct result is insufficient evidence, not a clean bill of health.</p>}
           </div>
