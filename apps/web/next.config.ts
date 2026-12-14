@@ -3,6 +3,7 @@ import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  transpilePackages: ["@rogue-police/forensics"],
   reactStrictMode: true,
 };
 
