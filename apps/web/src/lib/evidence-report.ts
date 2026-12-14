@@ -16,19 +16,38 @@ function rawText(value: unknown, fallback = "Not recorded"): string {
   else if (typeof value === "number" && Number.isFinite(value)) raw = String(value);
   else if (typeof value === "boolean") raw = String(value);
   else return fallback;
-  return raw.replace(/[\r\n\u0000-\u001f]+/g, " ");
+  let clean = "";
+  for (const character of raw) {
+    const code = character.charCodeAt(0);
+    if (code === 10 || code === 13) clean += " ";
+    else if (code < 32 || code === 127) continue;
+    else clean += character;
+  }
+  return clean;
 }
 
 function text(value: unknown, fallback = "Not recorded"): string {
-  return rawText(value, fallback)
-    .replace(/([\\\x60*_{}\[\]()#+\-.!~])/g, "\\$1")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
+  const raw = rawText(value, fallback);
+  const markdownSpecial = new Set(["\\", String.fromCharCode(96), "*", "_", "{", "}", "[", "]", "(", ")", "#", "+", "-", ".", "!", "~"]);
+  let safe = "";
+  for (const character of raw) {
+    if (character === "<") safe += "&lt;";
+    else if (character === ">") safe += "&gt;";
+    else {
+      if (markdownSpecial.has(character)) safe += "\\";
+      safe += character;
+    }
+  }
+  return safe;
 }
 
 function safeHttpUrl(value: unknown): string {
   const candidate = rawText(value, "");
-  if (!candidate || /[\s<>\u0000-\u001f]/.test(candidate)) return "";
+  if (!candidate) return "";
+  for (const character of candidate) {
+    const code = character.charCodeAt(0);
+    if (code <= 32 || code === 127 || character === "<" || character === ">") return "";
+  }
   try {
     const url = new URL(candidate);
     return url.protocol === "https:" && Boolean(url.hostname) && !url.username && !url.password
@@ -67,7 +86,8 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
   const evidence = asArray(root.evidence).map(asRecord);
   const evidenceLinks = asArray(root.evidenceLinks).map(asRecord);
   const entityType = text(subject.entity_type, "subject");
-  const address = text(subject.address, "");
+  const address = rawText(subject.address, "");
+  const addressLabel = text(address, "");
   const metadata = asRecord(subject.metadata);
   const name = text(metadata.name, entityType === "wallet" ? "Solana wallet" : "Solana token");
   const symbol = text(metadata.symbol, "");
@@ -81,14 +101,15 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
   const limitations = [
     ...asArray(assessment.limitations),
     ...asArray(report.limitations),
-  ].map((item) => String(item)).filter(Boolean);
+  ].map((item) => text(item, "")).filter(Boolean);
   const evidenceRows = evidence.map((item) => {
     const id = text(item.id, "");
     const link = evidenceLinks.find((candidate) => candidate.evidence_id === id);
-    const relatedAddress = text(link?.related_entity_address, "");
+    const relatedAddress = rawText(link?.related_entity_address, "");
+    const relatedAddressLabel = text(relatedAddress, "");
     const relatedType = text(link?.related_entity_type, "entity");
     const relatedReference = relatedAddress
-      ? `[${relatedAddress}](https://solscan.io/${relatedType === "token" ? "token" : "account"}/${encodeURIComponent(relatedAddress)})`
+      ? `[${relatedAddressLabel}](<https://solscan.io/${relatedType === "token" ? "token" : "account"}/${encodeURIComponent(relatedAddress)}>)`
       : "None linked";
     const observationId = text(item.observation_id, "");
     const observation = observations.find((candidate) => candidate.id === observationId);
@@ -182,7 +203,7 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
     if (registryMatches.length) {
       for (const match of registryMatches) {
         const url = safeHttpUrl(match.evidenceUrl);
-        supplementalRows.push("- " + text(match.sourceName) + ": " + text(match.pattern) + " · observed " + text(match.observedAt) + (url ? " · [source evidence](" + url + ")" : ""));
+        supplementalRows.push("- " + text(match.sourceName) + ": " + text(match.pattern) + " · observed " + text(match.observedAt) + (url ? " · [source evidence](<" + url + ">)" : ""));
       }
     } else supplementalRows.push("- No registry match was recorded.");
     supplementalRows.push("");
@@ -190,7 +211,7 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
     if (sanctionsMatches.length) {
       for (const match of sanctionsMatches) {
         const url = safeHttpUrl(match.sourceUrl);
-        supplementalRows.push("- " + text(match.entityName) + " · SDN " + text(match.sdnEntry) + " · " + text(match.sanctionsProgram) + " · snapshot " + text(match.snapshotDate) + (url ? " · [official source](" + url + ")" : ""));
+        supplementalRows.push("- " + text(match.entityName) + " · SDN " + text(match.sdnEntry) + " · " + text(match.sanctionsProgram) + " · snapshot " + text(match.snapshotDate) + (url ? " · [official source](<" + url + ">)" : ""));
       }
     } else supplementalRows.push("- No sanctions address match was recorded. Snapshot evaluated: " + (walletIntelligence.sanctionsEvaluated === true ? text(walletIntelligence.sanctionsSnapshotDate) : "not evaluated"));
     supplementalRows.push("");
@@ -199,10 +220,11 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
       for (const match of poolMatches) {
         const record = asRecord(match.record);
         const poolEvidence = asRecord(record.evidence);
-        const mint = text(match.mint, "");
-        const poolAddress = text(poolEvidence.poolAddress, "");
-        const mintLink = mint ? "[" + mint + "](https://solscan.io/token/" + encodeURIComponent(mint) + ")" : "Mint not recorded";
-        const poolLink = poolAddress ? " · [pool evidence](https://solscan.io/account/" + encodeURIComponent(poolAddress) + ")" : "";
+        const mint = rawText(match.mint, "");
+        const mintLabel = text(mint, "");
+        const poolAddress = rawText(poolEvidence.poolAddress, "");
+        const mintLink = mint ? "[" + mintLabel + "](<https://solscan.io/token/" + encodeURIComponent(mint) + ">)" : "Mint not recorded";
+        const poolLink = poolAddress ? " · [pool evidence](<https://solscan.io/account/" + encodeURIComponent(poolAddress) + ">)" : "";
         supplementalRows.push("- " + mintLink + ": " + text(record.inactivePoolCount, "—") + " / " + text(record.observedPoolCount, "—") + " observed pools inactive; inactivity share " + formatPercent(record.inactivityShare) + "; last pool activity " + text(poolEvidence.lastPoolActivityAt) + poolLink);
       }
     } else supplementalRows.push("- No observed token matched a historical inactive-pool record in the loaded sample.");
@@ -227,8 +249,9 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
     if (Object.keys(last90).length) supplementalRows.push("- Last 90 days: " + text(last90.launchesMeasured) + " measured launches; " + text(last90.deadNextDay) + " provider-marked dead next day; share " + formatPercent(last90.deadShare));
     for (const launchValue of asArray(pumpFunDeployer.recentLaunches)) {
       const launch = asRecord(launchValue);
-      const mint = text(launch.mint, "");
-      supplementalRows.push("- Recent launch " + (mint ? "[" + mint + "](https://solscan.io/token/" + encodeURIComponent(mint) + ")" : "mint not recorded") + ": created " + text(launch.created) + "; graduated " + text(launch.graduated) + "; provider dead-next-day " + text(launch.deadNextDay) + "; 24h peak " + text(launch.peakMult24h));
+      const mint = rawText(launch.mint, "");
+      const mintLabel = text(mint, "");
+      supplementalRows.push("- Recent launch " + (mint ? "[" + mintLabel + "](<https://solscan.io/token/" + encodeURIComponent(mint) + ">)" : "mint not recorded") + ": created " + text(launch.created) + "; graduated " + text(launch.graduated) + "; provider dead-next-day " + text(launch.deadNextDay) + "; 24h peak " + text(launch.peakMult24h));
     }
     for (const checkValue of asArray(pumpFunHistory.launchChecks)) {
       const check = asRecord(checkValue);
@@ -237,8 +260,8 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
     supplementalRows.push("- Funding walk status: " + text(pumpFunFundingWalk.status) + "; completed " + text(pumpFunFundingWalk.walkedAt) + "; " + text(pumpFunFundingWalk.answer));
     for (const hopValue of asArray(pumpFunFundingWalk.hops)) {
       const hop = asRecord(hopValue);
-      const signature = text(hop.signature, "");
-      supplementalRows.push("- Funding hop: " + text(hop.wallet) + " funded by " + text(hop.funder) + "; " + text(hop.amountSol) + " SOL via " + text(hop.method) + " at " + text(hop.at) + (signature ? " · [transaction](https://solscan.io/tx/" + encodeURIComponent(signature) + ")" : ""));
+      const signature = rawText(hop.signature, "");
+      supplementalRows.push("- Funding hop: " + text(hop.wallet) + " funded by " + text(hop.funder) + "; " + text(hop.amountSol) + " SOL via " + text(hop.method) + " at " + text(hop.at) + (signature ? " · [transaction](<https://solscan.io/tx/" + encodeURIComponent(signature) + ">)" : ""));
     }
     supplementalRows.push("- Funding-walk stop: " + text(pumpFunFundingWalk.stopReason) + "; " + text(pumpFunFundingWalk.stopWhy));
     supplementalRows.push("Pump.fun provider classes, deployer statistics and funding paths are contextual leads only. They do not establish wallet intent, common ownership or rug participation.");
@@ -270,7 +293,7 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
     supplementalRows.push("- 24h buys / sells / price change: " + text(secondaryMarket.buys24h) + " / " + text(secondaryMarket.sells24h) + " / " + text(secondaryMarket.priceChange24hPct) + "%");
     const pairUrl = safeHttpUrl(secondaryMarket.pairUrl);
     if (pairUrl) supplementalRows.push("- [Open source pair](" + "<" + pairUrl + ">)");
-    for (const limitation of asArray(secondaryMarket.limitations)) supplementalRows.push("- Source limitation: " + String(limitation));
+    for (const limitation of asArray(secondaryMarket.limitations)) supplementalRows.push("- Source limitation: " + text(limitation));
     supplementalRows.push("This secondary snapshot is contextual only; it does not replace CoinGecko history and does not feed the risk score.");
     supplementalRows.push("");
   }
