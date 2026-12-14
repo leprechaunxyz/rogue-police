@@ -155,6 +155,9 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
   const walletCoverage = asRecord(walletIntelligence.coverage);
   const walletSample = asRecord(walletBehavioralDna.sample);
   const walletSignals = asArray(walletIntelligence.signals).map(asRecord);
+  const hasRegistryMatches = Array.isArray(walletIntelligence.registryMatches);
+  const hasSanctionsMatches = Array.isArray(walletIntelligence.sanctionsMatches);
+  const hasHistoricalPoolMatches = Array.isArray(supplementalOverride.historicalPoolMatches);
   const registryMatches = asArray(walletIntelligence.registryMatches).map(asRecord);
   const sanctionsMatches = asArray(walletIntelligence.sanctionsMatches).map(asRecord);
   const poolMatches = asArray(supplementalOverride.historicalPoolMatches).map(asRecord);
@@ -205,7 +208,7 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
         const url = safeHttpUrl(match.evidenceUrl);
         supplementalRows.push("- " + text(match.sourceName) + ": " + text(match.pattern) + " · observed " + rawText(match.observedAt) + (url ? " · [source evidence](<" + url + ">)" : ""));
       }
-    } else supplementalRows.push("- No registry match was recorded.");
+    } else supplementalRows.push(hasRegistryMatches ? "- No registry match was recorded." : "- Registry lookup was not included in this report payload.");
     supplementalRows.push("");
     supplementalRows.push("### Sanctions evidence");
     if (sanctionsMatches.length) {
@@ -227,7 +230,7 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
         const poolLink = poolAddress ? " · [pool evidence](<https://solscan.io/account/" + encodeURIComponent(poolAddress) + ">)" : "";
         supplementalRows.push("- " + mintLink + ": " + text(record.inactivePoolCount, "—") + " / " + text(record.observedPoolCount, "—") + " observed pools inactive; inactivity share " + formatPercent(record.inactivityShare) + "; last pool activity " + text(poolEvidence.lastPoolActivityAt) + poolLink);
       }
-    } else supplementalRows.push("- No observed token matched a historical inactive-pool record in the loaded sample.");
+    } else supplementalRows.push(hasHistoricalPoolMatches ? "- No observed token matched a historical inactive-pool record in the loaded sample." : "- Historical pool lookup was not included in this report payload.");
     supplementalRows.push("Source: [DeFiLabX/SolRPDS](https://github.com/DeFiLabX/SolRPDS/tree/43416d75d2c82d09c6c6e9221ba730f5c8440211), pinned commit 43416d75d2c82d09c6c6e9221ba730f5c8440211, CC BY 4.0. Historical source window ends 2024-11-01; this is retrospective token/pool context, not a current live feed or full wallet history.");
     supplementalRows.push("");
   }
