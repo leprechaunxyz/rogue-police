@@ -100,6 +100,17 @@
       "refreshHours": null,
       "retractionPolicy": "Re-verify the current official OFAC SDN export before relying on any designation; replace the snapshot when a new audited version is published.",
       "displayPolicy": "Display separately as sanctions evidence, never as a rug/scam/community blacklist label; show the SDN entry and snapshot date."
+    },
+    {
+      "id": "melt",
+      "name": "MELT: Memecoin Launch Trace Dataset",
+      "url": "https://huggingface.co/datasets/Zinteck/MELT",
+      "kind": "pumpfun-wallet-traces-risk-labels-and-coordination-graphs",
+      "access": "public-huggingface-cc-by-nc-4.0",
+      "status": "research-only-not-ingested-commercial-use-requires-permission",
+      "refreshHours": null,
+      "retractionPolicy": "Use only a versioned snapshot with documented corrections and dataset provenance.",
+      "displayPolicy": "Do not import, redistribute, train or serve its records in RugDossier without separate commercial permission. Use the published schema/methodology only to guide independently derived features."
     }
   ],
   "records": [],
@@ -112,6 +123,7 @@
     "The Crime Wallets community repository contains 4,816 addresses associated with aged-wallet sale listings, but no repository LICENSE file was found during review; do not copy or redistribute its addresses until permission/licensing is clarified.",
     "AllenHark is referenced as a daily public Solana Pump.fun scammer/launcher source in Wallet Sleuth methodology, but the original feed URL and licence were not independently verified; do not ingest yet.",
     "SolRugDetector (arXiv:2603.24625) reports a 117-token manually verified benchmark, 76,469 in-the-wild token candidates, 7,322 profitable addresses and 78 large-scale groups. Its paper describes the released token dataset fields as token address, behavioral category and event summary; a machine-readable wallet-address feed and reuse terms have not yet been verified, so no wallet labels are imported.",
-    "The separate OFAC Solana snapshot contains two addresses from a CC0 re-export of the US Treasury SDN list (snapshot 2026-09-13). It is sanctions evidence, not a rug-pull label, and must be re-verified against the official current export before reliance."
+    "The separate OFAC Solana snapshot contains two addresses from a CC0 re-export of the US Treasury SDN list (snapshot 2026-09-13). It is sanctions evidence, not a rug-pull label, and must be re-verified against the official current export before reliance.",
+    "MELT (Zinteck/MELT; git-disl/MELT) contains 41,470 Pump.fun launches, 221,984,351 parsed transaction/bundle/feature rows, and wallet coordination traces for co-purchases, common funders and Jito bundles. The published dataset is CC BY-NC 4.0; it is not ingested or redistributed in RugDossier without separate commercial permission."
   ]
 }
