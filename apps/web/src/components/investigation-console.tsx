@@ -127,7 +127,7 @@ type Investigation = {
   collapse_candidates: number;
   token_signals: Array<{ label: string; detail: string }>;
   wallet_findings: WalletFinding[];
-  evidence: Array<{ id?: string; domain?: string; title?: string; severity?: number; confidence?: number; relatedEntityType?: string | null; sourceEndpoint?: string | null; sourceCompleteness?: string | null; label: string; detail: string; relatedEntityAddress?: string | null; polarity?: string; evidenceClass?: string }>;
+  evidence: Array<{ id?: string; domain?: string; title?: string; severity?: number | null; confidence?: number | null; relatedEntityType?: string | null; sourceEndpoint?: string | null; sourceCompleteness?: string | null; label: string; detail: string; relatedEntityAddress?: string | null; polarity?: string; evidenceClass?: string }>;
   limitations: string[];
   scanned_at: string;
   api_version?: "v2";
@@ -880,6 +880,8 @@ function v2CaseDisplay(data: V2Case): Investigation {
       evidenceClass: "annotation",
       relatedEntityAddress: null,
       relatedEntityType: null,
+      sourceEndpoint: null,
+      sourceCompleteness: null,
     });
   }
   return v2Display({
