@@ -37,9 +37,9 @@ describe("fetchPumpFunDeployerHistory", () => {
     }), {
       status: 200,
       headers: { "content-type": "application/json", "x-data-as-of": "2026-12-14T00:00:00Z" },
-    })) as unknown as typeof fetch;
+    }));
 
-    const result = await fetchPumpFunDeployerHistory(ADDRESS, fetchImpl);
+    const result = await fetchPumpFunDeployerHistory(ADDRESS, fetchImpl as unknown as typeof fetch);
 
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(fetchImpl.mock.calls[0]?.[0]).toBe(`https://pumpdata.fun/free/deployer/${ADDRESS}`);
@@ -59,9 +59,9 @@ describe("fetchPumpFunDeployerHistory", () => {
       record: { launches: 0, graduations: 0, graduation_rate: null },
       last_90_days: null,
       recent_launches: [],
-    }), { status: 200 })) as unknown as typeof fetch;
+    }), { status: 200 }));
 
-    const result = await fetchPumpFunDeployerHistory(ADDRESS, fetchImpl);
+    const result = await fetchPumpFunDeployerHistory(ADDRESS, fetchImpl as unknown as typeof fetch);
 
     expect(result.status).toBe("no_launches");
     expect(result.record?.launches).toBe(0);
@@ -69,9 +69,9 @@ describe("fetchPumpFunDeployerHistory", () => {
   });
 
   it("never falls back to a paid endpoint when the free allowance is exhausted", async () => {
-    const fetchImpl = vi.fn(async () => new Response("{}", { status: 402 })) as unknown as typeof fetch;
+    const fetchImpl = vi.fn(async () => new Response("{}", { status: 402 }));
 
-    const result = await fetchPumpFunDeployerHistory(ADDRESS, fetchImpl);
+    const result = await fetchPumpFunDeployerHistory(ADDRESS, fetchImpl as unknown as typeof fetch);
 
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(fetchImpl.mock.calls[0]?.[0]).toBe(`https://pumpdata.fun/free/deployer/${ADDRESS}`);
@@ -80,11 +80,11 @@ describe("fetchPumpFunDeployerHistory", () => {
   });
 
   it("reports temporary rate limits and provider failures without inventing a result", async () => {
-    const limitedFetch = vi.fn(async () => new Response("{}", { status: 429 })) as unknown as typeof fetch;
-    const failedFetch = vi.fn(async () => { throw new Error("network unavailable"); }) as unknown as typeof fetch;
+    const limitedFetch = vi.fn(async () => new Response("{}", { status: 429 }));
+    const failedFetch = vi.fn(async () => { throw new Error("network unavailable"); });
 
-    const limited = await fetchPumpFunDeployerHistory(ADDRESS, limitedFetch);
-    const failed = await fetchPumpFunDeployerHistory(ADDRESS, failedFetch);
+    const limited = await fetchPumpFunDeployerHistory(ADDRESS, limitedFetch as unknown as typeof fetch);
+    const failed = await fetchPumpFunDeployerHistory(ADDRESS, failedFetch as unknown as typeof fetch);
 
     expect(limited.status).toBe("rate_limited");
     expect(failed.status).toBe("unavailable");
