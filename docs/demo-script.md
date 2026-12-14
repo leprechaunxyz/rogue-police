@@ -36,8 +36,8 @@
 **Fallback:** If Helius retrieval is unavailable, omit this segment rather than showing a saved or fabricated graph.
 
 ### 2:35–2:50 — Save, export and close
-**Screen:** Reopen the saved case, export Evidence JSON, finish on RugDossier branding and the canonical staging URL.
-**Voiceover:** “Save and reopen the investigation, then export the evidence with its sources and limitations. RugDossier: investigate the mint, follow the evidence.”
+**Screen:** Reopen the saved case, show the Evidence Dossier, export the readable Markdown report and structured JSON, finish on RugDossier branding and the canonical staging URL.
+**Voiceover:** “Save and reopen the investigation, then review observed findings separately from interpretation, then export the readable report and integrity-checked case JSON. RugDossier: investigate the mint, follow the evidence.”
 
 ## Recording notes
 
