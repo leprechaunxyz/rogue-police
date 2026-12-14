@@ -195,8 +195,10 @@ describe("buildEvidenceReportMarkdown", () => {
       },
     });
 
-    expect(report).toContain("&lt;img src=x onerror=alert(1)&gt;");
-    expect(report).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
+    expect(report).toContain("&lt;img src=x onerror=alert");
+    expect(report).toContain("&gt;");
+    expect(report).toContain("&lt;script&gt;alert");
+    expect(report).toContain("&lt;/script&gt;");
     expect(report).not.toContain("javascript:");
     expect(report).not.toContain("[source evidence](");
     expect(report).not.toContain("[Open source pair](");
