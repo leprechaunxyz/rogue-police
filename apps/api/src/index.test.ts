@@ -35,6 +35,7 @@ describe("Worker API v2", () => {
     const body = await response.json() as Record<string, unknown>;
     expect(response.status).toBe(200);
     expect(body.apiVersion).toBe("v2");
+    expect(body.service).toBe("tokencasebook-api");
     expect(body.databaseReachable).toBe(true);
     expect(body.coinGeckoConfigured).toBe(true);
     expect(JSON.stringify(body)).not.toContain("must-not-be-returned");
