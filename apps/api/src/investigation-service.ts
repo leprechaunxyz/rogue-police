@@ -1433,14 +1433,14 @@ export async function investigateToken(
   // the full requested trade window and sender pagination are verified, sender
   // coverage is high, and at least ten distinct sellers are represented.
   const sellerConcentration = METHODOLOGY_CONFIGURATION.concentration.transactionSenders;
-  if (
+  const verifiedSellerConcentration =
     tradeWindowVerified &&
     tradePaginationComplete &&
     senderCoverage >= sellerConcentration.minimumSenderCoverage &&
     sellersByVolume.length >= sellerConcentration.minimumDistinctSellers &&
     topFiveSellerShare !== null &&
-    topFiveSellerShare >= sellerConcentration.topFiveSellerWatchAtOrAboveShare
-  ) {
+    topFiveSellerShare >= sellerConcentration.topFiveSellerWatchAtOrAboveShare;
+  if (verifiedSellerConcentration && topFiveSellerShare !== null) {
     const highConcentration = topFiveSellerShare >= sellerConcentration.topFiveSellerRiskAtOrAboveShare;
     addEvidence(
       finding(
@@ -1454,6 +1454,31 @@ export async function investigateToken(
       ),
       highConcentration ? "High observed seller concentration" : "Elevated observed seller concentration",
       `The five largest observed transaction senders account for ${(topFiveSellerShare * 100).toFixed(1)}% of priced sell volume across ${sellersByVolume.length} distinct sellers in a verified 30-day trade sample. This is a concentration warning, not proof of common ownership, coordination, manipulation or intent.`,
+      "trades",
+    );
+  } else if (
+    topFiveSellerShare !== null &&
+    topFiveSellerShare >= sellerConcentration.topFiveSellerWatchAtOrAboveShare &&
+    sellersByVolume.length >= 5 &&
+    sellValues.length >= 10 &&
+    senderCoverage >= 0.6
+  ) {
+    // A partial sample must not disappear from the assessment. Keep it as a
+    // low-confidence, low-coverage derived warning rather than a verified finding.
+    const highConcentration = topFiveSellerShare >= sellerConcentration.topFiveSellerRiskAtOrAboveShare;
+    addEvidence(
+      finding(
+        "top-five-seller-concentration-provisional",
+        "market_activity",
+        "top-five-seller-share",
+        highConcentration ? 65 : 45,
+        0.6,
+        Math.min(senderCoverage, 0.6),
+        "risk",
+        "derived",
+      ),
+      highConcentration ? "Preliminary high seller concentration" : "Preliminary elevated seller concentration",
+      `In the returned ${tradeRows.length}-trade sample, the five largest observed senders account for ${(topFiveSellerShare * 100).toFixed(1)}% of priced sell volume across ${sellersByVolume.length} distinct sellers. Sender coverage is ${Math.round(senderCoverage * 100)}%; ${tradeWindowVerified && tradePaginationComplete ? "the requested trade window and pagination are verified" : "the requested 30-day range or pagination is not fully verified"}. Treat this as a preliminary warning only: more trades may change the share, and sender addresses do not establish beneficial ownership or coordination.`,
       "trades",
     );
   }
