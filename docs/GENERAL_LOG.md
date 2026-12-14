@@ -1543,3 +1543,10 @@ The previous Preview notes above describe an earlier configuration and are super
 - The new alias still resolves to the last READY Preview deployment, commit `c0027dbf89ddc221d3d26e3399f5b95724101baa`, which predates the TokenCasebook wordmark. The source rebrand is committed and CI-verified but is not yet live in the deployed UI.
 - README, hackathon submission brief and demo script now state this limitation. No production or canonical staging deployment, D1 mutation, secret change, merge or hackathon submission occurred.
 
+## TokenCasebook brand guide and UI token audit — 15 December 2026
+
+- Added `docs/brand-identity.md` documenting the Token + Casebook naming rationale, the Solana token/wallet intelligence descriptor, “Evidence before verdict” positioning, calm source-first voice, and the existing blue/periwinkle design tokens.
+- Confirmed the current primary accent is `#A8B7FF`, positive accent `#C8D0FF`, and risk indicator `#FF7373`; the overall visual identity remains dark neutral with blue accents, not danger-red.
+- Updated the stylesheet's product-pass comment to TokenCasebook and linked the brand guide from the README and hackathon submission brief.
+- CI #1122 passed on the preceding brand migration head; these latest changes are documentation/style-comment-only and will receive a fresh CI run. The new Vercel deployment remains blocked by the 24-hour Hobby daily deployment API quota; the alias currently points to the prior READY build, not the new wordmark.
+
