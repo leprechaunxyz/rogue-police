@@ -2,27 +2,25 @@
 
 RugDossier is an evidence-led Solana token and wallet forensic intelligence console. It collects CoinGecko observations, derives transparent measurements, connects observed entities, stores reproducible investigation cases, and reports a verdict only when evidence quality and coverage justify one.
 
-**Existing protected Vercel Preview (previous build, not the merged release):** https://rogue-police-ljiul2zs2-leprechaunxyz-3113.vercel.app  
-**Existing Cloudflare staging web:** https://rogue-police-web-staging.leprechaunxyz.workers.dev  
-**Release candidate source:** [PR #6 merge commit `f9b3fcdf`](https://github.com/leprechaunxyz/rogue-police/commit/f9b3fcdfbf3f02bc9b094ee77d70eda79f289751) on `rug-dossier-release-2026-12-13`. The existing Vercel and Cloudflare URLs have not been verified against this commit; do not present them as the historical-wallet-intelligence release demo.  
+**Current staging app:** https://rogue-police-web-staging.leprechaunxyz.workers.dev  
+**Backend:** Cloudflare staging API and D1. Cloudflare staging is the canonical review environment; protected Vercel branch Previews are historical/isolated acceptance environments, not the judge URL.  
 **Hackathon track:** Long Tail — Analytics, Data & Media  
 **Repository:** https://github.com/leprechaunxyz/rogue-police  
 **Submission brief:** [Long Tail project description and checklist](docs/hackathon-submission.md)  
-**Demo video script:** [2:45-minute product walkthrough](docs/demo-script.md). A public video URL still needs to be added before final submission.
+**Demo video script:** [2:50-minute product walkthrough](docs/demo-script.md). A public video URL still needs to be added before final submission.
 
 ## Long Tail hackathon feature (built during 1–15 December 2026)
 
 This repository contains an earlier project baseline. The submission is the distinct Solana forensic-intelligence feature set developed during the Long Tail build window: CoinGecko-backed token and wallet investigations, reproducible evidence-linked case files, transparent endpoint/sample coverage, wallet-to-token relationship exploration, and evidence-led verdicts. The December 12 sparse-market reporting addition specifically ensures that severe observed market deterioration remains visible even when the trade sample is tiny, while low activity stays neutral and cannot independently imply fraud.
 
-The feature is a working investigation tool, not a static report or a restyled Builder Kit recipe. The merged release candidate is on `rug-dossier-release-2026-12-13`, but the available public Preview URLs still point to earlier builds. Do not use those URLs to claim that the merged historical-wallet-intelligence feature is live. A judge-ready URL must be generated and smoke-tested against the exact merge commit before submission.
+The feature is a working investigation tool, not a static report or a restyled Builder Kit recipe. A judge can open the [canonical Cloudflare staging app](https://rogue-police-web-staging.leprechaunxyz.workers.dev), run a Solana investigation, inspect the evidence and limitations, reopen the saved case in the same browser session, and export the case evidence as JSON.
 
 ## Judge quick start
 
-1. Use the public Preview only after its deployment commit is confirmed to equal the release candidate.
-2. Paste a Solana mint address and click **Investigate**.
-3. Inspect observed findings separately from evidence coverage, confidence and unavailable sources.
-4. Open a wallet investigation and inspect the historical wallet-intelligence signals, thresholds and sample coverage.
-5. Reopen the saved investigation and export its evidence JSON.
+1. Open the [canonical Cloudflare staging app](https://rogue-police-web-staging.leprechaunxyz.workers.dev).
+2. Paste any Solana mint address and click **Investigate** to run the scan.
+3. Read the observed findings separately from evidence coverage, confidence and unavailable sources.
+4. Reopen the saved investigation in the same browser session and export its evidence JSON.
 
 The mint is a reproducible demonstration input, not a pre-written verdict. CoinGecko responses can change between runs; the report must always be read with its retrieval time and coverage limitations.
 
@@ -53,7 +51,7 @@ The product accepts native Solana token mint addresses and Solana wallet address
 - A provisional evidence aggregation model separating observed facts, derived measurements, hypotheses and neutral annotations.
 - December 12 sparse-market reporting: severe CoinGecko OHLCV drawdowns are surfaced as market-risk evidence even when few trades are observed; low activity is a separate neutral annotation, not proof of fraud or a rug pull.
 
-PR [#6](https://github.com/leprechaunxyz/rogue-police/pull/6) is now merged into `rug-dossier-release-2026-12-13` at commit `f9b3fcdfbf3f02bc9b094ee77d70eda79f289751`. It adds a versioned SolRPDS historical inactive-pool index; separately labelled, dated OFAC snapshot matching; repeated rapid buy-to-sell and sell-through wallet review signals; and token-cohort rapid-trading / sell-burst signals. These are evidence leads, not fraud labels, automatic blacklists or proof of coordination. They use the existing bounded CoinGecko sample and do not claim lifetime chain coverage. The merge passed CI on the exact PR head, but it has not yet been deployed; the default `main` branch and public staging URLs do not yet contain this release candidate.
+The merged historical-wallet-intelligence feature in [PR #6](https://github.com/leprechaunxyz/rogue-police/pull/6) adds a versioned SolRPDS historical inactive-pool index; separately labelled, dated OFAC snapshot matching; repeated rapid buy-to-sell and sell-through wallet review signals; and token-cohort rapid-trading / sell-burst signals. These are evidence leads, not fraud labels, automatic blacklists or proof of coordination. They use the existing bounded CoinGecko sample and do not claim lifetime chain coverage. The merged feature is deployed to canonical Cloudflare staging.
  
 The risk methodology is provisional, not an empirically calibrated probability model. The app does not claim to prove a rug pull from a price collapse or a small trade sample.
 
@@ -71,9 +69,18 @@ The final public demo video (maximum 3 minutes) will show: (1) opening the live 
 - **API:** Cloudflare Workers.
 - **Persistence:** Cloudflare D1.
 - **Source and engineering record:** GitHub and the existing Notion Project HQ.
-- **Deployment:** Cloudflare Workers and D1 remain the canonical API/data platform. Vercel is used for protected branch Preview UI deployments only; Preview requests default to the Cloudflare staging API and never production.
+- **Deployment:** Cloudflare Workers and D1 are the canonical staging/review platform. Vercel protected branch Previews are isolated test environments and are not the current judge URL.
 
 CoinGecko supplies primary market/token observations; Helius optionally supplies labelled transfer observations for the wallet graph. RugDossier owns the methodology, evidence model, derived metrics, persistence, investigation history and verdict logic.
+
+
+### Current staging verification (14 December 2026)
+
+- Canonical web and API Workers are deployed and serving 100% of traffic on their current release versions.
+- Cloudflare request telemetry confirms HTTP 200 for the web root, the web-to-API health proxy and the API health endpoint; all returned Worker outcome `ok`.
+- The API health endpoint's 200 response means its D1 reachability check succeeded. The deployed API settings include the D1 binding and server-side CoinGecko and Helius secret bindings; secret values are never read or exposed.
+- Cloudflare reports no detected issues for either staging Worker. A fresh browser-driven token investigation and export should still be checked on the exact current release before the demo is recorded.
+- RugPullRadar has approved the evidence-attribution model and promised a separate free one-month trial key. The latest reply said to check email soon; the separate key has not yet arrived, so no RugPullRadar data is represented as live.
 
 ## Implemented investigation workflows
 
@@ -93,7 +100,7 @@ CoinGecko supplies primary market/token observations; Helius optionally supplies
 - Solana wallet balances, trades, transfers and PnL observations.
 - Bounded pagination with explicit sample completeness.
 - Descriptive trading behaviour and a behavioural fingerprint.
-- Merged PR #6 adds review-only multi-token rapid-exit and sell-through signals, plus explicit priced-trade, token-address and timestamp coverage gates. These signals are in the release branch but are not yet live on the public staging URLs.
+- Historical wallet intelligence adds review-only multi-token rapid-exit and sell-through signals, plus explicit priced-trade, token-address and timestamp coverage gates. PR #6 is merged and deployed to canonical staging.
 - Persistent wallet-to-token relationships and case history.
 
 Wallet relationships describe observed participation only. They do not prove beneficial ownership, control, coordination or wrongdoing.
