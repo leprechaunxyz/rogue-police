@@ -1626,7 +1626,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
       const objectUrl = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = objectUrl;
-      anchor.download = `rogue-police-case-${investigationId}.json`;
+      anchor.download = `tokencasebook-case-${investigationId}.json`;
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
@@ -1669,7 +1669,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
       const objectUrl = URL.createObjectURL(blob);
       const anchor = window.document.createElement("a");
       anchor.href = objectUrl;
-      anchor.download = "rugdossier-evidence-report-" + investigationId + ".md";
+      anchor.download = "tokencasebook-evidence-report-" + investigationId + ".md";
       window.document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
@@ -1690,7 +1690,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
   }, [result]);
   return (
     <main className="console">
-      <header className="topbar">        <Link className="wordmark" href="/">RUG<span>DOSSIER</span></Link>
+      <header className="topbar">        <Link className="wordmark" href="/">TOKEN<span>CASEBOOK</span></Link>
         <div className="top-meta"><span className="live-dot" /> SOLANA FORENSIC INTELLIGENCE <span className="version">BETA</span></div>
       </header>
 
@@ -2169,7 +2169,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         <button type="button" className={activeTab === "wallet" ? "active" : ""} onClick={() => setActiveTab("wallet")}>WALLET</button>
         <button type="button" className={activeTab === "cases" ? "active" : ""} onClick={() => switchTab("cases")}>CASES</button>
       </nav>
-      <footer className="footer">RUGDOSSIER <span>·</span> SOLANA ONLY <span>·</span> EVIDENCE BEFORE VERDICT</footer>
+      <footer className="footer">TOKENCASEBOOK <span>·</span> SOLANA ONLY <span>·</span> EVIDENCE BEFORE VERDICT</footer>
     </main>
   );
 }
