@@ -84,7 +84,7 @@ type TokenCohortIntelligence = {
     threshold: string;
     evidence: Array<{ sender: string; buys: number; sells: number; firstBuyAt: string | null; firstSellAt: string | null; firstBuyToSellMinutes: number | null; sellVolumeUsd: number | null }>;
   }>;
-  coverage: { requestedWindowDays: number; paginationComplete: boolean; senderCoverage: number; observedTrades: number; observedSenders: number; fullChainHistory: boolean };
+  coverage: { requestedWindowDays: number; paginationComplete: boolean; senderCoverage: number; senderCoverageAdequate?: boolean; timestampCoverage?: number; timestampCoverageAdequate?: boolean; observedTrades: number; observedSenders: number; fullChainHistory: boolean };
   interpretation: string;
 };
 type DexScreenerMarketSnapshot = {
@@ -332,7 +332,7 @@ type WalletInvestigation = {
     sanctionsSnapshotDate: string;
     sanctionsSourceUrl: string;
     sources: Array<{ id: string; name: string; url: string; status: string }>;
-    coverage: { activityWindowDays: number; activityPaginationComplete: boolean; pricedTradeCoverage: number; observedTrades: number; observedTokens: number; fullChainHistory: boolean; registryCoverage: string };
+    coverage: { activityWindowDays: number; activityPaginationComplete: boolean; pricedTradeCoverage: number; pricedCoverageAdequate?: boolean; observedTrades: number; observedTokens: number; fullChainHistory: boolean; registryCoverage: string };
     interpretation: string;
   };
   assessment: { verdict: string; confidence: string; coverage: number };
@@ -1723,7 +1723,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
             </div>)}
           </div>) : <p className="muted">No configured pattern crossed its review threshold in this sample. This is not a clean-wallet determination.</p>}
           <div className="detail-row"><span>Observed tokens / trades</span><b>{walletResult.walletIntelligence.coverage.observedTokens} / {walletResult.walletIntelligence.coverage.observedTrades}</b></div>
-          <div className="detail-row"><span>Window / pagination</span><b>{walletResult.walletIntelligence.coverage.activityWindowDays} days · {walletResult.walletIntelligence.coverage.activityPaginationComplete ? "complete within provider response" : "partial or unknown"}</b></div>
+          <div className="detail-row"><span>Window / pagination / priced coverage</span><b>{walletResult.walletIntelligence.coverage.activityWindowDays} days · {walletResult.walletIntelligence.coverage.activityPaginationComplete ? "complete within provider response" : "partial or unknown"} · {Math.round(walletResult.walletIntelligence.coverage.pricedTradeCoverage * 100)}% priced</b></div>
           <div className="limitations"><p className="micro-label">COVERAGE WARNING</p><p>{walletResult.walletIntelligence.interpretation} The current index is not a full-chain historical blacklist; the local registry contains only records that have been independently sourced and reviewed.</p></div>
         </article>
         {walletResult.annotations.length > 0 && <>
@@ -1927,7 +1927,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           <article className="panel evidence-panel">
             <div className="panel-heading"><h3>Trader cohort behaviour</h3><span>{result.walletCohortIntelligence.status.replaceAll("_", " ")}</span></div>
             <div className="detail-row"><span>Observed token-trade sample</span><b>{result.walletCohortIntelligence.coverage.observedTrades} trades · {result.walletCohortIntelligence.coverage.observedSenders} transaction senders</b></div>
-            <div className="detail-row"><span>Sender coverage</span><b>{Math.round(result.walletCohortIntelligence.coverage.senderCoverage * 100)}% · {result.walletCohortIntelligence.coverage.paginationComplete ? "pagination complete for returned window" : "partial or unverified pagination"}</b></div>
+            <div className="detail-row"><span>Sender / timestamp coverage</span><b>{Math.round(result.walletCohortIntelligence.coverage.senderCoverage * 100)}% / {Math.round((result.walletCohortIntelligence.coverage.timestampCoverage ?? 0) * 100)}% · {result.walletCohortIntelligence.coverage.paginationComplete ? "pagination complete for returned window" : "partial or unverified pagination"}</b></div>
             {result.walletCohortIntelligence.signals.length > 0 ? result.walletCohortIntelligence.signals.map((signal) => (
               <div className="metric-card" key={signal.id}>
                 <p className="micro-label">REVIEW SIGNAL · NOT A VERDICT</p>
