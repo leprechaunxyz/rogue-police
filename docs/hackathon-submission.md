@@ -83,7 +83,7 @@ This is a dated historical snapshot, not a current market claim or a case preloa
 
 PR #8 is open and draft. Its API Preview build and Web Preview build both completed successfully. The Web Preview points to the matching API Preview, whose Wrangler Preview configuration binds the separate `rogue-police-preview-db`; canonical staging and production D1 are not used by that Preview. First browser load creates a session only in the disposable Preview database. No Preview investigation or case write was made during preparation.
 
-GitHub Actions CI run [#1069](https://github.com/leprechaunxyz/rogue-police/actions/runs/49394666782) passed on the provider-independence documentation commit before the subsequent removal of unused provider helper code. CI must be green again on the latest PR head before the code cleanup is considered validated.
+GitHub Actions CI run [#1072](https://github.com/leprechaunxyz/rogue-police/actions/runs/49397993112) passed after removal of the unused provider HTTP/attribution helpers and Worker bindings. Unit tests, typecheck, API Worker bundle, lint and frontend production build all passed; staging publish/bundle-snapshot steps were skipped. The tested application-code commit was `f126c9fbc3c7d1c9371427c445e74e04aa068b52`; subsequent PR updates recorded in the project log were documentation-only. This is code/CI validation, not browser acceptance.
 
 A live browser smoke test of the current PR #8 Preview remains outstanding. Required acceptance scenarios are: new token investigation, wallet investigation, saved-case reopen, partial/empty/legacy case rendering, Evidence Dossier chronology, Markdown export and structured JSON export. Do not describe Preview builds or unit tests as a substitute for this browser acceptance.
 
@@ -100,8 +100,8 @@ A live browser smoke test of the current PR #8 Preview remains outstanding. Requ
 - [x] Demo script under three minutes.
 - [x] PR #6 merged and its historical-wallet-intelligence release deployed to canonical staging.
 - [x] PR #8 Evidence Dossier implementation and isolated Cloudflare Preview builds completed.
+- [x] CI #1072 passed after provider-scaffolding removal (application-code commit noted above; subsequent documentation-only changes).
 - [ ] Live browser acceptance of current PR #8 Preview and all dossier/export scenarios.
-- [ ] Final CI green on the latest PR #8 head after provider-scaffolding removal.
 - [ ] PR #8 release review and explicit approval before merge or canonical staging promotion.
 - [ ] Record and publish a real application demo video (maximum three minutes), viewable by anyone with the link.
 - [ ] Add the public demo video URL to this document and README.
