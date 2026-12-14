@@ -1256,3 +1256,12 @@ For each substantive work session, record:
 - RugPullRadar's free one-month key remained outstanding at the last provider check. Its public site is not scraped as an API workaround. Community lists are not ingested until their terms, provenance, scope and label semantics are verified.
 - Hosting deliberately remains read-only and bundled with the existing Worker; no new Worker, D1 migration, scheduled indexer, paid source, account, secret, canonical deployment or merge was created.
 - CI and runtime validation are pending for this branch. No end-to-end or live provider validation is claimed.
+
+
+## Historical wallet intelligence CI validation — 2026-12-14
+
+- GitHub Actions CI run #885 (run ID `49340317864`) passed on exact PR #6 head `34f4ae425f0f1d5bb925229e21f58094bfda3d43`.
+- Passed: dependency installation, unit tests, TypeScript typecheck, API Worker dry-run bundle, lint, and frontend production build. Staging bundle publication steps were skipped.
+- GitHub combined status shows Vercel failure due the daily Hobby build-rate limit; no Vercel Preview deployment was produced.
+- PR #6 remains open, draft and unmerged. PR #5 remains unchanged and open/draft/unmerged.
+- No Cloudflare isolated Preview deployment or interactive runtime smoke test was performed for this new branch. No live RugPullRadar key/API call occurred. CI success is not end-to-end runtime validation.
