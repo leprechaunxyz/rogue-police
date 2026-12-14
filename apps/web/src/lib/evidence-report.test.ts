@@ -200,7 +200,7 @@ describe("buildEvidenceReportMarkdown", () => {
     expect(report).not.toContain("javascript:");
     expect(report).not.toContain("Secondary DEX Screener market snapshot");
     expect(report).toContain("Historical pool lookup was not included in this report payload.");
-    expect(report).toContain("No sanctions address match was recorded. Snapshot evaluated: 2026-09-13");
+    expect(report).toContain("Sanctions lookup was present but not evaluated.");
     expect(report).not.toContain("No observed token matched a historical inactive-pool record");
     expect(report).not.toContain("[source evidence](");
     expect(report).not.toContain("[Open source pair](");
@@ -265,7 +265,7 @@ describe("buildEvidenceReportMarkdown", () => {
     const report = buildEvidenceReportMarkdown({
       supplemental: { walletIntelligence: { registryMatches: [] } },
     });
-    expect(report).toContain("No sanctions address match was recorded. Snapshot evaluated: 2026-09-13");
+    expect(report).toContain("Sanctions lookup was not included in this report payload.");
     expect(report).toContain("Historical pool lookup was not included in this report payload.");
   });
 
