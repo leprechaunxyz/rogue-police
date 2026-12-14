@@ -608,11 +608,11 @@ async function captureTokenOhlcv(
     },
   });
   const fetchTokenHistory = () => collectOhlcvHistory((beforeTimestamp) =>
-    client.getTokenOhlcv(address, "day", 1, 1000, true, ...(beforeTimestamp === undefined ? [] : [beforeTimestamp])));
+    client.getTokenOhlcv(address, "day", 1, OHLCV_HISTORY_PAGE_DAYS, true, ...(beforeTimestamp === undefined ? [] : [beforeTimestamp])));
   const fetchPoolHistory = () => {
     if (!fallbackPoolAddress) throw new Error("No matching base-token pool is available.");
     return collectOhlcvHistory((beforeTimestamp) =>
-      client.getPoolOhlcv(fallbackPoolAddress, "day", 1, 1000, true, ...(beforeTimestamp === undefined ? [] : [beforeTimestamp])));
+      client.getPoolOhlcv(fallbackPoolAddress, "day", 1, OHLCV_HISTORY_PAGE_DAYS, true, ...(beforeTimestamp === undefined ? [] : [beforeTimestamp])));
   };
 
   try {
