@@ -28,7 +28,7 @@ A user enters a native Solana mint or wallet address. RugDossier calls CoinGecko
 
 ## Hackathon-specific feature
 
-The distinct feature set built during the 1–15 December 2026 window is the Solana forensic-investigation workflow and its evidence-led case system. The current draft PR #6 extends this with historical wallet intelligence: repeat rapid buy-to-sell behaviour across tokens, multi-token sell-through review signals, token-level multi-sender rapid trading and concentrated sell bursts, and a versioned historical inactive-pool dataset. The December 12 sparse-market enhancement is central: a material or severe CoinGecko OHLCV decline is surfaced as a market-risk finding even when the trade sample is small or unavailable. A trade timeout is labelled unavailable—not misreported as zero market activity. Low activity is descriptive, not proof of fraud. A price collapse alone cannot trigger a rug-pull verdict. Historical wallet signals remain review-only, with explicit sample-coverage gates; sender similarity is not proof of common ownership or coordination. The SolRPDS index is historical token/pool context, not a wallet blacklist.
+The distinct feature set built during the 1–15 December 2026 window is the Solana forensic-investigation workflow and its evidence-led case system. Historical wallet intelligence was merged in PR #6 and deployed to canonical Cloudflare staging on 14 December: repeat rapid buy-to-sell behaviour across tokens, multi-token sell-through review signals, token-level multi-sender rapid trading and concentrated sell bursts, a versioned historical inactive-pool dataset, and separately labelled sanctions evidence. The December 12 sparse-market enhancement surfaces material CoinGecko OHLCV drawdowns even when trade samples are small or unavailable. A trade timeout is labelled unavailable—not misreported as zero market activity. Low activity is descriptive, not proof of fraud. A price collapse alone cannot trigger a rug-pull verdict. Historical wallet signals remain review-only, with explicit sample-coverage gates; sender similarity is not proof of common ownership or coordination. The SolRPDS index is historical token/pool context, not a wallet blacklist. The current release does not claim lifetime chain coverage or treat missing matches as proof that a wallet is clean.
 
 ## CoinGecko API integration
 
@@ -42,7 +42,19 @@ Solana is the target network, not a cosmetic label. The product validates native
 
 The public staging workflow has successfully investigated and persisted the supplied Solana mint 8VLwJvZyp8pXQtHazQXXYx4U6doBpz3hrvTi9FHDTki5. The verified browser report included a -65.32% close-to-close change across two daily OHLCV candles, 99.99% of supply across the ten highest-ranked holder records in an eleven-record sample, a supported-pool liquidity-removal observation, and CoinGecko-reported revoked mint and freeze authorities. The CoinGecko trade request timed out with HTTP 408, so the UI marks trade activity and sender concentration unavailable. The verdict remained INSUFFICIENT DATA; observed risk findings remained visible. Two candles are not a verified 30-day history, holder concentration is not proof of collusion, and a liquidity event does not establish intent.
 
-## Vercel Preview acceptance — 14 December 2026
+## Canonical Cloudflare staging release — 14 December 2026
+
+The merged release containing PR #6 is deployed to the canonical staging Workers:
+
+- Web: https://rogue-police-web-staging.leprechaunxyz.workers.dev (Worker version `b57b9c2d-f2ec-49ea-85cd-236be6f156e7`).
+- API: https://rogue-police-api-staging.leprechaunxyz.workers.dev (Worker version `f908ef5c-5bd1-4b13-963a-b4c14ef8ee2d`).
+- Application source corresponds to the PR #6 merge commit `f9b3fcdfbf3f02bc9b094ee77d70eda79f289751`; a subsequent non-runtime trigger marker was removed from the release branch.
+
+Read-only Cloudflare runtime telemetry confirms, on these deployed versions, HTTP 200 for the web root, the web-to-API proxied health route, and the API health route. Those requests completed with Worker outcome `ok`. Cloudflare currently reports no detected issues for either staging Worker. The browser/network client available during this review could not independently fetch the hostnames, so this verification is based on Cloudflare's request telemetry rather than a direct browser session. A successful health-route status does not by itself prove a complete token investigation; the final judge-facing interaction still needs a live browser pass.
+
+No production Worker was deployed, no D1 migration or manual D1 write was performed, and no billing or plan change was made. PR #5 remains open and draft; PR #6 is merged.
+
+## Earlier Vercel Preview acceptance evidence — 14 December 2026 (historical, not the current judge URL)
 
 The current interactive branch Preview is [RugDossier on Vercel](https://rogue-police-ljiul2zs2-leprechaunxyz-3113.vercel.app) (deployment `dpl_8rm7Tysy63fJN46fCtKbRaQaggMM`, source commit `f0518a746ddb4a52b0bdcd745161223f9dc08089`, READY). Vercel deployment protection is enabled; the submission/review link must include the temporary share token supplied separately.
 
@@ -60,7 +72,7 @@ Authenticated browser acceptance on this Preview confirmed:
 
 The Preview frontend proxies to the existing canonical Cloudflare staging API. The PR API source itself has not been deployed to canonical staging; no production deployment or promotion was performed. The current protected share link expires on 15 December 2026 at 1:35:37 AM (Vercel display time); regenerate it for a later review window.
 
-## Latest Preview access — 14 December 2026
+## Earlier protected Preview access evidence — 14 December 2026 (historical, not the current judge URL)
 
 The current app-code Preview is [RugDossier on Vercel](https://rogue-police-ljiul2zs2-leprechaunxyz-3113.vercel.app) (deployment `dpl_CEADo9wBdoNFszuGAHa4Y9XdA3SR`, exact PR #5 head `512ecb2ed97b669a6a56479118482c00e1c43b54`, READY). Vercel SSO protection remains enabled. The separately shared temporary access-bypass URL is required for a browser that is not signed into the Vercel team; do not remove its query parameters. The bypass credential is temporary and is not committed to this repository.
 
@@ -72,7 +84,7 @@ The current app-code Preview is [RugDossier on Vercel](https://rogue-police-ljiu
 
 ## Run it
 
-Open the [current interactive Preview](https://rogue-police-ljiul2zs2-leprechaunxyz-3113.vercel.app) using the separately supplied temporary access-bypass link, paste any Solana mint address and click **Investigate**, inspect the evidence and limitations, then reopen the saved case and export the evidence JSON. See [README setup instructions](../README.md) for local development.
+Open the [canonical Cloudflare staging app](https://rogue-police-web-staging.leprechaunxyz.workers.dev), paste a Solana mint address and click **Investigate**, inspect the evidence and limitations, then reopen the saved case and export the evidence JSON. The older protected Vercel Preview links above are historical acceptance records, not the current judge URL. See [README setup instructions](../README.md) for local development.
 
 ## Submission checklist
 
@@ -87,6 +99,8 @@ Open the [current interactive Preview](https://rogue-police-ljiul2zs2-leprechaun
 - [x] Verify saved token case reopen and SHA-256-protected JSON evidence download in the interactive Preview
 - [ ] Public demo video link (maximum three minutes)
 - [x] PR #6 historical-wallet-intelligence branch passes GitHub Actions CI run [#943](https://github.com/leprechaunxyz/rogue-police/actions/runs/49347691417) on commit `c1d938dbb19d40cba0f4187cecb08ed29514fb56`: API 145/145, forensics 27/27, web 11/11, TypeScript, lint, API Worker bundle and frontend production build all pass.
-- [ ] Merge/publish the approved PR #6 feature branch before claiming historical wallet intelligence is in the submitted default-branch build; PR #6 remains draft and unmerged pending explicit approval.
-- [ ] Deploy and smoke-test the exact submitted build on a public review URL; CI verifies bundles, not a live deployment of PR #6.
+- [x] PR #6 merged; historical wallet intelligence is included in the canonical staging release.
+- [x] Canonical Cloudflare staging Workers deployed; read-only runtime telemetry confirms HTTP 200 for web root, proxied API health and API health on the deployed versions.
+- [ ] Complete a live browser token investigation on the canonical staging URL and verify the returned case/export against the current release.
+- [ ] Add the public demo video link (maximum three minutes) and submit the hackathon entry.
 
