@@ -1,0 +1,112 @@
+name: Deploy Cloudflare staging
+
+on:
+  push:
+    branches:
+      - rug-dossier-release-2026-12-13
+    paths:
+      - ".github/workflows/deploy-staging.yml"
+      - "apps/api/**"
+      - "apps/web/**"
+      - "packages/**"
+      - "pnpm-lock.yaml"
+      - "package.json"
+
+concurrency:
+  group: rogue-police-cloudflare-staging-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy-staging:
+    if: contains(github.event.head_commit.message, '[deploy-staging]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    env:
+      CLOUDFLARE_ACCOUNT_ID: 2ee4edcffeec7bb0bfd5d6d48f36dccf
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - name: Check out the exact release commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.28.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: pnpm install --no-frozen-lockfile
+
+      - name: Verify staging deploy credential is present
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::Repository secret CLOUDFLARE_API_TOKEN is not configured. No Worker deployment was attempted."
+            exit 1
+          fi
+
+      - name: Deploy API Worker to staging
+        working-directory: apps/api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: pnpm exec wrangler deploy --keep-vars
+
+      # This endpoint performs SELECT 1 only; no session, case, or migration writes.
+      - name: Read-only API health check
+        run: |
+          node --input-type=module <<'NODE'
+          const url = "https://rogue-police-api-staging.leprechaunxyz.workers.dev/api/v2/health";
+          const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(20000) });
+          const body = await response.json();
+          const summary = {
+            http: response.status,
+            ok: body.ok === true,
+            databaseReachable: body.databaseReachable === true,
+            coinGeckoConfigured: body.coinGeckoConfigured === true,
+            heliusConfigured: body.heliusConfigured === true
+          };
+          console.log("STAGING_API_HEALTH " + JSON.stringify(summary));
+          if (!response.ok || !summary.ok || !summary.databaseReachable || !summary.coinGeckoConfigured) {
+            process.exit(1);
+          }
+          NODE
+
+      - name: Build and deploy web Worker to staging
+        working-directory: apps/web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: pnpm deploy
+
+      # GET / and GET /api/v2/health only. The latter proxies the API's SELECT 1 check.
+      - name: Read-only web and proxy health checks
+        run: |
+          node --input-type=module <<'NODE'
+          const origin = "https://rogue-police-web-staging.leprechaunxyz.workers.dev";
+          const page = await fetch(origin + "/", { cache: "no-store", signal: AbortSignal.timeout(20000) });
+          const html = await page.text();
+          const web = { http: page.status, roguePolicePage: html.toLowerCase().includes("rogue police") };
+          const healthResponse = await fetch(origin + "/api/v2/health", { cache: "no-store", signal: AbortSignal.timeout(20000) });
+          const health = await healthResponse.json();
+          const api = {
+            http: healthResponse.status,
+            ok: health.ok === true,
+            databaseReachable: health.databaseReachable === true,
+            coinGeckoConfigured: health.coinGeckoConfigured === true
+          };
+          console.log("STAGING_WEB_HEALTH " + JSON.stringify({ web, proxiedApi: api }));
+          if (!page.ok || !web.roguePolicePage || !healthResponse.ok || !api.ok || !api.databaseReachable || !api.coinGeckoConfigured) {
+            process.exit(1);
+          }
+          NODE
+
+      - name: Confirm no migration step was run
+        run: echo "Deployment workflow contains no D1 migration or D1 write command."
