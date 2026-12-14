@@ -74,6 +74,19 @@ type TokenActivity = {
   paginationComplete: boolean;
   recordsTruncated: boolean;
 };
+type TokenCohortIntelligence = {
+  status: string;
+  signals: Array<{
+    id: string;
+    label: string;
+    severity: string;
+    summary: string;
+    threshold: string;
+    evidence: Array<{ sender: string; buys: number; sells: number; firstBuyAt: string | null; firstSellAt: string | null; firstBuyToSellMinutes: number | null; sellVolumeUsd: number | null }>;
+  }>;
+  coverage: { requestedWindowDays: number; paginationComplete: boolean; senderCoverage: number; observedTrades: number; observedSenders: number; fullChainHistory: boolean };
+  interpretation: string;
+};
 type DexScreenerMarketSnapshot = {
   source: "dexscreener";
   chain: "solana";
@@ -100,6 +113,7 @@ type DexScreenerMarketSnapshot = {
 type Investigation = {
   token: { address: string; name: string; symbol: string; image_url?: string | null; price_usd: number | null; liquidity_usd: number | null; market_cap_usd: number | null; fdv_usd: number | null; top10_holder_concentration_pct?: number | null; top_holders_sampled?: number | null };
   activity?: TokenActivity;
+  walletCohortIntelligence?: TokenCohortIntelligence;
   holderTrend?: HolderTrend;
   marketHistory?: MarketHistory;
   verdict: string;
@@ -615,6 +629,43 @@ function v2CaseDisplay(data: V2Case): Investigation {
   const report = asRecord(snapshotPayload.report);
   const tokenReport = asRecord(report.token);
   const activityRecord = asRecord(report.activity);
+  const cohortRecord = asRecord(report.walletCohortIntelligence);
+  const walletCohortIntelligence: TokenCohortIntelligence | undefined = Object.keys(cohortRecord).length
+    ? {
+        status: String(cohortRecord.status ?? "insufficient_history"),
+        signals: Array.isArray(cohortRecord.signals) ? cohortRecord.signals.map((value) => {
+          const signal = asRecord(value);
+          return {
+            id: String(signal.id ?? ""),
+            label: String(signal.label ?? "Cohort pattern"),
+            severity: String(signal.severity ?? "review"),
+            summary: String(signal.summary ?? ""),
+            threshold: String(signal.threshold ?? ""),
+            evidence: Array.isArray(signal.evidence) ? signal.evidence.map((entry) => {
+              const item = asRecord(entry);
+              return {
+                sender: String(item.sender ?? ""),
+                buys: asNumber(item.buys) ?? 0,
+                sells: asNumber(item.sells) ?? 0,
+                firstBuyAt: asString(item.firstBuyAt),
+                firstSellAt: asString(item.firstSellAt),
+                firstBuyToSellMinutes: asNumber(item.firstBuyToSellMinutes),
+                sellVolumeUsd: asNumber(item.sellVolumeUsd),
+              };
+            }) : [],
+          };
+        }) : [],
+        coverage: {
+          requestedWindowDays: asNumber(asRecord(cohortRecord.coverage).requestedWindowDays) ?? 30,
+          paginationComplete: asRecord(cohortRecord.coverage).paginationComplete === true,
+          senderCoverage: asNumber(asRecord(cohortRecord.coverage).senderCoverage) ?? 0,
+          observedTrades: asNumber(asRecord(cohortRecord.coverage).observedTrades) ?? 0,
+          observedSenders: asNumber(asRecord(cohortRecord.coverage).observedSenders) ?? 0,
+          fullChainHistory: asRecord(cohortRecord.coverage).fullChainHistory === true,
+        },
+        interpretation: String(cohortRecord.interpretation ?? "Cohort interpretation unavailable."),
+      }
+    : undefined;
   const holderTrendRecord = asRecord(report.holderTrend);
   const holderTrend: HolderTrend = {
     requestedDays: asNumber(holderTrendRecord.requestedDays) ?? 30,
@@ -819,6 +870,7 @@ function v2CaseDisplay(data: V2Case): Investigation {
     marketHistory,
     relatedWallets,
     activity,
+    walletCohortIntelligence,
     evidence,
   });
 }
