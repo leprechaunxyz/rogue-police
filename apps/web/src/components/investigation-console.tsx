@@ -1150,7 +1150,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
   }, [resumeMint, resumeCaseId, sessionReady, healthChecked, loading, runTokenInvestigation, v2Available, request, switchTab, loadSecondaryMarket, loadTokenHistory, loadHistory]);
 
   const loadWallet = useCallback(async (addressInput: string) => {
-    switchTab("wallet");
+    setActiveTab("wallet");
     const address = addressInput.trim();
     setWalletAddress(address);
     setWalletError("");
