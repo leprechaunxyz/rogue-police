@@ -100,6 +100,95 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
       ? `https://solscan.io/account/${encodeURIComponent(address)}`
       : `https://solscan.io/token/${encodeURIComponent(address)}`
     : "";
+  const supplemental = asRecord(root.supplemental);
+  const wallet = asRecord(supplemental.wallet);
+  const walletIntelligence = asRecord(supplemental.walletIntelligence);
+  const walletBehavioralDna = asRecord(supplemental.walletBehavioralDna);
+  const walletCoverage = asRecord(walletIntelligence.coverage);
+  const walletSample = asRecord(walletBehavioralDna.sample);
+  const walletSignals = asArray(walletIntelligence.signals).map(asRecord);
+  const registryMatches = asArray(walletIntelligence.registryMatches).map(asRecord);
+  const sanctionsMatches = asArray(walletIntelligence.sanctionsMatches).map(asRecord);
+  const poolMatches = asArray(supplemental.historicalPoolMatches).map(asRecord);
+  const tokenSupplement = asRecord(supplemental.token);
+  const tokenActivity = asRecord(tokenSupplement.activity);
+  const tokenMarketHistory = asRecord(tokenSupplement.marketHistory);
+  const cohort = asRecord(tokenSupplement.walletCohortIntelligence);
+  const cohortSignals = asArray(cohort.signals).map(asRecord);
+  const supplementalRows: string[] = [];
+  if (Object.keys(wallet).length || Object.keys(walletIntelligence).length) {
+    supplementalRows.push("### Wallet sample");
+    supplementalRows.push("- Address: " + text(wallet.address));
+    supplementalRows.push("- Observed trades / transfers: " + text(walletSample.tradeCount, "Not recorded") + " / " + text(walletSample.transferCount, "Not recorded"));
+    supplementalRows.push("- Requested activity window: " + text(walletSample.requestedWindowDays, "Not recorded") + " days");
+    supplementalRows.push("- Pagination complete: " + (walletSample.paginationComplete === true ? "yes, within returned provider responses" : "no or not verified"));
+    supplementalRows.push("- Priced-trade coverage: " + formatPercent(walletBehavioralDna.pricedTradeCoverage));
+    supplementalRows.push("- Historical intelligence coverage: " + text(walletCoverage.registryCoverage, "Not recorded") + "; full-chain history: " + (walletCoverage.fullChainHistory === true ? "yes" : "no"));
+    supplementalRows.push(text(walletIntelligence.interpretation, "No wallet-intelligence interpretation was recorded."));
+    supplementalRows.push("");
+    supplementalRows.push("### Behavioural review leads");
+    if (walletSignals.length) {
+      for (const signal of walletSignals) {
+        supplementalRows.push("- " + text(signal.label, "Review signal") + ": " + text(signal.summary, "No summary recorded"));
+        supplementalRows.push("  - Rule threshold: " + text(signal.threshold));
+        for (const entryValue of asArray(signal.evidence)) {
+          const entry = asRecord(entryValue);
+          supplementalRows.push("  - " + text(entry.tokenAddress, "Token not recorded") + ": " + text(entry.buys, "—") + " buys / " + text(entry.sells, "—") + " sells; first observed buy-to-sell interval " + text(entry.firstBuyToSellMinutes, "unknown") + " minutes.");
+        }
+      }
+    } else {
+      supplementalRows.push("- No configured wallet pattern crossed its review threshold in this sample; this is not a clean-wallet determination.");
+    }
+    supplementalRows.push("");
+    supplementalRows.push("### External registry matches");
+    if (registryMatches.length) {
+      for (const match of registryMatches) {
+        const url = text(match.evidenceUrl, "");
+        supplementalRows.push("- " + text(match.sourceName) + ": " + text(match.pattern) + " · observed " + text(match.observedAt) + (url ? " · [source evidence](" + url + ")" : ""));
+      }
+    } else supplementalRows.push("- No registry match was recorded.");
+    supplementalRows.push("");
+    supplementalRows.push("### Sanctions evidence");
+    if (sanctionsMatches.length) {
+      for (const match of sanctionsMatches) {
+        const url = text(match.sourceUrl, "");
+        supplementalRows.push("- " + text(match.entityName) + " · SDN " + text(match.sdnEntry) + " · " + text(match.sanctionsProgram) + " · snapshot " + text(match.snapshotDate) + (url ? " · [official source](" + url + ")" : ""));
+      }
+    } else supplementalRows.push("- No sanctions address match was recorded. Snapshot evaluated: " + (walletIntelligence.sanctionsEvaluated === true ? text(walletIntelligence.sanctionsSnapshotDate) : "not evaluated"));
+    supplementalRows.push("");
+    supplementalRows.push("### Historical pool exposure");
+    if (poolMatches.length) {
+      for (const match of poolMatches) {
+        const record = asRecord(match.record);
+        const poolEvidence = asRecord(record.evidence);
+        const mint = text(match.mint, "");
+        const poolAddress = text(poolEvidence.poolAddress, "");
+        const mintLink = mint ? "[" + mint + "](https://solscan.io/token/" + encodeURIComponent(mint) + ")" : "Mint not recorded";
+        const poolLink = poolAddress ? " · [pool evidence](https://solscan.io/account/" + encodeURIComponent(poolAddress) + ")" : "";
+        supplementalRows.push("- " + mintLink + ": " + text(record.inactivePoolCount, "—") + " / " + text(record.observedPoolCount, "—") + " observed pools inactive; inactivity share " + formatPercent(record.inactivityShare) + "; last pool activity " + text(poolEvidence.lastPoolActivityAt) + poolLink);
+      }
+    } else supplementalRows.push("- No observed token matched a historical inactive-pool record in the loaded sample.");
+    supplementalRows.push("");
+  }
+  if (Object.keys(tokenSupplement).length) {
+    supplementalRows.push("### Token activity sample");
+    supplementalRows.push("- Trades: " + text(tokenActivity.tradeCount, "Not recorded") + " across a requested " + text(tokenActivity.requestedWindowDays, "unknown") + "-day window; verified window: " + (tokenActivity.windowVerified === true ? "yes" : "no"));
+    supplementalRows.push("- Buys / sells: " + text(tokenActivity.buyCount, "Not recorded") + " / " + text(tokenActivity.sellCount, "Not recorded"));
+    supplementalRows.push("- Priced buy / sell coverage: " + formatPercent(tokenActivity.buyVolumeCoverage) + " / " + formatPercent(tokenActivity.sellVolumeCoverage));
+    supplementalRows.push("- Pagination complete: " + (tokenActivity.paginationComplete === true ? "yes" : "no or unknown") + "; sender coverage: " + formatPercent(tokenActivity.senderCoverage));
+    supplementalRows.push("");
+    supplementalRows.push("### Market history");
+    supplementalRows.push("- Source: " + text(tokenMarketHistory.source) + "; candles: " + text(tokenMarketHistory.points, "Not recorded") + " / " + text(tokenMarketHistory.requestedDays, "Not recorded") + " requested days");
+    supplementalRows.push("- Range: " + text(tokenMarketHistory.startDate) + " to " + text(tokenMarketHistory.endDate) + "; complete: " + (tokenMarketHistory.complete === true ? "yes" : "no or unknown") + "; truncated: " + (tokenMarketHistory.historyTruncated === true ? "yes" : "no"));
+    supplementalRows.push("");
+    supplementalRows.push("### Wallet-cohort review signals");
+    if (cohortSignals.length) {
+      for (const signal of cohortSignals) supplementalRows.push("- " + text(signal.label, "Cohort signal") + ": " + text(signal.summary, "No summary recorded") + " · threshold: " + text(signal.threshold));
+    } else supplementalRows.push("- No cohort signal was recorded in the saved case.");
+    supplementalRows.push(text(cohort.interpretation, ""));
+    supplementalRows.push("");
+  }
+  const supplementalSection = supplementalRows.length ? ["## Supplemental intelligence", "", ...supplementalRows, ""] : [];
   const sourceSection = observations.length
     ? "The endpoint paths and pagination metadata below are copied from this case's recorded observations. The original provider payloads remain available in the accompanying JSON case export."
     : "No endpoint observation records were attached to this case payload.";
@@ -127,6 +216,7 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
     "",
     ...(evidenceRows.length ? evidenceRows : ["No evidence items were returned for this case."]),
     "",
+    ...supplementalSection,
     `## Source observations (${observations.length})`,
     "",
     sourceSection,
