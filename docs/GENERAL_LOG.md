@@ -1470,3 +1470,14 @@ The previous Preview notes above describe an earlier configuration and are super
 - CI #1097 (`49409836944`) completed successfully on submission-brief docs commit `092b3b797b37e009e2b45b30d2abf6decfde6295`; unit tests, typecheck, API Worker bundle, lint and frontend production build passed. Staging publish/deploy and bundle-snapshot steps were skipped.
 - Corrected one remaining phrase in `docs/hackathon-submission.md`: CI #1095 is now described as passing on the PR #8 head at that checkpoint, not as the current head. This is a wording-only correction.
 - CI #1098 (`49409938306`) is running on the preceding General Log commit `2ed6f7445554db9acd31d0b6e16ef21f6e31facd`; the correction above will trigger another docs-only CI run.
+
+
+## 2026-12-14 — Vercel Preview isolation pivot
+
+- Per user direction, pivoted the acceptance path from Cloudflare Browser Rendering to Vercel Preview rather than waiting for the Cloudflare browser cooldown.
+- Read-only Vercel inspection confirmed the `rogue-police` project is on the Hobby team, with SSO protection enabled. The only previously configured `ROGUE_POLICE_API_URL` Preview variable was scoped to a different legacy branch and pointed at canonical staging.
+- Added a branch-scoped Preview-only `ROGUE_POLICE_API_URL` for `coinbundlecap-staging-integration`, targeting `https://coinbundlecap-staging-integration-rogue-police-api-staging.leprechaunxyz.workers.dev` (the API Preview bound to disposable `rogue-police-preview-db`). No production or canonical-staging environment variable was changed.
+- Hardened `apps/web/src/lib/worker-proxy.ts` so Vercel Preview defaults to that isolated API Preview when no explicit URL is present; added a unit test. Runtime change commit `482557f49e101a0264443318387e606fc566d24f`; test commit/current PR head `52c24317e650e7cd0a5c7dad3c7ac08b9a7ac242`.
+- GitHub Actions CI #1101 (`49412239732`) passed on the exact current head: unit tests, typecheck, API Worker bundle, lint and frontend production build succeeded. Staging publish/deploy and bundle-snapshot steps were skipped.
+- A Vercel deployment created through the API was canceled by the project's Ignored Build Step because the requested commit was documentation-only. A subsequent fresh deployment request for the runtime Preview returned HTTP 402 `api-deployments-free-per-day` with a 24-hour retry. The latest READY Vercel deployment predates the branch-scoped API setting and is unsafe for app session/case writes. No Vercel Sandbox, plan upgrade, paid workaround or billing change was used.
+- Live browser acceptance remains outstanding. Do not use the stale Vercel deployment or route writes to canonical staging. PR #8 remains draft/unmerged; no production deployment, canonical staging write, merge or hackathon submission occurred.
