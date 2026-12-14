@@ -9,7 +9,7 @@ export function resolveWorkerOrigin(environment: {
   const fallback = environment.vercelEnv === "preview"
     ? "https://rogue-police-api-staging.leprechaunxyz.workers.dev"
     : "https://rogue-police-api.leprechaunxyz.workers.dev";
-  return (environment.apiUrl?.trim() || fallback).replace(/\\/$/, "");
+  return (environment.apiUrl?.trim() || fallback).replace(/\/+$/, "");
 }
 
 const WORKER_ORIGIN = resolveWorkerOrigin({
