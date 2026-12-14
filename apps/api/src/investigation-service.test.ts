@@ -12,7 +12,7 @@ const HOLDER = "11111111111111111111111111111111";
 function fakeDatabase() {
   let entityCount = 0;
   const statement = {
-    bind: vi.fn(() => statement),
+    bind: vi.fn((..._args: unknown[]) => statement),
     first: vi.fn(async () => ({ id: "entity-" + entityCount++ })),
     all: vi.fn(async () => ({ success: true, results: [] })),
     run: vi.fn(async () => ({ success: true })),
