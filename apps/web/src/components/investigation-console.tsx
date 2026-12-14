@@ -633,7 +633,7 @@ function v2CaseDisplay(data: V2Case): Investigation {
   const tokenAttrs = asRecord(asRecord(asRecord(tokenObservation?.payload).data).attributes);
   const infoObservation = data.observations.find((item) => item.endpoint.includes("/info"));
   const infoAttrs = asRecord(asRecord(asRecord(infoObservation?.payload).data).attributes);
-  const snapshotPayload = asRecord(data.snapshots[0]?.payload);
+  const snapshotPayload = asRecord(data.snapshots[data.snapshots.length - 1]?.payload);
   const assessment = asRecord(snapshotPayload.assessment ?? snapshotPayload) as V2Assessment;
   const report = asRecord(snapshotPayload.report);
   const tokenReport = asRecord(report.token);
