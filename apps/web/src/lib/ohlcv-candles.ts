@@ -39,3 +39,19 @@ export function extractOhlcvCandles(observations: OhlcvObservation[]): OhlcvChar
   }
   return [...byTimestamp.values()].sort((a, b) => a.timestamp - b.timestamp);
 }
+
+export function deriveRecentOhlcvWindow(
+  candles: readonly OhlcvChartCandle[],
+  requestedDays = 30,
+): { points: number; days: number } {
+  if (!candles.length || !Number.isFinite(requestedDays) || requestedDays < 1) {
+    return { points: 0, days: 0 };
+  }
+  const windowDays = Math.max(1, Math.floor(requestedDays));
+  const latestTimestamp = candles[candles.length - 1].timestamp;
+  const cutoff = latestTimestamp - (windowDays - 1) * 86_400;
+  const recent = candles.filter((candle) => candle.timestamp >= cutoff);
+  if (!recent.length) return { points: 0, days: 0 };
+  const span = Math.ceil((recent[recent.length - 1].timestamp - recent[0].timestamp) / 86_400) + 1;
+  return { points: recent.length, days: Math.min(windowDays, Math.max(1, span)) };
+}
