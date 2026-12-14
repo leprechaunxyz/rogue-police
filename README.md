@@ -83,7 +83,7 @@ CoinGecko supplies primary market/token observations; Helius optionally supplies
 - Cloudflare request telemetry confirms HTTP 200 for the web root, the web-to-API health proxy and the API health endpoint; all returned Worker outcome `ok`.
 - The API health endpoint's 200 response means its D1 reachability check succeeded. The deployed API settings include the D1 binding and server-side CoinGecko and Helius secret bindings; secret values are never read or exposed.
 - Cloudflare reports no detected issues for either staging Worker. A fresh browser-driven token investigation and export should still be checked on the exact current release before the demo is recorded.
-- RugPullRadar has approved the evidence-attribution model and promised a separate free one-month trial key. The latest reply said to check email soon; the separate key has not yet arrived, so no RugPullRadar data is represented as live.
+- CoinBundleCap issued a free API credential, configured only as a staging Worker secret. Its exact API contract is still pending, so no RugPullRadar/CoinBundleCap lookup or live provider data is represented as integrated.
 
 ## Implemented investigation workflows
 
