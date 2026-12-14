@@ -15,7 +15,7 @@ RugDossier is an evidence-led Solana token and wallet forensic intelligence cons
 
 This repository contains an earlier project baseline. The submission is the distinct Solana forensic-intelligence feature set developed during the Long Tail build window: CoinGecko-backed token and wallet investigations, reproducible evidence-linked case files, transparent endpoint/sample coverage, wallet-to-token relationship exploration, and evidence-led verdicts. The December 12 sparse-market reporting addition specifically ensures that severe observed market deterioration remains visible even when the trade sample is tiny, while low activity stays neutral and cannot independently imply fraud.
 
-The feature is a working investigation tool, not a static report or a restyled Builder Kit recipe. A judge can open the [canonical Cloudflare staging app](https://rogue-police-web-staging.leprechaunxyz.workers.dev), run a Solana investigation, inspect the Evidence Dossier and timestamped source chronology, reopen the saved case in the same browser session, and export both a readable Markdown evidence report and the canonical structured JSON case.
+The feature is a working investigation tool, not a static report or a restyled Builder Kit recipe. The [canonical Cloudflare staging app](https://rogue-police-web-staging.leprechaunxyz.workers.dev) contains the merged token/wallet investigation and historical-wallet-intelligence release. The newer Evidence Dossier and Markdown report export are implemented on [the PR #8 isolated Cloudflare Preview](https://coinbundlecap-staging-integration-rogue-police-web-staging.leprechaunxyz.workers.dev); that Preview has successful Web/API builds but still requires live browser acceptance before it is treated as the final judge environment.
 
 ## Judge quick start
 
@@ -60,7 +60,7 @@ The risk methodology is provisional, not an empirically calibrated probability m
 
 ## Demo walkthrough
 
-The final public demo video (maximum 3 minutes) will show: (1) opening the live app; (2) investigating a Solana mint; (3) reading the market-history and sparse-activity evidence separately from confidence and coverage; (4) inspecting missing/unavailable sources and wallet relationships; and (5) reopening/exporting the saved case. A public video URL must be added here before the Superteam Earn submission is considered complete.
+The public demo video (maximum 3 minutes) must show the real application, a live Solana investigation, source attribution, evidence coverage and limitations, a saved case, and the Evidence Dossier exports. The recording is not yet complete; do not substitute a mock-up or concept video. Add the public video URL here before submission.
 
 ## Product boundaries
 
@@ -74,7 +74,7 @@ The final public demo video (maximum 3 minutes) will show: (1) opening the live 
 - **Source and engineering record:** GitHub and the existing Notion Project HQ.
 - **Deployment:** Cloudflare Workers and D1 are the canonical staging/review platform. Vercel protected branch Previews are isolated test environments and are not the current judge URL.
 
-CoinGecko supplies primary market/token observations; Helius optionally supplies labelled transfer observations for the wallet graph. RugDossier owns the methodology, evidence model, derived metrics, persistence, investigation history and verdict logic.
+CoinGecko supplies the primary market/token observations required by this track. Helius and DEX Screener are optional, separately labelled enrichments; the investigation remains useful without them, and neither is substituted into CoinGecko-derived scoring. RugDossier owns the methodology, evidence model, derived metrics, persistence, investigation history and verdict logic. CoinBundleCap/RugPullRadar is not integrated, its unused staging credential has been removed, and no provider API contract is awaited.
 
 
 ### Current staging verification (14 December 2026)
@@ -83,7 +83,7 @@ CoinGecko supplies primary market/token observations; Helius optionally supplies
 - Cloudflare request telemetry confirms HTTP 200 for the web root, the web-to-API health proxy and the API health endpoint; all returned Worker outcome `ok`.
 - The API health endpoint's 200 response means its D1 reachability check succeeded. The deployed API settings include the D1 binding and server-side CoinGecko and Helius secret bindings; secret values are never read or exposed.
 - Cloudflare reports no detected issues for either staging Worker. A fresh browser-driven token investigation and export should still be checked on the exact current release before the demo is recorded.
-- CoinBundleCap issued a free API credential, configured only as a staging Worker secret. Its exact API contract is still pending, so no RugPullRadar/CoinBundleCap lookup or live provider data is represented as integrated.
+- CoinBundleCap/RugPullRadar is not integrated and is not a runtime dependency. Its unused staging-only secret was removed; no provider adapter, credential, email or external API contract is required by the product.
 
 ## Implemented investigation workflows
 
@@ -173,14 +173,27 @@ The browser receives a server-issued anonymous session cookie. The API stores on
 
 ## Local development
 
-Requirements: Node.js 20.9+ and pnpm 12.28.0.
+Requirements: Node.js 20.9+, pnpm 12.28.0, and a CoinGecko API key for live investigations.
 
 ```bash
 pnpm install --frozen-lockfile
+cp .env.example apps/web/.env.local
+```
+
+Set `ROGUE_POLICE_API_URL=http://127.0.0.1:8787` in `apps/web/.env.local`. Create `apps/api/.dev.vars` (never commit it) with `COINGECKO_API_KEY=your_key`. In one terminal, initialize local D1 and start the API Worker:
+
+```bash
+pnpm --filter @rogue-police/api exec wrangler d1 migrations apply rogue-police-staging-db --local
+pnpm --filter @rogue-police/api dev
+```
+
+In a second terminal, start the web app:
+
+```bash
 pnpm dev
 ```
 
-The web app uses `ROGUE_POLICE_API_URL` to select its API Worker. Staging configuration points to the isolated staging API Worker. Do not point local development at production unless specifically authorized.
+Open `http://localhost:3000`. The web app uses the configured API Worker origin. Keep credentials in local ignored files or Worker secrets; never put them in browser-exposed `NEXT_PUBLIC_*` variables.
 
 ## Validation
 
@@ -225,5 +238,5 @@ Wallet and token analysis must never fabricate missing values or silently switch
 - Deploy and validate staging first.
 - Staging D1 and production D1 are separate.
 - No production Worker deployment or production D1 migration without an explicit production-readiness review, data-preservation check, and rollback plan.
-- Use Cloudflare for the API and D1; use Vercel only for isolated Preview UI acceptance. Keep Preview API origins on staging and do not promote or deploy production without a separate release review.
+- Use Cloudflare for the API and D1. The PR #8 Cloudflare Preview routes to its own API Preview and disposable Preview D1, separate from canonical staging and production. Do not promote or deploy production without a separate release review.
 - Record every substantive implementation, test, build, deployment, defect and resolution in both `docs/GENERAL_LOG.md` and the existing Notion Project HQ.
