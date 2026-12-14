@@ -17,15 +17,16 @@ This repository contains an earlier project baseline. The submission is the dist
 
 The feature is a working investigation tool, not a static report or a restyled Builder Kit recipe. The [canonical Cloudflare staging app](https://rogue-police-web-staging.leprechaunxyz.workers.dev) contains the merged token/wallet investigation and historical-wallet-intelligence release. The newer Evidence Dossier and Markdown report export are implemented on [the PR #8 isolated Cloudflare Preview](https://coinbundlecap-staging-integration-rogue-police-web-staging.leprechaunxyz.workers.dev); that Preview has successful Web/API builds but still requires live browser acceptance before it is treated as the final judge environment.
 
-## Judge quick start
+## Judge quick start — canonical staging release
 
 1. Open the [canonical Cloudflare staging app](https://rogue-police-web-staging.leprechaunxyz.workers.dev).
-2. Paste any Solana mint address and click **Investigate** to run the scan.
-3. Read the observed findings separately from evidence coverage, confidence and unavailable sources.
-4. Review the Evidence Dossier, separating observed records from review interpretation.
-5. Export the readable Markdown report and the structured, integrity-checked JSON case.
+2. Paste a Solana mint address and click **Investigate** to run the scan.
+3. Review observed findings separately from evidence coverage, confidence and unavailable sources.
+4. Follow linked wallets into independent wallet investigations and inspect the historical-wallet-intelligence review leads.
 
-The mint is a reproducible demonstration input, not a pre-written verdict. CoinGecko responses can change between runs; the report must always be read with its retrieval time and coverage limitations.
+**Evidence Dossier preview:** The in-console Dossier and Markdown report export are implemented on the [isolated PR #8 Cloudflare Preview](https://coinbundlecap-staging-integration-rogue-police-web-staging.leprechaunxyz.workers.dev), with its own API Preview and disposable D1. Both Preview builds succeeded, but browser acceptance—including saved-case reopen and Markdown/JSON export—has not yet been completed. Do not present those Preview-only features as part of canonical staging or as browser-verified until that acceptance pass is complete.
+
+The mint is a reproducible demonstration input, not a pre-written verdict. CoinGecko responses can change between runs; any report must be read with its retrieval time and coverage limitations.
 
 ## Screenshots
 
@@ -112,75 +113,12 @@ Wallet relationships describe observed participation only. They do not prove ben
 
 - Versioned methodology and reproducible investigation snapshots.
 - Source observations with CoinGecko endpoint, payload, retrieval time and pagination metadata.
-- Evidence records linked to source observations and related entities.
-- Findings, counter-evidence slots, audit events and token history comparisons.
-- JSON case export with SHA-256 integrity digest.
-
-## Verdict contract
-
-- `HEALTHY`
-- `CAUTION`
-- `HIGH RISK`
-- `INSUFFICIENT DATA`
-
-Missing data never counts as reassuring evidence. Dependent signals are deduplicated; confidence and coverage are explicit; hypotheses and neutral graph links cannot independently create a risk verdict.
-
-**Methodology status:** `rp-evidence-v2` is provisional. Thresholds are not empirically calibrated probabilities. Historical backtesting, false-positive analysis and adversarial validation are required before public risk-rating claims.
-
-## Architecture
-
-```
-Next.js + React browser console
-        |
-        v
-Next.js API route proxy
-        |
-        | HttpOnly session cookie
-        v
-Cloudflare API Worker
-        |
-        +---- CoinGecko API (primary market/token intelligence)
-        |
-        +---- Helius Wallet API (optional, secondary transfer graph)
-        |
-        +---- DEX Screener API (optional, current market cross-check)
-        |
-        v
-Cloudflare D1
-  - entities
-  - investigations
-  - observations
-  - evidence / evidence_links
-  - findings
-  - snapshots / methodology_versions
-  - audit_events
-  - browser_sessions
-  - api_rate_limits
-```
-
-The browser receives a server-issued anonymous session cookie. The API stores only its SHA-256 digest in D1 and derives the actor ID server-side. Caller-supplied `X-RP-Client` values are not trusted. These sessions provide browser-level case isolation, **not verified account authentication**; account identity, recovery and cross-device ownership remain requirements before a public customer SaaS launch.
-
-## Repository layout
-
-- `apps/web` — Next.js + React application and same-origin API proxy routes.
-- `apps/api` — Cloudflare Worker API, CoinGecko client, investigation services, D1 storage and migrations.
-- `packages/forensics` — evidence aggregation and verdict methodology.
-- `packages/contracts` — shared contracts.
-- `docs/architecture.md` — architecture and deployment boundaries.
-- `docs/methodology-rp-evidence-v2.md` — current provisional token methodology.
-- `docs/coingecko-capabilities.md` — provider capability and entitlement notes.
-- `docs/GENERAL_LOG.md` — chronological engineering log.
+- Evidence records and findings with provenance links.
+- Session-isolated saved case history and structured JSON export.
 
 ## Local development
 
-Requirements: Node.js 20.9+, pnpm 12.28.0, and a CoinGecko API key for live investigations.
-
-```bash
-pnpm install --frozen-lockfile
-cp .env.example apps/web/.env.local
-```
-
-Set `ROGUE_POLICE_API_URL=http://127.0.0.1:8787` in `apps/web/.env.local`. Create `apps/api/.dev.vars` (never commit it) with `COINGECKO_API_KEY=your_key`. In one terminal, initialize local D1 and start the API Worker:
+Requirements: Node.js 20.9+ and pnpm 12.28+. Install dependencies with `pnpm install --frozen-lockfile`. Copy `.env.example` to `apps/web/.env.local` and set `ROGUE_POLICE_API_URL=http://127.0.0.1:8787`. Create `apps/api/.dev.vars` (never commit it) with `COINGECKO_API_KEY=your_key`. In one terminal, initialize local D1 and start the API Worker:
 
 ```bash
 pnpm --filter @rogue-police/api exec wrangler d1 migrations apply rogue-police-staging-db --local
