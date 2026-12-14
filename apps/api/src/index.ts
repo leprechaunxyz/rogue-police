@@ -6,7 +6,7 @@ import { enforceScanRateLimit, enforceSessionCreationRateLimit } from "./rate-li
 import { resolveTrustedClientIp } from "./trusted-client-ip";
 import { getInvestigationCase, getTokenHistory, getWalletGraph, listInvestigationCases, type D1Database } from "./storage";
 import { investigateWallet, isValidSolanaWallet } from "./wallet-investigation-service";
-import { fetchPumpFunDeployerHistory, fetchPumpFunWalletProfile } from "./pumpdata";
+import { fetchPumpFunDeployerHistory, fetchPumpFunFundingWalk, fetchPumpFunWalletProfile } from "./pumpdata";
 
 export interface WorkerEnv {
   APP_ORIGIN?: string;
@@ -454,11 +454,12 @@ const worker = {
       if (!isValidSolanaWallet(address)) {
         return json({ error: { code: "INVALID_WALLET", message: "Enter a valid Solana wallet address." } }, 400, cors);
       }
-      const [walletProfile, deployerHistory] = await Promise.all([
+      const [walletProfile, deployerHistory, fundingWalk] = await Promise.all([
         fetchPumpFunWalletProfile(address),
         fetchPumpFunDeployerHistory(address),
+        fetchPumpFunFundingWalk(address),
       ]);
-      return json({ result: { walletProfile, deployerHistory } }, 200, cors);
+      return json({ result: { walletProfile, deployerHistory, fundingWalk } }, 200, cors);
     }
 
     return json(
