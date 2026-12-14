@@ -41,6 +41,8 @@
 
 ## Recording notes
 
+- If the fresh token scan does not provide a clear source-coverage walkthrough, use the saved point-in-time staging case in [the evidence dossier case study](evidence-dossier-example.md), provided it is still accessible in the Cases view. It was retrieved at 2026-12-14 14:29:35 UTC; label it as a saved historical snapshot, not a fresh scan.
+
 - Record the canonical Cloudflare staging app: https://rogue-police-web-staging.leprechaunxyz.workers.dev
 - Use a genuinely fresh Solana mint and wallet. Never use fabricated addresses, prewritten verdicts or stale sample figures.
 - Record at 1920×1080, 16:9. Keep the final video under three minutes.
