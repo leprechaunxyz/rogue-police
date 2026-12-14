@@ -1136,11 +1136,14 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           setWalletAddress(mapped.wallet.address);
           setActiveTab("wallet");
           setResult(null);
+          setWalletGraphLoading(true);
           try {
             const graph = await request(`/api/v2/graph/wallet/${encodeURIComponent(mapped.wallet.address)}`);
             setWalletGraph(graph.result as WalletGraph);
           } catch {
             setWalletGraph(null);
+          } finally {
+            setWalletGraphLoading(false);
           }
           setTokenHistory(null);
         } else {
@@ -1415,13 +1418,6 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           <article className="metric-card"><p className="micro-label">COMPOSITE RISK</p><strong>{result.composite_risk_score == null ? "Not scored" : result.composite_risk_score + "/100"}</strong><div className="meter"><span style={{ width: (result.composite_risk_score ?? 0) + "%" }} /></div><p>{result.composite_risk_score == null ? "Insufficient eligible evidence for a reliable score." : "Composite score from eligible evidence; review coverage and caveats below."}</p></article>
           <article className="metric-card"><p className="micro-label">{result.api_version === "v2" ? "RELATED WALLET LINKS" : "WALLETS EXAMINED"}</p><strong>{result.wallets_examined}</strong><p>{result.api_version === "v2" ? "Observed top-holder relationships; not independent wallet verdicts." : `${result.collapse_candidates} target-token drawdown candidates`}</p></article>
         </div>
-        {result.api_version === "v2" && (result.provider?.unavailableEndpoints.length ?? 0) > 0 && <article className="panel data-gap-panel">
-          <div className="panel-heading"><h3>Data retrieval gaps</h3><span>{result.provider?.unavailableEndpoints.length} endpoint failures</span></div>
-          <p className="muted">These are source or retrieval gaps, not evidence that activity, holders or liquidity are zero. Affected metrics are left unassessed rather than guessed.</p>
-          {result.provider?.unavailableEndpoints.map((item, index) => <div className="detail-row" key={index}>
-            <span>{shorten(item.endpoint)}</span><b>HTTP {item.status || "unknown"} · {item.reason}</b>
-          </div>)}
-        </article>}
         {result.marketHistory?.candles && result.marketHistory.candles.length > 1 && <article className="panel market-chart-panel">
           <div className="panel-heading"><h3>Price history</h3><span className={chartDirection === "up" ? "chart-change up" : "chart-change down"}>{chartCandles.length > 1 ? `${chartDirection === "up" ? "+" : ""}${(((chartCandles[chartCandles.length - 1].close / chartCandles[0].close) - 1) * 100).toFixed(2)}%` : "—"} · {chartCandles.length} points</span></div>
           <div className="chart-controls">
@@ -1434,6 +1430,13 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
             <polyline className={`chart-line ${chartDirection}`} points={chartPath} />
           </svg> : <p className="muted">No candles are available in this time window.</p>}
           <div className="chart-foot"><span>{chartCandles[0]?.date.slice(0, 10) ?? "—"} → {chartCandles[chartCandles.length - 1]?.date.slice(0, 10) ?? "—"}</span><span>{result.marketHistory.pageCount ?? 0} pages · {result.marketHistory.historyTruncated ? ((result.marketHistory.pageCount ?? 0) >= 12 ? "12-page cap reached; older history may exist" : "pagination incomplete; older history may exist") : result.marketHistory.complete ? "provider history exhausted" : "history completeness unknown"}</span></div>
+        </article>}
+        {result.api_version === "v2" && (result.provider?.unavailableEndpoints.length ?? 0) > 0 && <article className="panel data-gap-panel">
+          <div className="panel-heading"><h3>Data retrieval gaps</h3><span>{result.provider?.unavailableEndpoints.length} endpoint failures</span></div>
+          <p className="muted">These are source or retrieval gaps, not evidence that activity, holders or liquidity are zero. Affected metrics are left unassessed rather than guessed.</p>
+          {result.provider?.unavailableEndpoints.map((item, index) => <div className="detail-row" key={index}>
+            <span>{shorten(item.endpoint)}</span><b>HTTP {item.status || "unknown"} · {item.reason}</b>
+          </div>)}
         </article>}
         {(secondaryMarketLoading || secondaryMarketError || secondaryMarket || secondaryMarketChecked) && <article className="panel secondary-market-panel">
           <div className="panel-heading"><h3>Secondary market snapshot</h3><span>DEX Screener · not scored</span></div>
