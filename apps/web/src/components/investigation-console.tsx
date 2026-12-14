@@ -289,6 +289,18 @@ type WalletInvestigation = {
     sample: { tradeCount: number; transferCount: number; activeTradeDays: number; requestedWindowDays: number; paginationComplete: boolean };
     interpretation: string;
   };
+  walletIntelligence: {
+    status: string;
+    label: string;
+    signals: Array<{
+      id: string; label: string; severity: "informational" | "review"; summary: string;
+      threshold: string;
+      evidence: Array<{ tokenAddress: string; buys: number; sells: number; firstBuyAt: string | null; firstSellAt: string | null; holdMinutes: number | null; buyVolumeUsd: number | null; sellVolumeUsd: number | null }>;
+    }>;
+    registryMatches: Array<{ address: string; sourceId: string; sourceStatus: string; pattern: string; evidenceUrl: string; observedAt: string; sourceName: string; sourceUrl: string | null }>;
+    coverage: { activityWindowDays: number; activityPaginationComplete: boolean; pricedTradeCoverage: number; observedTrades: number; observedTokens: number; fullChainHistory: boolean; registryCoverage: string };
+    interpretation: string;
+  };
   assessment: { verdict: string; confidence: string; coverage: number };
   provider: {
     successfulEndpoints: string[];
@@ -1517,6 +1529,27 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         </div>
         <p className="muted">{walletResult.behavioralDna.interpretation} Sample: {walletResult.behavioralDna.sample.tradeCount} trades, {walletResult.behavioralDna.sample.transferCount} transfers, {walletResult.behavioralDna.sample.requestedWindowDays}-day requested window; pagination {walletResult.behavioralDna.sample.paginationComplete ? "complete for returned responses" : "partial or unknown"}.</p>
         <p className="muted">These are descriptive aggregates from CoinGecko-observed activity. They do not establish intent, common ownership, manipulation, causation or price impact.</p>
+        <article className="panel evidence-panel wallet-intelligence-panel">
+          <div className="panel-heading"><h3>Historical wallet intelligence</h3><span>{walletResult.walletIntelligence.label}</span></div>
+          <div className="detail-row"><span>Local evidence registry</span><b>{walletResult.walletIntelligence.registryMatches.length} matching source record(s)</b></div>
+          {walletResult.walletIntelligence.registryMatches.map((match) => <div className="detail-row" key={match.sourceId + match.observedAt}>
+            <span>{match.sourceName} · {match.sourceStatus}</span>
+            <b>{match.pattern} · {new Date(match.observedAt).toLocaleString()} · <a href={match.evidenceUrl} target="_blank" rel="noreferrer">evidence</a></b>
+          </div>)}
+          {walletResult.walletIntelligence.signals.length > 0 ? walletResult.walletIntelligence.signals.map((signal) => <div className="metric-card" key={signal.id}>
+            <p className="micro-label">{signal.severity === "review" ? "REVIEW SIGNAL" : "OBSERVATION"}</p>
+            <strong>{signal.label}</strong>
+            <p>{signal.summary}</p>
+            <p className="muted">Rule: {signal.threshold}</p>
+            {signal.evidence.map((item) => <div className="detail-row" key={item.tokenAddress}>
+              <span>{shorten(item.tokenAddress)}</span>
+              <b>{item.buys} buys / {item.sells} sells · {item.holdMinutes == null ? "hold time unknown" : item.holdMinutes + " min first buy-to-sell"}</b>
+            </div>)}
+          </div>) : <p className="muted">No configured pattern crossed its review threshold in this sample. This is not a clean-wallet determination.</p>}
+          <div className="detail-row"><span>Observed tokens / trades</span><b>{walletResult.walletIntelligence.coverage.observedTokens} / {walletResult.walletIntelligence.coverage.observedTrades}</b></div>
+          <div className="detail-row"><span>Window / pagination</span><b>{walletResult.walletIntelligence.coverage.activityWindowDays} days · {walletResult.walletIntelligence.coverage.activityPaginationComplete ? "complete within provider response" : "partial or unknown"}</b></div>
+          <div className="limitations"><p className="micro-label">COVERAGE WARNING</p><p>{walletResult.walletIntelligence.interpretation} The current index is not a full-chain historical blacklist; the local registry contains only records that have been independently sourced and reviewed.</p></div>
+        </article>
         {walletResult.annotations.length > 0 && <>
           <div className="section-heading"><span>OBSERVED SAMPLE NOTES</span><span>PROVENANCE-LINKED · NOT SCORED</span></div>
           <div className="metric-grid two">
