@@ -48,19 +48,6 @@ jobs:
         run: pnpm lint
       - name: Build frontend
         run: pnpm build
-      - name: Publish isolated API Preview bundle snapshot
-        if: github.event_name == 'pull_request' && github.head_ref == 'coinbundlecap-staging-integration'
-        env:
-          BUNDLE_BRANCH: tokencasebook-api-preview-bundle-${{ github.run_id }}
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -B "$BUNDLE_BRANCH" "$GITHUB_SHA"
-          mkdir -p .preview-artifacts
-          cp apps/api/dist/index.js .preview-artifacts/index.js
-          git add .preview-artifacts/index.js
-          git commit -m "build: publish isolated API Preview bundle [skip ci]"
-          git push origin "HEAD:refs/heads/$BUNDLE_BRANCH"
       - name: Publish deployable staging bundle
         if: github.event_name == 'push' && contains(github.event.head_commit.message, '[deploy-staging]')
         env:
