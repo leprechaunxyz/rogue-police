@@ -10,7 +10,10 @@ Add an explainable, low-cost wallet-behaviour triage layer without making the pr
 - A deterministic pattern engine at `apps/api/src/wallet-intelligence.ts`, run as part of the existing wallet investigation:
   - repeated buy-then-sell round trips within 60 minutes across at least three tokens and at least ten observed trades;
   - repeated sell-through where priced sell volume is at least 2x priced buy volume on at least three tokens, with at least 80% priced-trade coverage.
-- Each signal contains its threshold and per-token observations. Signals are review leads, not fraud/rug verdicts and not automatic blacklists.
+- Added token-trader cohort detection at `apps/api/src/token-cohort-intelligence.ts`, using the token trade sample already collected by CoinGecko (no additional provider calls):
+  - multiple observed transaction senders each show a first buy followed by a sell within 60 minutes;
+  - at least three observed senders make at least five sells inside a 10-minute interval.
+- Each signal includes its threshold and sender/token evidence. Signals are review leads, not fraud/rug verdicts, proof of coordination or automatic blacklists. Complete samples with no configured pattern are distinguished from insufficient samples; neither means safe/clean.
 - Wallet investigations now persist and return the derived intelligence object; the UI renders signals, source matches, and coverage caveats.
 - Older saved cases without the new object render as unavailable/insufficient history rather than being backfilled with invented results.
 - Tests cover signal thresholds, sparse samples, missing evidence and exact source-status preservation.
@@ -73,7 +76,7 @@ Add an explainable, low-cost wallet-behaviour triage layer without making the pr
 
 1. Receive and configure the RugPullRadar trial key as an authorized staging-only secret; preserve provider labels, daily refresh and retraction semantics. No deployment is authorized by key configuration.
 2. Complete a licence/provenance audit for community lists and import only records whose scope and label semantics are defensible.
-3. Add historical token-to-wallet cohort extraction and multi-wallet graph comparison so pattern analysis can be applied to the actual buyers/sellers of a token, not only a manually investigated wallet.
+3. Expand token-to-wallet cohort coverage beyond the bounded 30-day CoinGecko sample and add cross-token multi-wallet cluster analysis. Current cohort signals apply only to the observed transaction-sender sample and do not establish beneficial ownership.
 4. Extend history beyond the current 30-day CoinGecko activity window using an appropriate public archive/indexing strategy. Full-chain indexing is intentionally not attempted in this release.
 5. Validate real runtime behaviour and provider responses. CI and bundle success alone are not runtime proof.
 
