@@ -924,6 +924,9 @@ function v2WalletCaseDisplay(data: V2Case): WalletInvestigation {
           signals: [],
           observedTokenAddresses: [],
           registryMatches: [],
+          sanctionsMatches: [],
+          sanctionsSnapshotDate: "",
+          sanctionsSourceUrl: "",
           sources: [],
           coverage: {
             activityWindowDays: asNumber(provider.activityWindowDays) ?? 30,
