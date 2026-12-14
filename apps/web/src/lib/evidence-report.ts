@@ -249,7 +249,7 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
     const pairUrl = text(secondaryMarket.pairUrl, "");
     if (pairUrl) supplementalRows.push("- [Open source pair](" + pairUrl + ")");
     for (const limitation of asArray(secondaryMarket.limitations)) supplementalRows.push("- Source limitation: " + String(limitation));
-    supplementalRows.push("This secondary snapshot is contextual only; it does not replace CoinGecko history or feed the risk score.");
+    supplementalRows.push("This secondary snapshot is contextual only; it does not replace CoinGecko history and does not feed the risk score.");
     supplementalRows.push("");
   }
   const supplementalSection = supplementalRows.length ? ["## Supplemental intelligence", "", ...supplementalRows, ""] : [];
