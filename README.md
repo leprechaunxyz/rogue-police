@@ -2,9 +2,9 @@
 
 RugDossier is an evidence-led Solana token and wallet forensic intelligence console. It collects CoinGecko observations, derives transparent measurements, connects observed entities, stores reproducible investigation cases, and reports a verdict only when evidence quality and coverage justify one.
 
-**Current interactive Preview:** https://rogue-police-ljiul2zs2-leprechaunxyz-3113.vercel.app (Vercel SSO protection is enabled; use the temporary access-bypass link supplied separately and keep its query string intact)  
-**Cloudflare staging web:** https://rogue-police-web-staging.leprechaunxyz.workers.dev  
-**Backend:** Cloudflare staging API and D1; the Vercel Preview is a UI deployment that defaults to staging, never production.  
+**Existing protected Vercel Preview (previous build, not the merged release):** https://rogue-police-ljiul2zs2-leprechaunxyz-3113.vercel.app  
+**Existing Cloudflare staging web:** https://rogue-police-web-staging.leprechaunxyz.workers.dev  
+**Release candidate source:** [PR #6 merge commit `f9b3fcdf`](https://github.com/leprechaunxyz/rogue-police/commit/f9b3fcdfbf3f02bc9b094ee77d70eda79f289751) on `rug-dossier-release-2026-12-13`. The existing Vercel and Cloudflare URLs have not been verified against this commit; do not present them as the historical-wallet-intelligence release demo.  
 **Hackathon track:** Long Tail — Analytics, Data & Media  
 **Repository:** https://github.com/leprechaunxyz/rogue-police  
 **Submission brief:** [Long Tail project description and checklist](docs/hackathon-submission.md)  
@@ -14,14 +14,15 @@ RugDossier is an evidence-led Solana token and wallet forensic intelligence cons
 
 This repository contains an earlier project baseline. The submission is the distinct Solana forensic-intelligence feature set developed during the Long Tail build window: CoinGecko-backed token and wallet investigations, reproducible evidence-linked case files, transparent endpoint/sample coverage, wallet-to-token relationship exploration, and evidence-led verdicts. The December 12 sparse-market reporting addition specifically ensures that severe observed market deterioration remains visible even when the trade sample is tiny, while low activity stays neutral and cannot independently imply fraud.
 
-The feature is a working investigation tool, not a static report or a restyled Builder Kit recipe. A judge can open the [current interactive Preview](https://rogue-police-ljiul2zs2-leprechaunxyz-3113.vercel.app) using the separately supplied temporary access-bypass link, run the Solana investigation, inspect the evidence and limitations, reopen the saved case in the same browser session, and export the case evidence as JSON.
+The feature is a working investigation tool, not a static report or a restyled Builder Kit recipe. The merged release candidate is on `rug-dossier-release-2026-12-13`, but the available public Preview URLs still point to earlier builds. Do not use those URLs to claim that the merged historical-wallet-intelligence feature is live. A judge-ready URL must be generated and smoke-tested against the exact merge commit before submission.
 
 ## Judge quick start
 
-1. Open the [current interactive Preview](https://rogue-police-ljiul2zs2-leprechaunxyz-3113.vercel.app) using the separately supplied temporary share link.
-2. Paste any Solana mint address and click **Investigate** to run the scan.
-3. Read the observed findings separately from evidence coverage, confidence and unavailable sources.
-4. Reopen the saved investigation in the same browser session and export its evidence JSON.
+1. Use the public Preview only after its deployment commit is confirmed to equal the release candidate.
+2. Paste a Solana mint address and click **Investigate**.
+3. Inspect observed findings separately from evidence coverage, confidence and unavailable sources.
+4. Open a wallet investigation and inspect the historical wallet-intelligence signals, thresholds and sample coverage.
+5. Reopen the saved investigation and export its evidence JSON.
 
 The mint is a reproducible demonstration input, not a pre-written verdict. CoinGecko responses can change between runs; the report must always be read with its retrieval time and coverage limitations.
 
@@ -52,7 +53,7 @@ The product accepts native Solana token mint addresses and Solana wallet address
 - A provisional evidence aggregation model separating observed facts, derived measurements, hypotheses and neutral annotations.
 - December 12 sparse-market reporting: severe CoinGecko OHLCV drawdowns are surfaced as market-risk evidence even when few trades are observed; low activity is a separate neutral annotation, not proof of fraud or a rug pull.
 
-The separate historical-wallet-intelligence work in [draft PR #6](https://github.com/leprechaunxyz/rogue-police/pull/6) adds: a versioned SolRPDS historical inactive-pool index; separately labelled, dated OFAC snapshot matching; repeated rapid buy-to-sell and sell-through wallet review signals; and token-cohort rapid-trading / sell-burst signals. These are evidence leads, not fraud labels, automatic blacklists or proof of coordination. They use the existing bounded CoinGecko sample and do not claim lifetime chain coverage. The PR remains draft and is not part of the default branch or canonical staging deployment.
+PR [#6](https://github.com/leprechaunxyz/rogue-police/pull/6) is now merged into `rug-dossier-release-2026-12-13` at commit `f9b3fcdfbf3f02bc9b094ee77d70eda79f289751`. It adds a versioned SolRPDS historical inactive-pool index; separately labelled, dated OFAC snapshot matching; repeated rapid buy-to-sell and sell-through wallet review signals; and token-cohort rapid-trading / sell-burst signals. These are evidence leads, not fraud labels, automatic blacklists or proof of coordination. They use the existing bounded CoinGecko sample and do not claim lifetime chain coverage. The merge passed CI on the exact PR head, but it has not yet been deployed; the default `main` branch and public staging URLs do not yet contain this release candidate.
  
 The risk methodology is provisional, not an empirically calibrated probability model. The app does not claim to prove a rug pull from a price collapse or a small trade sample.
 
@@ -92,7 +93,7 @@ CoinGecko supplies primary market/token observations; Helius optionally supplies
 - Solana wallet balances, trades, transfers and PnL observations.
 - Bounded pagination with explicit sample completeness.
 - Descriptive trading behaviour and a behavioural fingerprint.
-- Draft PR #6 adds review-only multi-token rapid-exit and sell-through signals, plus explicit priced-trade, token-address and timestamp coverage gates.
+- Merged PR #6 adds review-only multi-token rapid-exit and sell-through signals, plus explicit priced-trade, token-address and timestamp coverage gates. These signals are in the release branch but are not yet live on the public staging URLs.
 - Persistent wallet-to-token relationships and case history.
 
 Wallet relationships describe observed participation only. They do not prove beneficial ownership, control, coordination or wrongdoing.
