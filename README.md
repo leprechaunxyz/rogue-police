@@ -2,8 +2,9 @@
 
 RugDossier is an evidence-led Solana token and wallet forensic intelligence console. It collects CoinGecko observations, derives transparent measurements, connects observed entities, stores reproducible investigation cases, and reports a verdict only when evidence quality and coverage justify one.
 
-**Live staging app:** https://rogue-police-web-staging.leprechaunxyz.workers.dev  
-**Live application:** https://rogue-police-web-staging.leprechaunxyz.workers.dev  
+**Current interactive Preview:** https://rogue-police-k4x2p04xq-leprechaunxyz-3113.vercel.app (Vercel deployment protection is enabled; use the temporary share link supplied separately)  
+**Cloudflare staging web:** https://rogue-police-web-staging.leprechaunxyz.workers.dev  
+**Backend:** Cloudflare staging API and D1; the Vercel Preview is a UI deployment that defaults to staging, never production.  
 **Hackathon track:** Long Tail — Analytics, Data & Media  
 **Repository:** https://github.com/leprechaunxyz/rogue-police  
 **Submission brief:** [Long Tail project description and checklist](docs/hackathon-submission.md)  
@@ -13,11 +14,11 @@ RugDossier is an evidence-led Solana token and wallet forensic intelligence cons
 
 This repository contains an earlier project baseline. The submission is the distinct Solana forensic-intelligence feature set developed during the Long Tail build window: CoinGecko-backed token and wallet investigations, reproducible evidence-linked case files, transparent endpoint/sample coverage, wallet-to-token relationship exploration, and evidence-led verdicts. The December 12 sparse-market reporting addition specifically ensures that severe observed market deterioration remains visible even when the trade sample is tiny, while low activity stays neutral and cannot independently imply fraud.
 
-The feature is a working investigation tool, not a static report or a restyled Builder Kit recipe. A judge can open the [live application](https://rogue-police-web-staging.leprechaunxyz.workers.dev), run the Solana investigation, inspect the evidence and limitations, reopen the saved case in the same browser session, and export the case evidence as JSON.
+The feature is a working investigation tool, not a static report or a restyled Builder Kit recipe. A judge can open the [current interactive Preview](https://rogue-police-k4x2p04xq-leprechaunxyz-3113.vercel.app) using the separately supplied temporary share link, run the Solana investigation, inspect the evidence and limitations, reopen the saved case in the same browser session, and export the case evidence as JSON.
 
 ## Judge quick start
 
-1. Open the [live application](https://rogue-police-web-staging.leprechaunxyz.workers.dev).
+1. Open the [current interactive Preview](https://rogue-police-k4x2p04xq-leprechaunxyz-3113.vercel.app) using the separately supplied temporary share link.
 2. Paste any Solana mint address and click **Investigate** to run the scan.
 3. Read the observed findings separately from evidence coverage, confidence and unavailable sources.
 4. Reopen the saved investigation in the same browser session and export its evidence JSON.
@@ -67,7 +68,7 @@ The final public demo video (maximum 3 minutes) will show: (1) opening the live 
 - **API:** Cloudflare Workers.
 - **Persistence:** Cloudflare D1.
 - **Source and engineering record:** GitHub and the existing Notion Project HQ.
-- **Deployment:** Cloudflare only. Vercel is not used.
+- **Deployment:** Cloudflare Workers and D1 remain the canonical API/data platform. Vercel is used for protected branch Preview UI deployments only; Preview requests default to the Cloudflare staging API and never production.
 
 CoinGecko supplies primary market/token observations; Helius optionally supplies labelled transfer observations for the wallet graph. RugDossier owns the methodology, evidence model, derived metrics, persistence, investigation history and verdict logic.
 
@@ -210,5 +211,5 @@ Wallet and token analysis must never fabricate missing values or silently switch
 - Deploy and validate staging first.
 - Staging D1 and production D1 are separate.
 - No production Worker deployment or production D1 migration without an explicit production-readiness review, data-preservation check, and rollback plan.
-- Use Cloudflare + GitHub only; do not use Vercel.
+- Use Cloudflare for the API and D1; use Vercel only for isolated Preview UI acceptance. Keep Preview API origins on staging and do not promote or deploy production without a separate release review.
 - Record every substantive implementation, test, build, deployment, defect and resolution in both `docs/GENERAL_LOG.md` and the existing Notion Project HQ.
