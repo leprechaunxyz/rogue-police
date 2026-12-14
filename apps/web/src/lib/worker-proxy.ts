@@ -4,10 +4,10 @@ export function resolveWorkerOrigin(environment: {
   apiUrl?: string;
   vercelEnv?: string;
 }): string {
-  // Vercel Preview deployments must never fall through to the production API.
-  // An explicit branch-scoped URL still takes precedence when configured.
+  // Vercel Preview deployments must route to the isolated Preview API,
+  // never canonical staging or production. A branch-scoped URL takes precedence.
   const fallback = environment.vercelEnv === "preview"
-    ? "https://rogue-police-api-staging.leprechaunxyz.workers.dev"
+    ? "https://coinbundlecap-staging-integration-rogue-police-api-staging.leprechaunxyz.workers.dev"
     : "https://rogue-police-api.leprechaunxyz.workers.dev";
   return (environment.apiUrl?.trim() || fallback).replace(/\/+$/, "");
 }

@@ -4,9 +4,9 @@ import "./globals.css";
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export const metadata: Metadata = {
-  title: "RugDossier — Solana Token Intelligence",
+  title: "TokenCasebook — Solana Token & Wallet Intelligence",
   description: "Investigate Solana tokens, trace wallet activity and inspect evidence.",
-  applicationName: "RugDossier",
+  applicationName: "TokenCasebook",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

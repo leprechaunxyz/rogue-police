@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { enforceScanRateLimit, enforceSessionCreationRateLimit } from "./rate-limit";
+import { enforceKeylessScanRateLimit, enforceScanRateLimit, enforceSessionCreationRateLimit } from "./rate-limit";
 import type { D1Database } from "./storage";
 
 function fakeDb(first: ReturnType<typeof vi.fn>) {
@@ -68,6 +68,34 @@ describe("enforceScanRateLimit", () => {
   });
 });
 
+
+
+describe("enforceKeylessScanRateLimit", () => {
+  it("adds a shared one-scan-per-minute provider reservation", async () => {
+    const first = vi.fn(async () => ({ request_count: 1 }));
+    const { db, statement } = fakeDb(first);
+    const result = await enforceKeylessScanRateLimit(db, "browser-client-id", "203.0.113.10", 120_000);
+
+    expect(result.allowed).toBe(true);
+    expect(first).toHaveBeenCalledTimes(4);
+    expect(statement.bind.mock.calls[3]).toContain("coingecko-keyless-global");
+  });
+
+  it("blocks a second browser session during the shared provider minute", async () => {
+    const first = vi.fn()
+      .mockResolvedValueOnce({ request_count: 1 })
+      .mockResolvedValueOnce({ request_count: 1 })
+      .mockResolvedValueOnce({ request_count: 1 })
+      .mockResolvedValueOnce(null);
+    const { db } = fakeDb(first);
+    const result = await enforceKeylessScanRateLimit(db, "another-browser-id", "203.0.113.11", 120_000);
+
+    expect(result.allowed).toBe(false);
+    expect(result.limitedBy).toBe("provider-minute");
+    expect(result.retryAfterSeconds).toBe(60);
+    expect(first).toHaveBeenCalledTimes(4);
+  });
+});
 
 describe("enforceSessionCreationRateLimit", () => {
   it("reserves hashed-IP minute and hourly windows without storing the raw address", async () => {

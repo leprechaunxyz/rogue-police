@@ -4,6 +4,10 @@
 
 Add an explainable, low-cost wallet-behaviour triage layer without making the product dependent on a third-party blacklist API or a new always-on indexer.
 
+## Current provider-mode constraint
+
+The full wallet workflow uses CoinGecko Onchain wallet balances, trades, transfers and PnL endpoints, which are not part of the public keyless endpoint set. A CoinGecko Demo/Pro API key is required to run wallet investigations. Without a key, the UI disables wallet collection rather than returning a misleading empty wallet profile. The public keyless mode is limited to token/pool market observations and does not claim wallet-history coverage.
+
 ## Implemented in this branch
 
 - A versioned static registry at `apps/api/src/data/wallet-risk-registry.json`. It records source metadata, access constraints, attribution/display rules, and a strict evidence schema. It intentionally contains **zero pre-labelled wallet addresses** until a source record can be imported with provenance and terms review.
@@ -24,7 +28,7 @@ Add an explainable, low-cost wallet-behaviour triage layer without making the pr
 |---|---|---|
 | CoinGecko Onchain API | Wallet trades/transfers/PnL observations | Existing integration; trade/transfer window is 30 days and bounded to ten pages |
 | PumpData | Pump.fun wallet profile, creator history and first-SOL funding path | Existing opt-in free endpoints; Pump.fun-specific and not a wallet-wide rug registry |
-| RugPullRadar | Repeat-deployer pattern records | Provider accepted the display model and promised a free one-month key; key not present at last verified checkpoint. No scraping workaround is permitted by its terms |
+| Third-party rug/deployer registry feeds | Optional corroboration only; not required by the product | **Not integrated and not a runtime dependency.** No provider API calls, emails, access requests or contract waits are part of the implementation plan. The current wallet engine uses evidence already collected by TokenCasebook (bounded wallet trades/transfers), a provenance-reviewed static registry schema, the separately labelled OFAC snapshot and historical SolRPDS pool observations. Empty registry results remain unknown, never clean. Any future external dataset must be independently obtainable, license-reviewed and imported as a versioned snapshot with address-level provenance; the investigation engine must continue to work with it absent. |
 | SolRPDS | Historical Solana pool/token liquidity and inactivity behaviour | Public CC BY 4.0 dataset; research/validation only, not wallet-address labels |
 | SolArchive | Historical Solana transactions, accounts and token snapshots in Parquet | Public CC BY 4.0 archive; large offline indexing source, not a low-latency API |
 | SolRugDetector research | 2025 Solana rug-pull token labels and syndicate analysis | Paper reports 117 manually verified tokens, 76,469 candidates, 7,322 profitable addresses and 78 groups; dataset download/schema/terms not independently verified, so not ingested |
@@ -60,7 +64,7 @@ Add an explainable, low-cost wallet-behaviour triage layer without making the pr
 
 ### MELT: relevant methodology, restricted data
 
-[MELT's dataset card](https://huggingface.co/datasets/Zinteck/MELT) and [repository](https://github.com/git-disl/MELT) describe wallet-level Pump.fun traces and three coordination sources: co-purchase transaction signatures, common funding accounts, and Jito bundle identifiers. This is directly relevant to future wallet-cluster analysis. However, the dataset is CC BY-NC 4.0, so it is **not** ingested, redistributed, or used to train a commercial RugDossier component without separate permission. Its schema and published methodology may inform independently implemented features over appropriately licensed public chain data. Its scope is Pump.fun launches, not all Solana tokens or DEX activity.
+[MELT's dataset card](https://huggingface.co/datasets/Zinteck/MELT) and [repository](https://github.com/git-disl/MELT) describe wallet-level Pump.fun traces and three coordination sources: co-purchase transaction signatures, common funding accounts, and Jito bundle identifiers. This is directly relevant to future wallet-cluster analysis. However, the dataset is CC BY-NC 4.0, so it is **not** ingested, redistributed, or used to train a commercial TokenCasebook component without separate permission. Its schema and published methodology may inform independently implemented features over appropriately licensed public chain data. Its scope is Pump.fun launches, not all Solana tokens or DEX activity.
 
 ### SolRugDetector: token and syndicate research
 
@@ -76,13 +80,15 @@ Add an explainable, low-cost wallet-behaviour triage layer without making the pr
 - No third-party list is scraped. No paid API fallback is attempted.
 - The local registry is a static asset, not a continuously synchronized global blacklist.
 
-## Remaining work before this can be called comprehensive
+## Remaining first-party work
 
-1. Receive and configure the RugPullRadar trial key as an authorized staging-only secret; preserve provider labels, daily refresh and retraction semantics. No deployment is authorized by key configuration.
-2. Complete a licence/provenance audit for community lists and import only records whose scope and label semantics are defensible.
-3. Expand token-to-wallet cohort coverage beyond the bounded 30-day CoinGecko sample and add cross-token multi-wallet cluster analysis. Current cohort signals apply only to the observed transaction-sender sample and do not establish beneficial ownership.
-4. Extend history beyond the current 30-day CoinGecko activity window using an appropriate public archive/indexing strategy. Full-chain indexing is intentionally not attempted in this release.
-5. Validate real runtime behaviour and provider responses. CI and bundle success alone are not runtime proof.
+1. Expand the local registry only with independently obtained, license-reviewed records. Every record must retain its immutable source, retrieval date, license, chain/address validation and evidence rationale. No source record means unknown, never clean.
+2. Build bounded raw Solana transaction parsing around reproducible RPC responses. Preserve signatures, slots, block times, mint, direction, amount/decimals and parser version. RPC availability and transaction-history limits must be surfaced; do not imply full-chain coverage.
+3. Extend historical context through targeted offline indexing of suitably licensed public archives such as SolArchive. The archive is large and is not a ready low-latency lookup service.
+4. Expand cross-token multi-wallet cluster analysis only when the underlying transaction links are observable and provenance is preserved. Similarity and shared funders remain leads, not proof of common ownership or coordination.
+5. Validate real runtime behaviour and browser workflows. CI and successful Worker builds are not runtime or browser acceptance.
+
+No third-party provider documentation, account, access request or response is awaited for this work. CoinGecko remains the required primary market-data integration for this hackathon track; optional enrichments must never become hard dependencies.
 
 ## Hosting strategy
 
@@ -104,8 +110,33 @@ The initial registry is bundled with the Worker and is read-only. No new Worker,
 
 ## Validation checkpoint — 2026-12-14
 
-- GitHub Actions CI run #943 passed on current code head `6c1041b8e7bef88d5995d2fb163dec1475f099bf` (the current PR head has only documentation changes after that code commit): 145 API tests, 27 forensics tests, 11 web tests and 3 SolRPDS importer tests passed; TypeScript, API Worker bundle, lint and frontend production build passed.
-- Cloudflare isolated web Preview build `0a330e2f-4efb-4770-ac9a-c46dc4abc1fb` succeeded on code commit `464bf827ac4056abff75fd99b4f425c7b3276f82`. It ran tests, lint, typecheck, OpenNext build and `wrangler preview`; the preview URL is `https://historical-wallet-intelligence-rogue-police-web-staging.leprechaunxyz.workers.dev`.
-- The preview's `ROGUE_POLICE_API_URL` remains the canonical `rogue-police-api-staging` Worker. It validates the web/static-asset build only, not the new API runtime. Authenticated investigation flows must not be run there because they could write to staging D1.
-- Vercel did not produce an exact-head Preview because the Hobby daily deployment quota remains a blocker.
-- No isolated API Worker Preview with a disposable D1 database has been created. Live API/provider runtime verification remains outstanding; no canonical staging/production deployment or D1 mutation has occurred.
+- GitHub Actions CI run #1072 passed after provider-scaffolding removal; CI #1076 passed on the subsequent documentation-updated head. CI #1077 (`49402544622`) passed on code-complete commit `ea77a6a1d80f5b513d3a1fb0ed90d9a7d3b8de6d` after removal of the stale provider registry entry: unit tests, typecheck, API Worker bundle, lint and frontend production build. Subsequent PR head changes were documentation-only. Staging publish/bundle-snapshot steps were skipped.
+- PR #8 Cloudflare API Preview build `9858930e-40a6-4713-90c9-6f64806d99e6` succeeded on cleanup commit `c81bcec81320028f5f65154cc6b181958b9ea8d8` and deployed to the existing Preview URL.
+- PR #8 Web Preview build `fcdf4109-6a9d-4ea5-9e6a-3bff2f1b6680` succeeded on cleanup commit `c81bcec81320028f5f65154cc6b181958b9ea8d8`; the API Preview build `9858930e-40a6-4713-90c9-6f64806d99e6` also succeeded on that commit. The Web Preview points to the matching API Preview, not canonical staging.
+- The API Preview binds the isolated `rogue-police-preview-db` database (`552ecff0-0fe1-4170-9185-dec4bbb135de`), separate from canonical staging and production D1.
+- No Preview session or case write was made during build preparation. Browser acceptance of token/wallet dossiers, partial/empty/legacy cases and Markdown/JSON exports remains outstanding. The first browser load creates a session row in Preview D1, so that acceptance run is held until disposable Preview D1 writes are explicitly authorized.
+- PR #8 remains open and draft. No merge, canonical staging promotion, production deployment or production D1 mutation occurred in this validation pass.
+
+## Provider-independence decision and cleanup
+
+Per project direction, no further provider emails, access requests or API-contract follow-ups are to be made. CoinBundleCap/RugPullRadar is not integrated and is not a runtime dependency.
+
+- Removed the unused `COINBUNDLECAP_API_KEY` binding from the API Worker environment type and health response.
+- Removed the unused generic provider HTTP helper, its tests, the CoinBundleCap attribution helper and its tests. No adapter or provider lookup was implemented.
+- Deleted the unused `COINBUNDLECAP_API_KEY` secret from the canonical staging API Worker. A metadata-only read-back confirmed that the remaining staging API secrets are `COINGECKO_API_KEY` and `HELIUS_API_KEY`; no secret values were read or exposed.
+- The first-party intelligence path uses the observations TokenCasebook already captures, the pinned SolRPDS dataset, the dated and separately labelled OFAC snapshot, and a locally versioned evidence registry. No provider contract or external registry is awaited.
+- CoinGecko remains the primary data integration required by the hackathon track. Helius and DEX Screener are optional, separately labelled enrichments; neither may be required for the core token investigation.
+
+## Independence policy and self-owned intelligence
+
+TokenCasebook must remain useful without waiting for a private API, a provider response, a paid dataset or a third-party account. Do not send provider emails or make access requests as part of engineering work. Do not add an adapter that is required for an investigation to run.
+
+The first-party intelligence path is:
+
+1. Derive wallet behaviour from the trade and transfer observations already captured in the investigation. Keep the sample window, cursor completeness, pricing coverage and timestamp/sender coverage attached to every signal.
+2. Derive token-cohort review signals from the token trade sample already fetched for the investigation; do not make extra calls just to manufacture a signal.
+3. Use the pinned, license-reviewed SolRPDS historical pool dataset for historical inactivity context, and keep it explicitly separate from wallet identity or fraud labels.
+4. Maintain a versioned, locally auditable evidence registry. Each imported address requires a source URL or immutable source snapshot, retrieval date, license/terms, chain/address validation and an evidence rationale. No record means unknown, not safe.
+5. Where raw on-chain evidence is needed, prefer a bounded, reproducible parser over an opaque provider score. Preserve transaction signatures, slots/timestamps, token mint, direction, amount/decimals and parser version; never infer beneficial ownership from transfer proximity alone.
+
+External sources may be imported later as optional, independently verified evidence, but no source is allowed to become a hard dependency or block release. Current implementation status is the shipped trade-based wallet and token-cohort engines plus the pinned historical pool dataset; raw transaction parsing and a provenance-reviewed address registry expansion remain future engineering work.
