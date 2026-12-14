@@ -201,6 +201,7 @@ describe("buildEvidenceReportMarkdown", () => {
     expect(report).toContain("&lt;/script&gt;");
     expect(report).not.toContain("javascript:");
     expect(report).toContain("Historical pool lookup was not included in this report payload.");
+    expect(report).toContain("Sanctions lookup was not included in this report payload.");
     expect(report).not.toContain("No observed token matched a historical inactive-pool record");
     expect(report).not.toContain("[source evidence](");
     expect(report).not.toContain("[Open source pair](");
