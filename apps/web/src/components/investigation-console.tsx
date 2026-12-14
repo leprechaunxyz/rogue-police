@@ -314,6 +314,7 @@ type WalletInvestigation = {
     }>;
     registryMatches: Array<{ address: string; sourceId: string; sourceStatus: string; pattern: string; evidenceUrl: string; observedAt: string; sourceName: string; sourceUrl: string | null }>;
     sanctionsMatches: Array<{ address: string; chain: string; asset: string; sanctionsProgram: string; entityName: string; sdnEntry: string; sourceName: string; sourceUrl: string; snapshotDate: string; reverifyBeforeReliance: boolean }>;
+    sanctionsEvaluated: boolean;
     sanctionsSnapshotDate: string;
     sanctionsSourceUrl: string;
     sources: Array<{ id: string; name: string; url: string; status: string }>;
@@ -925,6 +926,7 @@ function v2WalletCaseDisplay(data: V2Case): WalletInvestigation {
           observedTokenAddresses: [],
           registryMatches: [],
           sanctionsMatches: [],
+          sanctionsEvaluated: false,
           sanctionsSnapshotDate: "",
           sanctionsSourceUrl: "",
           sources: [],
@@ -1638,7 +1640,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
             <span>{match.sourceName} · {match.sourceStatus}</span>
             <b>{match.pattern} · {new Date(match.observedAt).toLocaleString()} · <a href={match.evidenceUrl} target="_blank" rel="noreferrer">evidence</a></b>
           </div>)}
-          <div className="detail-row"><span>OFAC sanctions snapshot · {walletResult.walletIntelligence.sanctionsSnapshotDate}</span><b>{walletResult.walletIntelligence.sanctionsMatches.length} Solana address match(es)</b></div>
+          <div className="detail-row"><span>OFAC sanctions snapshot · {walletResult.walletIntelligence.sanctionsEvaluated ? walletResult.walletIntelligence.sanctionsSnapshotDate : "not evaluated for this saved case"}</span><b>{walletResult.walletIntelligence.sanctionsEvaluated ? `${walletResult.walletIntelligence.sanctionsMatches.length} Solana address match(es)` : "Not evaluated"}</b></div>
           {walletResult.walletIntelligence.sanctionsMatches.map((match) => <div className="detail-row" key={match.sdnEntry}>
             <span>{match.entityName} · SDN {match.sdnEntry}</span>
             <b>{match.sanctionsProgram} · <a href={match.sourceUrl} target="_blank" rel="noreferrer">official source</a></b>
