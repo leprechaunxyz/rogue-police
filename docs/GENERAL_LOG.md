@@ -1568,3 +1568,10 @@ The previous Preview notes above describe an earlier configuration and are super
 - TokenCasebook remains deployed on READY Vercel Preview `dpl_5ttfpics1QxvfnEjtUo1MqHm7biH`; the API health endpoint still reports D1 reachable but CoinGecko unconfigured. SSO and interactive browser acceptance remain outstanding.
 - PR #8 remains draft and unmerged. No production/canonical-staging change, secret-value access, billing change, merge or hackathon submission occurred.
 
+## TokenCasebook final docs checkpoint CI — 15 December 2026
+
+- CI #1137 (`49420608214`) passed on branch head `25f2fbf04467bb7d79ed0f7e7a078c01b3b70534`: unit tests, typecheck, API Worker bundle, lint and frontend production build all succeeded; staging publish/deploy and bundle-snapshot steps were skipped.
+- README, hackathon submission brief and demo script now identify #1137 as the latest verified docs-only checkpoint.
+- The rebranded Vercel Preview remains READY at `https://tokencasebook.vercel.app`; API health is HTTP 200 with D1 reachable, but the isolated API Preview still lacks `COINGECKO_API_KEY`. No keyless fallback was substituted because CoinGecko's keyless public API does not provide the full authenticated Onchain wallet workflow required by this product.
+- SSO protection remains enabled and unauthenticated judge access is not confirmed. Browser acceptance and the real demo recording remain outstanding. PR #8 remains draft/unmerged; no submission or production/canonical-staging change occurred.
+
