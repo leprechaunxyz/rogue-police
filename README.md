@@ -177,4 +177,5 @@ Wallet and token analysis must never fabricate missing values or silently switch
 - Staging D1 and production D1 are separate.
 - No production Worker deployment or production D1 migration without an explicit production-readiness review, data-preservation check, and rollback plan.
 - Use Cloudflare for the API and D1. The PR #8 Cloudflare Preview routes to its own API Preview and disposable Preview D1, separate from canonical staging and production. Do not promote or deploy production without a separate release review.
+- Do not use the Vercel PR Preview for acceptance: when `ROGUE_POLICE_API_URL` is absent, the web proxy's Vercel Preview fallback targets the canonical staging API. The PR #8 Cloudflare Preview is the isolated acceptance target.
 - Record every substantive implementation, test, build, deployment, defect and resolution in both `docs/GENERAL_LOG.md` and the existing Notion Project HQ.
