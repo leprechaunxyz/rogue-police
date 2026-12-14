@@ -1162,6 +1162,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
   const [reportExportError, setReportExportError] = useState("");
   const [v2Available, setV2Available] = useState(false);
   const [coinGeckoReady, setCoinGeckoReady] = useState(false);
+  const [coinGeckoKeylessReady, setCoinGeckoKeylessReady] = useState(false);
   const [sessionReady, setSessionReady] = useState(false);
   const [healthChecked, setHealthChecked] = useState(false);
   const [sessionError, setSessionError] = useState("");
@@ -1216,6 +1217,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
     return () => { cancelled = true; };
   }, [walletResult]);
 
+  const tokenDataReady = coinGeckoReady || coinGeckoKeylessReady;
   const hasObservedTokens = (walletResult?.walletIntelligence.observedTokenAddresses.length ?? 0) > 0;
   const visibleSolrpdsMatches = solrpdsMatches.filter(({ mint }) =>
     walletResult?.walletIntelligence.observedTokenAddresses.includes(mint) ?? false,
@@ -1339,6 +1341,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         if (active) {
           setV2Available(data.databaseReachable === true);
           setCoinGeckoReady(data.coinGeckoConfigured === true);
+          setCoinGeckoKeylessReady(data.coinGeckoKeylessAvailable === true && data.coinGeckoMode === "keyless");
           setHealthChecked(true);
         }
       })
@@ -1700,12 +1703,13 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         <p className="intro">Investigate Solana tokens through liquidity, holder distribution and wallet history. Every conclusion carries its evidence, confidence and known limitations.</p>
         <p className="attribution">Market and on-chain data powered by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">CoinGecko API</a>.</p>
         {sessionError && <div className="error-banner" role="alert">{sessionError}</div>}
-        {v2Available && !coinGeckoReady && <div className="error-banner" role="status">CoinGecko data access is not configured in this Cloudflare environment. Token and wallet investigations are paused until the COINGECKO_API_KEY Worker secret is provisioned.</div>}
+        {v2Available && coinGeckoKeylessReady && !coinGeckoReady && <div className="error-banner" role="status">Limited CoinGecko public mode is active. Token, top-pool, recent pool-trade and pool OHLCV samples are available with a one-scan-per-minute limit. Holder distribution, full 30-day trade history, liquidity events and wallet history require a CoinGecko API key. Missing sources remain explicitly unavailable; conclusions may be insufficient.</div>}
+        {v2Available && !coinGeckoReady && !coinGeckoKeylessReady && <div className="error-banner" role="status">CoinGecko data access is unavailable in this Cloudflare environment. No investigation can run until a supported CoinGecko source is configured.</div>}
         <form className="search-panel" onSubmit={investigate}>
           <label htmlFor="mint">SOLANA TOKEN MINT ADDRESS</label>
           <div className="search-row">
             <input id="mint" autoComplete="off" spellCheck={false} value={mint} onChange={(event) => setMint(event.target.value)} placeholder="Paste token mint address…" />
-            <button type="submit" disabled={loading || !sessionReady || !healthChecked || (v2Available && !coinGeckoReady)}>{loading ? "INVESTIGATING…" : !sessionReady || !healthChecked ? "CONNECTING…" : "INVESTIGATE"}</button>
+            <button type="submit" disabled={loading || !sessionReady || !healthChecked || (v2Available && !tokenDataReady)}>{loading ? "INVESTIGATING…" : !sessionReady || !healthChecked ? "CONNECTING…" : "INVESTIGATE"}</button>
           </div>
           <div className="form-foot"><span>CoinGecko primary market data</span><span>No wallet connection required</span><span>Read-only investigation</span></div>
         </form>
@@ -1720,7 +1724,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
             <button type="submit" disabled={walletLoading || !coinGeckoReady}>{walletLoading ? "INVESTIGATING…" : "TRACE WALLET"}</button>
           </div>
           <div className="form-foot"><span>Balances · trades · transfers · PnL</span><span>CoinGecko-exclusive</span><span>Independent of token sampling</span></div>
-          {!coinGeckoReady && <p className="muted">Wallet collection is waiting for a CoinGecko Analyst-or-higher key in this Cloudflare environment.</p>}
+          {!coinGeckoReady && <p className="muted">Wallet balances, transfers and full wallet trade history require a CoinGecko Demo or Pro API key. Public keyless mode supports limited token/pool investigations only.</p>}
         </form>}
         {walletError && <div className="error-banner" role="alert">{walletError}</div>}
         {walletLoading && <div className="loading-line"><span /> Capturing CoinGecko wallet observations…</div>}
