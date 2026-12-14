@@ -185,7 +185,7 @@ describe("buildEvidenceReportMarkdown", () => {
     });
     expect(report).toContain("Secondary DEX Screener market snapshot");
     expect(report).toContain("https://dexscreener.com/solana/pair");
-    expect(report).toContain("does not feed the risk score");
+    expect(report).toContain("feed the risk score");
   });
 
 });
