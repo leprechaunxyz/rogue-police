@@ -233,6 +233,20 @@ type PumpFunHistoryResult = {
   launchChecks: PumpFunLaunchCheck[];
 };
 
+type SolrpdsTokenRecord = {
+  inactivePoolCount: number;
+  observedPoolCount: number;
+  inactivityShare: number | null;
+  evidence: { poolAddress: string; lastPoolActivityAt: string | null; lastSwapAt?: string | null; lastSwapSignature?: string | null };
+};
+type SolrpdsShard = { tokens?: Record<string, SolrpdsTokenRecord> };
+type SolrpdsMatch = { mint: string; record: SolrpdsTokenRecord };
+function solrpdsShardForMint(mint: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < mint.length; i += 1) hash = Math.imul(hash ^ mint.charCodeAt(i), 16777619) >>> 0;
+  return hash % 16;
+}
+
 type WalletInvestigation = {
   investigationId: string;
   status: "partial" | "failed";
@@ -290,6 +304,7 @@ type WalletInvestigation = {
     interpretation: string;
   };
   walletIntelligence: {
+    observedTokenAddresses: string[];
     status: string;
     label: string;
     signals: Array<{
@@ -904,6 +919,7 @@ function v2WalletCaseDisplay(data: V2Case): WalletInvestigation {
           status: "insufficient_history",
           label: "Historical intelligence unavailable for this saved case",
           signals: [],
+          observedTokenAddresses: [],
           registryMatches: [],
           sources: [],
           coverage: {
@@ -1019,6 +1035,9 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
   const [walletLoading, setWalletLoading] = useState(false);
   const [walletError, setWalletError] = useState("");
   const [walletResult, setWalletResult] = useState<WalletInvestigation | null>(null);
+  const [solrpdsMatches, setSolrpdsMatches] = useState<SolrpdsMatch[]>([]);
+  const [solrpdsLoading, setSolrpdsLoading] = useState(false);
+  const [solrpdsError, setSolrpdsError] = useState("");
   const [pumpFunHistory, setPumpFunHistory] = useState<PumpFunHistoryResult | null>(null);
   const [pumpFunHistoryLoading, setPumpFunHistoryLoading] = useState(false);
   const [pumpFunHistoryError, setPumpFunHistoryError] = useState("");
@@ -1050,6 +1069,48 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
   useLayoutEffect(() => {
     window.scrollTo(0, tabScrollPositions.current[activeTab] ?? 0);
   }, [activeTab]);
+
+  useEffect(() => {
+    const addresses = walletResult?.walletIntelligence.observedTokenAddresses ?? [];
+    if (!walletResult || addresses.length === 0) {
+      setSolrpdsMatches([]);
+      setSolrpdsLoading(false);
+      setSolrpdsError("");
+      return;
+    }
+    let cancelled = false;
+    const uniqueAddresses = [...new Set(addresses)];
+    const shardIds = [...new Set(uniqueAddresses.map(solrpdsShardForMint))];
+    setSolrpdsLoading(true);
+    setSolrpdsError("");
+    Promise.all(shardIds.map(async (shardId) => {
+      const response = await fetch(`/data/solrpds/${String(shardId).padStart(2, "0")}.json`, { cache: "force-cache" });
+      if (!response.ok) throw new Error(`Historical dataset shard ${shardId} returned HTTP ${response.status}.`);
+      return await response.json() as SolrpdsShard;
+    })).then((shards) => {
+      if (cancelled) return;
+      const records = new Map<string, SolrpdsTokenRecord>();
+      for (const shard of shards) {
+        for (const [mint, record] of Object.entries(shard.tokens ?? {})) records.set(mint, record);
+      }
+      const matches = uniqueAddresses.flatMap((mint) => {
+        const record = records.get(mint);
+        return record ? [{ mint, record }] : [];
+      }).sort((a, b) =>
+        (b.record.inactivityShare ?? 0) - (a.record.inactivityShare ?? 0) ||
+        b.record.inactivePoolCount - a.record.inactivePoolCount
+      );
+      setSolrpdsMatches(matches);
+    }).catch((error) => {
+      if (!cancelled) {
+        setSolrpdsMatches([]);
+        setSolrpdsError(error instanceof Error ? error.message : "Historical token index could not be loaded.");
+      }
+    }).finally(() => {
+      if (!cancelled) setSolrpdsLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, [walletResult?.investigationId]);
 
   const tradeEndpointUnavailable = result?.provider?.unavailableEndpoints.find((item) => item.endpoint.includes("/trades")) ?? null;
   const chartCandles = useMemo(() => {
@@ -1552,6 +1613,14 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         <article className="panel evidence-panel wallet-intelligence-panel">
           <div className="panel-heading"><h3>Historical wallet intelligence</h3><span>{walletResult.walletIntelligence.label}</span></div>
           <div className="detail-row"><span>Local evidence registry</span><b>{walletResult.walletIntelligence.registryMatches.length} matching source record(s)</b></div>
+          <div className="detail-row"><span>SolRPDS historical pool check</span><b>{solrpdsLoading ? "checking observed tokens…" : `${solrpdsMatches.length} / ${walletResult.walletIntelligence.observedTokenAddresses.length} observed tokens matched`}</b></div>
+          {solrpdsMatches.map(({ mint, record }) => <div className="detail-row" key={mint}>
+            <span><a href={`https://solscan.io/token/${mint}`} target="_blank" rel="noreferrer">{shorten(mint)}</a></span>
+            <b>{record.inactivePoolCount}/{record.observedPoolCount} historical pools inactive · {record.inactivityShare == null ? "share unavailable" : Math.round(record.inactivityShare * 100) + "%"} · {record.evidence.lastPoolActivityAt ?? "date unavailable"} · <a href={`https://solscan.io/account/${record.evidence.poolAddress}`} target="_blank" rel="noreferrer">pool evidence</a></b>
+          </div>)}
+          {solrpdsError && <p className="muted">Historical token dataset unavailable: {solrpdsError}</p>}
+          {!solrpdsLoading && !solrpdsError && solrpdsMatches.length === 0 && <p className="muted">No observed token matched an inactive-pool record in this 2021–November 2024 dataset. This is not evidence that the wallet or its tokens are clean.</p>}
+          <p className="muted">SolRPDS records historical pool inactivity, not a definitive rug classification or wallet attribution. A match means this wallet traded the token in the current CoinGecko sample; it does not establish that the wallet caused, coordinated, or profited from the pool's inactivity.</p>
           <div className="detail-row"><span>Configured source catalogue</span><b>{walletResult.walletIntelligence.sources.length} sources tracked · {walletResult.walletIntelligence.sources.filter((source) => source.status.includes("available")).length} available/research sources</b></div>
           {walletResult.walletIntelligence.sources.map((source) => <div className="detail-row" key={source.id}>
             <span><a href={source.url} target="_blank" rel="noreferrer">{source.name}</a></span>
