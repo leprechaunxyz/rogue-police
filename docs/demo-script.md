@@ -41,12 +41,12 @@
 
 ## Recording notes
 
-- If the fresh token scan does not provide a clear source-coverage walkthrough, use the saved point-in-time staging case in [the evidence dossier case study](evidence-dossier-example.md), provided it is still accessible in the branch Preview's Cases view. The preview has a separate browser origin/session; if the case is not listed, do not claim it is available there. The case was retrieved at 2026-12-14 14:29:35 UTC; label it as a saved historical snapshot, not a fresh scan.
+- The dated staging case in [the evidence dossier case study](evidence-dossier-example.md) is a separate historical reference; it is not preloaded into the isolated PR #8 Preview database. If you show it, label it as a saved historical snapshot retrieved at 2026-12-14 14:29:35 UTC, not a fresh scan or a case loaded in the Preview.
 
 - Record the PR #8 Cloudflare branch Preview for the new Evidence Dossier: https://coinbundlecap-staging-integration-rogue-police-web-staging.leprechaunxyz.workers.dev
 - The canonical Cloudflare staging app https://rogue-police-web-staging.leprechaunxyz.workers.dev remains the pre-Dossier release/reference baseline; do not present it as containing the PR #8 UI.
 - Use a genuinely fresh Solana mint and wallet. Never use fabricated addresses, prewritten verdicts or stale sample figures.
-- The branch Preview calls the existing staging API. On first load in a fresh browser context it POSTs `/api/v2/session` and creates a `browser_sessions` row in staging D1; obtain explicit approval for that one write before opening it. A fresh investigation/save creates an additional staging case record. Prefer an already available case for the walkthrough. Do not run extra scans solely to manufacture a positive signal.
+- The branch Preview uses its branch-specific API Preview, whose Wrangler Preview configuration binds the isolated `rogue-police-preview-db` database—not canonical staging or production D1. On first load it POSTs `/api/v2/session` and creates a `browser_sessions` row in that disposable Preview database; an investigation/save creates the case record there. No Preview D1 write has been made by this preparation pass. Do not run extra scans solely to manufacture a positive signal.
 - Record at 1920×1080, 16:9. Keep the final video under three minutes.
 - Keep the real application visible; do not replace it with mock screens.
 - Show the actual values, source attribution and coverage returned by the live investigation.
