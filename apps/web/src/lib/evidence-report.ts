@@ -16,12 +16,12 @@ function text(value: unknown, fallback = "Not recorded"): string {
   else if (typeof value === "number" && Number.isFinite(value)) raw = String(value);
   else if (typeof value === "boolean") raw = String(value);
   else return fallback;
-  return raw.replace(/[\\r\\n]+/g, " ").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return raw.replace(/[\r\n]+/g, " ").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
 function safeHttpUrl(value: unknown): string {
   const candidate = text(value, "");
-  return /^https:\/\/[^\\s)]+$/i.test(candidate) ? candidate : "";
+  return /^https:\/\/[^\s)]+$/i.test(candidate) ? candidate : "";
 }
 
 function formatPercent(value: unknown): string {
