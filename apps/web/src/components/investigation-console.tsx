@@ -1210,19 +1210,22 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         <h1>Look beyond the token.<br /><span>Follow the behaviour.</span></h1>
         <p className="intro">Investigate Solana tokens through liquidity, holder distribution and wallet history. Every conclusion carries its evidence, confidence and known limitations.</p>
         <p className="attribution">Market and on-chain data powered by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">CoinGecko API</a>.</p>
-        {sessionError && <div className="error-banner" role="alert">{sessionError}</div>}        {v2Available && !coinGeckoReady && <div className="error-banner" role="status">CoinGecko data access is not configured in this Cloudflare environment. Token and wallet investigations are paused until the COINGECKO_API_KEY Worker secret is provisioned.</div>}
-        {activeTab === "token" && <form className="search-panel" onSubmit={investigate}>
+        {sessionError && <div className="error-banner" role="alert">{sessionError}</div>}
+        {v2Available && !coinGeckoReady && <div className="error-banner" role="status">CoinGecko data access is not configured in this Cloudflare environment. Token and wallet investigations are paused until the COINGECKO_API_KEY Worker secret is provisioned.</div>}
+        <form className="search-panel" onSubmit={investigate}>
           <label htmlFor="mint">SOLANA TOKEN MINT ADDRESS</label>
-          <div className="search-row">            <input id="mint" autoComplete="off" spellCheck={false} value={mint} onChange={(event) => setMint(event.target.value)} placeholder="Paste token mint address…" />
+          <div className="search-row">
+            <input id="mint" autoComplete="off" spellCheck={false} value={mint} onChange={(event) => setMint(event.target.value)} placeholder="Paste token mint address…" />
             <button type="submit" disabled={loading || !sessionReady || !healthChecked || (v2Available && !coinGeckoReady)}>{loading ? "INVESTIGATING…" : !sessionReady || !healthChecked ? "CONNECTING…" : "INVESTIGATE"}</button>
           </div>
           <div className="form-foot"><span>CoinGecko primary market data</span><span>No wallet connection required</span><span>Read-only investigation</span></div>
-        </form>}
-        {activeTab === "token" && error && <div className="error-banner" role="alert">{error}</div>}
-      </section>}      </section>}
+        </form>
+        {error && <div className="error-banner" role="alert">{error}</div>}
+      </section>}
 
       {activeTab === "wallet" && <section className="hero wallet-hero">
-        v2Available && <form className="search-panel wallet-search-panel" onSubmit={investigateWallet}>          <label htmlFor="wallet-address">INDEPENDENT SOLANA WALLET INVESTIGATION</label>
+        {v2Available && <form className="search-panel wallet-search-panel" onSubmit={investigateWallet}>
+          <label htmlFor="wallet-address">INDEPENDENT SOLANA WALLET INVESTIGATION</label>
           <div className="search-row">
             <input id="wallet-address" autoComplete="off" spellCheck={false} value={walletAddress} onChange={(event) => setWalletAddress(event.target.value)} placeholder="Paste any Solana wallet address…" />
             <button type="submit" disabled={walletLoading || !coinGeckoReady}>{walletLoading ? "INVESTIGATING…" : "TRACE WALLET"}</button>
@@ -1230,8 +1233,6 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           <div className="form-foot"><span>Balances · trades · transfers · PnL</span><span>CoinGecko-exclusive</span><span>Independent of token sampling</span></div>
           {!coinGeckoReady && <p className="muted">Wallet collection is waiting for a CoinGecko Analyst-or-higher key in this Cloudflare environment.</p>}
         </form>}
-        walletError && <div className="error-banner" role="alert">{walletError}</div>}
-        walletLoading && <div className="loading-line"><span /> Capturing CoinGecko wallet observations…</div>}
         {walletError && <div className="error-banner" role="alert">{walletError}</div>}
         {walletLoading && <div className="loading-line"><span /> Capturing CoinGecko wallet observations…</div>}
       </section>}
