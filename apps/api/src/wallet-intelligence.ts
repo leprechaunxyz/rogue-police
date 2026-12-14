@@ -23,7 +23,7 @@ export type WalletPatternSignal = {
   label: string;
   severity: "informational" | "review";
   summary: string;
-  evidence: Array<{ tokenAddress: string; buys: number; sells: number; firstBuyAt: string | null; firstSellAt: string | null; holdMinutes: number | null; buyVolumeUsd: number | null; sellVolumeUsd: number | null }>;
+  evidence: Array<{ tokenAddress: string; buys: number; sells: number; firstBuyAt: string | null; firstSellAt: string | null; firstBuyToSellMinutes: number | null; buyVolumeUsd: number | null; sellVolumeUsd: number | null }>;
   threshold: string;
 };
 
@@ -64,19 +64,19 @@ export function deriveWalletIntelligence(
     const buyTimes = buys.map((row) => row.timestamp).filter((value): value is number => value !== null).sort((a,b)=>a-b);
     const sellTimes = sells.map((row) => row.timestamp).filter((value): value is number => value !== null).sort((a,b)=>a-b);
     const firstBuyAt = buyTimes[0] ?? null;
-    const firstSellAfterBuy = sellTimes.find((value) => firstBuyAt !== null && value >= firstBuyAt) ?? null;
+    const firstSellAfterBuy = sellTimes.find((value) => firstBuyAt !== null && value >= firstBuyAt) ?? null; // First observed interval, not lot-level holding time.
     const buyValues = buys.map((row) => row.volumeUsd).filter((value): value is number => value !== null);
     const sellValues = sells.map((row) => row.volumeUsd).filter((value): value is number => value !== null);
     const buyVolumeUsd = buyValues.length ? round(buyValues.reduce((sum,value)=>sum+value,0)) : null;
     const sellVolumeUsd = sellValues.length ? round(sellValues.reduce((sum,value)=>sum+value,0)) : null;
-    const holdMinutes = firstBuyAt !== null && firstSellAfterBuy !== null
+    const firstBuyToSellMinutes = firstBuyAt !== null && firstSellAfterBuy !== null
       ? round((firstSellAfterBuy-firstBuyAt)/60_000)
       : null;
-    return { tokenAddress, buys:buys.length, sells:sells.length, firstBuyAt:iso(firstBuyAt), firstSellAt:iso(firstSellAfterBuy), holdMinutes, buyVolumeUsd, sellVolumeUsd };
+    return { tokenAddress, buys:buys.length, sells:sells.length, firstBuyAt:iso(firstBuyAt), firstSellAt:iso(firstSellAfterBuy), firstBuyToSellMinutes, buyVolumeUsd, sellVolumeUsd };
   });
 
   const rapidRoundTrips = tokenEvidence.filter((item) =>
-    item.buys > 0 && item.sells > 0 && item.holdMinutes !== null && item.holdMinutes <= 60,
+    item.buys > 0 && item.sells > 0 && item.firstBuyToSellMinutes !== null && item.firstBuyToSellMinutes <= 60,
   );
   const repeatSellThrough = tokenEvidence.filter((item) =>
     item.buys > 0 && item.sells > 0 && item.buyVolumeUsd !== null && item.sellVolumeUsd !== null &&
