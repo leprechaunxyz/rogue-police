@@ -21,7 +21,7 @@ export interface HeliusWalletGraph {
   pageCount: number;
   paginationComplete: boolean;
   recordsTruncated: boolean;
-  paginationIssue: "page_limit" | "missing_cursor" | "missing_pagination" | null;
+  paginationIssue: "page_limit" | "missing_cursor" | "missing_pagination" | "missing_data" | null;
   interpretation: string;
   nodes: Array<{ address: string; role: "wallet" | "counterparty"; transferCount: number }>;
   edges: HeliusWalletGraphEdge[];
@@ -83,7 +83,12 @@ export async function getHeliusWalletGraph(
     }
     const payload = await response.json() as TransfersResponse;
     pageCount += 1;
-    const rows = Array.isArray(payload.data) ? payload.data as TransferRecord[] : [];
+    if (!Array.isArray(payload.data)) {
+      hasMore = true;
+      paginationIssue = "missing_data";
+      break;
+    }
+    const rows = payload.data as TransferRecord[];
     transferCount += rows.length;
 
     for (const transfer of rows) {
