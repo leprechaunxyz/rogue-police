@@ -10,10 +10,10 @@ describe("buildEvidenceReportMarkdown", () => {
       evidence: [{
         id: "e-1", title: "Liquidity removal observed", domain: "liquidity",
         evidence_class: "observed", polarity: "risk", severity: 2, confidence: 0.8,
-        detail: "A provider observation recorded a removal.",
+        detail: "A provider observation recorded a removal.", observation_id: "obs-1",
       }],
       evidenceLinks: [{ evidence_id: "e-1", related_entity_type: "wallet", related_entity_address: "WalletAddress" }],
-      observations: [{ endpoint: "/tokens/MintAddress/pools", completeness: "partial", pagination: { pageCount: 2, hasMore: true } }],
+      observations: [{ id: "obs-1", endpoint: "/tokens/MintAddress/pools", completeness: "partial", pagination: { pageCount: 2, hasMore: true } }],
     }, "2026-12-14T11:00:00Z");
 
     expect(report).toContain("RugDossier Evidence Report");
@@ -21,6 +21,7 @@ describe("buildEvidenceReportMarkdown", () => {
     expect(report).toContain("Liquidity removal observed");
     expect(report).toContain("Classification: observed");
     expect(report).toContain("Related wallet: WalletAddress");
+    expect(report).toContain("Source observation: /tokens/MintAddress/pools (partial)");
     expect(report).toContain("/tokens/MintAddress/pools");
     expect(report).toContain("pageCount=2; hasMore=true");
     expect(report).toContain("Only a partial sample was returned.");
