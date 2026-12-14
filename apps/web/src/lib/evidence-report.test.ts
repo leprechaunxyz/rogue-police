@@ -264,7 +264,7 @@ describe("buildEvidenceReportMarkdown", () => {
     const report = buildEvidenceReportMarkdown({
       supplemental: { walletIntelligence: { registryMatches: [] } },
     });
-    expect(report).toContain("Sanctions lookup was not included in this report payload.");
+    expect(report).toContain("No sanctions address match was recorded. Snapshot evaluated: 2026-09-13");
     expect(report).toContain("Historical pool lookup was not included in this report payload.");
   });
 
