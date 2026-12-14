@@ -1322,4 +1322,4 @@ The Evidence Dossier is implemented on PR #8:
 - Report output escapes untrusted text, accepts only HTTPS source links and avoids fabricated placeholder explorer links or empty token sections in wallet-only reports.
 - Tests cover provenance, chronology, missing data, report supplements, licensing, source limitations and URL/text sanitization.
 
-No production deployment, D1 write/migration, paid service, merge or hackathon submission is authorized by this work. Staging preview builds are isolated from the canonical staging Workers; any runtime smoke checks must remain read-only.
+No production deployment, D1 write/migration, paid service, merge or hackathon submission is authorized by this work. The web preview Worker is a branch-specific deployment, but its API URL points to the canonical staging API; the API preview also binds the existing staging D1. Do not run stateful investigation/save flows in this preview. No D1 writes were performed.
