@@ -153,4 +153,25 @@ describe("wallet historical intelligence", () => {
     expect(result.signals.map((signal) => signal.id)).not.toContain("repeated-rapid-round-trips");
   });
 
+  it("requires adequate priced coverage within each token before sell-through is signalled", () => {
+    const trades = ["A", "B", "C"].flatMap((tokenAddress, index) => [
+      { kind: "buy", tokenAddress, timestamp: 1_700_000_000_000 + index * 100_000, volumeUsd: 100 },
+      { kind: "sell", tokenAddress, timestamp: 1_700_000_600_000 + index * 100_000, volumeUsd: 250 },
+      { kind: "sell", tokenAddress, timestamp: 1_700_000_700_000 + index * 100_000, volumeUsd: null },
+    ]);
+    trades.push(...Array.from({ length: 10 }, (_, index) => ({
+      kind: "buy",
+      tokenAddress: "D",
+      timestamp: 1_700_001_000_000 + index * 100_000,
+      volumeUsd: 10,
+    })));
+    const result = deriveWalletIntelligence(WALLET, trades, {
+      requestedWindowDays: 30,
+      paginationComplete: false,
+      pricedTradeCoverage: 0.84,
+    });
+    expect(result.coverage.pricedCoverageAdequate).toBe(true);
+    expect(result.signals.map((signal) => signal.id)).not.toContain("multi-token-sell-through");
+  });
+
 });
