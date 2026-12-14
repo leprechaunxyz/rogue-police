@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { deriveRecentOhlcvWindow, extractOhlcvCandles, isTradeWindowCoverageVerified } from "@rogue-police/forensics";
 import { deriveSparseTradeAnnotation } from "../lib/trade-window-annotation";
+import { buildEvidenceReportMarkdown } from "../lib/evidence-report";
 import type { FormEvent } from "react";
 
 type WalletFinding = {
@@ -126,7 +127,7 @@ type Investigation = {
   collapse_candidates: number;
   token_signals: Array<{ label: string; detail: string }>;
   wallet_findings: WalletFinding[];
-  evidence: Array<{ label: string; detail: string; relatedEntityAddress?: string | null; polarity?: string; evidenceClass?: string }>;
+  evidence: Array<{ id?: string; domain?: string; title?: string; severity?: number; confidence?: number; relatedEntityType?: string | null; label: string; detail: string; relatedEntityAddress?: string | null; polarity?: string; evidenceClass?: string }>;
   limitations: string[];
   scanned_at: string;
   api_version?: "v2";
@@ -469,7 +470,7 @@ type V2TokenResult = {
     };
   };
   relatedWallets: number;
-  evidence: Array<{ id: string; domain: string; title: string; detail: string; polarity: string; severity: number; confidence: number; evidenceClass: string; relatedEntityAddress: string | null }>;
+  evidence: Array<{ id: string; domain: string; title: string; detail: string; polarity: string; severity: number; confidence: number; evidenceClass: string; relatedEntityAddress: string | null; relatedEntityType: string | null }>;
   activity?: TokenActivity;
   walletCohortIntelligence?: TokenCohortIntelligence;
 };
@@ -581,6 +582,12 @@ function v2Display(result: V2TokenResult): Investigation {
       relatedEntityAddress: item.relatedEntityAddress,
       polarity: item.polarity,
       evidenceClass: item.evidenceClass,
+      id: item.id,
+      domain: item.domain,
+      title: item.title,
+      severity: item.severity,
+      confidence: item.confidence,
+      relatedEntityType: item.relatedEntityType,
     })),
     limitations: [...assessment.limitations, ...issues, `CoinGecko endpoint coverage: ${Math.round(provider.coverage * 100)}%.`],
     scanned_at: new Date().toISOString(),
@@ -849,6 +856,7 @@ function v2CaseDisplay(data: V2Case): Investigation {
       confidence: Number(item.confidence ?? 0),
       evidenceClass: String(item.evidence_class ?? "observed"),
       relatedEntityAddress: asString(link?.related_entity_address),
+      relatedEntityType: asString(link?.related_entity_type),
     };
   });
   if (
@@ -1134,6 +1142,8 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
   const [tokenHistoryLoading, setTokenHistoryLoading] = useState(false);
   const [exportingCaseId, setExportingCaseId] = useState<string | null>(null);
   const [exportError, setExportError] = useState("");
+  const [exportingReportId, setExportingReportId] = useState<string | null>(null);
+  const [reportExportError, setReportExportError] = useState("");
   const [v2Available, setV2Available] = useState(false);
   const [coinGeckoReady, setCoinGeckoReady] = useState(false);
   const [sessionReady, setSessionReady] = useState(false);
@@ -1598,6 +1608,32 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
     }
   }
 
+  async function exportEvidenceReport(investigationId: string) {
+    setReportExportError("");
+    setExportingReportId(investigationId);
+    try {
+      const response = await request("/api/v2/investigations/" + encodeURIComponent(investigationId));
+      const caseFile = response.result as V2Case;
+      const report = buildEvidenceReportMarkdown(caseFile);
+      const digest = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(report));
+      const sha256 = Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
+      const document = report + "\n---\nIntegrity: SHA-256\nDigest: " + sha256 + "\nScope: digest covers the report content above this integrity footer.\n";
+      const blob = new Blob([document], { type: "text/markdown;charset=utf-8" });
+      const objectUrl = URL.createObjectURL(blob);
+      const anchor = window.document.createElement("a");
+      anchor.href = objectUrl;
+      anchor.download = "rugdossier-evidence-report-" + investigationId + ".md";
+      window.document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+    } catch (cause) {
+      setReportExportError(cause instanceof Error ? cause.message : "The readable evidence report could not be generated.");
+    } finally {
+      setExportingReportId(null);
+    }
+  }
+
   const verdictClass = useMemo(() => {
     if (!result) return "";
     if (result.verdict === "AVOID" || result.verdict === "HIGH RISK") return "danger";
@@ -1654,11 +1690,25 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
       </section>}
 
       {activeTab === "wallet" && walletResult && <section className="results" aria-live="polite">
-        <div className="section-heading"><div><p className="eyebrow">INDEPENDENT WALLET CASE / {walletResult.investigationId}</p><h2>Wallet intelligence profile</h2></div><div className="header-actions"><span className="coverage-tag">{Math.round(walletResult.provider.coverage * 100)}% endpoint response coverage</span><button type="button" className="refresh-button" disabled={exportingCaseId === walletResult.investigationId} onClick={() => void exportCase(walletResult.investigationId)}>{exportingCaseId === walletResult.investigationId ? "EXPORTING…" : "EXPORT EVIDENCE JSON"}</button></div></div>
+        <div className="section-heading"><div><p className="eyebrow">INDEPENDENT WALLET CASE / {walletResult.investigationId}</p><h2>Wallet intelligence profile</h2></div><div className="header-actions"><span className="coverage-tag">{Math.round(walletResult.provider.coverage * 100)}% endpoint response coverage</span><button type="button" className="refresh-button" disabled={exportingCaseId === walletResult.investigationId} onClick={() => void exportCase(walletResult.investigationId)}>{exportingCaseId === walletResult.investigationId ? "EXPORTING…" : "EXPORT EVIDENCE JSON"}</button><button type="button" className="refresh-button" disabled={exportingReportId === walletResult.investigationId} onClick={() => void exportEvidenceReport(walletResult.investigationId)}>{exportingReportId === walletResult.investigationId ? "BUILDING REPORT…" : "EXPORT REPORT"}</button></div></div>
         {exportError && <p className="error-banner">{exportError}</p>}
+        {reportExportError && <p className="error-banner" role="alert">{reportExportError}</p>}
         <article className="asset-card">
           <div><p className="micro-label">WALLET UNDER INVESTIGATION</p><h3>Solana wallet</h3><p className="address">{walletResult.wallet.address}</p></div>
           <div className="asset-price"><strong className={walletProfile?.tone ?? "neutral"}>{walletProfile?.label ?? "INCONCLUSIVE SAMPLE"}</strong><span>{walletProfile?.detail ?? "No behavioural sample available."} Observed behaviour only; not a wallet safety verdict.</span></div>
+        </article>
+        <article className="panel evidence-dossier">
+          <div className="panel-heading"><h3>Evidence dossier</h3><span>Observed facts separated from review interpretation</span></div>
+          <div className="dossier-summary-grid">
+            <div className="dossier-summary-item"><span>Observed sample</span><strong>{walletResult.wallet.observedTradeCount} trades · {walletResult.wallet.observedTransferCount} transfers</strong><small>Explicit {walletResult.provider.activityWindowDays}-day provider window</small></div>
+            <div className="dossier-summary-item"><span>Behaviour review leads</span><strong>{walletResult.walletIntelligence.signals.length}</strong><small>Rule-based patterns; not a fraud verdict</small></div>
+            <div className="dossier-summary-item"><span>External / historical matches</span><strong>{walletResult.walletIntelligence.registryMatches.length + walletResult.walletIntelligence.sanctionsMatches.length + visibleSolrpdsMatches.length}</strong><small>Registry, dated sanctions and inactive-pool records</small></div>
+          </div>
+          <div className="dossier-columns">
+            <div><h4>Observed facts</h4><p>{walletResult.wallet.balanceAssetCount} balance assets; {walletResult.behavioralDna.sample.tradeCount} returned trades; {walletResult.behavioralDna.sample.transferCount} returned transfers. Priced-trade coverage: {walletResult.behavioralDna.pricedTradeCoverage == null ? "not recorded" : Math.round(walletResult.behavioralDna.pricedTradeCoverage * 100) + "%"}. Pagination: {walletResult.behavioralDna.sample.paginationComplete ? "complete within returned responses" : "partial or unknown"}.</p></div>
+            <div><h4>Interpretation requiring review</h4>{walletResult.walletIntelligence.signals.length ? walletResult.walletIntelligence.signals.map((signal) => <p key={signal.id}><b>{signal.label}:</b> {signal.summary}</p>) : <p>No configured wallet pattern crossed its review threshold in this sample. This is not a clean-wallet determination.</p>}</div>
+          </div>
+          <p className="dossier-footnote">Source detail and limitations are retained below and in the structured case export. A historical token exposure does not attribute responsibility to the wallet; sanctions evidence is a separate dated compliance signal.</p>
         </article>
         <div className="metric-grid">
           <article className="metric-card"><p className="micro-label">TOKEN BALANCES</p><strong>{walletResult.wallet.balanceAssetCount}</strong><p>Assets returned across the current balance snapshot.</p></article>
@@ -1845,8 +1895,9 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         </form>
       </div>}
       {activeTab === "token" && result && <section className="results" aria-live="polite">
-        <div className="section-heading"><div><p className="eyebrow">CASE FILE / {new Date(result.scanned_at).toLocaleString()}</p><h2>Investigation results</h2></div><div className="header-actions"><span className="coverage-tag">{result.confidence} confidence{result.provider_coverage == null ? "" : ` · ${Math.round(result.provider_coverage * 100)}% provider coverage`}</span>{result.investigationId && <button type="button" className="refresh-button" disabled={exportingCaseId === result.investigationId} onClick={() => void exportCase(result.investigationId!)}>{exportingCaseId === result.investigationId ? "EXPORTING…" : "EXPORT EVIDENCE JSON"}</button>}</div></div>
+        <div className="section-heading"><div><p className="eyebrow">CASE FILE / {new Date(result.scanned_at).toLocaleString()}</p><h2>Investigation results</h2></div><div className="header-actions"><span className="coverage-tag">{result.confidence} confidence{result.provider_coverage == null ? "" : ` · ${Math.round(result.provider_coverage * 100)}% provider coverage`}</span>{result.investigationId && <><button type="button" className="refresh-button" disabled={exportingCaseId === result.investigationId} onClick={() => void exportCase(result.investigationId!)}>{exportingCaseId === result.investigationId ? "EXPORTING…" : "EXPORT JSON"}</button><button type="button" className="refresh-button" disabled={exportingReportId === result.investigationId} onClick={() => void exportEvidenceReport(result.investigationId!)}>{exportingReportId === result.investigationId ? "BUILDING REPORT…" : "EXPORT REPORT"}</button></>}</div></div>
         {exportError && <p className="error-banner">{exportError}</p>}
+        {reportExportError && <p className="error-banner" role="alert">{reportExportError}</p>}
 
 
         <div className="metric-grid">
@@ -1867,6 +1918,26 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           <article className="metric-card"><p className="micro-label">COMPOSITE RISK</p><strong>{result.composite_risk_score == null ? "Not scored" : result.composite_risk_score + "/100"}</strong><div className="meter"><span style={{ width: (result.composite_risk_score ?? 0) + "%" }} /></div><p>{result.composite_risk_score == null ? "Insufficient eligible evidence for a reliable score." : "Composite score from eligible evidence; review coverage and caveats below."}</p></article>
           <article className="metric-card related-wallet-metric"><p className="micro-label">{result.api_version === "v2" ? "RELATED WALLET LINKS" : "WALLETS EXAMINED"}</p><strong>{result.wallets_examined}</strong><p>{result.api_version === "v2" ? "Observed linked wallet entities; not independent wallet verdicts." : `${result.collapse_candidates} target-token drawdown candidates`}</p></article>
         </div>
+        <article className="panel evidence-dossier">
+          <div className="panel-heading"><h3>Evidence dossier</h3><span>{result.evidence.length} evidence items · {result.limitations.length} limitations</span></div>
+          <p className="muted">Each item is labelled by its evidentiary class and polarity. Observations are distinct from derived interpretations; neither a risk signal nor the absence of one proves intent or safety.</p>
+          <div className="dossier-summary-grid">
+            <div className="dossier-summary-item"><span>Risk / review items</span><strong>{result.evidence.filter((item) => item.polarity === "risk").length}</strong><small>Findings to examine, not verdicts</small></div>
+            <div className="dossier-summary-item"><span>Reassuring observations</span><strong>{result.evidence.filter((item) => item.polarity === "reassuring").length}</strong><small>Do not cancel unrelated risk evidence</small></div>
+            <div className="dossier-summary-item"><span>Neutral / contextual items</span><strong>{result.evidence.filter((item) => !item.polarity || item.polarity === "neutral").length}</strong><small>Coverage, context and annotations</small></div>
+          </div>
+          <div className="dossier-evidence-list">
+            {result.evidence.length ? result.evidence.map((item, index) => (
+              <section className="dossier-evidence-item" key={item.id ?? item.label + "-" + index}>
+                <div className="dossier-item-meta"><span className={"evidence-pill " + (item.polarity ?? "neutral")}>{item.polarity ?? "unclassified"}</span><span className="evidence-class">{item.evidenceClass ?? "legacy / unclassified"}</span><span className="evidence-domain">{item.domain ?? "Domain not recorded"}</span></div>
+                <h4>{item.title ?? item.label}</h4>
+                <p>{item.detail}</p>
+                <div className="dossier-item-foot">{item.confidence == null ? "Confidence not separately recorded" : "Evidence confidence " + Math.round(item.confidence * 100) + "%"}{item.severity == null ? "" : " · severity " + item.severity}{item.relatedEntityAddress ? <> · Related {item.relatedEntityType ?? "entity"}: <a href={item.relatedEntityType === "token" ? "https://solscan.io/token/" + encodeURIComponent(item.relatedEntityAddress) : "https://solscan.io/account/" + encodeURIComponent(item.relatedEntityAddress)} target="_blank" rel="noreferrer">{shorten(item.relatedEntityAddress)}</a></> : ""}</div>
+              </section>
+            )) : <p className="muted">No evidence items were attached to this investigation. The correct result is insufficient evidence, not a clean bill of health.</p>}
+          </div>
+          <p className="dossier-footnote">Source endpoint paths, pagination metadata, linked entities and raw provider observations are preserved in the downloadable JSON case record. Where a finding does not carry an item-level source reference, the dossier does not invent one.</p>
+        </article>
         {result.marketHistory?.candles && result.marketHistory.candles.length > 1 && <article className="panel market-chart-panel">
           <div className="panel-heading"><h3>Price history</h3><span className={chartDirection === "up" ? "chart-change up" : "chart-change down"}>{chartRange} · {chartCandles.length > 1 ? `${chartDirection === "up" ? "+" : ""}${(((chartCandles[chartCandles.length - 1].close / chartCandles[0].close) - 1) * 100).toFixed(2)}%` : "—"} · {chartCandles.length} points</span></div>
           {chartCandles.length > 1 ? <svg className="market-chart" viewBox="0 0 720 210" role="img" aria-label={`Daily closing price from ${chartCandles[0].date} to ${chartCandles[chartCandles.length - 1].date}`}>
@@ -2029,7 +2100,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
 </>
           ) : result.wallet_findings.length ? result.wallet_findings.map((item, index) => <div className="wallet-item" key={item.wallet_address + index}><div className="wallet-title"><b>{item.pattern}</b><span>{item.risk_score}/100</span></div><code>{item.wallet_address}</code><p>{item.summary}</p>{item.evidence.map((evidence, i) => <div className="detail-row" key={i}><span>{evidence.symbol} · {shorten(evidence.token_address)}</span><b>{evidence.drawdown_pct}% drawdown</b></div>)}</div>) : <p className="muted">No sampled wallet matched the current legacy heuristic. This is not proof of safety.</p>}</article>
         </div>
-        <details className="panel evidence-panel detail-disclosure"><summary><span>Evidence coverage & limitations</span><small>{result.evidence.length} evidence groups · {result.limitations.length} caveats</small></summary>
+        <details className="panel evidence-panel detail-disclosure"><summary><span>Full evidence coverage & limitations</span><small>{result.evidence.length} evidence groups · {result.limitations.length} caveats</small></summary>
                     <article className="panel evidence-panel"><div className="panel-heading"><h3>Evidence coverage</h3><span>Source retrieval</span></div>{result.evidence.map((item, index) => <div className="detail-row" key={index}><span>{item.label}</span><b>{item.detail}</b></div>)}<div className="limitations"><p className="micro-label">IMPORTANT LIMITATIONS</p>{result.limitations.map((item, index) => <p key={index}>— {item}</p>)}</div></article>
         </details>
       </section>}
