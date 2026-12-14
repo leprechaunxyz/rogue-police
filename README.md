@@ -3,7 +3,7 @@
 RugDossier is an evidence-led Solana token and wallet forensic intelligence console. It collects CoinGecko observations, derives transparent measurements, connects observed entities, stores reproducible investigation cases, and reports a verdict only when evidence quality and coverage justify one.
 
 **Current staging app:** https://rogue-police-web-staging.leprechaunxyz.workers.dev  
-**Backend:** Cloudflare staging API and D1. Cloudflare staging is the canonical review environment; protected Vercel branch Previews are historical/isolated acceptance environments, not the judge URL.  
+**Backend:** Cloudflare staging API and D1. Cloudflare staging is the canonical review environment; the PR #8 Cloudflare branch Preview is isolated acceptance infrastructure, not the judge URL.  
 **Hackathon track:** Long Tail — Analytics, Data & Media  
 **Repository:** https://github.com/leprechaunxyz/rogue-police  
 **Submission brief:** [Long Tail project description and checklist](docs/hackathon-submission.md)  
@@ -73,7 +73,7 @@ The public demo video (maximum 3 minutes) must show the real application, a live
 - **API:** Cloudflare Workers.
 - **Persistence:** Cloudflare D1.
 - **Source and engineering record:** GitHub and the existing Notion Project HQ.
-- **Deployment:** Cloudflare Workers and D1 are the canonical staging/review platform. Vercel protected branch Previews are isolated test environments and are not the current judge URL.
+- **Deployment:** Cloudflare Workers and D1 are the canonical staging/review platform. The PR #8 Cloudflare branch Preview is an isolated test environment and is not the current judge URL.
 
 CoinGecko supplies the primary market/token observations required by this track. Helius and DEX Screener are optional, separately labelled enrichments; the investigation remains useful without them, and neither is substituted into CoinGecko-derived scoring. RugDossier owns the methodology, evidence model, derived metrics, persistence, investigation history and verdict logic. CoinBundleCap/RugPullRadar is not integrated, its unused staging credential has been removed, and no provider API contract is awaited.
 
