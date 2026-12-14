@@ -1,3 +1,11 @@
+### Latest PR #8 CI verification — 2026-12-14
+
+- PR #8 current head at verification: `5d875db37995b71f7977b6684b58d16a32f42941`; PR remains open, draft and unmerged.
+- CI #1085 (`49404437041`) passed on that exact head. Unit tests, typecheck, API Worker bundle, lint and frontend production build all succeeded. Staging publish/deploy and bundle-snapshot steps were skipped.
+- Cloudflare PR bot updates available in the discussion still referred to earlier commits: Web Preview was skipped on `f27a899`; API Preview was still building on `b069f3e`. Confirm the Preview deployment on the current head before browser acceptance.
+- Browser acceptance remains outstanding. The first Browser Rendering attempt was rejected with HTTP 429 and a 7,099-second retry window before a browser session started; no Preview D1 rows were written. User has authorized disposable Preview D1 writes. Do not retry before the retry window expires.
+- No merge, canonical staging/production deployment, paid service or hackathon submission occurred.
+
 ### PR #8 acceptance-readiness update — 2026-12-14 22:10 UTC
 
 - Re-checked PR #8: open, draft, unmerged; exact head at the start of this pass was `d96ac9b66428984fc8e5628b46e6c3f1fcb15bee`.
