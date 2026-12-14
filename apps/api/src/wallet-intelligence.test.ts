@@ -51,6 +51,7 @@ describe("wallet historical intelligence", () => {
       [],
       { requestedWindowDays: 30, paginationComplete: false, pricedTradeCoverage: 0 },
     );
+    expect(result.sanctionsEvaluated).toBe(true);
     expect(result.sanctionsMatches).toHaveLength(1);
     expect(result.sanctionsMatches[0]).toMatchObject({
       sanctionsProgram: "SDGT",
