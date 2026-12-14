@@ -104,7 +104,8 @@ A live browser smoke test of the current PR #8 Preview remains outstanding. The 
 - [x] CI #1095 (`49408288952`) passed on PR #8 head `9d96e75489d2b8de78a35463c12d8686ceea3d38` at that checkpoint.
 - [x] CI #1096 (`49409591686`) passed on documentation-only head `94acf54c6dbe087937306d293fbac4df098b50ca` (unit tests, typecheck, API Worker bundle, lint and frontend production build; staging publish/deploy and bundle-snapshot steps skipped).
 - [x] CI #1104 (`49412750730`) passed on PR #8 head `a3a3e12005997de96de0a84badff4e17c27c8d2d`; the staging publish/deploy and bundle-snapshot steps were skipped.
-- [x] CI #1105 (`49413829618`) passed on demo-script commit `886bf8727dbd5cf3bab8aa06d364f5cfd90749bb`; the subsequent current PR head is documentation-only.
+- [x] CI #1105 (`49413829618`) passed on demo-script commit `886bf8727dbd5cf3bab8aa06d364f5cfd90749bb`; the subsequent current PR head was documentation-only.
+- [x] CI #1114 (`49414984982`) passed on report-sanitization follow-up commit `70f0a93ffbb458094b73e7b026d9082732934088`: unit tests, typecheck, staging Worker bundle, lint and frontend production build succeeded; staging publish/deploy and bundle-snapshot steps were skipped.
 - [ ] Live browser acceptance on a newly built Vercel Preview using the isolated API origin, covering token/wallet investigation, saved-case reopen, partial/empty/legacy rendering, dossier chronology and Markdown/JSON export.
 - [ ] PR #8 release review and explicit approval before merge or canonical staging promotion.
 - [ ] Record and publish a real application demo video (maximum three minutes), viewable by anyone with the link.
