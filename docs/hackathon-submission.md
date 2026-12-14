@@ -86,5 +86,7 @@ Open the [current interactive Preview](https://rogue-police-ljiul2zs2-leprechaun
 - [x] Verify a live authenticated Helius transfer-graph request through Vercel Preview (one observed transfer and counterparty; completeness is limited to the returned provider sample)
 - [x] Verify saved token case reopen and SHA-256-protected JSON evidence download in the interactive Preview
 - [ ] Public demo video link (maximum three minutes)
-- [ ] Merge/otherwise publish the approved PR #6 feature branch before claiming historical wallet intelligence is in the submitted default-branch build; PR #6 is currently draft and unmerged.
-- [ ] Deploy and smoke-test the exact submitted build on a public review URL; current CI verifies bundles, not a live deployment of PR #6.
+- [x] PR #6 historical-wallet-intelligence branch passes GitHub Actions CI run [#943](https://github.com/leprechaunxyz/rogue-police/actions/runs/49347691417) on commit `c1d938dbb19d40cba0f4187cecb08ed29514fb56`: API 145/145, forensics 27/27, web 11/11, TypeScript, lint, API Worker bundle and frontend production build all pass.
+- [ ] Merge/publish the approved PR #6 feature branch before claiming historical wallet intelligence is in the submitted default-branch build; PR #6 remains draft and unmerged pending explicit approval.
+- [ ] Deploy and smoke-test the exact submitted build on a public review URL; CI verifies bundles, not a live deployment of PR #6.
+
