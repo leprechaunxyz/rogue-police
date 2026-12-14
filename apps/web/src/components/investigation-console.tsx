@@ -1533,7 +1533,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         </div>
         <div className="metric-grid two report-support-metrics">
           <article className="metric-card"><p className="micro-label">COMPOSITE RISK</p><strong>{result.composite_risk_score == null ? "Not scored" : result.composite_risk_score + "/100"}</strong><div className="meter"><span style={{ width: (result.composite_risk_score ?? 0) + "%" }} /></div><p>{result.composite_risk_score == null ? "Insufficient eligible evidence for a reliable score." : "Composite score from eligible evidence; review coverage and caveats below."}</p></article>
-          <article className="metric-card related-wallet-metric"><p className="micro-label">{result.api_version === "v2" ? "RELATED WALLET LINKS" : "WALLETS EXAMINED"}</p><strong>{result.wallets_examined}</strong><p>{result.api_version === "v2" ? "Observed linked wallet entities; not independent wallet verdicts." : `${result.collapse_candidates} target-token drawdown candidates`}</p>{result.api_version === "v2" && <button type="button" className="inline-action" onClick={() => switchTab("graph")}>VIEW RELATED WALLETS <span aria-hidden="true">→</span></button>}</article>
+          <article className="metric-card related-wallet-metric"><p className="micro-label">{result.api_version === "v2" ? "RELATED WALLET LINKS" : "WALLETS EXAMINED"}</p><strong>{result.wallets_examined}</strong><p>{result.api_version === "v2" ? "Observed linked wallet entities; not independent wallet verdicts." : `${result.collapse_candidates} target-token drawdown candidates`}</p>{result.api_version === "v2" && }</article>
         </div>
         {result.marketHistory?.candles && result.marketHistory.candles.length > 1 && <article className="panel market-chart-panel">
           <div className="panel-heading"><h3>Price history</h3><span className={chartDirection === "up" ? "chart-change up" : "chart-change down"}>{chartRange} · {chartCandles.length > 1 ? `${chartDirection === "up" ? "+" : ""}${(((chartCandles[chartCandles.length - 1].close / chartCandles[0].close) - 1) * 100).toFixed(2)}%` : "—"} · {chartCandles.length} points</span></div>
@@ -1664,13 +1664,12 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         )}
         <div className="detail-grid">
           <article className="panel"><div className="panel-heading"><h3>{result.api_version === "v2" ? "Evidence domains" : "Token signals"}</h3><span>{result.token_signals.length} domains</span></div>{result.token_signals.length ? result.token_signals.map((item, index) => <div className="detail-row" key={index}><span>{item.label}</span><b>{item.detail}</b></div>) : <p className="muted">No material token signals returned.</p>}<div className="detail-row"><span>Pool liquidity</span><b>{money(result.token.liquidity_usd)}</b></div><div className="detail-row"><span>Market capitalisation</span><b>{money(result.token.market_cap_usd)}</b></div><div className="detail-row"><span>Fully diluted valuation</span><b>{money(result.token.fdv_usd)}</b></div></article>
-          <article className="panel"><div className="panel-heading"><h3>{result.api_version === "v2" ? "Linked wallet leads" : "Wallet behaviour"}</h3><span>{result.api_version === "v2" ? (result.related_wallets ?? 0) + " links" : result.wallet_findings.length + " patterns"}</span></div>{result.api_version === "v2" ? (
+          <article className="panel"><div className="panel-heading"><h3>{result.api_version === "v2" ? "Linked wallet addresses" : "Wallet behaviour"}</h3><span>{result.api_version === "v2" ? tokenRelatedWallets.length + " addresses" : result.wallet_findings.length + " patterns"}</span></div>{result.api_version === "v2" ? (
             <>
-              <p className="muted">Observed holder and transaction-sender relationships are not verified beneficial owners. Historical rug-participation screening is disabled in this Preview because no replacement provider has been validated. Linked addresses below are not risk-classified.</p>
+              
               {tokenRelatedWallets.length ? tokenRelatedWallets.map((wallet) => (
                 <div className="wallet-item" key={wallet.address}>
-                  <div className="wallet-title"><b>{wallet.labels.slice(0, 2).join(" · ") || "Observed linked address"}</b><span className="neutral">RELATIONSHIP ONLY</span></div>
-                  <code>{wallet.address}</code>
+                  <div className="wallet-address-row"><div className="wallet-address-meta"><small>ADDRESS</small><code>{wallet.address}</code></div><span className={`wallet-status ${wallet.statusClass}`}>{wallet.status}</span><button type="button" className="refresh-button trace-wallet-button" onClick={() => void loadWallet(wallet.address)} disabled={walletLoading}>TRACE WALLET</button></div>
                 </div>
               )) : <p className="muted">No individual wallet addresses were returned in this investigation sample.</p>}
 </>
@@ -1685,24 +1684,11 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         <div className="section-heading"><div><p className="eyebrow">PERSISTENT CASE MEMORY</p><h2>Recent investigations</h2></div><button className="refresh-button" onClick={() => void loadHistory()} type="button">REFRESH</button></div>
         <div className="history-panel">{historyLoading ? <p className="muted">Loading investigation history…</p> : history.length ? history.map((item) => <button type="button" className="history-item" key={item.id} onClick={() => void openHistory(item.id)}><span><b>{item.token_name || item.token_symbol || "Unknown token"}</b><code>{shorten(item.token_address)}</code></span><span className="history-right"><b>{item.verdict}</b><small>{new Date(item.created_at).toLocaleString()}</small></span></button>) : <p className="muted">No saved investigations in this browser session yet.</p>}</div>
       </section>}
-      {activeTab === "graph" && !walletResult && result && <section className="results" aria-live="polite">
-        <article className="panel evidence-panel token-related-graph">
-          <div className="panel-heading"><h3>Linked wallet relationships</h3><span>{tokenRelatedWallets.length} observed addresses</span></div>
-          <p className="muted">Historical rug-participation screening is unavailable in this Preview. These are observed transfer/holder relationships only; no wallet safety or suspicion verdict is inferred.</p>
-          {tokenRelatedWallets.length > 0 ? tokenRelatedWallets.map((wallet) => (
-            <div className="detail-row" key={wallet.address}>
-              <span><code>{wallet.address}</code><small>{wallet.labels.slice(0, 2).join(" · ") || "Observed evidence link"}</small></span>
-              <b className="neutral">RELATIONSHIP ONLY</b>
-            </div>
-          )) : <p className="muted">The assessment reports {result.wallets_examined} related-wallet links in aggregate, but no individual addresses were returned. Address-level relationships require the provider/API to return those addresses.</p>}
-          <button type="button" className="refresh-button" onClick={() => switchTab("token")}>BACK TO TOKEN REPORT</button>
-        </article>
-      </section>}
       {activeTab === "graph" && !walletResult && !result && <section className="results"><article className="panel"><div className="panel-heading"><h3>Wallet links</h3><span>No wallet loaded</span></div><p className="muted">Investigate a wallet first. The graph view will show saved relationships associated with that wallet.</p><button type="button" className="refresh-button" onClick={() => switchTab("wallet")}>GO TO WALLET INVESTIGATION</button></article></section>}
       <nav className="bottom-tabs" aria-label="Main navigation">
         <button type="button" className={activeTab === "token" ? "active" : ""} onClick={() => switchTab("token")}>TOKEN</button>
         <button type="button" className={activeTab === "wallet" ? "active" : ""} onClick={() => setActiveTab("wallet")}>WALLET</button>
-        <button type="button" className={activeTab === "graph" ? "active" : ""} onClick={() => switchTab("graph")}>LINKS</button>
+        {walletResult && <button type="button" className={activeTab === "graph" ? "active" : ""} onClick={() => switchTab("graph")}>LINKS</button>}
         <button type="button" className={activeTab === "cases" ? "active" : ""} onClick={() => switchTab("cases")}>CASES</button>
       </nav>
       <footer className="footer">RUGDOSSIER <span>·</span> SOLANA ONLY <span>·</span> EVIDENCE BEFORE VERDICT</footer>
