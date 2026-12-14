@@ -333,4 +333,81 @@ describe("Worker API v2", () => {
     expect(response.status).toBe(503);
     expect((await response.json() as { error: { code: string } }).error.code).toBe("PROVIDER_NOT_CONFIGURED");
   });
+
+  it("requires a configured Raiden key before starting historical wallet screening", async () => {
+    const response = await worker.fetch(
+      new Request("https://api.example.test/api/v2/screening/wallets", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Cookie": "rp_session=ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq",
+        },
+        body: JSON.stringify({ addresses: ["11111111111111111111111111111111"] }),
+      }),
+      { DB: healthyDb },
+    );
+    expect(response.status).toBe(503);
+    expect((await response.json() as { error: { code: string } }).error.code).toBe("RUG_HISTORY_PROVIDER_NOT_CONFIGURED");
+  });
+
+  it("rejects malformed wallet batches before contacting Raiden", async () => {
+    const fetchImpl = vi.fn();
+    vi.stubGlobal("fetch", fetchImpl);
+    try {
+      const response = await worker.fetch(
+        new Request("https://api.example.test/api/v2/screening/wallets", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Cookie": "rp_session=ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq",
+          },
+          body: JSON.stringify({ addresses: ["not-a-wallet"] }),
+        }),
+        { DB: healthyDb, RAIDEN_API_KEY: "test-key" },
+      );
+      expect(response.status).toBe(400);
+      expect((await response.json() as { error: { code: string } }).error.code).toBe("INVALID_WALLET_BATCH");
+      expect(fetchImpl).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("serves authenticated wallet batches from the configured Raiden source", async () => {
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({
+      as_of: "2026-12-14T10:00:00Z",
+      data: [],
+      summary: { total_dumps: 0, same_slot: 0 },
+    }), {
+      status: 200,
+      headers: { "content-type": "application/json", "X-Credits-Cost": "3", "X-Credits-Remaining": "199997" },
+    }));
+    vi.stubGlobal("fetch", fetchImpl);
+    try {
+      const response = await worker.fetch(
+        new Request("https://api.example.test/api/v2/screening/wallets", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Cookie": "rp_session=ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq",
+          },
+          body: JSON.stringify({ addresses: ["11111111111111111111111111111111"] }),
+        }),
+        { DB: healthyDb, RAIDEN_API_KEY: "test-key" },
+      );
+      const body = await response.json() as { result: { screenedCount: number; noKnownRugHistoryCount: number; creditsCost: number } };
+      expect(response.status).toBe(200);
+      expect(body.result.screenedCount).toBe(1);
+      expect(body.result.noKnownRugHistoryCount).toBe(1);
+      expect(body.result.creditsCost).toBe(3);
+      expect(fetchImpl).toHaveBeenCalledTimes(1);
+      expect(fetchImpl).toHaveBeenCalledWith(
+        expect.stringContaining("/wallets/11111111111111111111111111111111/dumps?limit=500"),
+        expect.objectContaining({ headers: expect.objectContaining({ "X-API-Key": "test-key" }) }),
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
 });
