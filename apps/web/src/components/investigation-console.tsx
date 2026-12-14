@@ -1218,7 +1218,11 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           </div>
           <div className="form-foot"><span>CoinGecko primary market data</span><span>No wallet connection required</span><span>Read-only investigation</span></div>
         </form>}
-        {activeTab === "wallet" && v2Available && <form className="search-panel wallet-search-panel" onSubmit={investigateWallet}>          <label htmlFor="wallet-address">INDEPENDENT SOLANA WALLET INVESTIGATION</label>
+        {activeTab === "token" && error && <div className="error-banner" role="alert">{error}</div>}
+      </section>}      </section>}
+
+      {activeTab === "wallet" && <section className="hero wallet-hero">
+        v2Available && <form className="search-panel wallet-search-panel" onSubmit={investigateWallet}>          <label htmlFor="wallet-address">INDEPENDENT SOLANA WALLET INVESTIGATION</label>
           <div className="search-row">
             <input id="wallet-address" autoComplete="off" spellCheck={false} value={walletAddress} onChange={(event) => setWalletAddress(event.target.value)} placeholder="Paste any Solana wallet address…" />
             <button type="submit" disabled={walletLoading || !coinGeckoReady}>{walletLoading ? "INVESTIGATING…" : "TRACE WALLET"}</button>
@@ -1226,9 +1230,10 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           <div className="form-foot"><span>Balances · trades · transfers · PnL</span><span>CoinGecko-exclusive</span><span>Independent of token sampling</span></div>
           {!coinGeckoReady && <p className="muted">Wallet collection is waiting for a CoinGecko Analyst-or-higher key in this Cloudflare environment.</p>}
         </form>}
-        {activeTab === "wallet" && walletError && <div className="error-banner" role="alert">{walletError}</div>}
-        {activeTab === "wallet" && walletLoading && <div className="loading-line"><span /> Capturing CoinGecko wallet observations…</div>}
-        {activeTab === "token" && error && <div className="error-banner" role="alert">{error}</div>}
+        walletError && <div className="error-banner" role="alert">{walletError}</div>}
+        walletLoading && <div className="loading-line"><span /> Capturing CoinGecko wallet observations…</div>}
+        {walletError && <div className="error-banner" role="alert">{walletError}</div>}
+        {walletLoading && <div className="loading-line"><span /> Capturing CoinGecko wallet observations…</div>}
       </section>}
 
       {loading && activeTab === "token" && <section className="investigation-loading" role="status" aria-live="polite">
