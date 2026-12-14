@@ -1526,7 +1526,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
     } finally {
       setWalletLoading(false);
     }
-  }, [switchTab, request, v2Available]);
+  }, [request, v2Available]);
 
   const checkPumpFunHistory = useCallback(async () => {
     if (!walletResult?.wallet.address) return;
