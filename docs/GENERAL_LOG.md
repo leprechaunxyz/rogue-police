@@ -1308,3 +1308,18 @@ For each substantive work session, record:
 - Vercel Preview remains blocked by the Hobby daily deployment rate limit. No end-to-end runtime validation of PR #6 is claimed.
 - The hackathon submission checklist still lacks the public demo video. No submission has been made on the user's behalf.
 - PR #6 remains open, draft and unmerged; PR #5 remains unchanged at `6623f7305eb450c9667f8a719e0345f4dedebfb5`, open, draft and unmerged. No canonical staging/production deployment, D1 mutation, paid source, secret configuration, billing change or merge occurred.
+
+
+## 2026-12-14 — baseline semantics clarified and Evidence Dossier active
+
+The earlier log wording describing a “frozen baseline” is superseded by the user's clarification: the RugDossier release/reference snapshot is retained to compare the product against competitors, not to freeze development, builds or staging iteration. The `rug-dossier-release-2026-12-13` branch remains the reference lineage and PR #8 base; active implementation continues on `coinbundlecap-staging-integration`. PR #5 is a competitor-comparison reference, not a development stop. PR #8 remains active, draft and unmerged pending review.
+
+The Evidence Dossier is implemented on PR #8:
+- Token and wallet dossiers separate observed sample facts from interpretation and show evidence polarity/class/domain, source provider, endpoint/completeness, confidence/severity when recorded and related entity links.
+- Token chronology uses linked source event/retrieval timestamps. Wallet chronology uses first-observed buy/sell times for qualifying patterns plus dated registry, sanctions and historical-pool records. The first-observed buy-to-sell interval is explicitly not a lot-matched holding period.
+- Readable Markdown report export combines the saved v2 case record with loaded wallet behaviour, registry/sanctions, Pump.fun and SolRPDS supplements, plus token activity/OHLCV/cohort/secondary DEX Screener context when available. It includes endpoint/pagination provenance, limitations and a SHA-256 digest; structured JSON remains canonical.
+- SolRPDS source attribution includes the pinned CC BY 4.0 source commit and dated source window. Secondary DEX Screener data remains contextual and is not promoted to the risk score.
+- Report output escapes untrusted text, accepts only HTTPS source links and avoids fabricated placeholder explorer links or empty token sections in wallet-only reports.
+- Tests cover provenance, chronology, missing data, report supplements, licensing, source limitations and URL/text sanitization.
+
+No production deployment, D1 write/migration, paid service, merge or hackathon submission is authorized by this work. Staging preview builds are isolated from the canonical staging Workers; any runtime smoke checks must remain read-only.
