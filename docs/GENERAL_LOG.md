@@ -1289,3 +1289,10 @@ For each substantive work session, record:
 - RugPullRadar's free trial API key had not arrived at the last mailbox check. No API key or secret was configured.
 - Remaining limits: CoinGecko wallet history is still bounded to its existing 30-day sample; token cohort signals cover only the returned transaction-sender sample; lifetime Solana indexing, complete buyer/seller extraction and cross-token multi-wallet clustering remain unimplemented. Silent Killer v1.3 is now catalogued as a CC-BY-4.0 research candidate, but its event-level address provenance has not yet been reviewed, so no Solana rug-wallet addresses are imported from it.
 - PR #6 remains open, draft and unmerged. PR #5 remains unchanged at `6623f7305eb450c9667f8a719e0345f4dedebfb5`, open, draft and unmerged. No canonical staging/production deployment, D1 mutation, paid source, new account, secret configuration, billing change or merge occurred.
+
+
+## Historical wallet-intelligence coverage test correction — 2026-12-14
+
+- CI run 938 reached the API unit tests and exposed a bad test fixture: one missing token address out of ten still leaves 90% token-address coverage, which correctly passes the configured >=80% threshold. The test incorrectly expected that sample to be insufficient.
+- Corrected the fixture to omit three of ten token addresses (70% coverage), so it now tests the intended below-threshold condition rather than contradicting the rule.
+- No production logic was relaxed. The earlier test results in run 938 were 144 passing / 1 failing; rerun is required on the corrected head.
