@@ -1490,3 +1490,12 @@ The previous Preview notes above describe an earlier configuration and are super
 - Updated README to distinguish canonical staging (merged PR #6) from PR #8's unaccepted Evidence Dossier. It no longer points judges to the Cloudflare Preview for the newer workflow.
 - CI #1105 (`49413829618`) passed on demo-script commit `886bf8727dbd5cf3bab8aa06d364f5cfd90749bb`: unit tests, typecheck, staging Worker bundle, lint and frontend production build passed; staging publish/deploy and bundle-snapshot steps were skipped. Subsequent README and submission-brief changes are documentation-only.
 - PR #8 remains open, draft and unmerged. Vercel's Hobby deployment API cap remains the blocker; no new deployment, browser acceptance, paid workaround, canonical staging/production mutation, merge or hackathon submission occurred.
+
+
+## Evidence report Markdown injection hardening — 14 December 2026
+
+- Static review found several provider-/case-controlled timestamp fields were normalized for control characters but emitted without Markdown escaping. This left case created/updated times, source event/retrieval times, wallet first-buy/first-sell times, registry observation dates, sanctions snapshot dates and optional Pump.fun dates vulnerable to Markdown structure injection.
+- Updated `apps/web/src/lib/evidence-report.ts` to pass displayed metadata through the Markdown text escaper; values used for Solscan URL construction remain separately encoded. Missing observation timestamps retain the explicit `Not recorded` label.
+- Added a regression test covering malicious Markdown links in case metadata, observation timestamps, wallet signal timestamps and registry dates.
+- CI #1113 (`49414811606`) passed on the first sanitization/test patch. CI #1114 (`49414984982`) passed on follow-up commit `70f0a93ffbb458094b73e7b026d9082732934088`: unit tests, typecheck, staging Worker bundle, lint and frontend production build all succeeded; staging publish/deploy and bundle-snapshot steps were skipped.
+- This is a report-rendering security hardening change only. No staging/production deployment, D1 write, merge, paid service or hackathon submission occurred.
