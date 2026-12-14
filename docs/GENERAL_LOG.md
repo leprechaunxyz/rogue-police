@@ -1561,3 +1561,10 @@ The previous Preview notes above describe an earlier configuration and are super
 - Updated README, hackathon submission brief, demo script and brand guide to reflect the READY deployment and remaining API/access gates. Updated Notion Project HQ deployment status.
 - No paid plan change, production/canonical-staging deployment, production/canonical-staging D1 mutation, secret-value access, merge or hackathon submission occurred.
 
+## TokenCasebook documentation CI follow-through — 15 December 2026
+
+- CI #1134 (`49420295701`) passed after the deployment-status documentation and Notion sync: unit tests, typecheck, API Worker bundle, lint and frontend production build succeeded; staging publish/deploy and bundle-snapshot steps were skipped.
+- CI #1135 (`49420367861`) passed on documentation checkpoint `fc7fcd7f6b9fb500ccb45a621705ed2a8bc33ccd` with the same validation steps green. The latest README, submission brief and demo-script CI references now point to #1135.
+- TokenCasebook remains deployed on READY Vercel Preview `dpl_5ttfpics1QxvfnEjtUo1MqHm7biH`; the API health endpoint still reports D1 reachable but CoinGecko unconfigured. SSO and interactive browser acceptance remain outstanding.
+- PR #8 remains draft and unmerged. No production/canonical-staging change, secret-value access, billing change, merge or hackathon submission occurred.
+
