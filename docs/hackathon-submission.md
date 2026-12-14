@@ -83,7 +83,7 @@ This is a dated historical snapshot, not a current market claim or a case preloa
 
 PR #8 is open and draft. Its API Preview build and Web Preview build both completed successfully. The Web Preview points to the matching API Preview, whose Wrangler Preview configuration binds the separate `rogue-police-preview-db`; canonical staging and production D1 are not used by that Preview. First browser load creates a session only in the disposable Preview database. No Preview investigation or case write was made during preparation.
 
-GitHub Actions CI run [#1088](https://github.com/leprechaunxyz/rogue-police/actions/runs/49405683448) passed on the exact PR #8 head `756476bc9bca8a46dd6b4d536f668f67ac4f1606`. Unit tests, typecheck, API Worker bundle, lint and frontend production build all passed; staging publish/deploy and bundle-snapshot steps were skipped. This is code/CI validation, not browser acceptance. Both isolated Cloudflare Preview builds are verified successful on the preceding code-identical commit; subsequent changes were documentation-only.
+GitHub Actions CI run [#1089](https://github.com/leprechaunxyz/rogue-police/actions/runs/49405987508) passed on the exact PR #8 head `036e3bdf20fc19b00097b1bb90c33bbeeea8eb1e`. Unit tests, typecheck, API Worker bundle, lint and frontend production build all passed; staging publish/deploy and bundle-snapshot steps were skipped. This is code/CI validation, not browser acceptance. Both isolated Cloudflare Preview builds are verified successful on the preceding code-identical runtime commit; the intervening changes were documentation-only.
 
 A live browser smoke test of the current PR #8 Preview remains outstanding. The user has authorized disposable Preview D1 session and case writes for acceptance. The first Cloudflare Browser Rendering attempt was rejected with HTTP 429 and a 7,099-second retry window before a browser session started; no test rows were written. Do not retry until the retry window has expired. Required acceptance scenarios are: new token investigation, wallet investigation, saved-case reopen, partial/empty/legacy case rendering, Evidence Dossier chronology, Markdown export and structured JSON export. Do not describe Preview builds or unit tests as a substitute for this browser acceptance.
 
@@ -100,7 +100,7 @@ A live browser smoke test of the current PR #8 Preview remains outstanding. The 
 - [x] Demo script under three minutes.
 - [x] PR #6 merged and its historical-wallet-intelligence release deployed to canonical staging.
 - [x] PR #8 Evidence Dossier implementation; latest isolated API and Web Preview rebuilds both succeeded on cleanup commit `c81bcec81320028f5f65154cc6b181958b9ea8d8`.
-- [x] CI #1082 (`49403422381`) passed on the exact PR head `d96ac9b66428984fc8e5628b46e6c3f1fcb15bee` (unit tests, typecheck, API Worker bundle, lint and frontend production build; staging publish/deploy and bundle-snapshot steps skipped).
+- [x] Latest CI #1089 (`49405987508`) passed on exact PR head `036e3bdf20fc19b00097b1bb90c33bbeeea8eb1e` (unit tests, typecheck, API Worker bundle, lint and frontend production build; staging publish/deploy and bundle-snapshot steps skipped).
 - [ ] Live browser acceptance of current PR #8 Preview and all dossier/export scenarios.
 - [ ] PR #8 release review and explicit approval before merge or canonical staging promotion.
 - [ ] Record and publish a real application demo video (maximum three minutes), viewable by anyone with the link.
