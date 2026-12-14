@@ -89,7 +89,7 @@ export async function enforceSessionCreationRateLimit(
 export async function enforceKeylessScanRateLimit(
   db: D1Database,
   clientId: string,
-  ipAddress: string,
+  ipAddress?: string | null,
   nowMs = Date.now(),
 ): Promise<RateLimitResult> {
   const clientLimit = await enforceScanRateLimit(db, clientId, ipAddress, nowMs);
