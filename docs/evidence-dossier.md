@@ -1,8 +1,8 @@
-# RugDossier Evidence Dossier
+# TokenCasebook Evidence Dossier
 
 ## Purpose
 
-The Evidence Dossier is the human-readable presentation layer for a saved RugDossier investigation. It is built from the same versioned case record as the structured JSON export; it does not create a separate verdict or independently rescore evidence.
+The Evidence Dossier is the human-readable presentation layer for a saved TokenCasebook investigation. It is built from the same versioned case record as the structured JSON export; it does not create a separate verdict or independently rescore evidence.
 
 The dossier is designed to make four questions easy to answer:
 
@@ -43,7 +43,7 @@ The report includes a SHA-256 digest over the report body. Untrusted text is esc
 ## Evidence semantics
 
 - **Observed:** a source returned a fact or measurement.
-- **Derived:** RugDossier computed a measurement from observed records.
+- **Derived:** TokenCasebook computed a measurement from observed records.
 - **Hypothesis / review lead:** a pattern that merits investigation but does not establish intent or wrongdoing.
 - **Annotation:** contextual information, including sample limitations.
 - **Risk / reassuring / neutral:** evidence polarity, not an independent verdict.
