@@ -156,7 +156,8 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
   const walletSample = asRecord(walletBehavioralDna.sample);
   const walletSignals = asArray(walletIntelligence.signals).map(asRecord);
   const hasRegistryMatches = Array.isArray(walletIntelligence.registryMatches);
-  const hasSanctionsMatches = Array.isArray(walletIntelligence.sanctionsMatches);
+  const hasSanctionsMatches = Array.isArray(walletIntelligence.sanctionsMatches) && walletIntelligence.sanctionsEvaluated === true;
+  const hasSanctionsLookupPayload = Array.isArray(walletIntelligence.sanctionsMatches);
   const hasHistoricalPoolMatches = Array.isArray(supplementalOverride.historicalPoolMatches);
   const registryMatches = asArray(walletIntelligence.registryMatches).map(asRecord);
   const sanctionsMatches = asArray(walletIntelligence.sanctionsMatches).map(asRecord);
@@ -218,7 +219,7 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
         const url = safeHttpUrl(match.sourceUrl);
         supplementalRows.push("- " + text(match.entityName) + " · SDN " + text(match.sdnEntry) + " · " + text(match.sanctionsProgram) + " · snapshot " + rawText(match.snapshotDate) + (url ? " · [official source](<" + url + ">)" : ""));
       }
-    } else supplementalRows.push(hasSanctionsMatches ? "- No sanctions address match was recorded. Snapshot evaluated: " + (walletIntelligence.sanctionsEvaluated === true ? rawText(walletIntelligence.sanctionsSnapshotDate) : "not evaluated") : "- Sanctions lookup was not included in this report payload.");
+    } else supplementalRows.push(hasSanctionsMatches ? "- No sanctions address match was recorded. Snapshot evaluated: " + rawText(walletIntelligence.sanctionsSnapshotDate) : hasSanctionsLookupPayload ? "- Sanctions lookup was present but not evaluated." : "- Sanctions lookup was not included in this report payload.");
     supplementalRows.push("");
     supplementalRows.push("### Historical pool exposure");
     if (poolMatches.length) {
