@@ -1524,3 +1524,14 @@ The previous Preview notes above describe an earlier configuration and are super
 - Cloudflare Workers Previews do not inherit production secrets. The canonical `rogue-police-api-staging` script has the existing `COINGECKO_API_KEY` secret, while the branch Preview has a separate runtime configuration and no inherited key. Secret values are write-only and were not read or exposed.
 - The branch Preview is `coinbundlecap-staging-integration`. The safe unblock is to add the existing CoinGecko key as a secret to this Preview only (do not use Previews Base and do not modify canonical staging): from the repository root run `pnpm --filter @rogue-police/api exec wrangler preview secret put COINGECKO_API_KEY --name coinbundlecap-staging-integration`, then enter the existing key locally at the prompt. Never paste the key into chat, GitHub, docs or source control.
 - Until that Preview-only secret exists, no token/wallet investigation, case save/reopen, dossier export or demo recording is claimed as accepted. No D1 case rows were created; only read-only health was checked. PR #8 remains draft/unmerged and no submission was made.
+
+## TokenCasebook rebrand — 15 December 2026
+
+- Adopted **TokenCasebook** (Token + Casebook) as the product brand: a plain-language name for investigating Solana tokens and wallets, connecting evidence, and producing case reports. The existing blue visual identity is retained.
+- Updated the app's page metadata, visible wordmark and footer, and Evidence Dossier download filenames.
+- Updated README, hackathon submission brief, demo script, Evidence Dossier guide, historical-wallet-intelligence guide and this engineering log on PR #8.
+- Renamed the Vercel project to `tokencasebook`; attached `https://tokencasebook.vercel.app` to the `coinbundlecap-staging-integration` Preview branch. The prior `https://rogue-police.vercel.app` alias is configured as a redirect to the new brand URL.
+- Checked `tokencasebook.com` and `tokencasebook.app`; both appeared available. No domain was purchased and no paid service was used.
+- The GitHub repository slug `leprechaunxyz/rogue-police` and internal `@rogue-police/*` workspace package scopes remain legacy technical identifiers. The connected GitHub actions do not expose a repository-rename operation; no repository recreation or risky package-scope migration was attempted.
+- PR #8 remains open, draft and unmerged. No production deployment, canonical staging change, database mutation, provider-secret change, merge or hackathon submission was performed.
+
