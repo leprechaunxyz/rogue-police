@@ -28,7 +28,7 @@ A user enters a native Solana mint or wallet address. RugDossier calls CoinGecko
 
 ## Hackathon-specific feature
 
-The distinct feature set built during the 1–15 December 2026 window is the Solana forensic-investigation workflow and its evidence-led case system. The December 12 sparse-market enhancement is central: a material or severe CoinGecko OHLCV decline is surfaced as a market-risk finding even when the trade sample is small or unavailable. A trade timeout is labelled unavailable—not misreported as zero market activity. Low activity is descriptive, not proof of fraud. A price collapse alone cannot trigger a rug-pull verdict.
+The distinct feature set built during the 1–15 December 2026 window is the Solana forensic-investigation workflow and its evidence-led case system. The current draft PR #6 extends this with historical wallet intelligence: repeat rapid buy-to-sell behaviour across tokens, multi-token sell-through review signals, token-level multi-sender rapid trading and concentrated sell bursts, and a versioned historical inactive-pool dataset. The December 12 sparse-market enhancement is central: a material or severe CoinGecko OHLCV decline is surfaced as a market-risk finding even when the trade sample is small or unavailable. A trade timeout is labelled unavailable—not misreported as zero market activity. Low activity is descriptive, not proof of fraud. A price collapse alone cannot trigger a rug-pull verdict. Historical wallet signals remain review-only, with explicit sample-coverage gates; sender similarity is not proof of common ownership or coordination. The SolRPDS index is historical token/pool context, not a wallet blacklist.
 
 ## CoinGecko API integration
 
@@ -86,3 +86,5 @@ Open the [current interactive Preview](https://rogue-police-ljiul2zs2-leprechaun
 - [x] Verify a live authenticated Helius transfer-graph request through Vercel Preview (one observed transfer and counterparty; completeness is limited to the returned provider sample)
 - [x] Verify saved token case reopen and SHA-256-protected JSON evidence download in the interactive Preview
 - [ ] Public demo video link (maximum three minutes)
+- [ ] Merge/otherwise publish the approved PR #6 feature branch before claiming historical wallet intelligence is in the submitted default-branch build; PR #6 is currently draft and unmerged.
+- [ ] Deploy and smoke-test the exact submitted build on a public review URL; current CI verifies bundles, not a live deployment of PR #6.
