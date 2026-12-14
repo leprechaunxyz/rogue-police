@@ -36,6 +36,11 @@ Use blue for the wordmark accent, focus states, navigation, and evidence-linked 
 - State uncertainty and unavailable data plainly.
 - Avoid language that implies guilt, certainty, or a guaranteed rug-pull verdict.
 
+## Rollout checklist
+
+- The current README screenshot assets were captured before the TokenCasebook wordmark change. Refresh them from the real branded application after the next READY Vercel deployment and browser acceptance; do not substitute a mock-up.
+- Record the real product walkthrough only after the branded deployment and live token/wallet, saved-case and export workflows have passed browser acceptance.
+
 ## Naming boundaries
 
 - Public product name: **TokenCasebook**.
