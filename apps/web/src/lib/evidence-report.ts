@@ -103,17 +103,20 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
       ? `https://solscan.io/account/${encodeURIComponent(address)}`
       : `https://solscan.io/token/${encodeURIComponent(address)}`
     : "";
-  const supplemental = asRecord(root.supplemental);
+  // Persisted case snapshots store wallet/token supplements under report.
+  // An explicit caller-provided supplemental object takes precedence when available.
+  const supplementalOverride = asRecord(root.supplemental);
+  const supplemental = Object.keys(supplementalOverride).length ? supplementalOverride : report;
   const wallet = asRecord(supplemental.wallet);
   const walletIntelligence = asRecord(supplemental.walletIntelligence);
-  const walletBehavioralDna = asRecord(supplemental.walletBehavioralDna);
+  const walletBehavioralDna = asRecord(supplemental.walletBehavioralDna ?? supplemental.behavioralDna);
   const walletCoverage = asRecord(walletIntelligence.coverage);
   const walletSample = asRecord(walletBehavioralDna.sample);
   const walletSignals = asArray(walletIntelligence.signals).map(asRecord);
   const registryMatches = asArray(walletIntelligence.registryMatches).map(asRecord);
   const sanctionsMatches = asArray(walletIntelligence.sanctionsMatches).map(asRecord);
   const poolMatches = asArray(supplemental.historicalPoolMatches).map(asRecord);
-  const tokenSupplement = asRecord(supplemental.token);
+  const tokenSupplement = asRecord(supplemental.token ?? (Object.keys(asRecord(supplemental.activity)).length ? supplemental : {}));
   const tokenActivity = asRecord(tokenSupplement.activity);
   const tokenMarketHistory = asRecord(tokenSupplement.marketHistory);
   const cohort = asRecord(tokenSupplement.walletCohortIntelligence);
