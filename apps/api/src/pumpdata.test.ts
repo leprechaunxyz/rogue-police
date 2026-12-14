@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { fetchPumpFunDeployerHistory } from "./pumpdata";
+import { fetchPumpFunDeployerHistory, fetchPumpFunWalletProfile } from "./pumpdata";
 
 const ADDRESS = "11111111111111111111111111111111";
 
@@ -75,6 +75,54 @@ describe("fetchPumpFunDeployerHistory", () => {
 
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(fetchImpl.mock.calls[0]?.[0]).toBe(`https://pumpdata.fun/free/deployer/${ADDRESS}`);
+    expect(result.status).toBe("rate_limited");
+    expect(result.message).toContain("No paid fallback");
+  });
+
+  it("maps the all-time Pump.fun wallet class and activity profile", async () => {
+    const fetchImpl = vi.fn(async (_input: RequestInfo | URL) => new Response(JSON.stringify({
+      [ADDRESS]: {
+        class: "supply_seller",
+        pnl_sol: 20,
+        put_in: 50,
+        took_out: 70,
+        coins: 15,
+        first_seen: "2026-01-01T00:00:00Z",
+        why: "Took out 1.5 times what it put in, above the provider SOL threshold.",
+        summary: "Wallet record summary.",
+        recent: {
+          days_active: 5,
+          trades_per_day: 2.4,
+          median_hold_s: 30,
+          fast_share: 0.2,
+          snipe_share: 0.4,
+          flip_share: 0.1,
+        },
+        freshness: { data_as_of: "2026-12-14T00:00:00Z" },
+      },
+    }), { status: 200 })) as unknown as typeof fetch;
+
+    const result = await fetchPumpFunWalletProfile(ADDRESS, fetchImpl);
+
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(fetchImpl.mock.calls[0]?.[0]).toBe(`https://pumpdata.fun/free/wallets?addresses=${ADDRESS}`);
+    expect(result.status).toBe("available");
+    expect(result.walletClass).toBe("supply_seller");
+    expect(result.pnlSol).toBe(20);
+    expect(result.putInSol).toBe(50);
+    expect(result.tookOutSol).toBe(70);
+    expect(result.coins).toBe(15);
+    expect(result.recent?.snipeShare).toBe(0.4);
+    expect(result.dataAsOf).toBe("2026-12-14T00:00:00Z");
+  });
+
+  it("never falls back to a paid wallet-profile endpoint when the free allowance is exhausted", async () => {
+    const fetchImpl = vi.fn(async (_input: RequestInfo | URL) => new Response("{}", { status: 402 })) as unknown as typeof fetch;
+
+    const result = await fetchPumpFunWalletProfile(ADDRESS, fetchImpl);
+
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(fetchImpl.mock.calls[0]?.[0]).toBe(`https://pumpdata.fun/free/wallets?addresses=${ADDRESS}`);
     expect(result.status).toBe("rate_limited");
     expect(result.message).toContain("No paid fallback");
   });
