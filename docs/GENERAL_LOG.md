@@ -1589,3 +1589,11 @@ The previous Preview notes above describe an earlier configuration and are super
 - The current TokenCasebook deployment and API health remain unchanged: branded app READY; isolated D1 reachable; CoinGecko secret absent; SSO and live browser acceptance unverified.
 - PR #8 remains draft and unmerged. No production/canonical-staging change, secret-value access, billing change, merge or hackathon submission occurred.
 
+## TokenCasebook API health branding deployed — 15 December 2026
+
+- Updated the API health response service identifier from `rogue-police-api` to `tokencasebook-api` and added a regression assertion. Code commit: `04bbcc2e529cf18a4d6aa8dbc05f536c37cc952a`; test commit: `1f7a19990514d8ea373107ecdf43a9afb7a9fb7d`.
+- CI #1146 (`49421476025`) passed: unit tests, typecheck, API Worker bundle, lint and frontend production build all succeeded; staging publish/deploy and bundle-snapshot steps were skipped.
+- Deployed the updated bundle to the isolated Cloudflare branch Preview as deployment #15 (`d3babb70-a1fc-4e4f-b406-7a186f0ad865`), retaining only the Preview D1 binding. No secret or canonical staging binding was added.
+- Verified through the TokenCasebook Vercel app proxy: `/api/v2/health` returns HTTP 200, `service: tokencasebook-api`, and `databaseReachable: true`. It still reports `coinGeckoConfigured: false` and `heliusConfigured: false`.
+- The branded health response is deployed; CoinGecko-backed investigations, unauthenticated judge access, browser acceptance and the real demo recording remain outstanding. PR #8 remains draft and unmerged.
+
