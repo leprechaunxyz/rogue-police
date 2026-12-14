@@ -63,10 +63,14 @@ export async function getDexScreenerMarketSnapshot(
   fetchImpl: typeof fetch = fetch,
 ): Promise<DexScreenerMarketSnapshot | null> {
   if (!ADDRESS_PATTERN.test(tokenAddress)) throw new Error("Invalid Solana token mint address.");
-  const response = await fetchImpl(`${BASE_URL}/${encodeURIComponent(tokenAddress)}`, {
+  const requestInit = {
     method: "GET",
     headers: { accept: "application/json" },
-  });
+    // DexScreener is a public market snapshot. Edge-cache successful GETs briefly
+    // so repeated case views do not consume another provider request or amplify 429s.
+    cf: { cacheTtl: 60, cacheEverything: true },
+  } as RequestInit & { cf: { cacheTtl: number; cacheEverything: boolean } };
+  const response = await fetchImpl(`${BASE_URL}/${encodeURIComponent(tokenAddress)}`, requestInit);
   if (!response.ok) {
     throw new DexScreenerApiError(`DEX Screener request failed with HTTP ${response.status}.`, response.status);
   }
