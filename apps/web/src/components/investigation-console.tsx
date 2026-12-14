@@ -200,6 +200,8 @@ type WalletInvestigation = {
     activityWindowEnd: string;
     tradePages: number;
     transferPages: number;
+    tradeCursorCycleDetected: boolean;
+    transferCursorCycleDetected: boolean;
     activityRecordsTruncated: boolean;
     balancePages: number;
     balanceRecords: number;
