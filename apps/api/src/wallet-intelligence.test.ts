@@ -45,6 +45,22 @@ describe("wallet historical intelligence", () => {
     expect(result.registryMatches[0]).toMatchObject({sourceStatus:"likely",pattern:"repeat-deployer",evidenceUrl:"https://example.com/evidence"});
   });
 
+  it("returns sanctions matches separately from rug/community source labels", () => {
+    const result = deriveWalletIntelligence(
+      "6wjqwwra8ombzaw6vhrg5xpq972jcyf6bbhifcbwmr4u",
+      [],
+      { requestedWindowDays: 30, paginationComplete: false, pricedTradeCoverage: 0 },
+    );
+    expect(result.sanctionsMatches).toHaveLength(1);
+    expect(result.sanctionsMatches[0]).toMatchObject({
+      sanctionsProgram: "SDGT",
+      sdnEntry: "58287",
+      snapshotDate: "2026-09-13",
+      reverifyBeforeReliance: true,
+    });
+    expect(result.registryMatches).toHaveLength(0);
+  });
+
   it("does not emit rapid-exit signals from one token or sparse trades", () => {
     const trades=[
       {kind:"buy",tokenAddress:"A",timestamp:1_700_000_000_000,volumeUsd:100},
