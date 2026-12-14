@@ -10,18 +10,33 @@ function asArray(value: unknown): unknown[] {
   return Array.isArray(value) ? value : [];
 }
 
-function text(value: unknown, fallback = "Not recorded"): string {
+function rawText(value: unknown, fallback = "Not recorded"): string {
   let raw: string;
   if (typeof value === "string" && value.trim()) raw = value.trim();
   else if (typeof value === "number" && Number.isFinite(value)) raw = String(value);
   else if (typeof value === "boolean") raw = String(value);
   else return fallback;
-  return raw.replace(/[\r\n]+/g, " ").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return raw.replace(/[\\r\\n\\u0000-\\u001f]+/g, " ");
+}
+
+function text(value: unknown, fallback = "Not recorded"): string {
+  return rawText(value, fallback)
+    .replace(/([\\\\\\x60*_{}\\[\\]()#+\\-.!~])/g, "\\\\$1")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
 }
 
 function safeHttpUrl(value: unknown): string {
-  const candidate = text(value, "");
-  return /^https:\/\/[^\s)]+$/i.test(candidate) ? candidate : "";
+  const candidate = rawText(value, "");
+  if (!candidate || /[\\s<>\\u0000-\\u001f]/.test(candidate)) return "";
+  try {
+    const url = new URL(candidate);
+    return url.protocol === "https:" && Boolean(url.hostname) && !url.username && !url.password
+      ? url.href
+      : "";
+  } catch {
+    return "";
+  }
 }
 
 function formatPercent(value: unknown): string {
@@ -254,7 +269,7 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
     supplementalRows.push("- Price / liquidity / 24h volume: $" + text(secondaryMarket.priceUsd) + " / $" + text(secondaryMarket.liquidityUsd) + " / $" + text(secondaryMarket.volume24hUsd));
     supplementalRows.push("- 24h buys / sells / price change: " + text(secondaryMarket.buys24h) + " / " + text(secondaryMarket.sells24h) + " / " + text(secondaryMarket.priceChange24hPct) + "%");
     const pairUrl = safeHttpUrl(secondaryMarket.pairUrl);
-    if (pairUrl) supplementalRows.push("- [Open source pair](" + pairUrl + ")");
+    if (pairUrl) supplementalRows.push("- [Open source pair](" + "<" + pairUrl + ">)");
     for (const limitation of asArray(secondaryMarket.limitations)) supplementalRows.push("- Source limitation: " + String(limitation));
     supplementalRows.push("This secondary snapshot is contextual only; it does not replace CoinGecko history and does not feed the risk score.");
     supplementalRows.push("");
