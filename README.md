@@ -8,8 +8,7 @@ RugDossier is an evidence-led Solana token and wallet forensic intelligence cons
 **Repository:** https://github.com/leprechaunxyz/rogue-police  
 **Submission brief:** [Long Tail project description and checklist](docs/hackathon-submission.md)  
 **Evidence dossier:** [Presentation semantics and readable report export](docs/evidence-dossier.md)  
-**Evidence case study:** [Dated real staging example](docs/evidence-dossier-example.md)  
-**Evidence case study:** [Real staging case with explicit coverage limits](docs/evidence-dossier-example.md)  
+**Evidence case study:** [Dated real staging example with explicit coverage limits](docs/evidence-dossier-example.md)  
 **Demo video script:** [2:50-minute product walkthrough](docs/demo-script.md). A public video URL still needs to be added before final submission.
 
 ## Long Tail hackathon feature (built during 1–15 December 2026)
