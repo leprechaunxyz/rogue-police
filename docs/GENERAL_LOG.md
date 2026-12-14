@@ -1336,3 +1336,8 @@ Cloudflare Workers Builds preview build `b43c0028-a17c-4c9a-aa81-d837c2fb51ae` s
 - The web preview is a branch-specific Worker but its `ROGUE_POLICE_API_URL` still points to the canonical staging API. The API preview also binds the existing staging D1. No stateful smoke flow was run, no D1 write/migration occurred, and no production/canonical staging Worker was updated.
 - Browser retrieval could not access the preview hostname; deployment success is confirmed from Cloudflare build logs, but runtime HTTP health remains unverified.
 
+
+
+## 2026-12-14 — Preview session-write boundary
+
+Source review of `apps/web/src/components/investigation-console.tsx` and `apps/api/src/index.ts` confirms the branch Preview UI automatically POSTs `/api/v2/session` on mount. When opened without a valid preview-origin session cookie, the API inserts a row into the existing staging D1 `browser_sessions` table. The preview UI is therefore not read-only merely on page load. No preview browser session was created. Do not open it in a fresh browser context or run investigation/save flows until the user explicitly authorizes the D1 write.
