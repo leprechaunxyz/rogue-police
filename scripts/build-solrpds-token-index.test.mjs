@@ -26,7 +26,8 @@ test("does not promote pool inactivity to a wallet or definitive rug label", () 
   const mint = result.tokens.Mint1111111111111111111111111111111111111111;
   assert.equal(result.tokenCount, 1);
   assert.equal(mint.inactivePoolCount, 1);
-  assert.equal(hashMintToShard("Mint1111111111111111111111111111111111111111"), hashMintToShard("Mint1111111111111111111111111111111111111111"));
+  assert.equal(hashMintToShard("Mint1111111111111111111111111111111111111111"), 1);
+  assert.equal(hashMintToShard("So11111111111111111111111111111111111111112"), 7);
 });
 
 test("handles quoted CSV fields containing commas", () => {
