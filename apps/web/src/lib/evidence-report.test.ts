@@ -188,8 +188,6 @@ describe("buildEvidenceReportMarkdown", () => {
         walletIntelligence: {
           registryMatches: [{ sourceName: "<img src=x onerror=alert(1)>", pattern: "<script>alert(1)</script>", evidenceUrl: "javascript:alert(1)", observedAt: "2026-12-14" }],
           sanctionsMatches: [],
-          sanctionsEvaluated: true,
-          sanctionsSnapshotDate: "2026-09-13",
         },
         secondaryMarket: { pairUrl: "javascript:alert(2)" },
       },
