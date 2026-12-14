@@ -38,8 +38,8 @@ Use blue for the wordmark accent, focus states, navigation, and evidence-linked 
 
 ## Rollout checklist
 
-- The current README screenshot assets were captured before the TokenCasebook wordmark change. Refresh them from the real branded application after the next READY Vercel deployment and browser acceptance; do not substitute a mock-up.
-- Record the real product walkthrough only after the branded deployment and live token/wallet, saved-case and export workflows have passed browser acceptance.
+- The current README screenshot assets were captured before the TokenCasebook wordmark change. The branded application is now deployed on READY Vercel deployment `dpl_5ttfpics1QxvfnEjtUo1MqHm7biH`. Refresh them from the real application after browser acceptance; do not substitute a mock-up.
+- Record the real product walkthrough only after CoinGecko is configured in the isolated Preview and the live token/wallet, saved-case and export workflows have passed browser acceptance.
 
 ## Naming boundaries
 
