@@ -95,8 +95,8 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
   const verdict = text(assessment.verdict, "INSUFFICIENT DATA");
   const confidence = text(assessment.confidence, "Not recorded");
   const coverage = formatPercent(assessment.coverage);
-  const createdAt = rawText(investigation.created_at);
-  const updatedAt = rawText(investigation.updated_at);
+  const createdAt = text(investigation.created_at);
+  const updatedAt = text(investigation.updated_at);
   const caseStatus = text(investigation.status, "Not recorded");
   const limitations = [
     ...asArray(assessment.limitations),
@@ -116,8 +116,8 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
     const sourceProvider = text(observation?.provider, "Provider not recorded");
     const sourceEndpoint = text(observation?.endpoint, "Not directly linked");
     const sourceCompleteness = text(observation?.completeness, "unknown");
-    const sourceEventAt = rawText(observation?.event_at, "");
-    const sourceRetrievedAt = rawText(observation?.retrieved_at, "");
+    const sourceEventAt = text(observation?.event_at, "");
+    const sourceRetrievedAt = text(observation?.retrieved_at, "");
     const sourceTimestamp = sourceEventAt || sourceRetrievedAt || "Not recorded";
     const sourceTimestampType = sourceEventAt ? "event time" : sourceRetrievedAt ? "retrieval time" : "timestamp unavailable";
     return [
@@ -139,7 +139,7 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
     const paginationSummary = Object.keys(pagination).length
       ? Object.entries(pagination).slice(0, 8).map(([key, value]) => `${text(key)}=${text(value)}`).join("; ")
       : "No pagination metadata";
-    return `| ${escapeTable(text(item.provider, "Provider not recorded"))} | ${escapeTable(text(item.endpoint))} | ${escapeTable(text(item.completeness, "unknown"))} | ${escapeTable(rawText(item.event_at))} | ${escapeTable(rawText(item.retrieved_at))} | ${escapeTable(paginationSummary)} |`;
+    return `| ${escapeTable(text(item.provider, "Provider not recorded"))} | ${escapeTable(text(item.endpoint))} | ${escapeTable(text(item.completeness, "unknown"))} | ${escapeTable(text(item.event_at, ""))} | ${escapeTable(text(item.retrieved_at, ""))} | ${escapeTable(paginationSummary)} |`;
   });
   const subjectLink = address
     ? entityType === "wallet"
@@ -198,7 +198,7 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
         supplementalRows.push("  - Rule threshold: " + text(signal.threshold));
         for (const entryValue of asArray(signal.evidence)) {
           const entry = asRecord(entryValue);
-          supplementalRows.push("  - " + text(entry.tokenAddress, "Token not recorded") + ": " + text(entry.buys, "—") + " buys / " + text(entry.sells, "—") + " sells; first observed buy " + rawText(entry.firstBuyAt) + "; first observed sell after first buy " + rawText(entry.firstSellAt) + "; first observed buy-to-sell interval " + text(entry.firstBuyToSellMinutes, "unknown") + " minutes. This interval is not a lot-matched holding period.");
+          supplementalRows.push("  - " + text(entry.tokenAddress, "Token not recorded") + ": " + text(entry.buys, "—") + " buys / " + text(entry.sells, "—") + " sells; first observed buy "  + text(entry.firstBuyAt, "") + "; first observed sell after first buy "  + text(entry.firstSellAt, "") + "; first observed buy-to-sell interval " + text(entry.firstBuyToSellMinutes, "unknown") + " minutes. This interval is not a lot-matched holding period.");
         }
       }
     } else {
@@ -209,7 +209,7 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
     if (registryMatches.length) {
       for (const match of registryMatches) {
         const url = safeHttpUrl(match.evidenceUrl);
-        supplementalRows.push("- " + text(match.sourceName) + ": " + text(match.pattern) + " · observed " + rawText(match.observedAt) + (url ? " · [source evidence](<" + url + ">)" : ""));
+        supplementalRows.push("- " + text(match.sourceName) + ": " + text(match.pattern) + " · observed "  + text(match.observedAt, "") + (url ? " · [source evidence](<" + url + ">)" : ""));
       }
     } else supplementalRows.push(hasRegistryMatches ? "- No registry match was recorded." : "- Registry lookup was not included in this report payload.");
     supplementalRows.push("");
@@ -217,9 +217,9 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
     if (sanctionsMatches.length) {
       for (const match of sanctionsMatches) {
         const url = safeHttpUrl(match.sourceUrl);
-        supplementalRows.push("- " + text(match.entityName) + " · SDN " + text(match.sdnEntry) + " · " + text(match.sanctionsProgram) + " · snapshot " + rawText(match.snapshotDate) + (url ? " · [official source](<" + url + ">)" : ""));
+        supplementalRows.push("- " + text(match.entityName) + " · SDN " + text(match.sdnEntry) + " · " + text(match.sanctionsProgram) + " · snapshot "  + text(match.snapshotDate, "") + (url ? " · [official source](<" + url + ">)" : ""));
       }
-    } else supplementalRows.push(hasSanctionsMatches ? "- No sanctions address match was recorded. Snapshot evaluated: " + rawText(walletIntelligence.sanctionsSnapshotDate) : hasSanctionsLookupPayload ? "- Sanctions lookup was present but not evaluated." : "- Sanctions lookup was not included in this report payload.");
+    } else supplementalRows.push(hasSanctionsMatches ? "- No sanctions address match was recorded. Snapshot evaluated: " + text(walletIntelligence.sanctionsSnapshotDate, "") : hasSanctionsLookupPayload ? "- Sanctions lookup was present but not evaluated." : "- Sanctions lookup was not included in this report payload.");
     supplementalRows.push("");
     supplementalRows.push("### Historical pool exposure");
     if (poolMatches.length) {
@@ -243,7 +243,7 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
     supplementalRows.push("- Wallet profile status: " + text(pumpFunProfile.status) + "; data as of " + text(pumpFunProfile.dataAsOf));
     supplementalRows.push("- Provider activity class: " + text(pumpFunProfile.walletClass) + "; " + text(pumpFunProfile.why));
     supplementalRows.push("- Provider PnL / SOL in / SOL out: " + text(pumpFunProfile.pnlSol) + " / " + text(pumpFunProfile.putInSol) + " / " + text(pumpFunProfile.tookOutSol) + " SOL");
-    supplementalRows.push("- Coins / first seen: " + text(pumpFunProfile.coins) + " / " + rawText(pumpFunProfile.firstSeen));
+    supplementalRows.push("- Coins / first seen: " + text(pumpFunProfile.coins) + " / " + text(pumpFunProfile.firstSeen, ""));
     supplementalRows.push("- Wallet summary: " + text(pumpFunProfile.summary));
     const recentProfile = asRecord(pumpFunProfile.recent);
     if (Object.keys(recentProfile).length) supplementalRows.push("- Recent activity: " + text(recentProfile.tradesPerDay) + " trades/day; median hold " + text(recentProfile.medianHoldSeconds) + " seconds; fast share " + formatPercent(recentProfile.fastShare) + "; snipe share " + formatPercent(recentProfile.snipeShare) + "; flip share " + formatPercent(recentProfile.flipShare));
@@ -267,7 +267,7 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
     for (const hopValue of asArray(pumpFunFundingWalk.hops)) {
       const hop = asRecord(hopValue);
       const signature = rawText(hop.signature, "");
-      supplementalRows.push("- Funding hop: " + text(hop.wallet) + " funded by " + text(hop.funder) + "; " + text(hop.amountSol) + " SOL via " + text(hop.method) + " at " + rawText(hop.at) + (signature ? " · [transaction](<https://solscan.io/tx/" + encodeURIComponent(signature) + ">)" : ""));
+      supplementalRows.push("- Funding hop: " + text(hop.wallet) + " funded by " + text(hop.funder) + "; " + text(hop.amountSol) + " SOL via " + text(hop.method) + " at " + text(hop.at, "") + (signature ? " · [transaction](<https://solscan.io/tx/" + encodeURIComponent(signature) + ">)" : ""));
     }
     supplementalRows.push("- Funding-walk stop: " + text(pumpFunFundingWalk.stopReason) + "; " + text(pumpFunFundingWalk.stopWhy));
     supplementalRows.push("Pump.fun provider classes, deployer statistics and funding paths are contextual leads only. They do not establish wallet intent, common ownership or rug participation.");
