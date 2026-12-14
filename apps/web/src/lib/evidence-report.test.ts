@@ -95,7 +95,7 @@ describe("buildEvidenceReportMarkdown", () => {
     });
 
     expect(report).toContain("Trades: 15 across a requested 30-day window; verified window: yes");
-    expect(report).toContain("Candles:"); // case-insensitive detail is included below in the market-history row
+    expect(report).toContain("candles: 25 / 30 requested days");
     expect(report).toContain("Concentrated sell burst");
     expect(report).toContain("Cohort patterns are review leads.");
   });
