@@ -100,3 +100,11 @@
 - Any positive residual supported risk signal now yields CAUTION even when reassuring observations are also present; HEALTHY still requires affirmative evidence across at least three independent domains and adequate coverage. This avoids converting a real but lower-strength warning into INSUFFICIENT DATA.
 - The token logo uses CoinGecko token-info image metadata where available, with a symbol fallback.
 - CI run 842 passed all validation stages, including API tests, TypeScript, lint and frontend build. Staging bundle publication was skipped. The latest READY Vercel Preview is stale; a fresh Preview build is pending. No Cloudflare staging/production deployment or PR merge occurred.
+
+
+## 2026-12-14 — Free first-SOL funding-path workaround
+
+- Extended the opt-in pumpdata.fun wallet-history lookup to start/read the provider's free first-SOL funding walk, up to five hops, and show timestamps, amounts, transaction signatures, stop reasons and shared first-funder observations.
+- The lookup remains user-triggered and server-side. It uses the provider's free endpoint only, sends the public wallet address to pumpdata.fun, does not persist the returned graph, and never falls back to a paid call.
+- This adds a concrete wallet-clustering lead while the direct historical rug-deployer API request is pending. It is not a substitute for historical rug-participant matching: first-SOL-only paths can miss later funding, shared funders do not prove common ownership, and fee-payer attribution is weaker than a direct transfer.
+- Added adapter regression tests for completed, queued and rate-limited walks. CI validation is pending on the updated PR head; no staging deployment or D1 mutation was performed.
