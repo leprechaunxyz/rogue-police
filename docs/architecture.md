@@ -6,7 +6,7 @@
 - CoinGecko is the primary market/token intelligence provider and remains the source of scored token-market evidence.
 - DEX Screener is an optional, separately attributed current-pair snapshot only; it does not backfill CoinGecko history or contribute to the CoinGecko-derived risk score.
 - Helius Wallet API is an optional, separately attributed parsed-transfer/counterparty source; it does not replace CoinGecko wallet/market observations or affect the token risk score.
-- Raiden Terminal is an optional, separately attributed historical rug-participation source for linked-wallet screening only. It does not replace CoinGecko token evidence or affect the token risk score. Its documented rug-history coverage is indexed pump.fun activity, not all Solana launches; no-match results are not global safety verdicts.
+- Historical wallet rug-participation screening is currently disabled in the Preview. Linked-wallet relationships remain observational only; no wallet safety or suspicion classification is inferred without a validated, attributable historical source.
 - No raw RPC, Solscan, Birdeye or unlabelled provider substitution.
 - API: Cloudflare Workers.
 - Persistence: Cloudflare D1.
