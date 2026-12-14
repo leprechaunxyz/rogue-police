@@ -26,6 +26,7 @@
 - Independent CoinGecko wallet balances, trades, transfers and PnL.
 - DEX Screener current-pair snapshot, separately attributed and excluded from token risk scoring.
 - Optional Helius parsed transfer/counterparty graph, separately attributed and excluded from token risk scoring.
+- Optional Raiden Terminal wallet dump-history screening is now implemented on this branch as a separately attributed source. It checks up to 60 linked addresses per token case, at one 500-record page per wallet, with four concurrent requests and a five-minute best-effort Worker-isolate cache. Operator or same-slot co-dumper matches are SUSPICIOUS; sniper-only matches are WATCH; a complete no-match is NO KNOWN RUG HISTORY; truncated or unavailable history is INCONCLUSIVE. This source does not alter CoinGecko token scoring. It requires the optional `RAIDEN_API_KEY` Worker secret and is not enabled in staging yet.
 - Session-scoped case history and JSON export.
 - Demo mint shortcut removed from the application form.
 - First UI pass on this branch: RugDossier wordmark/metadata, tighter dashboard spacing and reduced explanatory clutter.
@@ -39,6 +40,7 @@
 - Holder distribution is a bounded sample (up to 40 records), not a complete holder list.
 - Holder-count history is currently a 30-day request.
 - Wallet activity defaults to 30 days; balances, activity and PnL are bounded by pagination caps and can remain partial.
+- Raiden's documented rug-history dataset is indexed pump.fun coverage, not all Solana launches. The current integration reads one page of up to 500 records per wallet; if a next cursor remains and no positive match is present, the wallet stays INCONCLUSIVE. A no-match result is not a global safety verdict. Provider rows do not currently expose transaction signatures in the wallet dump-history response.
 - Helius graph retrieval is capped at five pages of 100 records; completeness is exposed but live authenticated retrieval still needs verification.
 - DEX Screener is a current-pair snapshot only; pool creation time is not mint creation time.
 - Liquidity-event retrieval is limited to supported DEXes, a bounded number of pages and the documented history window.
