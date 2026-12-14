@@ -116,6 +116,12 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
   const registryMatches = asArray(walletIntelligence.registryMatches).map(asRecord);
   const sanctionsMatches = asArray(walletIntelligence.sanctionsMatches).map(asRecord);
   const poolMatches = asArray(supplemental.historicalPoolMatches).map(asRecord);
+  const pumpFunHistory = asRecord(supplemental.pumpFunHistory);
+  const pumpFunProfile = asRecord(pumpFunHistory.walletProfile);
+  const pumpFunDeployer = asRecord(pumpFunHistory.deployerHistory);
+  const pumpFunDeployerRecord = asRecord(pumpFunDeployer.record);
+  const pumpFunFundingWalk = asRecord(pumpFunHistory.fundingWalk);
+  const secondaryMarket = asRecord(supplemental.secondaryMarket);
   const tokenSupplement = asRecord(supplemental.token ?? (Object.keys(asRecord(supplemental.activity)).length ? supplemental : {}));
   const tokenActivity = asRecord(tokenSupplement.activity);
   const tokenMarketHistory = asRecord(tokenSupplement.marketHistory);
@@ -176,6 +182,41 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
     } else supplementalRows.push("- No observed token matched a historical inactive-pool record in the loaded sample.");
     supplementalRows.push("");
   }
+
+  if (Object.keys(pumpFunHistory).length) {
+    supplementalRows.push("### Pump.fun provider evidence (descriptive, not a wallet-wide rug verdict)");
+    supplementalRows.push("- Wallet profile status: " + text(pumpFunProfile.status) + "; data as of " + text(pumpFunProfile.dataAsOf));
+    supplementalRows.push("- Provider activity class: " + text(pumpFunProfile.walletClass) + "; " + text(pumpFunProfile.why));
+    supplementalRows.push("- Provider PnL / SOL in / SOL out: " + text(pumpFunProfile.pnlSol) + " / " + text(pumpFunProfile.putInSol) + " / " + text(pumpFunProfile.tookOutSol) + " SOL");
+    supplementalRows.push("- Coins / first seen: " + text(pumpFunProfile.coins) + " / " + text(pumpFunProfile.firstSeen));
+    supplementalRows.push("- Wallet summary: " + text(pumpFunProfile.summary));
+    const recentProfile = asRecord(pumpFunProfile.recent);
+    if (Object.keys(recentProfile).length) supplementalRows.push("- Recent activity: " + text(recentProfile.tradesPerDay) + " trades/day; median hold " + text(recentProfile.medianHoldSeconds) + " seconds; fast share " + formatPercent(recentProfile.fastShare) + "; snipe share " + formatPercent(recentProfile.snipeShare) + "; flip share " + formatPercent(recentProfile.flipShare));
+    supplementalRows.push("- Deployer history status: " + text(pumpFunDeployer.status) + "; data as of " + text(pumpFunDeployer.dataAsOf));
+    if (Object.keys(pumpFunDeployerRecord).length) {
+      supplementalRows.push("- Launches / graduations: " + text(pumpFunDeployerRecord.launches) + " / " + text(pumpFunDeployerRecord.graduations) + "; graduation rate " + formatPercent(pumpFunDeployerRecord.graduationRate) + "; best first-day peak " + text(pumpFunDeployerRecord.bestPeakUsd));
+    }
+    const last90 = asRecord(pumpFunDeployer.last90Days);
+    if (Object.keys(last90).length) supplementalRows.push("- Last 90 days: " + text(last90.launchesMeasured) + " measured launches; " + text(last90.deadNextDay) + " provider-marked dead next day; share " + formatPercent(last90.deadShare));
+    for (const launchValue of asArray(pumpFunDeployer.recentLaunches)) {
+      const launch = asRecord(launchValue);
+      const mint = text(launch.mint, "");
+      supplementalRows.push("- Recent launch " + (mint ? "[" + mint + "](https://solscan.io/token/" + encodeURIComponent(mint) + ")" : "mint not recorded") + ": created " + text(launch.created) + "; graduated " + text(launch.graduated) + "; provider dead-next-day " + text(launch.deadNextDay) + "; 24h peak " + text(launch.peakMult24h));
+    }
+    for (const checkValue of asArray(pumpFunHistory.launchChecks)) {
+      const check = asRecord(checkValue);
+      supplementalRows.push("- Launch check " + text(check.mint) + ": " + text(check.status) + "; " + asArray(check.flags).map((flagValue) => { const flag = asRecord(flagValue); return text(flag.flag) + " — " + text(flag.says); }).join("; "));
+    }
+    supplementalRows.push("- Funding walk status: " + text(pumpFunFundingWalk.status) + "; completed " + text(pumpFunFundingWalk.walkedAt) + "; " + text(pumpFunFundingWalk.answer));
+    for (const hopValue of asArray(pumpFunFundingWalk.hops)) {
+      const hop = asRecord(hopValue);
+      const signature = text(hop.signature, "");
+      supplementalRows.push("- Funding hop: " + text(hop.wallet) + " funded by " + text(hop.funder) + "; " + text(hop.amountSol) + " SOL via " + text(hop.method) + " at " + text(hop.at) + (signature ? " · [transaction](https://solscan.io/tx/" + encodeURIComponent(signature) + ")" : ""));
+    }
+    supplementalRows.push("- Funding-walk stop: " + text(pumpFunFundingWalk.stopReason) + "; " + text(pumpFunFundingWalk.stopWhy));
+    supplementalRows.push("Pump.fun provider classes, deployer statistics and funding paths are contextual leads only. They do not establish wallet intent, common ownership or rug participation.");
+    supplementalRows.push("");
+  }
   if (Object.keys(tokenSupplement).length) {
     supplementalRows.push("### Token activity sample");
     supplementalRows.push("- Trades: " + text(tokenActivity.tradeCount, "Not recorded") + " across a requested " + text(tokenActivity.requestedWindowDays, "unknown") + "-day window; verified window: " + (tokenActivity.windowVerified === true ? "yes" : "no"));
@@ -192,6 +233,17 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
       for (const signal of cohortSignals) supplementalRows.push("- " + text(signal.label, "Cohort signal") + ": " + text(signal.summary, "No summary recorded") + " · threshold: " + text(signal.threshold));
     } else supplementalRows.push("- No cohort signal was recorded in the saved case.");
     supplementalRows.push(text(cohort.interpretation, ""));
+    supplementalRows.push("");
+  }
+
+  if (Object.keys(secondaryMarket).length) {
+    supplementalRows.push("### Secondary DEX Screener market snapshot (not risk-scored)");
+    supplementalRows.push("- Retrieved: " + text(secondaryMarket.retrievedAt) + "; DEX: " + text(secondaryMarket.dexId) + "; pair: " + text(secondaryMarket.pairAddress));
+    supplementalRows.push("- Price / liquidity / 24h volume: $" + text(secondaryMarket.priceUsd) + " / $" + text(secondaryMarket.liquidityUsd) + " / $" + text(secondaryMarket.volume24hUsd));
+    supplementalRows.push("- 24h buys / sells / price change: " + text(secondaryMarket.buys24h) + " / " + text(secondaryMarket.sells24h) + " / " + text(secondaryMarket.priceChange24hPct) + "%");
+    const pairUrl = text(secondaryMarket.pairUrl, "");
+    if (pairUrl) supplementalRows.push("- [Open source pair](" + pairUrl + ")");
+    supplementalRows.push("This secondary snapshot is contextual only; it does not replace CoinGecko history or feed the risk score.");
     supplementalRows.push("");
   }
   const supplementalSection = supplementalRows.length ? ["## Supplemental intelligence", "", ...supplementalRows, ""] : [];
