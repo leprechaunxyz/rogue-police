@@ -11,10 +11,17 @@ function asArray(value: unknown): unknown[] {
 }
 
 function text(value: unknown, fallback = "Not recorded"): string {
-  if (typeof value === "string" && value.trim()) return value.trim();
-  if (typeof value === "number" && Number.isFinite(value)) return String(value);
-  if (typeof value === "boolean") return String(value);
-  return fallback;
+  let raw: string;
+  if (typeof value === "string" && value.trim()) raw = value.trim();
+  else if (typeof value === "number" && Number.isFinite(value)) raw = String(value);
+  else if (typeof value === "boolean") raw = String(value);
+  else return fallback;
+  return raw.replace(/[\\r\\n]+/g, " ").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function safeHttpUrl(value: unknown): string {
+  const candidate = text(value, "");
+  return /^https:\/\/[^\\s)]+$/i.test(candidate) ? candidate : "";
 }
 
 function formatPercent(value: unknown): string {
@@ -159,7 +166,7 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
     supplementalRows.push("### External registry matches");
     if (registryMatches.length) {
       for (const match of registryMatches) {
-        const url = text(match.evidenceUrl, "");
+        const url = safeHttpUrl(match.evidenceUrl);
         supplementalRows.push("- " + text(match.sourceName) + ": " + text(match.pattern) + " · observed " + text(match.observedAt) + (url ? " · [source evidence](" + url + ")" : ""));
       }
     } else supplementalRows.push("- No registry match was recorded.");
@@ -167,7 +174,7 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
     supplementalRows.push("### Sanctions evidence");
     if (sanctionsMatches.length) {
       for (const match of sanctionsMatches) {
-        const url = text(match.sourceUrl, "");
+        const url = safeHttpUrl(match.sourceUrl);
         supplementalRows.push("- " + text(match.entityName) + " · SDN " + text(match.sdnEntry) + " · " + text(match.sanctionsProgram) + " · snapshot " + text(match.snapshotDate) + (url ? " · [official source](" + url + ")" : ""));
       }
     } else supplementalRows.push("- No sanctions address match was recorded. Snapshot evaluated: " + (walletIntelligence.sanctionsEvaluated === true ? text(walletIntelligence.sanctionsSnapshotDate) : "not evaluated"));
@@ -246,7 +253,7 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
     supplementalRows.push("- Retrieved: " + text(secondaryMarket.retrievedAt) + "; DEX: " + text(secondaryMarket.dexId) + "; pair: " + text(secondaryMarket.pairAddress));
     supplementalRows.push("- Price / liquidity / 24h volume: $" + text(secondaryMarket.priceUsd) + " / $" + text(secondaryMarket.liquidityUsd) + " / $" + text(secondaryMarket.volume24hUsd));
     supplementalRows.push("- 24h buys / sells / price change: " + text(secondaryMarket.buys24h) + " / " + text(secondaryMarket.sells24h) + " / " + text(secondaryMarket.priceChange24hPct) + "%");
-    const pairUrl = text(secondaryMarket.pairUrl, "");
+    const pairUrl = safeHttpUrl(secondaryMarket.pairUrl);
     if (pairUrl) supplementalRows.push("- [Open source pair](" + pairUrl + ")");
     for (const limitation of asArray(secondaryMarket.limitations)) supplementalRows.push("- Source limitation: " + String(limitation));
     supplementalRows.push("This secondary snapshot is contextual only; it does not replace CoinGecko history and does not feed the risk score.");
