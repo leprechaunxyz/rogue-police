@@ -1,3 +1,13 @@
+### Provider independence and submission-readiness pass — 2026-12-14 21:35 UTC
+
+- Followed project direction: no provider emails, access requests or external API-contract follow-ups. CoinBundleCap/RugPullRadar is not integrated and is not a runtime dependency.
+- Removed the unused CoinBundleCap Worker environment binding and health indicator, generic provider HTTP helper/tests, CoinBundleCap attribution helper/tests, and the staging-only `COINBUNDLECAP_API_KEY` secret. Cloudflare metadata-only read-back confirms the remaining staging API secrets are CoinGecko and optional Helius; no secret values were read or exposed.
+- Rebuilt `docs/hackathon-submission.md` around the verified canonical release vs PR #8 Preview state, current case study, actual hackathon requirements and outstanding acceptance gates.
+- Updated README local setup instructions, release/Preview distinctions, provider independence and screenshots references; corrected the demo script to avoid unimplemented provider claims.
+- Rewrote stale historical-wallet validation notes to describe the actual isolated API Preview, its disposable D1 and outstanding browser smoke test. First-party roadmap is now raw transaction parsing, local registry provenance and reproducible cohort analysis.
+- CI run #1069 passed before the provider helper removal. CI run #1072 (`49397993112`) validates the cleanup: API unit tests, typecheck, API Worker bundle and lint passed; frontend production build was still running at log entry time.
+- PR #8 remains open/draft/unmerged. No canonical staging or production deployment, no D1 write/migration and no hackathon submission was performed. PR #8 Preview browser acceptance and the public three-minute demo recording remain outstanding.
+
 ### Vercel production-target deployment scope clarified — 2026-12-12 09:04 UTC
 
 - Follow-up inspection of Vercel deployment metadata confirms the sticky-header commit `c7ffa0d8` was built as a Vercel `production` target deployment (`dpl_3SkatSDziHBN2JGR6FwH7HHdhBUJ`, READY). The subsequent main-branch documentation commit `a8bc3531` also produced a READY Vercel `production` deployment (`dpl_5hYCT696qzW4Jp4Dz26z7JwhfxgC`) with the project's production aliases listed.
