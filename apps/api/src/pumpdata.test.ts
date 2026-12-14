@@ -181,7 +181,7 @@ describe("fetchPumpFunDeployerHistory", () => {
     const result = await fetchPumpFunFundingWalk(ADDRESS, fetchImpl as unknown as typeof fetch);
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(result.status).toBe("rate_limited");
-    expect(result.message).toContain("No paid fallback");
+    expect(result.message).toContain("no paid fallback");
   });
 
   it("reports temporary rate limits and provider failures without inventing a result", async () => {
