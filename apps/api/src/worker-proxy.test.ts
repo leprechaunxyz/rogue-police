@@ -16,7 +16,7 @@ describe("resolveWorkerOrigin", () => {
   it("preserves an explicit API origin for a Preview branch", () => {
     expect(resolveWorkerOrigin({
       vercelEnv: "preview",
-      apiUrl: "https://custom-staging.example.workers.dev/",
+      apiUrl: "https://custom-staging.example.workers.dev///",
     })).toBe("https://custom-staging.example.workers.dev");
   });
 
