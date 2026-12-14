@@ -154,12 +154,13 @@ describe("investigateToken", () => {
     expect(result.assessment.limitations.some((item) => item.includes("healthy verdict requires at least 75% provider coverage"))).toBe(true);
     expect(result.activity.tradeCount).toBe(2);
     expect(result.activity.requestedWindowDays).toBe(30);
-    expect(result.activity.windowVerified).toBe(false);
+    expect(result.activity.windowVerified).toBe(true);
     expect(result.provider.tradeWindowDaysRequested).toBe(30);
-    expect(result.provider.tradeWindowVerified).toBe(false);
+    expect(result.provider.tradeWindowVerified).toBe(true);
     const traderEvidence = result.evidence.find((item) => item.domain === "wallet_graph");
-    expect(traderEvidence?.detail).toContain("A 30-day token-trade range was queried in 10 time-stratified windows");
+    expect(traderEvidence?.detail).toContain("queried in all 10 non-overlapping 3-day windows and pagination is complete");
     expect(traderEvidence?.detail).toContain("returned sample has no usable timestamps");
+    expect(result.evidence.find((item) => item.title === "Very few trades observed")?.polarity).toBe("neutral");
     expect(traderEvidence?.detail).not.toContain("retrieved 30-day sample");
     expect(result.activity.buyCount).toBe(1);
     expect(result.activity.sellCount).toBe(1);
@@ -176,7 +177,7 @@ describe("investigateToken", () => {
     expect(result.provider.tradeSamplingMode).toBe("time_stratified_range");
     expect(result.provider.tradeSampleWindowCount).toBe(10);
     expect(result.relatedWallets).toBe(3);
-    expect(result.evidence).toHaveLength(7);
+    expect(result.evidence).toHaveLength(8);
     expect(result.evidence.some((item) => item.title === "High top-holder concentration" || item.title === "Broad top-holder distribution")).toBe(false);
     expect(result.evidence.find((item) => item.relatedEntityAddress === HOLDER)?.polarity).toBe("neutral");
     expect(result.provider.successfulEndpoints).toHaveLength(5);
@@ -599,6 +600,40 @@ describe("investigateToken", () => {
     expect(result.assessment.verdict).toBe("INSUFFICIENT DATA");
     expect(result.assessment.riskScore).toBeNull();
     expect(result.assessment.coverage).toBe(0);
+  });
+
+
+  it("verifies empty trade windows for a low-cap token without scoring sparse activity as fraud", async () => {
+    const { db } = fakeDatabase();
+    const client = healthyClient();
+    client.getToken = vi.fn(async () => ({
+      data: { attributes: {
+        name: "Low Cap Example",
+        symbol: "LOW",
+        price_usd: "0.001",
+        market_cap_usd: "5000",
+        total_reserve_in_usd: "10",
+        volume_usd: { h24: "0.05" },
+      } },
+    }));
+    client.getTokenTradesRange = vi.fn(async () => ({ data: [], meta: { next_cursor: null } }));
+
+    const result = await investigateToken(db, client, MINT);
+    const sparse = result.evidence.find((item) => item.id === "sparse-observed-trading");
+    const activityDomain = result.assessment.domains.find((item) => item.domain === "market_activity");
+
+    expect(result.token.marketCapUsd).toBe(5000);
+    expect(result.token.liquidityUsd).toBe(10);
+    expect(result.activity.tradeCount).toBe(0);
+    expect(result.activity.windowVerified).toBe(true);
+    expect(result.provider.tradeWindowVerified).toBe(true);
+    expect(sparse?.title).toBe("Very few trades observed");
+    expect(sparse?.detail).toContain("CoinGecko returned 0 trades");
+    expect(sparse?.polarity).toBe("neutral");
+    expect(sparse?.evidenceClass).toBe("annotation");
+    expect(activityDomain?.riskScore).toBeNull();
+    expect(result.evidence.find((item) => item.id === "liquidity-depth-low")?.polarity).toBe("risk");
+    expect(result.assessment.verdict).not.toBe("HEALTHY");
   });
 
   it("labels recurring seller activity only across distinct time-stratified windows", async () => {

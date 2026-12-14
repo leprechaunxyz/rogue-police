@@ -1304,20 +1304,23 @@ export async function investigateToken(
   const tradeSampleWindowsQueried = numeric(tradePagination.sampleWindowsQueried) ?? tradeSampleWindowCount;
   const tradeSampleWindowsUnqueried = numeric(tradePagination.sampleWindowsUnqueried) ?? 0;
   const tradeSampleWindowsWithMore = numeric(tradePagination.sampleWindowsWithMore) ?? 0;
+  // The explicit range requests establish temporal query coverage. The timestamps
+  // on returned trades describe activity, not whether empty/sparse windows were queried.
   const tradeWindowVerified = tradeSamplingMode === "time_stratified_range" &&
     tradePaginationComplete &&
     tradeSampleWindowCount === 10 &&
-    tradeSampleSpanSeconds !== null &&
-    tradeSampleSpanSeconds >= 29 * 24 * 60 * 60;
+    tradeSampleWindowsQueried === 10 &&
+    tradeSampleWindowsUnqueried === 0 &&
+    tradeSampleWindowsWithMore === 0 &&
+    tradePagination.sizeLimitReached !== true &&
+    tradePagination.cursorCycleDetected !== true;
   const tradeWindowContext = tradeSamplingMode === "time_stratified_range"
-    ? tradeSampleSpanSeconds === null
-      ? `A 30-day token-trade range was queried in ${tradeSampleWindowCount} time-stratified windows, but the returned sample has no usable timestamps; full temporal coverage is not verified.`
-      : tradeWindowVerified
-        ? `The requested 30-day token-trade range was sampled across ${tradeSampleWindowCount} non-overlapping ${tradeSampleWindowDays}-day windows; observed timestamps span ${tradeSampleSpanSeconds} seconds and all windows are complete.`
-        : `The requested 30-day token-trade range was sampled across ${tradeSampleWindowsQueried} of ${tradeSampleWindowCount} non-overlapping ${tradeSampleWindowDays}-day windows with up to ${tradeSampleWindowPageLimit} pages per window; observed timestamps span ${tradeSampleSpanSeconds} seconds, ${tradeSampleWindowsWithMore} windows still have additional cursor pages, and ${tradeSampleWindowsUnqueried} windows were not sampled, so full temporal coverage is not verified.`
+    ? tradeWindowVerified
+      ? "The requested 30-day token-trade range was queried in all " + tradeSampleWindowCount + " non-overlapping " + tradeSampleWindowDays + "-day windows and pagination is complete. " + tradeRows.length + " trades were returned" + (tradeSampleSpanSeconds === null ? "; the returned sample has no usable timestamps." : "; observed trade timestamps span " + tradeSampleSpanSeconds + " seconds.")
+      : "The requested 30-day token-trade range was queried in " + tradeSampleWindowsQueried + " of " + tradeSampleWindowCount + " non-overlapping " + tradeSampleWindowDays + "-day windows with up to " + tradeSampleWindowPageLimit + " pages per window; " + tradeSampleWindowsWithMore + " windows still have additional cursor pages and " + tradeSampleWindowsUnqueried + " windows were not sampled, so query coverage is incomplete."
     : tradeSampleSpanSeconds === null
       ? "The legacy relative 30-day token-trade endpoint returned a bounded sample without usable timestamps; full 30-day coverage is not verified."
-      : `The legacy relative 30-day token-trade endpoint returned a bounded sample spanning ${tradeSampleSpanSeconds} seconds; full 30-day coverage is not verified.`;
+      : "The legacy relative 30-day token-trade endpoint returned a bounded sample spanning " + tradeSampleSpanSeconds + " seconds; full 30-day coverage is not verified.";
   const activity = {
     tradeCount: tradeRows.length,
     requestedWindowDays: 30,
