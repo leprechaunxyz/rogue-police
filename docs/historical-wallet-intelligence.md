@@ -78,7 +78,7 @@ Add an explainable, low-cost wallet-behaviour triage layer without making the pr
 
 ## Remaining work before this can be called comprehensive
 
-1. Receive and configure the RugPullRadar trial key as an authorized staging-only secret; preserve provider labels, daily refresh and retraction semantics. No deployment is authorized by key configuration.
+1. The free CoinBundleCap credential is configured as the staging-only `COINBUNDLECAP_API_KEY` Worker secret. The API Worker now declares the binding and health reports only whether it is configured; it never returns the value. The exact endpoint contract has been requested from the provider; no endpoint path or response schema is guessed.
 2. Complete a licence/provenance audit for community lists and import only records whose scope and label semantics are defensible.
 3. Expand token-to-wallet cohort coverage beyond the bounded 30-day CoinGecko sample and add cross-token multi-wallet cluster analysis. Current cohort signals apply only to the observed transaction-sender sample and do not establish beneficial ownership.
 4. Extend history beyond the current 30-day CoinGecko activity window using an appropriate public archive/indexing strategy. Full-chain indexing is intentionally not attempted in this release.
