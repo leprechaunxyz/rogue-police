@@ -36,17 +36,18 @@
 **Fallback:** If Helius retrieval is unavailable, omit this segment rather than showing a saved or fabricated graph.
 
 ### 2:35–2:50 — Save, export and close
-**Screen:** Reopen the saved case, show the Evidence Dossier, export the readable Markdown report and structured JSON, finish on RugDossier branding and the PR #8 Cloudflare branch Preview URL.
+**Screen:** Reopen the saved case, show the Evidence Dossier, export the readable Markdown report and structured JSON, finish on RugDossier branding and the fresh PR #8 Vercel Preview URL.
 **Voiceover:** “Save and reopen the investigation, review observed findings separately from interpretation, trace timestamps to their source observations, then export the readable report and integrity-checked case JSON. RugDossier: investigate the mint, follow the evidence.”
 
 ## Recording notes
 
 - The dated staging case in [the evidence dossier case study](evidence-dossier-example.md) is a separate historical reference; it is not preloaded into the isolated PR #8 Preview database. If you show it, label it as a saved historical snapshot retrieved at 2026-12-14 14:29:35 UTC, not a fresh scan or a case loaded in the Preview.
 
-- Record the PR #8 Cloudflare branch Preview for the new Evidence Dossier only after its live browser acceptance check: https://coinbundlecap-staging-integration-rogue-police-web-staging.leprechaunxyz.workers.dev
-- The canonical Cloudflare staging app https://rogue-police-web-staging.leprechaunxyz.workers.dev contains the merged PR #6 release, not the PR #8 Evidence Dossier UI. Do not present it as containing the newer export workflow.
+- Record the PR #8 application from a **newly built Vercel Preview** only after live browser acceptance confirms that it routes to the isolated API Preview and disposable `rogue-police-preview-db`. Use the branch-scoped Preview `ROGUE_POLICE_API_URL`; never use the older READY Vercel deployment, which predates that isolation setting. Vercel's Hobby daily deployment API cap previously blocked a fresh build, so do not claim acceptance or record the Dossier workflow until a fresh deployment exists and is verified.
+- Vercel project SSO protection is enabled. Capture the real application from an authorized signed-in browser; do not bypass SSO or use a stale access-bypass URL.
+- The canonical Cloudflare staging app https://rogue-police-web-staging.leprechaunxyz.workers.dev contains the merged PR #6 release, not the PR #8 Evidence Dossier UI. Do not present it as containing the newer export workflow. The Cloudflare PR branch Preview is not the primary acceptance/recording route after the Vercel pivot.
 - Use a genuinely fresh Solana mint and wallet. Never use fabricated addresses, prewritten verdicts or stale sample figures.
-- The branch Preview uses its branch-specific API Preview, whose Wrangler Preview configuration binds the isolated `rogue-police-preview-db` database—not canonical staging or production D1. On first load it POSTs `/api/v2/session` and creates a `browser_sessions` row in that disposable Preview database; an investigation/save creates the case record there. The Preview database has received additive schema setup for `api_rate_limits` and `browser_sessions`, and now contains one application-level session row created at 2026-12-14 22:20 UTC. The origin of that row is unknown; no investigation, observation or evidence rows exist. Canonical staging and production D1 remain untouched. Do not run extra scans solely to manufacture a positive signal.
+- The target Vercel Preview must use its branch-scoped API Preview origin, whose API Worker Preview configuration binds the isolated `rogue-police-preview-db` database—not canonical staging or production D1. On first load it POSTs `/api/v2/session` and creates a `browser_sessions` row in that disposable Preview database; an investigation/save creates the case record there. The Preview database has received additive schema setup for `api_rate_limits` and `browser_sessions`, and now contains one application-level session row created at 2026-12-14 22:20 UTC. The origin of that row is unknown; no investigation, observation or evidence rows exist. Canonical staging and production D1 remain untouched. Do not run extra scans solely to manufacture a positive signal.
 - Record at 1920×1080, 16:9. Keep the final video under three minutes.
 - Keep the real application visible; do not replace it with mock screens.
 - Show the actual values, source attribution and coverage returned by the live investigation.
