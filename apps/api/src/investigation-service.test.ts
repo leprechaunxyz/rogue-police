@@ -491,6 +491,7 @@ describe("investigateToken", () => {
     expect(result.marketHistory.points).toBe(12 * 183);
     expect(result.marketHistory.complete).toBe(false);
     expect(result.marketHistory.historyTruncated).toBe(true);
+    expect(result.marketHistory.priceChangeWindowDays).toBe(30);
     expect(client.getPoolOhlcv).not.toHaveBeenCalled();
   });
 
