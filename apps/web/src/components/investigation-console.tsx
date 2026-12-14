@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { deriveRecentOhlcvWindow, extractOhlcvCandles, isTradeWindowCoverageVerified } from "@rogue-police/forensics";
@@ -1199,7 +1200,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
     });
   }, [resumeMint, resumeCaseId, sessionReady, healthChecked, loading, runTokenInvestigation, v2Available, request, switchTab, loadSecondaryMarket, loadTokenHistory, loadHistory]);
 
-  async function loadWallet(addressInput: string) {
+  const loadWallet = useCallback(async (addressInput: string) => {
     switchTab("wallet");
     const address = addressInput.trim();
     setWalletAddress(address);
@@ -1240,7 +1241,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
     } finally {
       setWalletLoading(false);
     }
-  }
+  }, [switchTab, request, v2Available]);
 
   async function investigateWallet(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -1525,7 +1526,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         <div className="asset-card">
           <div className="asset-identity">
              {result.token.image_url && /^https:\/\//i.test(result.token.image_url)
-               ? <img className="asset-logo" src={result.token.image_url} alt={`${result.token.name} logo`} loading="lazy" referrerPolicy="no-referrer" />
+               ? <Image className="asset-logo" src={result.token.image_url} alt={`${result.token.name} logo`} width={52} height={52} unoptimized />
                : <div className="asset-logo asset-logo-fallback" aria-hidden="true">{result.token.symbol.slice(0, 2).toUpperCase()}</div>}
              <div><p className="micro-label">ASSET UNDER INVESTIGATION</p><h3>{result.token.name} <span>{result.token.symbol}</span></h3><p className="address">{result.token.address}</p></div>
            </div>
