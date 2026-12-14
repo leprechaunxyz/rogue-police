@@ -1107,7 +1107,9 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
     return () => { cancelled = true; };
   }, [walletResult]);
 
-  const visibleSolrpdsMatches = walletResult?.walletIntelligence.observedTokenAddresses.length ? solrpdsMatches : [];
+  const visibleSolrpdsMatches = solrpdsMatches.filter(({ mint }) =>
+    walletResult?.walletIntelligence.observedTokenAddresses.includes(mint) ?? false,
+  );
   const tradeEndpointUnavailable = result?.provider?.unavailableEndpoints.find((item) => item.endpoint.includes("/trades")) ?? null;
   const chartCandles = useMemo(() => {
     const candles = result?.marketHistory?.candles ?? [];
