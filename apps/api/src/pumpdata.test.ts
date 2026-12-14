@@ -1,0 +1,93 @@
+import { describe, expect, it, vi } from "vitest";
+import { fetchPumpFunDeployerHistory } from "./pumpdata";
+
+const ADDRESS = "11111111111111111111111111111111";
+
+describe("fetchPumpFunDeployerHistory", () => {
+  it("maps deployer history and labels provider outcomes descriptively", async () => {
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({
+      address: ADDRESS,
+      record: {
+        launches: 12,
+        graduations: 3,
+        graduation_rate: 0.25,
+        best_peak_usd: 250000,
+        launches_last_day: 1,
+        last_launch: "2026-12-13T10:00:00Z",
+      },
+      last_90_days: {
+        launches_measured: 5,
+        doubled: 1,
+        ten_x: 0,
+        held_2x: 0,
+        dead_next_day: 3,
+        dead_share: 0.6,
+        graduated_by_5m: 1,
+      },
+      recent_launches: [{
+        mint: "TokenMint11111111111111111111111111111111",
+        created: "2026-12-01T00:00:00Z",
+        market_cap_usd_at_5m: 5000,
+        buyers_first_10s: 8,
+        peak_mult_24h: 1.4,
+        close_mult_24h: 0.2,
+        dead_next_day: true,
+        graduated: false,
+      }],
+    }), {
+      status: 200,
+      headers: { "content-type": "application/json", "x-data-as-of": "2026-12-14T00:00:00Z" },
+    })) as unknown as typeof fetch;
+
+    const result = await fetchPumpFunDeployerHistory(ADDRESS, fetchImpl);
+
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(fetchImpl.mock.calls[0]?.[0]).toBe(`https://pumpdata.fun/free/deployer/${ADDRESS}`);
+    expect(result.status).toBe("available");
+    expect(result.dataAsOf).toBe("2026-12-14T00:00:00Z");
+    expect(result.record?.launches).toBe(12);
+    expect(result.record?.graduationRate).toBe(0.25);
+    expect(result.last90Days?.deadNextDay).toBe(3);
+    expect(result.last90Days?.deadShare).toBe(0.6);
+    expect(result.recentLaunches[0]?.deadNextDay).toBe(true);
+    expect(result.recentLaunches[0]?.graduated).toBe(false);
+  });
+
+  it("reports an empty Pump.fun deployer record without implying no wallet history", async () => {
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({
+      address: ADDRESS,
+      record: { launches: 0, graduations: 0, graduation_rate: null },
+      last_90_days: null,
+      recent_launches: [],
+    }), { status: 200 })) as unknown as typeof fetch;
+
+    const result = await fetchPumpFunDeployerHistory(ADDRESS, fetchImpl);
+
+    expect(result.status).toBe("no_launches");
+    expect(result.record?.launches).toBe(0);
+    expect(result.message).toContain("No Pump.fun launches");
+  });
+
+  it("never falls back to a paid endpoint when the free allowance is exhausted", async () => {
+    const fetchImpl = vi.fn(async () => new Response("{}", { status: 402 })) as unknown as typeof fetch;
+
+    const result = await fetchPumpFunDeployerHistory(ADDRESS, fetchImpl);
+
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(fetchImpl.mock.calls[0]?.[0]).toBe(`https://pumpdata.fun/free/deployer/${ADDRESS}`);
+    expect(result.status).toBe("rate_limited");
+    expect(result.message).toContain("No paid fallback");
+  });
+
+  it("reports temporary rate limits and provider failures without inventing a result", async () => {
+    const limitedFetch = vi.fn(async () => new Response("{}", { status: 429 })) as unknown as typeof fetch;
+    const failedFetch = vi.fn(async () => { throw new Error("network unavailable"); }) as unknown as typeof fetch;
+
+    const limited = await fetchPumpFunDeployerHistory(ADDRESS, limitedFetch);
+    const failed = await fetchPumpFunDeployerHistory(ADDRESS, failedFetch);
+
+    expect(limited.status).toBe("rate_limited");
+    expect(failed.status).toBe("unavailable");
+    expect(failed.record).toBeNull();
+  });
+});
