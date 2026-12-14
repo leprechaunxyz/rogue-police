@@ -1,58 +1,52 @@
 # TokenCasebook — Product walkthrough (2 minutes 50 seconds)
 
-**One-sentence takeaway:** TokenCasebook turns Solana token and wallet addresses into reproducible, evidence-led investigations—with historical context, behavioural review signals and explicit coverage limits.
+**One-sentence takeaway:** TokenCasebook turns a Solana token mint into a reproducible, evidence-led investigation, showing what the public data supports and where the gaps remain.
 
 ## Shot-by-shot
 
 ### 0:00–0:12 — Hook
 **Screen:** TokenCasebook title, then the live application.
-**Voiceover:** “Long-tail tokens can have thin histories and incomplete data. An investigator needs more than a red warning—or a reassuring ‘not enough data’. TokenCasebook shows what the evidence says, what it does not say, and where the gaps remain.”
+**Voiceover:** “Long-tail tokens often have thin histories and incomplete data. An investigator needs more than a red warning—or a reassuring ‘not enough data’. TokenCasebook shows what the evidence says, what it does not say, and where the gaps remain.”
 
 ### 0:12–0:30 — Start with a Solana mint
 **Screen:** Paste a fresh Solana mint address and select Investigate.
-**Voiceover:** “Start with a native Solana mint. TokenCasebook retrieves CoinGecko Onchain market and token observations server-side. No wallet connection, signature or transaction execution is required.”
+**Voiceover:** “Start with a native Solana mint. TokenCasebook retrieves CoinGecko market and token observations server-side. No wallet connection, signature or transaction execution is required.”
 
-### 0:30–0:58 — Market history and sparse-data handling
-**Screen:** Token overview, assessment and OHLCV chart. Switch 30D, 90D, 1Y and ALL.
-**Voiceover:** “The overview separates the current assessment from historical market context. The chart uses the candles actually returned. A severe observed drawdown can remain visible even when trade data is sparse or unavailable; missing trades are never silently treated as zero activity.”
+### 0:30–0:58 — Token and pool context
+**Screen:** Token overview, top-pool sample, assessment and pool OHLCV chart.
+**Voiceover:** “The overview separates the current assessment from market context. The chart uses the candles actually returned from the indexed pool. Public keyless mode is deliberately bounded; the interface does not pretend that a recent sample is a full 30-day history.”
 
-### 0:58–1:18 — Evidence, sources and coverage
-**Screen:** Expand findings, source coverage, holder and liquidity observations.
-**Voiceover:** “Each finding is tied to its source. CoinGecko market evidence stays distinct from secondary provider observations. Coverage, truncation and unavailable endpoints are visible, so a partial sample is not mistaken for the full chain.”
+### 0:58–1:25 — Evidence, sources and coverage
+**Screen:** Expand findings, source coverage, available pool and trade observations.
+**Voiceover:** “Each finding is tied to its source. CoinGecko observations remain distinct from secondary provider data. Coverage, truncation and unavailable endpoints are visible, so a partial sample is not mistaken for the full chain.”
 
-### 1:18–1:58 — Historical wallet intelligence
-**Screen:** Open a wallet investigation. Scroll to **Historical wallet intelligence**. Show registry/source matches, behavioural review signals and coverage rows.
-**Voiceover:** “The wallet view adds historical context from evidence TokenCasebook can reproduce: review signals for repeated rapid exits or sell-through behaviour across multiple tokens, the separately labelled dated sanctions snapshot when an address actually matches, and historical pool context where relevant. The registry is deliberately not populated with unverified wallet labels. These signals are leads for human review—not fraud verdicts or automatic blacklists. The panel shows the observed window, pagination, priced-trade, token-address and timestamp coverage. If the sample is insufficient, it says so rather than declaring the wallet clean.”
-**Recording note:** Use a wallet with a meaningful returned sample if one is available. Do not invent a match or signal. If the sample is insufficient, show the coverage explanation as an example of the product's restraint.
+### 1:25–1:55 — Evidence before verdict
+**Screen:** Show observed authority/market evidence, derived measurements, and unavailable holder/liquidity/trade-history rows.
+**Voiceover:** “The assessment separates observed facts from derived measurements and review leads. Public keyless access does not expose top holders, full trade windows, holder charts or liquidity events. Those sources are shown as unavailable, not replaced with invented values. If coverage is insufficient, the correct result is insufficient evidence—not a clean bill of health or a confirmed rug.”
 
-### 1:58–2:18 — Token-cohort context
-**Screen:** Return to token results and show the wallet-cohort intelligence panel and historical inactive-pool context, if populated.
-**Voiceover:** “At token level, multi-sender rapid trading and concentrated sell bursts can surface as review leads. Historical inactive-pool observations add context about the token's past pools. Neither proves coordination, intent or a rug pull.”
-**Recording note:** If the live sample does not meet the signal thresholds, show the explicit insufficient-history state. Do not stage a positive finding.
+### 1:55–2:20 — Save and reopen
+**Screen:** Save the investigation, return to history, reopen the saved case.
+**Voiceover:** “Save the case and reopen it later. The source observations, retrieval times, coverage and interpretation boundaries remain attached to the same investigation.”
 
-### 2:18–2:35 — Wallet relationships (conditional)
-**Screen:** Show the wallet graph and transfer list only if a fresh authenticated Helius request succeeds.
-**Voiceover:** “Where live transfer data is available, the graph connects observed counterparties to the underlying transfer evidence. A transfer edge does not prove common ownership or coordination.”
-**Fallback:** If Helius retrieval is unavailable, omit this segment rather than showing a saved or fabricated graph.
+### 2:20–2:42 — Evidence Dossier and exports
+**Screen:** Open the Evidence Dossier, show chronology and provenance, export Markdown and structured JSON.
+**Voiceover:** “The Evidence Dossier turns the investigation into a readable report, with source chronology and limitations. Export the Markdown report for review and the structured JSON for reproducibility.”
 
-### 2:35–2:50 — Save, export and close
-**Screen:** Reopen the saved case, show the Evidence Dossier, export the readable Markdown report and structured JSON, finish on TokenCasebook branding and the fresh PR #8 Vercel Preview URL.
-**Voiceover:** “Save and reopen the investigation, review observed findings separately from interpretation, trace timestamps to their source observations, then export the readable report and integrity-checked case JSON. TokenCasebook: investigate the mint, follow the evidence.”
+### 2:42–2:50 — Close
+**Screen:** TokenCasebook wordmark and app URL.
+**Voiceover:** “TokenCasebook. Investigate the token. Follow the evidence.”
 
 ## Recording notes
 
-- The dated staging case in [the evidence dossier case study](evidence-dossier-example.md) is a separate historical reference; it is not preloaded into the isolated PR #8 Preview database. If you show it, label it as a saved historical snapshot retrieved at 2026-12-14 14:29:35 UTC, not a fresh scan or a case loaded in the Preview.
-
-- The TokenCasebook rebrand is deployed on READY Vercel deployment `dpl_5ttfpics1QxvfnEjtUo1MqHm7biH` at `https://tokencasebook.vercel.app`; the landing HTML confirms the new wordmark. The old Rogue Police alias redirects to the new address. CI #1137 passed on latest PR #8 head `25f2fbf04467bb7d79ed0f7e7a078c01b3b70534`. The API health check confirms D1 reachability but reports `coinGeckoConfigured: false`, so a live token investigation cannot yet be recorded. SSO protection remains enabled and unauthenticated external access has not been independently confirmed. Do not claim end-to-end readiness until CoinGecko configuration, browser acceptance and export workflows pass.
-- Vercel project SSO protection is enabled. Capture the real application from an authorized signed-in browser; do not bypass SSO or use a stale access-bypass URL.
-- The canonical Cloudflare staging app https://rogue-police-web-staging.leprechaunxyz.workers.dev contains the merged PR #6 release, not the PR #8 Evidence Dossier UI. Do not present it as containing the newer export workflow. The Cloudflare PR branch Preview is not the primary acceptance/recording route after the Vercel pivot.
-- Use a genuinely fresh Solana mint and wallet. Never use fabricated addresses, prewritten verdicts or stale sample figures.
-- The TokenCasebook Vercel Preview uses its branch-scoped API Preview origin, whose API Worker Preview configuration binds the isolated `rogue-police-preview-db` database—not canonical staging or production D1. On first load it POSTs `/api/v2/session` and creates a `browser_sessions` row in that disposable Preview database; an investigation/save creates the case record there. The Preview database has received additive schema setup for `api_rate_limits` and `browser_sessions`, and now contains one application-level session row created at 2026-12-14 22:20 UTC. The origin of that row is unknown; no investigation, observation or evidence rows exist. Canonical staging and production D1 remain untouched. Do not run extra scans solely to manufacture a positive signal.
+- This is the keyless public-mode walkthrough. It does **not** demonstrate wallet investigations. Wallet balances, transfers, full wallet trade history and PnL require a CoinGecko Demo/Pro API key; do not click the disabled wallet workflow or imply it works in keyless mode.
+- Keyless mode uses the official CoinGecko/GeckoTerminal public endpoint set and is globally limited to one scan per minute. It provides token data, included top pools, a recent pool-trade sample and pool OHLCV. Top holders, full 30-day trade windows, holder charts, liquidity events and wallet endpoints remain unavailable. Keep those coverage gaps visible.
+- The dated staging case in [the evidence dossier case study](evidence-dossier-example.md) is a separate historical reference. It is not preloaded into the isolated PR #8 Preview database. If shown, label it as a saved historical snapshot retrieved at 2026-12-14 14:29:35 UTC, not a fresh scan.
+- The TokenCasebook Vercel Preview is READY at `https://tokencasebook.vercel.app`. Its authenticated landing HTML confirms the new wordmark. Vercel SSO protection remains enabled; unauthenticated judge access has not been independently confirmed.
+- The API Preview must be updated with the keyless-mode build and the Vercel frontend must be redeployed before recording. Verify that the health endpoint reports `coinGeckoMode: "keyless"`, `coinGeckoKeylessAvailable: true`, and that a real token investigation returns a saved case before filming.
+- The API Preview parent Worker is `rogue-police-api-staging`; the branch Preview is `coinbundlecap-staging-integration` under that Worker. It binds the isolated `rogue-police-preview-db`, not canonical staging or production D1.
 - Record at 1920×1080, 16:9. Keep the final video under three minutes.
-- Keep the real application visible; do not replace it with mock screens.
-- Show the actual values, source attribution and coverage returned by the live investigation.
-- Historical wallet intelligence may correctly show no match or insufficient history. Do not imply that absence of a match means the wallet is clean.
-- OFAC matches are a separate dated compliance signal; re-verification against the official current list is required before reliance.
-- Show the wallet graph only after a fresh authenticated Helius transfer request succeeds.
-- Do not show RugPullRadar / CoinBundleCap data. It is not integrated, its unused staging credential has been removed, and the product does not wait for a third-party API contract.
+- Keep the real application visible; do not replace it with mock screens or fabricated values.
+- Show actual source attribution, retrieved values and coverage returned by the live investigation.
+- Do not imply that missing holder, trade or wallet evidence means a token or wallet is safe.
+- Do not show RugPullRadar / CoinBundleCap data. It is not integrated and is not a runtime dependency.
 - Make the final video viewable to anyone with the link.
