@@ -332,7 +332,7 @@ type WalletInvestigation = {
     sanctionsSnapshotDate: string;
     sanctionsSourceUrl: string;
     sources: Array<{ id: string; name: string; url: string; status: string }>;
-    coverage: { activityWindowDays: number; activityPaginationComplete: boolean; pricedTradeCoverage: number; pricedCoverageAdequate?: boolean; observedTrades: number; observedTokens: number; fullChainHistory: boolean; registryCoverage: string };
+    coverage: { activityWindowDays: number; activityPaginationComplete: boolean; pricedTradeCoverage: number; pricedCoverageAdequate?: boolean; tokenAddressCoverage?: number; tokenAddressCoverageAdequate?: boolean; timestampCoverage?: number; timestampCoverageAdequate?: boolean; observedTrades: number; observedTokens: number; fullChainHistory: boolean; registryCoverage: string };
     interpretation: string;
   };
   assessment: { verdict: string; confidence: string; coverage: number };
@@ -1723,7 +1723,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
             </div>)}
           </div>) : <p className="muted">No configured pattern crossed its review threshold in this sample. This is not a clean-wallet determination.</p>}
           <div className="detail-row"><span>Observed tokens / trades</span><b>{walletResult.walletIntelligence.coverage.observedTokens} / {walletResult.walletIntelligence.coverage.observedTrades}</b></div>
-          <div className="detail-row"><span>Window / pagination / priced coverage</span><b>{walletResult.walletIntelligence.coverage.activityWindowDays} days · {walletResult.walletIntelligence.coverage.activityPaginationComplete ? "complete within provider response" : "partial or unknown"} · {Math.round(walletResult.walletIntelligence.coverage.pricedTradeCoverage * 100)}% priced</b></div>
+          <div className="detail-row"><span>Window / pagination / evidence coverage</span><b>{walletResult.walletIntelligence.coverage.activityWindowDays} days · {walletResult.walletIntelligence.coverage.activityPaginationComplete ? "complete within provider response" : "partial or unknown"} · priced {Math.round(walletResult.walletIntelligence.coverage.pricedTradeCoverage * 100)}% · token {Math.round((walletResult.walletIntelligence.coverage.tokenAddressCoverage ?? 0) * 100)}% · timestamp {Math.round((walletResult.walletIntelligence.coverage.timestampCoverage ?? 0) * 100)}%</b></div>
           <div className="limitations"><p className="micro-label">COVERAGE WARNING</p><p>{walletResult.walletIntelligence.interpretation} The current index is not a full-chain historical blacklist; the local registry contains only records that have been independently sourced and reviewed.</p></div>
         </article>
         {walletResult.annotations.length > 0 && <>
