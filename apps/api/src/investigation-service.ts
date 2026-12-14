@@ -57,6 +57,7 @@ export interface TokenInvestigationResult {
     address: string;
     name: string | null;
     symbol: string | null;
+    imageUrl: string | null;
     priceUsd: number | null;
     marketCapUsd: number | null;
     fdvUsd: number | null;
@@ -1765,6 +1766,7 @@ export async function investigateToken(
       metadata: {
         name: text(tokenAttrs.name),
         symbol: text(tokenAttrs.symbol),
+        imageUrl: text(infoAttrs.image_url),
       },
     },
     status,
@@ -1777,6 +1779,7 @@ export async function investigateToken(
         address: mint,
         name: text(tokenAttrs.name) ?? text(infoAttrs.name),
         symbol: text(tokenAttrs.symbol) ?? text(infoAttrs.symbol),
+        imageUrl: text(infoAttrs.image_url),
         priceUsd: numeric(tokenAttrs.price_usd),
         marketCapUsd: marketCap,
         fdvUsd: numeric(tokenAttrs.fdv_usd),
@@ -1842,6 +1845,7 @@ export async function investigateToken(
       address: mint,
       name: text(tokenAttrs.name) ?? text(infoAttrs.name),
       symbol: text(tokenAttrs.symbol) ?? text(infoAttrs.symbol),
+      imageUrl: text(infoAttrs.image_url),
       priceUsd: numeric(tokenAttrs.price_usd),
       marketCapUsd: marketCap,
       fdvUsd: numeric(tokenAttrs.fdv_usd),
