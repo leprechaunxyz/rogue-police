@@ -5,7 +5,7 @@ const WALLET = "11111111111111111111111111111111";
 
 describe("wallet historical intelligence", () => {
   it("flags repeated rapid exits as review leads, not a blacklist verdict", () => {
-    const trades = ["A","B","C"].flatMap((tokenAddress,index)=>[
+    const trades = ["A","B","C","D","E"].flatMap((tokenAddress,index)=>[
       {kind:"buy",tokenAddress,timestamp:1_700_000_000_000+index*100_000,volumeUsd:100},
       {kind:"sell",tokenAddress,timestamp:1_700_000_600_000+index*100_000,volumeUsd:110}
     ]);
