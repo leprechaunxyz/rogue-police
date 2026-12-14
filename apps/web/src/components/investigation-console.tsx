@@ -800,6 +800,8 @@ function v2WalletCaseDisplay(data: V2Case): WalletInvestigation {
       activityWindowEnd: String(provider.activityWindowEnd ?? ""),
       tradePages: asNumber(provider.tradePages) ?? 0,
       transferPages: asNumber(provider.transferPages) ?? 0,
+      tradeCursorCycleDetected: provider.tradeCursorCycleDetected === true,
+      transferCursorCycleDetected: provider.transferCursorCycleDetected === true,
       activityRecordsTruncated: provider.activityRecordsTruncated === true,
       balancePages: asNumber(provider.balancePages) ?? 0,
       balanceRecords: asNumber(provider.balanceRecords) ?? asNumber(wallet.balanceAssetCount) ?? 0,
