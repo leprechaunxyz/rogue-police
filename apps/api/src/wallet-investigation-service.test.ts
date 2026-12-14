@@ -244,10 +244,13 @@ describe("independent wallet investigations", () => {
   it("caps pagination and flags a remaining cursor as truncated", async () => {
     const { db } = fakeDatabase();
     const client = walletClient();
-    const tradePages = vi.fn(async () => ({
-      data: [{ id: "trade" }],
-      meta: { next_cursor: "more" },
-    }));
+    const tradePages = vi.fn(async (_address: string, options?: { cursor?: string }) => {
+      const page = options?.cursor ? Number(options.cursor.replace("cursor-", "")) : 1;
+      return {
+        data: [{ id: `trade-${page}` }],
+        meta: { next_cursor: `cursor-${page + 1}` },
+      };
+    });
     client.getWalletTrades = tradePages;
 
     const result = await investigateWallet(db, client, WALLET);
