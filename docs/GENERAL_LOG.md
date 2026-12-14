@@ -1,3 +1,10 @@
+### PR #8 CI #1088 passed — 2026-12-14
+
+- Exact PR head `756476bc9bca8a46dd6b4d536f668f67ac4f1606`; CI run `49405683448` (#1088) completed successfully.
+- Unit tests, typecheck, API Worker bundle, lint and frontend production build all passed. Staging publish/deploy and bundle-snapshot steps were skipped.
+- Isolated Preview D1 schema now includes `api_rate_limits` and `browser_sessions`; all test/session/investigation tables remain empty after read-only verification.
+- Cloudflare Browser Rendering retry window has not elapsed; browser acceptance remains pending. No canonical staging/production changes, merge or submission.
+
 ### Isolated Preview D1 schema readiness — 2026-12-14
 
 - Read-only Cloudflare D1 inspection confirmed the branch Preview database `rogue-police-preview-db` (`552ecff0-0fe1-4170-9185-dec4bbb135de`) is distinct from canonical staging DB `9b1aa79d-bc22-49a2-a4b9-9c5ac106356f`.
