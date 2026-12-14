@@ -37,7 +37,7 @@
 
 ### 2:35–2:50 — Save, export and close
 **Screen:** Reopen the saved case, show the Evidence Dossier, export the readable Markdown report and structured JSON, finish on RugDossier branding and the PR #8 Cloudflare branch Preview URL.
-**Voiceover:** “Save and reopen the investigation, then review observed findings separately from interpretation, then export the readable report and integrity-checked case JSON. RugDossier: investigate the mint, follow the evidence.”
+**Voiceover:** “Save and reopen the investigation, review observed findings separately from interpretation, trace timestamps to their source observations, then export the readable report and integrity-checked case JSON. RugDossier: investigate the mint, follow the evidence.”
 
 ## Recording notes
 
