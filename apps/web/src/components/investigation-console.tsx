@@ -1435,9 +1435,9 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
       </section>}
       {activeTab === "graph" && walletResult && <section className="results" aria-live="polite">
         <article className="panel evidence-panel">
-          <div className="panel-heading"><h3>{walletGraph?.source === "helius" ? "Wallet transfer graph" : "Saved case links"}</h3><span>{walletGraph?.source === "helius" ? `${walletGraph.transferCount} transfers · ${walletGraph.connectionCount} counterparties` : `${walletGraph?.connectionCount ?? 0} saved case connections`}</span></div>
+          <div className="panel-heading"><h3>{walletGraph?.source === "helius" ? "Transfer counterparties" : "Saved case links"}</h3><span>{walletGraph?.source === "helius" ? `${walletGraph.transferCount} transfers · ${walletGraph.connectionCount} counterparties` : `${walletGraph?.connectionCount ?? 0} saved case connections`}</span></div>
           {walletGraphLoading && <p className="muted">Retrieving wallet transfers and building the graph…</p>}
-          {walletGraphError && <p className="error-banner" role="alert">Wallet investigation completed, but the graph could not be loaded: {walletGraphError}</p>}
+          {walletGraphError && <p className="error-banner" role="alert">Wallet investigation completed, but linked addresses could not be loaded: {walletGraphError}</p>}
           {!walletGraphLoading && !walletGraph && !walletGraphError && <p className="muted">No graph data is available for this wallet yet.</p>}
           {walletGraph?.source === "helius" && <>
             <p className="muted">Source: Helius Wallet API · on-chain transfer observations · not included in CoinGecko risk scoring. {walletGraph.paginationComplete ? "The returned transfer history is complete for the provider cursor." : "The returned history is bounded; more transfers may exist."}</p>
@@ -1666,11 +1666,11 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           <button type="button" className="refresh-button" onClick={() => switchTab("token")}>BACK TO TOKEN REPORT</button>
         </article>
       </section>}
-      {activeTab === "graph" && !walletResult && !result && <section className="results"><article className="panel"><div className="panel-heading"><h3>Wallet graph</h3><span>No wallet loaded</span></div><p className="muted">Investigate a wallet first. The graph view will show saved relationships associated with that wallet.</p><button type="button" className="refresh-button" onClick={() => switchTab("wallet")}>GO TO WALLET INVESTIGATION</button></article></section>}
+      {activeTab === "graph" && !walletResult && !result && <section className="results"><article className="panel"><div className="panel-heading"><h3>Wallet links</h3><span>No wallet loaded</span></div><p className="muted">Investigate a wallet first. The graph view will show saved relationships associated with that wallet.</p><button type="button" className="refresh-button" onClick={() => switchTab("wallet")}>GO TO WALLET INVESTIGATION</button></article></section>}
       <nav className="bottom-tabs" aria-label="Main navigation">
         <button type="button" className={activeTab === "token" ? "active" : ""} onClick={() => switchTab("token")}>TOKEN</button>
         <button type="button" className={activeTab === "wallet" ? "active" : ""} onClick={() => setActiveTab("wallet")}>WALLET</button>
-        <button type="button" className={activeTab === "graph" ? "active" : ""} onClick={() => switchTab("graph")}>GRAPH</button>
+        <button type="button" className={activeTab === "graph" ? "active" : ""} onClick={() => switchTab("graph")}>LINKS</button>
         <button type="button" className={activeTab === "cases" ? "active" : ""} onClick={() => switchTab("cases")}>CASES</button>
       </nav>
       <footer className="footer">RUGDOSSIER <span>·</span> SOLANA ONLY <span>·</span> EVIDENCE BEFORE VERDICT</footer>
