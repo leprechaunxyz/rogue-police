@@ -1516,3 +1516,11 @@ The previous Preview notes above describe an earlier configuration and are super
 - Read-only Vercel metadata confirms the branch-scoped Preview `ROGUE_POLICE_API_URL` points to the isolated PR #8 API Preview and disposable D1. The deployment's server-rendered landing page returned HTTP 200 via the authenticated Vercel fetch path. This does not constitute interactive browser acceptance or unauthenticated external-browser verification.
 - The READY deployment predates final runtime follow-up `70f0a93ffbb458094b73e7b026d9082732934088`; the exact-head deployment remains blocked by the Hobby daily API cap. CI #1117 (`49415785674`) passed on PR head `0a7b50a97300f98ff82802a672eb0084f36c1978`.
 - Updated README and submission brief with the public alias and precise acceptance caveats. PR #8 remains draft/unmerged. No case data was written, no production/canonical-staging change was made, and no hackathon submission was performed.
+
+
+### Preview API health blocker — 15 December 2026 23:13 UTC
+
+- Read-only GET through the public Vercel alias `https://rogue-police.vercel.app/api/v2/health` returned HTTP 200 and `databaseReachable: true`, but `coinGeckoConfigured: false` and `heliusConfigured: false`. The app shell is served; live CoinGecko investigations cannot be considered ready.
+- Cloudflare Workers Previews do not inherit production secrets. The canonical `rogue-police-api-staging` script has the existing `COINGECKO_API_KEY` secret, while the branch Preview has a separate runtime configuration and no inherited key. Secret values are write-only and were not read or exposed.
+- The branch Preview is `coinbundlecap-staging-integration`. The safe unblock is to add the existing CoinGecko key as a secret to this Preview only (do not use Previews Base and do not modify canonical staging): from the repository root run `pnpm --filter @rogue-police/api exec wrangler preview secret put COINGECKO_API_KEY --name coinbundlecap-staging-integration`, then enter the existing key locally at the prompt. Never paste the key into chat, GitHub, docs or source control.
+- Until that Preview-only secret exists, no token/wallet investigation, case save/reopen, dossier export or demo recording is claimed as accepted. No D1 case rows were created; only read-only health was checked. PR #8 remains draft/unmerged and no submission was made.
