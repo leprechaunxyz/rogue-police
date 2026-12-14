@@ -259,6 +259,36 @@ describe("independent wallet investigations", () => {
     expect(result.assessment.verdict).toBe("INSUFFICIENT DATA");
   });
 
+  it("stops repeated activity cursors and deduplicates repeated rows", async () => {
+    const { db } = fakeDatabase();
+    const client = walletClient();
+    const tradePages = vi.fn(async () => ({
+      data: [{
+        id: "repeated-trade",
+        attributes: {
+          kind: "buy",
+          volume_in_usd: "25",
+          from_token_address: "USDC",
+          to_token_address: "TOKEN",
+          pool_address: "POOL-1",
+          block_timestamp: "2026-12-01T00:00:00Z",
+        },
+      }],
+      meta: { next_cursor: "cursor-loop" },
+    }));
+    client.getWalletTrades = tradePages;
+
+    const result = await investigateWallet(db, client, WALLET);
+
+    expect(tradePages).toHaveBeenCalledTimes(2);
+    expect(result.wallet.observedTradeCount).toBe(1);
+    expect(result.provider.tradePages).toBe(2);
+    expect(result.provider.tradeCursorCycleDetected).toBe(true);
+    expect(result.provider.paginationComplete).toBe(false);
+    expect(result.provider.activityRecordsTruncated).toBe(true);
+    expect(result.assessment.verdict).toBe("INSUFFICIENT DATA");
+  });
+
   it("paginates PnL token statistics without double-counting summary totals", async () => {
     const { db } = fakeDatabase();
     const client = walletClient();
