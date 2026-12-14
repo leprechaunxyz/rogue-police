@@ -1557,6 +1557,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
               <article className="metric-card"><p className="micro-label">24H PRICE CHANGE</p><strong>{secondaryMarket.priceChange24hPct == null ? "—" : `${secondaryMarket.priceChange24hPct > 0 ? "+" : ""}${secondaryMarket.priceChange24hPct.toFixed(2)}%`}</strong><p>Current pair snapshot only; not a verified historical candle series.</p></article>
             </div>
             <div className="detail-grid">
+              {result.token.price_usd != null && result.token.price_usd > 0 && secondaryMarket.priceUsd != null && <div className="detail-row"><span>Price variance vs CoinGecko</span><b>{(((secondaryMarket.priceUsd / result.token.price_usd) - 1) * 100) > 0 ? "+" : ""}{(((secondaryMarket.priceUsd / result.token.price_usd) - 1) * 100).toFixed(2)}%</b></div>}
               <div className="detail-row"><span>Secondary pair</span><b>{secondaryMarket.pairAddress ? shorten(secondaryMarket.pairAddress)  : "—"} · {secondaryMarket.pairUrl ? <a href={secondaryMarket.pairUrl} target="_blank" rel="noreferrer">View pair</a> : "No pair URL"}</b></div>
               <div className="detail-row"><span>Pool created</span><b>{secondaryMarket.poolCreatedAt ? new Date(secondaryMarket.poolCreatedAt).toLocaleString()  : "—"} · pool timestamp, not mint creation</b></div>
               <div className="detail-row"><span>Retrieved</span><b>{new Date(secondaryMarket.retrievedAt).toLocaleString()}</b></div>
