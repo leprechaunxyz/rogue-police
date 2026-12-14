@@ -1572,6 +1572,6 @@ The previous Preview notes above describe an earlier configuration and are super
 
 - CI #1137 (`49420608214`) passed on branch head `25f2fbf04467bb7d79ed0f7e7a078c01b3b70534`: unit tests, typecheck, API Worker bundle, lint and frontend production build all succeeded; staging publish/deploy and bundle-snapshot steps were skipped.
 - README, hackathon submission brief and demo script now identify #1137 as the latest verified docs-only checkpoint.
-- The rebranded Vercel Preview remains READY at `https://tokencasebook.vercel.app`; API health is HTTP 200 with D1 reachable, but the isolated API Preview still lacks `COINGECKO_API_KEY`. No keyless fallback was substituted because CoinGecko's keyless public API does not provide the full authenticated Onchain wallet workflow required by this product.
+- The rebranded Vercel Preview remains READY at `https://tokencasebook.vercel.app`; API health is HTTP 200 with D1 reachable, but the isolated API Preview still lacks `COINGECKO_API_KEY`. No keyless fallback was substituted: current public documentation does not establish that unauthenticated access covers the full Onchain DEX and wallet endpoint set used by this product, so it is not a safe replacement for the configured CoinGecko API credential.
 - SSO protection remains enabled and unauthenticated judge access is not confirmed. Browser acceptance and the real demo recording remain outstanding. PR #8 remains draft/unmerged; no submission or production/canonical-staging change occurred.
 
