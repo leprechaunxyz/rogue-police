@@ -863,6 +863,8 @@ function formatUnixSeconds(value: string) {
 
 export default function InvestigationConsole({ initialMint = "" }: { initialMint?: string }) {
   const [mint, setMint] = useState(initialMint);
+  const [resumeMint, setResumeMint] = useState<string | null>(null);
+  const resumeStarted = useRef(false);
   const [chartRange, setChartRange] = useState<"30D" | "90D" | "1Y" | "ALL">("30D");
   const [activeTab, setActiveTab] = useState<"token" | "wallet" | "graph" | "cases">("token");
   const [loading, setLoading] = useState(false);
@@ -920,6 +922,17 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
     return candles.filter((candle) => candle.timestamp >= cutoff);
   }, [result, chartRange]);
   const chartDirection = chartCandles.length > 1 && chartCandles[chartCandles.length - 1].close >= chartCandles[0].close ? "up" : "down";
+  const tokenRelatedWallets = useMemo(() => {
+    const addresses = new Map<string, string[]>();
+    for (const item of result?.evidence ?? []) {
+      const address = item.relatedEntityAddress;
+      if (!address || !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(address)) continue;
+      const labels = addresses.get(address) ?? [];
+      labels.push(item.label);
+      addresses.set(address, labels);
+    }
+    return Array.from(addresses, ([address, labels]) => ({ address, labels }));
+  }, [result]);
   const chartPath = useMemo(() => {
     if (chartCandles.length < 2) return "";
     const values = chartCandles.map((candle) => candle.close);
@@ -1030,17 +1043,23 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
     }
   }
 
-  async function investigate(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  const runTokenInvestigation = useCallback(async (addressInput: string) => {
+    const address = addressInput.trim();
     switchTab("token");
+    setMint(address);
     setError("");
     setResult(null);
     setWalletResult(null);
     setWalletGraph(null);
     setTokenHistory(null);
-    if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint.trim())) {
+    if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(address)) {
       setError("Enter a valid Solana mint address (32–44 base58 characters).");
       return;
+    }
+    try {
+      window.localStorage.setItem("rogue-police.pending-token-investigation", JSON.stringify({ mint: address, startedAt: Date.now() }));
+    } catch {
+      // Investigation can still proceed when browser storage is unavailable.
     }
     setLoadingStage(0);
     setLoading(true);
@@ -1050,14 +1069,14 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         v2Available ? "/api/v2/investigations/token" : "/api/scan",
         {
           method: "POST",
-          body: JSON.stringify(v2Available ? { mint: mint.trim() } : { token_address: mint.trim() }),
+          body: JSON.stringify(v2Available ? { mint: address } : { token_address: address }),
         },
       );
       setLoadingStage(2);
       const tokenResult = data.result as V2TokenResult;
       setResult(v2Available ? v2Display(tokenResult) : data.result);
       if (v2Available) {
-        void loadSecondaryMarket(mint.trim());
+        void loadSecondaryMarket(address);
         if (tokenResult.investigationId) {
           setLoadingStage(3);
           try {
@@ -1070,14 +1089,48 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
             // Keep the immediate investigation summary if saved-case details cannot be reopened.
           }
         }
-        setLoadingStage(4);
-        await loadTokenHistory(mint.trim());
+        setLoadingStage(3);
+        await loadTokenHistory(address);
       }
       await loadHistory();
+      setLoadingStage(4);
+      try {
+        const pending = JSON.parse(window.localStorage.getItem("rogue-police.pending-token-investigation") ?? "null") as { mint?: string } | null;
+        if (pending?.mint === address) window.localStorage.removeItem("rogue-police.pending-token-investigation");
+      } catch {
+        // Ignore unavailable or malformed browser storage.
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Investigation failed.");
     } finally { setLoading(false); setLoadingStage(0); }
+  }, [switchTab, request, v2Available, loadHistory]);
+
+  async function investigate(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    await runTokenInvestigation(mint);
   }
+
+  useEffect(() => {
+    try {
+      const pending = JSON.parse(window.localStorage.getItem("rogue-police.pending-token-investigation") ?? "null") as { mint?: string; startedAt?: number } | null;
+      if (pending?.mint && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(pending.mint) &&
+          typeof pending.startedAt === "number" && Date.now() - pending.startedAt < 30 * 60 * 1000) {
+        setMint(pending.mint);
+        setResumeMint(pending.mint);
+      } else if (pending) {
+        window.localStorage.removeItem("rogue-police.pending-token-investigation");
+      }
+    } catch {
+      // Storage can be disabled in privacy or low-data browser modes.
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!resumeMint || !sessionReady || !healthChecked || loading || resumeStarted.current) return;
+    resumeStarted.current = true;
+    setResumeMint(null);
+    void runTokenInvestigation(resumeMint);
+  }, [resumeMint, sessionReady, healthChecked, loading, runTokenInvestigation]);
 
   async function loadWallet(addressInput: string) {
     switchTab("wallet");
@@ -1267,8 +1320,9 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         <div className="loading-orbit"><span /></div>
         <p className="eyebrow">LIVE INVESTIGATION</p><h2>Building your dossier</h2>
         <p className="loading-subtitle">Collecting and checking available evidence for this mint.</p>
+        {resumeStarted.current && <p className="loading-subtitle">Resuming the saved mint investigation after browser interruption.</p>}
         <ol className="loading-steps">
-          {["Validate mint and connect to data sources","Collect market, liquidity, holder and trade observations","Assess evidence, coverage and risk signals","Save the case and assemble the report"].map((label, index) => <li key={label} className={loadingStage > index ? "complete" : loadingStage === index ? "current" : ""}><span className="step-mark">{loadingStage > index ? "✓" : String(index + 1).padStart(2, "0")}</span><span>{label}</span></li>)}
+          {["Validate mint and establish the secure data session","Collect market, liquidity, holder and trade observations","Assess evidence, source coverage and risk signals","Retrieve the saved case and assemble the report"].map((label, index) => <li key={label} aria-current={loadingStage === index ? "step" : undefined} className={loadingStage > index ? "complete" : loadingStage === index ? "current" : "pending"}><span className="step-mark">{loadingStage > index ? "✓" : String(index + 1).padStart(2, "0")}</span><span>{label}</span></li>)}
         </ol>
       </section>}
 
@@ -1406,6 +1460,15 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         </article>
       </section>}
 
+      {activeTab === "token" && result && <div className="result-search-sticky">
+        <form className="search-panel compact-search-panel" onSubmit={investigate}>
+          <label htmlFor="mint">NEW TOKEN INVESTIGATION</label>
+          <div className="search-row">
+            <input id="mint" autoComplete="off" spellCheck={false} value={mint} onChange={(event) => setMint(event.target.value)} placeholder="Paste another Solana mint address…" />
+            <button type="submit" disabled={loading || !sessionReady || !healthChecked || (v2Available && !coinGeckoReady)}>{loading ? "INVESTIGATING…" : "INVESTIGATE"}</button>
+          </div>
+        </form>
+      </div>}
       {activeTab === "token" && result && <section className="results" aria-live="polite">
         <div className="section-heading"><div><p className="eyebrow">CASE FILE / {new Date(result.scanned_at).toLocaleString()}</p><h2>Investigation results</h2></div><div className="header-actions"><span className="coverage-tag">{result.confidence} confidence{result.provider_coverage == null ? "" : ` · ${Math.round(result.provider_coverage * 100)}% provider coverage`}</span>{result.investigationId && <button type="button" className="refresh-button" disabled={exportingCaseId === result.investigationId} onClick={() => void exportCase(result.investigationId!)}>{exportingCaseId === result.investigationId ? "EXPORTING…" : "EXPORT EVIDENCE JSON"}</button>}</div></div>
         {exportError && <p className="error-banner">{exportError}</p>}
@@ -1420,7 +1483,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         </div>
         <div className="metric-grid two report-support-metrics">
           <article className="metric-card"><p className="micro-label">COMPOSITE RISK</p><strong>{result.composite_risk_score == null ? "Not scored" : result.composite_risk_score + "/100"}</strong><div className="meter"><span style={{ width: (result.composite_risk_score ?? 0) + "%" }} /></div><p>{result.composite_risk_score == null ? "Insufficient eligible evidence for a reliable score." : "Composite score from eligible evidence; review coverage and caveats below."}</p></article>
-          <article className="metric-card"><p className="micro-label">{result.api_version === "v2" ? "RELATED WALLET LINKS" : "WALLETS EXAMINED"}</p><strong>{result.wallets_examined}</strong><p>{result.api_version === "v2" ? "Observed top-holder relationships; not independent wallet verdicts." : `${result.collapse_candidates} target-token drawdown candidates`}</p></article>
+          <article className="metric-card related-wallet-metric"><p className="micro-label">{result.api_version === "v2" ? "RELATED WALLET LINKS" : "WALLETS EXAMINED"}</p><strong>{result.wallets_examined}</strong><p>{result.api_version === "v2" ? "Observed linked wallet entities; not independent wallet verdicts." : `${result.collapse_candidates} target-token drawdown candidates`}</p>{result.api_version === "v2" && <button type="button" className="inline-action" onClick={() => switchTab("graph")}>VIEW RELATED WALLETS <span aria-hidden="true">→</span></button>}</article>
         </div>
         {result.marketHistory?.candles && result.marketHistory.candles.length > 1 && <article className="panel market-chart-panel">
           <div className="panel-heading"><h3>Price history</h3><span className={chartDirection === "up" ? "chart-change up" : "chart-change down"}>{chartCandles.length > 1 ? `${chartDirection === "up" ? "+" : ""}${(((chartCandles[chartCandles.length - 1].close / chartCandles[0].close) - 1) * 100).toFixed(2)}%` : "—"} · {chartCandles.length} points</span></div>
@@ -1578,7 +1641,39 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         <div className="section-heading"><div><p className="eyebrow">PERSISTENT CASE MEMORY</p><h2>Recent investigations</h2></div><button className="refresh-button" onClick={() => void loadHistory()} type="button">REFRESH</button></div>
         <div className="history-panel">{historyLoading ? <p className="muted">Loading investigation history…</p> : history.length ? history.map((item) => <button type="button" className="history-item" key={item.id} onClick={() => void openHistory(item.id)}><span><b>{item.token_name || item.token_symbol || "Unknown token"}</b><code>{shorten(item.token_address)}</code></span><span className="history-right"><b>{item.verdict}</b><small>{new Date(item.created_at).toLocaleString()}</small></span></button>) : <p className="muted">No saved investigations in this browser session yet.</p>}</div>
       </section>}
-      {activeTab === "graph" && !walletResult && <section className="results"><article className="panel"><div className="panel-heading"><h3>Wallet graph</h3><span>{result ? "Token case active" : "No wallet loaded"}</span></div><p className="muted">{result ? `This token case reports ${result.wallets_examined} related wallet links as an aggregate only. The current token API does not return address-level counterparties, so there are no token graph edges to draw here yet. Run a wallet investigation to populate the transfer graph.` : "Investigate a wallet first. The graph view will show saved relationships associated with that wallet."}</p><button type="button" className="refresh-button" onClick={() => switchTab("wallet")}>GO TO WALLET INVESTIGATION</button></article></section>}
+      {activeTab === "graph" && !walletResult && result && <section className="results" aria-live="polite">
+        <article className="panel evidence-panel token-related-graph">
+          <div className="panel-heading"><h3>Token-related wallets</h3><span>{tokenRelatedWallets.length} address-level links available</span></div>
+          <p className="muted">Evidence-linked addresses returned in this token case. These are observed entity links, not proof of common ownership or transfer paths.</p>
+          {tokenRelatedWallets.length > 0 ? <>
+            <div className="wallet-graph-visual token-wallet-visual">
+              <svg viewBox="0 0 720 360" role="img" aria-label="Token connected to addresses identified in investigation evidence">
+                <circle cx="360" cy="150" r="58" fill="#e8f1fa" stroke="#2563a6" strokeWidth="2" />
+                <text x="360" y="146" textAnchor="middle" fill="#183b5b" fontSize="13" fontWeight="700">TOKEN</text>
+                <text x="360" y="165" textAnchor="middle" fill="#526173" fontSize="9">{shorten(result.token.address)}</text>
+                {tokenRelatedWallets.slice(0, 12).map((wallet, index, visible) => {
+                  const angle = -Math.PI / 2 + (Math.PI * 2 * index) / Math.max(visible.length, 1);
+                  const x = 360 + Math.cos(angle) * 255;
+                  const y = 150 + Math.sin(angle) * 115;
+                  return <g key={wallet.address}>
+                    <line x1="360" y1="150" x2={x} y2={y} stroke="#91a8bd" strokeWidth="1.5" />
+                    <circle cx={x} cy={y} r="24" fill="#edf7f0" stroke="#15803d" strokeWidth="1.5" />
+                    <text x={x} y={y + 3} textAnchor="middle" fill="#1c5131" fontSize="8">{index + 1}</text>
+                    <text x={x} y={y + 39} textAnchor="middle" fill="#34495e" fontSize="9">{shorten(wallet.address)}</text>
+                  </g>;
+                })}
+              </svg>
+            </div>
+            {tokenRelatedWallets.map((wallet) => <div className="detail-row" key={wallet.address}>
+              <span><code>{wallet.address}</code><small>{wallet.labels.slice(0, 2).join(" · ")}</small></span>
+              <b>Evidence-linked</b>
+            </div>)}
+            {tokenRelatedWallets.length > 12 && <p className="muted">The diagram shows the first 12 of {tokenRelatedWallets.length} addresses; the full evidence-linked list is shown above.</p>}
+          </> : <p className="muted">The assessment reports {result.wallets_examined} related-wallet links in aggregate, but this saved response contains no individual wallet addresses. The aggregate is not enough to draw address-level edges. A provider/API enhancement is required to retrieve the full related-wallet set.</p>}
+          <button type="button" className="refresh-button" onClick={() => switchTab("token")}>BACK TO TOKEN REPORT</button>
+        </article>
+      </section>}
+      {activeTab === "graph" && !walletResult && !result && <section className="results"><article className="panel"><div className="panel-heading"><h3>Wallet graph</h3><span>No wallet loaded</span></div><p className="muted">Investigate a wallet first. The graph view will show saved relationships associated with that wallet.</p><button type="button" className="refresh-button" onClick={() => switchTab("wallet")}>GO TO WALLET INVESTIGATION</button></article></section>}
       <nav className="bottom-tabs" aria-label="Main navigation">
         <button type="button" className={activeTab === "token" ? "active" : ""} onClick={() => switchTab("token")}>TOKEN</button>
         <button type="button" className={activeTab === "wallet" ? "active" : ""} onClick={() => setActiveTab("wallet")}>WALLET</button>
