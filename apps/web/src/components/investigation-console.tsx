@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { deriveRecentOhlcvWindow, extractOhlcvCandles, isTradeWindowCoverageVerified } from "@rogue-police/forensics";
+import { deriveSparseTradeAnnotation } from "../lib/trade-window-annotation";
 import type { FormEvent } from "react";
 
 type WalletFinding = {
@@ -1146,10 +1147,16 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
     setExportingCaseId(investigationId);
     try {
       const response = await request("/api/v2/investigations/" + encodeURIComponent(investigationId));
+      const caseFile = response.result as V2Case;
+      const sparseTradeAnnotation = deriveSparseTradeAnnotation(caseFile);
+      const exportEvidence = Array.isArray(caseFile.evidence) ? caseFile.evidence : [];
+      const exportCase = sparseTradeAnnotation
+        ? { ...caseFile, evidence: [...exportEvidence, sparseTradeAnnotation] }
+        : caseFile;
       const payload = {
         schema: "rogue-police.case-export.v1",
         exportedAt: new Date().toISOString(),
-        case: response.result as V2Case,
+        case: exportCase,
       };
       const canonical = JSON.stringify(payload);
       const digest = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(canonical));
