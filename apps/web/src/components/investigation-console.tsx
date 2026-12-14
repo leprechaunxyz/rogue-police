@@ -1909,6 +1909,28 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
             <p className="muted">{tradeEndpointUnavailable ? `CoinGecko trade request unavailable (HTTP ${tradeEndpointUnavailable.status}); trade activity, sender concentration and pagination cannot be assessed. Zero retrieved records do not mean zero market activity.` : <>Trade aggregates are descriptive. They do not establish price impact, manipulation, wash trading, intent or common ownership. Cursor coverage: {result.activity.paginationComplete ? "pagination exhausted for the returned response" : result.activity.recordsTruncated ? "bounded page limit reached; more trades remain" : "partial or not returned"}. The {result.activity.requestedWindowDays}-day sample uses {result.provider?.tradeSamplingMode === "time_stratified_range" ? `${result.provider?.tradeSampleWindowCount ?? 0} time-stratified windows` : "legacy cursor pagination"}; {result.provider?.tradeSamplingMode === "time_stratified_range" ? "CoinGecko exact-range access is available" : "exact-range access is not available and the legacy fallback is in use"}; {result.provider?.tradeWindowVerified ? "all ten query windows completed; observed trade count remains descriptive." : "query coverage is incomplete because some requested windows or pages remain unverified."}</>}</p>
           </>
         )}
+        {result.api_version === "v2" && result.walletCohortIntelligence && (
+          <article className="panel evidence-panel">
+            <div className="panel-heading"><h3>Trader cohort behaviour</h3><span>{result.walletCohortIntelligence.status.replaceAll("_", " ")}</span></div>
+            <div className="detail-row"><span>Observed token-trade sample</span><b>{result.walletCohortIntelligence.coverage.observedTrades} trades · {result.walletCohortIntelligence.coverage.observedSenders} transaction senders</b></div>
+            <div className="detail-row"><span>Sender coverage</span><b>{Math.round(result.walletCohortIntelligence.coverage.senderCoverage * 100)}% · {result.walletCohortIntelligence.coverage.paginationComplete ? "pagination complete for returned window" : "partial or unverified pagination"}</b></div>
+            {result.walletCohortIntelligence.signals.length > 0 ? result.walletCohortIntelligence.signals.map((signal) => (
+              <div className="metric-card" key={signal.id}>
+                <p className="micro-label">REVIEW SIGNAL · NOT A VERDICT</p>
+                <strong>{signal.label}</strong>
+                <p>{signal.summary}</p>
+                <p className="muted">Rule: {signal.threshold}</p>
+                {signal.evidence.map((item) => (
+                  <div className="detail-row" key={signal.id + item.sender}>
+                    <span><a href={`https://solscan.io/account/${item.sender}`} target="_blank" rel="noreferrer">{shorten(item.sender)}</a></span>
+                    <b>{item.buys} buys / {item.sells} sells · {item.firstBuyToSellMinutes == null ? "buy-to-sell interval unavailable" : `${item.firstBuyToSellMinutes} min first observed interval`}</b>
+                  </div>
+                ))}
+              </div>
+            )) : <p className="muted">{result.walletCohortIntelligence.status === "no_pattern_detected_in_sample" ? "No configured cohort pattern was detected in this complete returned sample. This is not evidence that the token or its traders are safe." : "Insufficient sender or trade history to evaluate the configured cohort patterns."}</p>}
+            <p className="muted">{result.walletCohortIntelligence.interpretation}</p>
+          </article>
+        )}
         {result.api_version === "v2" ? (
           <div className="metric-grid two">
             <article className="metric-card"><p className="micro-label">EVIDENCE COVERAGE</p><strong>{Math.round((result.evidence_coverage ?? 0) * 100)}%</strong><p>Coverage of eligible, independent evidence groups.</p></article>
