@@ -5,7 +5,7 @@
  * This is a token/pool research index, NOT a wallet blacklist or confirmed-rug feed.
  * Run: node scripts/build-solrpds-token-index.mjs [--output path] [--years 2021,2022,2023,2024]
  */
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 
 const SOURCE_COMMIT = "43416d75d2c82d09c6c6e9221ba730f5c8440211";
