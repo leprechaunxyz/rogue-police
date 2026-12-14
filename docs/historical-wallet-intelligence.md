@@ -4,6 +4,10 @@
 
 Add an explainable, low-cost wallet-behaviour triage layer without making the product dependent on a third-party blacklist API or a new always-on indexer.
 
+## Current provider-mode constraint
+
+The full wallet workflow uses CoinGecko Onchain wallet balances, trades, transfers and PnL endpoints, which are not part of the public keyless endpoint set. A CoinGecko Demo/Pro API key is required to run wallet investigations. Without a key, the UI disables wallet collection rather than returning a misleading empty wallet profile. The public keyless mode is limited to token/pool market observations and does not claim wallet-history coverage.
+
 ## Implemented in this branch
 
 - A versioned static registry at `apps/api/src/data/wallet-risk-registry.json`. It records source metadata, access constraints, attribution/display rules, and a strict evidence schema. It intentionally contains **zero pre-labelled wallet addresses** until a source record can be imported with provenance and terms review.
