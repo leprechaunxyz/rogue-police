@@ -147,6 +147,7 @@ export function deriveWalletIntelligence(
     registryMatches,
     registryRecordCount:registryMatches.length,
     sanctionsMatches,
+    sanctionsEvaluated:true,
     sanctionsSnapshotDate:sanctions.source.snapshotDate,
     sanctionsSourceUrl:sanctions.source.upstream,
     localRegistryUpdatedAt:registry.updatedAt,
