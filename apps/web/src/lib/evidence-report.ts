@@ -167,6 +167,8 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
   const pumpFunDeployerRecord = asRecord(pumpFunDeployer.record);
   const pumpFunFundingWalk = asRecord(pumpFunHistory.fundingWalk);
   const secondaryMarket = asRecord(supplementalOverride.secondaryMarket);
+  const hasSecondaryMarketSnapshot = ["retrievedAt", "dexId", "pairAddress", "priceUsd", "liquidityUsd", "volume24hUsd", "buys24h", "sells24h", "priceChange24hPct"]
+    .some((key) => secondaryMarket[key] !== undefined && secondaryMarket[key] !== null);
   const tokenOverride = asRecord(supplementalOverride.token);
   const tokenSupplement = {
     activity: tokenOverride.activity ?? supplementalOverride.activity ?? report.activity,
@@ -289,7 +291,7 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
     supplementalRows.push("");
   }
 
-  if (Object.keys(secondaryMarket).length) {
+  if (hasSecondaryMarketSnapshot) {
     supplementalRows.push("### Secondary DEX Screener market snapshot (not risk-scored)");
     supplementalRows.push("- Retrieved: " + text(secondaryMarket.retrievedAt) + "; DEX: " + text(secondaryMarket.dexId) + "; pair: " + text(secondaryMarket.pairAddress));
     supplementalRows.push("- Price / liquidity / 24h volume: $" + text(secondaryMarket.priceUsd) + " / $" + text(secondaryMarket.liquidityUsd) + " / $" + text(secondaryMarket.volume24hUsd));
