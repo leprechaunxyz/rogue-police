@@ -44,7 +44,7 @@ The public staging workflow has successfully investigated and persisted the supp
 
 ## Vercel Preview acceptance — 14 December 2026
 
-The current interactive branch Preview is [RugDossier on Vercel](https://rogue-police-583c08o21-leprechaunxyz-3113.vercel.app) (deployment `dpl_8rm7Tysy63fJN46fCtKbRaQaggMM`, source commit `f0518a746ddb4a52b0bdcd745161223f9dc08089`, READY). Vercel deployment protection is enabled; the submission/review link must include the temporary share token supplied separately.
+The current interactive branch Preview is [RugDossier on Vercel](https://rogue-police-ljiul2zs2-leprechaunxyz-3113.vercel.app) (deployment `dpl_8rm7Tysy63fJN46fCtKbRaQaggMM`, source commit `f0518a746ddb4a52b0bdcd745161223f9dc08089`, READY). Vercel deployment protection is enabled; the submission/review link must include the temporary share token supplied separately.
 
 Authenticated browser acceptance on this Preview confirmed:
 
@@ -60,9 +60,19 @@ Authenticated browser acceptance on this Preview confirmed:
 
 The Preview frontend proxies to the existing canonical Cloudflare staging API. The PR API source itself has not been deployed to canonical staging; no production deployment or promotion was performed. The current protected share link expires on 15 December 2026 at 1:35:37 AM (Vercel display time); regenerate it for a later review window.
 
+## Latest Preview access — 14 December 2026
+
+The current app-code Preview is [RugDossier on Vercel](https://rogue-police-ljiul2zs2-leprechaunxyz-3113.vercel.app) (deployment `dpl_CEADo9wBdoNFszuGAHa4Y9XdA3SR`, exact PR #5 head `512ecb2ed97b669a6a56479118482c00e1c43b54`, READY). Vercel SSO protection remains enabled. The separately shared temporary access-bypass URL is required for a browser that is not signed into the Vercel team; do not remove its query parameters. The bypass credential is temporary and is not committed to this repository.
+
+- A clean-browser Playwright check confirmed the access URL bypasses the SSO login and loads the RugDossier app. The mint input and enabled INVESTIGATE control rendered with no failed requests or uncaught JavaScript errors.
+- Mobile viewport 390×844 had no horizontal overflow. `/api/v2/health` and `/api/staging-health` both returned HTTP 200 with staging D1 reachable and CoinGecko configured.
+- GitHub Actions CI run [#770](https://github.com/leprechaunxyz/rogue-police/actions/runs/49228567796) passed on the exact app-code head.
+- This latest smoke check did not submit a session or investigation request and created no additional D1 records. Earlier authenticated token, wallet, chart, case-reopen and export acceptance is recorded above for the preceding app build.
+- The Preview UI continues to proxy provider calls to canonical Cloudflare staging, which remains on the pre-PR API. The sparse-trade compatibility path is present in the Preview UI and evidence export; the API-side helper is committed and CI-tested but has not been deployed to canonical staging.
+
 ## Run it
 
-Open the [current interactive Preview](https://rogue-police-583c08o21-leprechaunxyz-3113.vercel.app) using the separately supplied temporary share link, paste any Solana mint address and click **Investigate**, inspect the evidence and limitations, then reopen the saved case and export the evidence JSON. See [README setup instructions](../README.md) for local development.
+Open the [current interactive Preview](https://rogue-police-ljiul2zs2-leprechaunxyz-3113.vercel.app) using the separately supplied temporary access-bypass link, paste any Solana mint address and click **Investigate**, inspect the evidence and limitations, then reopen the saved case and export the evidence JSON. See [README setup instructions](../README.md) for local development.
 
 ## Submission checklist
 
