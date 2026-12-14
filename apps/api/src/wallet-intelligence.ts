@@ -23,7 +23,7 @@ export type WalletPatternSignal = {
   label: string;
   severity: "informational" | "review";
   summary: string;
-  evidence: Array<{ tokenAddress: string; buys: number; sells: number; firstBuyAt: string | null; firstSellAt: string | null; firstBuyToSellMinutes: number | null; buyVolumeUsd: number | null; sellVolumeUsd: number | null }>;
+  evidence: Array<{ tokenAddress: string; buys: number; sells: number; firstBuyAt: string | null; firstSellAt: string | null; firstBuyToSellMinutes: number | null; buyVolumeUsd: number | null; sellVolumeUsd: number | null; pricedTradeCoverage: number }>;
   threshold: string;
 };
 
@@ -65,6 +65,7 @@ export function deriveWalletIntelligence(
     const sellTimes = sells.map((row) => row.timestamp).filter((value): value is number => value !== null).sort((a,b)=>a-b);
     const firstBuyAt = buyTimes[0] ?? null;
     const firstSellAfterBuy = sellTimes.find((value) => firstBuyAt !== null && value >= firstBuyAt) ?? null; // First observed interval, not lot-level holding time.
+    const pricedTradeCoverage = rows.length ? round(rows.filter((row) => row.volumeUsd !== null).length / rows.length) : 0;
     const buyValues = buys.map((row) => row.volumeUsd).filter((value): value is number => value !== null);
     const sellValues = sells.map((row) => row.volumeUsd).filter((value): value is number => value !== null);
     const buyVolumeUsd = buyValues.length ? round(buyValues.reduce((sum,value)=>sum+value,0)) : null;
@@ -72,7 +73,7 @@ export function deriveWalletIntelligence(
     const firstBuyToSellMinutes = firstBuyAt !== null && firstSellAfterBuy !== null
       ? round((firstSellAfterBuy-firstBuyAt)/60_000)
       : null;
-    return { tokenAddress, buys:buys.length, sells:sells.length, firstBuyAt:iso(firstBuyAt), firstSellAt:iso(firstSellAfterBuy), firstBuyToSellMinutes, buyVolumeUsd, sellVolumeUsd };
+    return { tokenAddress, buys:buys.length, sells:sells.length, firstBuyAt:iso(firstBuyAt), firstSellAt:iso(firstSellAfterBuy), firstBuyToSellMinutes, buyVolumeUsd, sellVolumeUsd, pricedTradeCoverage };
   });
 
   const rapidRoundTrips = tokenEvidence.filter((item) =>
@@ -80,7 +81,7 @@ export function deriveWalletIntelligence(
   );
   const repeatSellThrough = tokenEvidence.filter((item) =>
     item.buys > 0 && item.sells > 0 && item.buyVolumeUsd !== null && item.sellVolumeUsd !== null &&
-    item.buyVolumeUsd > 0 && item.sellVolumeUsd >= item.buyVolumeUsd * 2,
+    item.buyVolumeUsd > 0 && item.sellVolumeUsd >= item.buyVolumeUsd * 2 && item.pricedTradeCoverage >= 0.8,
   );
   const signals: WalletPatternSignal[] = [];
 
@@ -102,7 +103,7 @@ export function deriveWalletIntelligence(
       severity:"review",
       summary:`On ${repeatSellThrough.length} distinct tokens, priced sell volume is at least 2× priced buy volume in the returned sample. Transfers, off-venue activity and missing prices can materially change this picture.`,
       evidence:repeatSellThrough.slice(0,10),
-      threshold:"At least 3 distinct tokens with priced buy and sell volume, each showing sell volume >= 2× buy volume; sample priced-trade coverage >= 80%."
+      threshold:"At least 3 distinct tokens with priced buy and sell volume, each showing sell volume >= 2× buy volume and >=80% priced-trade coverage for that token; overall sample priced-trade coverage >= 80%."
     });
   }
 
