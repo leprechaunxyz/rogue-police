@@ -46,7 +46,7 @@
 - Record the PR #8 Cloudflare branch Preview for the new Evidence Dossier: https://coinbundlecap-staging-integration-rogue-police-web-staging.leprechaunxyz.workers.dev
 - The canonical Cloudflare staging app https://rogue-police-web-staging.leprechaunxyz.workers.dev remains the pre-Dossier release/reference baseline; do not present it as containing the PR #8 UI.
 - Use a genuinely fresh Solana mint and wallet. Never use fabricated addresses, prewritten verdicts or stale sample figures.
-- The branch Preview calls the existing staging API; a fresh investigation/save creates a staging case record. Prefer an already available case for the walkthrough. Do not run extra scans solely to manufacture a positive signal.
+- The branch Preview calls the existing staging API. On first load in a fresh browser context it POSTs `/api/v2/session` and creates a `browser_sessions` row in staging D1; obtain explicit approval for that one write before opening it. A fresh investigation/save creates an additional staging case record. Prefer an already available case for the walkthrough. Do not run extra scans solely to manufacture a positive signal.
 - Record at 1920×1080, 16:9. Keep the final video under three minutes.
 - Keep the real application visible; do not replace it with mock screens.
 - Show the actual values, source attribution and coverage returned by the live investigation.
