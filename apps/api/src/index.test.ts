@@ -38,9 +38,24 @@ describe("Worker API v2", () => {
     expect(body.service).toBe("tokencasebook-api");
     expect(body.databaseReachable).toBe(true);
     expect(body.coinGeckoConfigured).toBe(true);
+    expect(body.coinGeckoMode).toBe("keyed");
+    expect(body.coinGeckoKeylessAvailable).toBe(true);
     expect(JSON.stringify(body)).not.toContain("must-not-be-returned");
   });
 
+
+
+  it("advertises limited public CoinGecko mode when no API key is configured", async () => {
+    const response = await worker.fetch(
+      new Request("https://api.example.test/api/v2/health"),
+      { DB: healthyDb },
+    );
+    const body = await response.json() as Record<string, unknown>;
+    expect(response.status).toBe(200);
+    expect(body.coinGeckoConfigured).toBe(false);
+    expect(body.coinGeckoMode).toBe("keyless");
+    expect(body.coinGeckoKeylessAvailable).toBe(true);
+  });
 
   it("issues a high-entropy HttpOnly browser session cookie", async () => {
     const response = await worker.fetch(
@@ -322,17 +337,17 @@ describe("Worker API v2", () => {
     expect((await response.json() as { error: { code: string } }).error.code).toBe("RATE_LIMIT_UNAVAILABLE");
   });
 
-  it("fails closed when CoinGecko credentials are not configured", async () => {
+  it("keeps wallet investigation key-gated while public token mode is active", async () => {
     const response = await worker.fetch(
-      new Request("https://api.example.test/api/v2/investigations/token", {
+      new Request("https://api.example.test/api/v2/investigations/wallet", {
         method: "POST",
         headers: { "Content-Type": "application/json", "Cookie": "rp_session=ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq" },
-        body: JSON.stringify({ mint: "So11111111111111111111111111111111111111112" }),
+        body: JSON.stringify({ address: "So11111111111111111111111111111111111111112" }),
       }),
       { DB: healthyDb },
     );
     expect(response.status).toBe(503);
-    expect((await response.json() as { error: { code: string } }).error.code).toBe("PROVIDER_NOT_CONFIGURED");
+    expect((await response.json() as { error: { code: string } }).error.code).toBe("WALLET_REQUIRES_KEY");
   });
 
   it("does not expose the removed third-party wallet screening endpoint", async () => {
