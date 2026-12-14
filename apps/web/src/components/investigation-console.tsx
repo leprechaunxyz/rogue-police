@@ -1757,7 +1757,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           </div>
           <div className="dossier-timeline-block">
             <h4>Timestamped evidence chronology</h4>
-            {walletEvidenceTimeline.length ? <ol className="dossier-timeline">{walletEvidenceTimeline.map((item, index) => <li key={item.kind + item.at + index}><time>{new Date(item.at).toLocaleString()}</time><strong>{item.title}</strong><span>{item.kind}</span><p>{item.detail}</p></li>)}</ol> : <p className="muted">No timestamped registry, sanctions, behavioural-signal or historical-pool records are linked to this wallet sample. This is not a complete transaction chronology.</p>}
+            {walletEvidenceTimeline.length ? <ol className="dossier-timeline">{walletEvidenceTimeline.map((item, index) => <li key={item.kind + item.at + index}><time>{new Date(item.at).toLocaleString(undefined, { timeZone: "UTC" })} UTC</time><strong>{item.title}</strong><span>{item.kind}</span><p>{item.detail}</p></li>)}</ol> : <p className="muted">No timestamped registry, sanctions, behavioural-signal or historical-pool records are linked to this wallet sample. This is not a complete transaction chronology.</p>}
           </div>
           <p className="dossier-footnote">Source detail and limitations are retained below and in the structured case export. Chronology includes first-observed timestamps for qualifying behaviour signals, not complete chain history or lot-matched holding periods. Historical token exposure does not attribute responsibility to the wallet; sanctions evidence is a separate dated compliance signal.</p>
         </article>
@@ -1979,7 +1979,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           </div>
           <div className="dossier-timeline-block">
             <h4>Evidence chronology</h4>
-            {tokenEvidenceTimeline.length ? <ol className="dossier-timeline">{tokenEvidenceTimeline.map((item, index) => <li key={(item.id ?? item.label) + index}><time>{new Date(item.sourceObservedAt!).toLocaleString()}</time><strong>{item.title ?? item.label}</strong><span>{item.sourceTimeType ?? "Source timestamp"} · {item.sourceProvider ?? "provider not recorded"} · {item.sourceCompleteness ?? "completeness unknown"}</span><p>{item.detail}</p></li>)}</ol> : <p className="muted">No item-level source timestamps are linked to the current evidence sample. Retrieval timestamps and endpoint coverage remain available in the full source record.</p>}
+            {tokenEvidenceTimeline.length ? <ol className="dossier-timeline">{tokenEvidenceTimeline.map((item, index) => <li key={(item.id ?? item.label) + index}><time>{new Date(item.sourceObservedAt!).toLocaleString(undefined, { timeZone: "UTC" })} UTC</time><strong>{item.title ?? item.label}</strong><span>{item.sourceTimeType ?? "Source timestamp"} · {item.sourceProvider ?? "provider not recorded"} · {item.sourceCompleteness ?? "completeness unknown"}</span><p>{item.detail}</p></li>)}</ol> : <p className="muted">No item-level source timestamps are linked to the current evidence sample. Retrieval timestamps and endpoint coverage remain available in the full source record.</p>}
           </div>
           <div className="dossier-evidence-list">
             {result.evidence.length ? result.evidence.map((item, index) => (
