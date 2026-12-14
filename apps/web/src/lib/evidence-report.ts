@@ -95,8 +95,8 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
   const verdict = text(assessment.verdict, "INSUFFICIENT DATA");
   const confidence = text(assessment.confidence, "Not recorded");
   const coverage = formatPercent(assessment.coverage);
-  const createdAt = text(investigation.created_at, "Not recorded");
-  const updatedAt = text(investigation.updated_at, "Not recorded");
+  const createdAt = rawText(investigation.created_at);
+  const updatedAt = rawText(investigation.updated_at);
   const caseStatus = text(investigation.status, "Not recorded");
   const limitations = [
     ...asArray(assessment.limitations),
@@ -203,7 +203,7 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
     if (registryMatches.length) {
       for (const match of registryMatches) {
         const url = safeHttpUrl(match.evidenceUrl);
-        supplementalRows.push("- " + text(match.sourceName) + ": " + text(match.pattern) + " · observed " + text(match.observedAt) + (url ? " · [source evidence](<" + url + ">)" : ""));
+        supplementalRows.push("- " + text(match.sourceName) + ": " + text(match.pattern) + " · observed " + rawText(match.observedAt) + (url ? " · [source evidence](<" + url + ">)" : ""));
       }
     } else supplementalRows.push("- No registry match was recorded.");
     supplementalRows.push("");
@@ -211,7 +211,7 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
     if (sanctionsMatches.length) {
       for (const match of sanctionsMatches) {
         const url = safeHttpUrl(match.sourceUrl);
-        supplementalRows.push("- " + text(match.entityName) + " · SDN " + text(match.sdnEntry) + " · " + text(match.sanctionsProgram) + " · snapshot " + text(match.snapshotDate) + (url ? " · [official source](<" + url + ">)" : ""));
+        supplementalRows.push("- " + text(match.entityName) + " · SDN " + text(match.sdnEntry) + " · " + text(match.sanctionsProgram) + " · snapshot " + rawText(match.snapshotDate) + (url ? " · [official source](<" + url + ">)" : ""));
       }
     } else supplementalRows.push("- No sanctions address match was recorded. Snapshot evaluated: " + (walletIntelligence.sanctionsEvaluated === true ? text(walletIntelligence.sanctionsSnapshotDate) : "not evaluated"));
     supplementalRows.push("");
@@ -237,7 +237,7 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
     supplementalRows.push("- Wallet profile status: " + text(pumpFunProfile.status) + "; data as of " + text(pumpFunProfile.dataAsOf));
     supplementalRows.push("- Provider activity class: " + text(pumpFunProfile.walletClass) + "; " + text(pumpFunProfile.why));
     supplementalRows.push("- Provider PnL / SOL in / SOL out: " + text(pumpFunProfile.pnlSol) + " / " + text(pumpFunProfile.putInSol) + " / " + text(pumpFunProfile.tookOutSol) + " SOL");
-    supplementalRows.push("- Coins / first seen: " + text(pumpFunProfile.coins) + " / " + text(pumpFunProfile.firstSeen));
+    supplementalRows.push("- Coins / first seen: " + text(pumpFunProfile.coins) + " / " + rawText(pumpFunProfile.firstSeen));
     supplementalRows.push("- Wallet summary: " + text(pumpFunProfile.summary));
     const recentProfile = asRecord(pumpFunProfile.recent);
     if (Object.keys(recentProfile).length) supplementalRows.push("- Recent activity: " + text(recentProfile.tradesPerDay) + " trades/day; median hold " + text(recentProfile.medianHoldSeconds) + " seconds; fast share " + formatPercent(recentProfile.fastShare) + "; snipe share " + formatPercent(recentProfile.snipeShare) + "; flip share " + formatPercent(recentProfile.flipShare));
@@ -261,7 +261,7 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
     for (const hopValue of asArray(pumpFunFundingWalk.hops)) {
       const hop = asRecord(hopValue);
       const signature = rawText(hop.signature, "");
-      supplementalRows.push("- Funding hop: " + text(hop.wallet) + " funded by " + text(hop.funder) + "; " + text(hop.amountSol) + " SOL via " + text(hop.method) + " at " + text(hop.at) + (signature ? " · [transaction](<https://solscan.io/tx/" + encodeURIComponent(signature) + ">)" : ""));
+      supplementalRows.push("- Funding hop: " + text(hop.wallet) + " funded by " + text(hop.funder) + "; " + text(hop.amountSol) + " SOL via " + text(hop.method) + " at " + rawText(hop.at) + (signature ? " · [transaction](<https://solscan.io/tx/" + encodeURIComponent(signature) + ">)" : ""));
     }
     supplementalRows.push("- Funding-walk stop: " + text(pumpFunFundingWalk.stopReason) + "; " + text(pumpFunFundingWalk.stopWhy));
     supplementalRows.push("Pump.fun provider classes, deployer statistics and funding paths are contextual leads only. They do not establish wallet intent, common ownership or rug participation.");
