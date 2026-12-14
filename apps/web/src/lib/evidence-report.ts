@@ -106,26 +106,30 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
   // Persisted case snapshots store wallet/token supplements under report.
   // An explicit caller-provided supplemental object takes precedence when available.
   const supplementalOverride = asRecord(root.supplemental);
-  const supplemental = Object.keys(supplementalOverride).length ? supplementalOverride : report;
-  const wallet = asRecord(supplemental.wallet);
-  const walletIntelligence = asRecord(supplemental.walletIntelligence);
-  const walletBehavioralDna = asRecord(supplemental.walletBehavioralDna ?? supplemental.behavioralDna);
+  const wallet = { ...asRecord(report.wallet), ...asRecord(supplementalOverride.wallet) };
+  const walletIntelligence = { ...asRecord(report.walletIntelligence), ...asRecord(supplementalOverride.walletIntelligence) };
+  const walletBehavioralDna = { ...asRecord(report.behavioralDna), ...asRecord(supplementalOverride.walletBehavioralDna ?? supplementalOverride.behavioralDna) };
   const walletCoverage = asRecord(walletIntelligence.coverage);
   const walletSample = asRecord(walletBehavioralDna.sample);
   const walletSignals = asArray(walletIntelligence.signals).map(asRecord);
   const registryMatches = asArray(walletIntelligence.registryMatches).map(asRecord);
   const sanctionsMatches = asArray(walletIntelligence.sanctionsMatches).map(asRecord);
-  const poolMatches = asArray(supplemental.historicalPoolMatches).map(asRecord);
-  const pumpFunHistory = asRecord(supplemental.pumpFunHistory);
+  const poolMatches = asArray(supplementalOverride.historicalPoolMatches).map(asRecord);
+  const pumpFunHistory = asRecord(supplementalOverride.pumpFunHistory);
   const pumpFunProfile = asRecord(pumpFunHistory.walletProfile);
   const pumpFunDeployer = asRecord(pumpFunHistory.deployerHistory);
   const pumpFunDeployerRecord = asRecord(pumpFunDeployer.record);
   const pumpFunFundingWalk = asRecord(pumpFunHistory.fundingWalk);
-  const secondaryMarket = asRecord(supplemental.secondaryMarket);
-  const tokenSupplement = asRecord(supplemental.token ?? (Object.keys(asRecord(supplemental.activity)).length ? supplemental : {}));
-  const tokenActivity = asRecord(supplemental.activity ?? tokenSupplement.activity);
-  const tokenMarketHistory = asRecord(supplemental.marketHistory ?? tokenSupplement.marketHistory);
-  const cohort = asRecord(supplemental.walletCohortIntelligence ?? tokenSupplement.walletCohortIntelligence);
+  const secondaryMarket = asRecord(supplementalOverride.secondaryMarket);
+  const tokenOverride = asRecord(supplementalOverride.token);
+  const tokenSupplement = {
+    activity: tokenOverride.activity ?? supplementalOverride.activity ?? report.activity,
+    marketHistory: tokenOverride.marketHistory ?? supplementalOverride.marketHistory ?? report.marketHistory,
+    walletCohortIntelligence: tokenOverride.walletCohortIntelligence ?? supplementalOverride.walletCohortIntelligence ?? report.walletCohortIntelligence,
+  };
+  const tokenActivity = asRecord(tokenSupplement.activity);
+  const tokenMarketHistory = asRecord(tokenSupplement.marketHistory);
+  const cohort = asRecord(tokenSupplement.walletCohortIntelligence);
   const cohortSignals = asArray(cohort.signals).map(asRecord);
   const supplementalRows: string[] = [];
   if (Object.keys(wallet).length || Object.keys(walletIntelligence).length) {
