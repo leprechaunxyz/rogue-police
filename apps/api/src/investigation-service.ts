@@ -11,6 +11,7 @@ import {
 } from "./storage";
 
 export interface CoinGeckoTokenSource {
+  readonly mode?: "keyed" | "keyless";
   getToken(address: string): Promise<unknown>;
   getTokenInfo(address: string): Promise<unknown>;
   getPools(address: string, page?: number): Promise<unknown>;
@@ -346,6 +347,10 @@ async function captureTokenPools(
         throw new Error("CoinGecko pool response is missing its data array.");
       }
       pages.push(payload);
+      if (client.mode === "keyless") {
+        complete = false;
+        break;
+      }
       if (data.length < POOL_PAGE_SIZE) {
         complete = true;
         break;
@@ -718,7 +723,9 @@ async function captureLegacyTokenTrades(
   const pageSize = 75;
   const pageLimit = 10;
   const payloadByteBudget = 900_000;
-  const endpoint = `/onchain/networks/solana/tokens/${address}/trades?trading_period=30d&per_page=${pageSize}&include_anomalous=true`;
+  let endpoint = client.mode === "keyless"
+    ? `CoinGecko keyless pool-trade sample for token ${address} (recent window; non-paginated)`
+    : `/onchain/networks/solana/tokens/${address}/trades?trading_period=30d&per_page=${pageSize}&include_anomalous=true`;
   const pages: unknown[] = [];
   let cursor: string | undefined;
   let complete = false;
@@ -738,6 +745,7 @@ async function captureLegacyTokenTrades(
       });
       const root = record(payload);
       const meta = record(root.meta);
+      if (client.mode === "keyless" && typeof meta.source_endpoint === "string") endpoint = meta.source_endpoint;
       if (!Array.isArray(root.data) || !hasOwn(meta, "next_cursor")) {
         throw new Error("CoinGecko trade response is missing data or cursor metadata.");
       }
@@ -789,7 +797,7 @@ async function captureLegacyTokenTrades(
       pageCount: pages.length,
       pageSize,
       pageLimit,
-      requestedWindowDays: 30,
+      requestedWindowDays: client.mode === "keyless" ? 1 : 30,
       returnedRecordCount,
       payloadBytes,
       sizeLimitReached,
