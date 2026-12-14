@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { extractOhlcvCandles } from "@/lib/ohlcv-candles";
 import type { FormEvent } from "react";
 
 type WalletFinding = {
@@ -545,7 +546,9 @@ function v2CaseDisplay(data: V2Case): Investigation {
     priceChangeWindowPoints: asNumber(marketHistoryRecord.priceChangeWindowPoints) ?? 0,
     priceChangeWindowStartDate: asString(marketHistoryRecord.priceChangeWindowStartDate),
     priceChangeWindowEndDate: asString(marketHistoryRecord.priceChangeWindowEndDate),
-    candles: Array.isArray(marketHistoryRecord.candles) ? marketHistoryRecord.candles as MarketHistory["candles"] : [],
+    candles: Array.isArray(marketHistoryRecord.candles)
+      ? marketHistoryRecord.candles as MarketHistory["candles"]
+      : extractOhlcvCandles(data.observations),
     pageCount: asNumber(marketHistoryRecord.pageCount) ?? 0,
     historyTruncated: marketHistoryRecord.historyTruncated === true,
     complete: marketHistoryRecord.complete === true,
@@ -992,9 +995,21 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           body: JSON.stringify(v2Available ? { mint: mint.trim() } : { token_address: mint.trim() }),
         },
       );
-      setResult(v2Available ? v2Display(data.result as V2TokenResult) : data.result);
+      const tokenResult = data.result as V2TokenResult;
+      setResult(v2Available ? v2Display(tokenResult) : data.result);
       if (v2Available) {
         void loadSecondaryMarket(mint.trim());
+        if (tokenResult.investigationId) {
+          try {
+            const saved = await request("/api/v2/investigations/" + encodeURIComponent(tokenResult.investigationId));
+            const caseFile = saved.result as V2Case;
+            if (caseFile.subject.entity_type === "token") {
+              setResult(v2CaseDisplay(caseFile));
+            }
+          } catch {
+            // Keep the immediate investigation summary if saved-case details cannot be reopened.
+          }
+        }
         await loadTokenHistory(mint.trim());
       }
       await loadHistory();
