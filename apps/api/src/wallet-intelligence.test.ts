@@ -54,6 +54,36 @@ describe("wallet historical intelligence", () => {
     expect(result.coverage.pricedCoverageAdequate).toBe(false);
   });
 
+  it("does not report no-pattern when timestamps are too sparse", () => {
+    const trades = ["A", "B", "C", "D", "E"].flatMap((tokenAddress, index) => [
+      { kind: "buy", tokenAddress, timestamp: null, volumeUsd: 100 },
+      { kind: "sell", tokenAddress, timestamp: 1_700_000_000_000 + index * 100_000, volumeUsd: 90 },
+    ]);
+    const result = deriveWalletIntelligence(WALLET, trades, {
+      requestedWindowDays: 30,
+      paginationComplete: true,
+      pricedTradeCoverage: 1,
+    });
+    expect(result.status).toBe("insufficient_history");
+    expect(result.coverage.timestampCoverageAdequate).toBe(false);
+  });
+
+  it("does not report no-pattern when token addresses are missing", () => {
+    const trades = Array.from({ length: 10 }, (_, index) => ({
+      kind: index % 2 ? "sell" : "buy",
+      tokenAddress: index === 0 ? null : "A",
+      timestamp: 1_700_000_000_000 + index * 100_000,
+      volumeUsd: 100,
+    }));
+    const result = deriveWalletIntelligence(WALLET, trades, {
+      requestedWindowDays: 30,
+      paginationComplete: true,
+      pricedTradeCoverage: 1,
+    });
+    expect(result.status).toBe("insufficient_history");
+    expect(result.coverage.tokenAddressCoverageAdequate).toBe(false);
+  });
+
   it("keeps provider registry status and source provenance unchanged", () => {
     const result=deriveWalletIntelligence(WALLET,[],{requestedWindowDays:30,paginationComplete:false,pricedTradeCoverage:0},[
       {address:WALLET,sourceId:"test-source",sourceStatus:"likely",pattern:"repeat-deployer",evidenceUrl:"https://example.com/evidence",observedAt:"2026-12-14T00:00:00Z"}
