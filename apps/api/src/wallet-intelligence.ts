@@ -128,6 +128,7 @@ export function deriveWalletIntelligence(
         ? "Behavioural patterns require review"
         : "Insufficient historical coverage",
     signals,
+    observedTokenAddresses: tokenEvidence.map((item) => item.tokenAddress),
     registryMatches,
     registryRecordCount:registryMatches.length,
     localRegistryUpdatedAt:registry.updatedAt,
