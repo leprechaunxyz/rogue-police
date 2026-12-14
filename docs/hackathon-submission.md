@@ -44,7 +44,7 @@ The public staging workflow has successfully investigated and persisted the supp
 
 ## Vercel Preview acceptance — 14 December 2026
 
-The current interactive branch Preview is [RugDossier on Vercel](https://rogue-police-k4x2p04xq-leprechaunxyz-3113.vercel.app) (deployment `dpl_6jEjfJiViktFLi66uVDVrFGs1HMW`, source commit `4bc1dd07996ce1a77430fb79e16084e49c33b7c4`, READY). Vercel deployment protection is enabled; the submission/review link must include the temporary share token supplied separately.
+The current interactive branch Preview is [RugDossier on Vercel](https://rogue-police-583c08o21-leprechaunxyz-3113.vercel.app) (deployment `dpl_8rm7Tysy63fJN46fCtKbRaQaggMM`, source commit `f0518a746ddb4a52b0bdcd745161223f9dc08089`, READY). Vercel deployment protection is enabled; the submission/review link must include the temporary share token supplied separately.
 
 Authenticated browser acceptance on this Preview confirmed:
 
@@ -55,12 +55,14 @@ Authenticated browser acceptance on this Preview confirmed:
 - A live wallet investigation returned CoinGecko balance, trade, transfer and PnL observations with explicit page-limit/partial-history caveats. The Helius graph route returned a real transfer and counterparty, and the UI rendered the SVG wallet graph with complete pagination for that returned sample.
 - The Vercel same-origin market-snapshot route is now present. DEX Screener returned HTTP 429 during the live run; the UI reports the secondary snapshot as unavailable and does not substitute it into CoinGecko scoring.
 - Mobile viewport testing at 390 px showed no horizontal overflow and no uncaught JavaScript errors.
+- The chart compatibility fix reconstructs the close series from retained CoinGecko OHLCV observations when the older staging API report omits `marketHistory.candles`. The final Preview rendered 30 daily points; 30D, 90D, 1Y and ALL controls responded; reopening the saved case retained the chart; the false “0 daily candles” coverage warning is gone.
+- Local validation: 21 forensics tests + 6 web proxy tests + 112 API tests passed; ESLint, workspace TypeScript checks, Next.js production build and full `pnpm audit` passed. Vercel now installs with `pnpm install --frozen-lockfile`; the build log confirms the lockfile passes supply-chain policies.
 
-The Preview frontend proxies to the existing canonical Cloudflare staging API. The PR API source itself has not been deployed to canonical staging; no production deployment or promotion was performed. The temporary Vercel share link expires, so regenerate it for a later review window.
+The Preview frontend proxies to the existing canonical Cloudflare staging API. The PR API source itself has not been deployed to canonical staging; no production deployment or promotion was performed. The current protected share link expires on 15 December 2026 at 1:35:37 AM (Vercel display time); regenerate it for a later review window.
 
 ## Run it
 
-Open the [current interactive Preview](https://rogue-police-k4x2p04xq-leprechaunxyz-3113.vercel.app) using the separately supplied temporary share link, paste any Solana mint address and click **Investigate**, inspect the evidence and limitations, then reopen the saved case and export the evidence JSON. See [README setup instructions](../README.md) for local development.
+Open the [current interactive Preview](https://rogue-police-583c08o21-leprechaunxyz-3113.vercel.app) using the separately supplied temporary share link, paste any Solana mint address and click **Investigate**, inspect the evidence and limitations, then reopen the saved case and export the evidence JSON. See [README setup instructions](../README.md) for local development.
 
 ## Submission checklist
 
