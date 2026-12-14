@@ -1532,7 +1532,17 @@ export async function investigateToken(
         : tradeSamplingMode === "time_stratified_range"
           ? `Observed sells occurred in ${stats.sellWindows.size} distinct ${tradeSampleWindowDays}-day sample windows out of ${tradeSampleWindowCount}; ${recurringSeller ? "this meets the descriptive recurring-seller threshold (at least three sells across at least three windows)." : "this does not meet the descriptive recurring-seller threshold."}`
           : "Temporal recurrence is not classified from legacy cursor pages because they are not independent time windows.";
-      const detail = `CoinGecko returned this address as a transaction sender in ${stats.tradeCount} observed trades (${stats.buyCount} buys, ${stats.sellCount} sells; ${stats.pools.size} pools). ${sellRecurrenceDetail} ${tradeWindowContext} Priced volume coverage: ${stats.pricedBuyCount}/${stats.buyCount} buys and ${stats.pricedSellCount}/${stats.sellCount} sells. Provider anomaly flags: ${stats.anomalousCount}. This is a transaction-participation link only; it does not establish beneficial ownership, control, coordination, intent, wrongdoing or price impact.`;
+      const walletSamplePolarity = stats.anomalousCount > 0
+        ? "risk"
+        : tradeWindowVerified
+          ? "reassuring"
+          : "neutral";
+      const anomalyInterpretation = stats.anomalousCount > 0
+        ? "CoinGecko flagged one or more trades from this sender as anomalous in the returned sample; reason codes are unavailable."
+        : tradeWindowVerified
+          ? "No CoinGecko anomaly flags were returned for this sender in the verified sample; absence of a flag does not establish safety."
+          : "Provider anomaly status is inconclusive because the requested trade window is not verified.";
+      const detail = `CoinGecko returned this address as a transaction sender in ${stats.tradeCount} observed trades (${stats.buyCount} buys, ${stats.sellCount} sells; ${stats.pools.size} pools). ${sellRecurrenceDetail} ${tradeWindowContext} Priced volume coverage: ${stats.pricedBuyCount}/${stats.buyCount} buys and ${stats.pricedSellCount}/${stats.sellCount} sells. Provider anomaly flags: ${stats.anomalousCount}. ${anomalyInterpretation} This is a transaction-participation link only; it does not establish beneficial ownership, control, coordination, intent, wrongdoing or price impact.`;
       evidence.push({
         entity: {
           type: "wallet",
@@ -1568,8 +1578,8 @@ export async function investigateToken(
           0,
           0.95,
           0,
-          "neutral",
-          "observed",
+          walletSamplePolarity,
+          "annotation",
         ),
         title: traderTitle,
         detail,
