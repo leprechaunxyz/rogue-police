@@ -20,9 +20,9 @@
 **Screen:** Evidence, holder concentration, liquidity and data coverage. Expand a finding only when needed.
 **Voiceover:** “Every finding links back to an observation. CoinGecko market data, DEX Screener's current-pair snapshot and optional Helius transfer observations stay separately labelled. Samples and missing endpoints remain visible as limitations—not silently converted into facts.”
 
-### 1:22–1:42 — Explore wallet activity
-**Screen:** Open Wallet, investigate a related wallet, show the address and key activity metrics.
-**Voiceover:** “When you want to go deeper, open a wallet and inspect its observed balances, activity and counterparties. Pagination limits and the actual time window remain explicit; this is forensic context, not an assertion that every historical transaction was retrieved.”
+### 1:22–1:42 — Historical wallet intelligence
+**Screen:** Open a wallet investigation and show the Historical wallet intelligence panel, one review signal, its threshold/evidence and the priced-trade, token-address and timestamp coverage rows.
+**Voiceover:** “RugDossier also reviews repeated rapid exits and sell-through behaviour across multiple tokens. It shows the thresholds and the coverage behind each signal. These are leads for human review—not fraud verdicts—and the underlying CoinGecko history is bounded, not lifetime chain coverage.”
 
 ### 1:42–2:00 — Visualize relationships (only after live Helius retrieval is verified)
 **Screen:** Open Graph. Show the SVG vector scope and the full address/transfer list.
@@ -43,10 +43,10 @@
 
 ## Recording notes
 
-- Open the live application and paste a genuinely fresh Solana mint address. Do not use a preloaded mint or a fabricated result.
+- Open the exact merged release build only after its deployment commit is verified; paste a genuinely fresh Solana mint address. Do not use a preloaded mint or a fabricated result.
 - Record at 1920×1080, 16:9. Keep the final video under three minutes.
 - Keep the actual application visible; do not replace the real interface with mock screens.
 - Narrate the values and coverage returned by the live investigation. Do not reuse stale sample figures or imply that a bounded sample is a complete ledger.
-- Only show the wallet graph segment after a live authenticated Helius transfer request has been verified. If it is not verified, omit the segment.
+- Only show the historical wallet-intelligence segment after the merged build is deployed and the panel is confirmed in the live app. Only show the wallet graph segment after a live authenticated Helius transfer request has been verified. If it is not verified, omit the segment.
 - Keep CoinGecko attribution visible. Keep DEX Screener and Helius source labels visible whenever their data appears.
 - Make the final video viewable to anyone with the link.
