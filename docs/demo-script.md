@@ -43,8 +43,8 @@
 
 - The dated staging case in [the evidence dossier case study](evidence-dossier-example.md) is a separate historical reference; it is not preloaded into the isolated PR #8 Preview database. If you show it, label it as a saved historical snapshot retrieved at 2026-12-14 14:29:35 UTC, not a fresh scan or a case loaded in the Preview.
 
-- Record the PR #8 Cloudflare branch Preview for the new Evidence Dossier: https://coinbundlecap-staging-integration-rogue-police-web-staging.leprechaunxyz.workers.dev
-- The canonical Cloudflare staging app https://rogue-police-web-staging.leprechaunxyz.workers.dev remains the pre-Dossier release/reference baseline; do not present it as containing the PR #8 UI.
+- Record the PR #8 Cloudflare branch Preview for the new Evidence Dossier only after its live browser acceptance check: https://coinbundlecap-staging-integration-rogue-police-web-staging.leprechaunxyz.workers.dev
+- The canonical Cloudflare staging app https://rogue-police-web-staging.leprechaunxyz.workers.dev contains the merged PR #6 release, not the PR #8 Evidence Dossier UI. Do not present it as containing the newer export workflow.
 - Use a genuinely fresh Solana mint and wallet. Never use fabricated addresses, prewritten verdicts or stale sample figures.
 - The branch Preview uses its branch-specific API Preview, whose Wrangler Preview configuration binds the isolated `rogue-police-preview-db` database—not canonical staging or production D1. On first load it POSTs `/api/v2/session` and creates a `browser_sessions` row in that disposable Preview database; an investigation/save creates the case record there. No Preview D1 write has been made by this preparation pass. Do not run extra scans solely to manufacture a positive signal.
 - Record at 1920×1080, 16:9. Keep the final video under three minutes.
@@ -53,5 +53,5 @@
 - Historical wallet intelligence may correctly show no match or insufficient history. Do not imply that absence of a match means the wallet is clean.
 - OFAC matches are a separate dated compliance signal; re-verification against the official current list is required before reliance.
 - Show the wallet graph only after a fresh authenticated Helius transfer request succeeds.
-- Do not show RugPullRadar / CoinBundleCap data: the staging-only credential is configured, but the provider's exact endpoint/schema contract is still pending and no live adapter is implemented.
+- Do not show RugPullRadar / CoinBundleCap data. It is not integrated, its unused staging credential has been removed, and the product does not wait for a third-party API contract.
 - Make the final video viewable to anyone with the link.
