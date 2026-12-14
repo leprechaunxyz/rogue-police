@@ -926,9 +926,9 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
   const [walletError, setWalletError] = useState("");
   const [walletResult, setWalletResult] = useState<WalletInvestigation | null>(null);
   const [walletScreening, setWalletScreening] = useState<WalletRiskScreeningBatch | null>(null);
-  const [walletScreeningForMint, setWalletScreeningForMint] = useState("");
   const [walletScreeningLoading, setWalletScreeningLoading] = useState(false);
   const [walletScreeningError, setWalletScreeningError] = useState("");
+  const walletScreeningStartedRef = useRef<string | null>(null);
   const [walletGraph, setWalletGraph] = useState<WalletGraph | null>(null);
   const [walletGraphLoading, setWalletGraphLoading] = useState(false);
   const tabScrollPositions = useRef<Record<string, number>>({});
@@ -1014,10 +1014,10 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
   }, []);
 
   useEffect(() => {
-    if (!result || result.api_version !== "v2" || tokenRelatedWallets.length === 0) return;
-    if (walletScreeningForMint === result.token.address || walletScreeningLoading) return;
+    if (loading || !result || result.api_version !== "v2" || tokenRelatedWallets.length === 0) return;
+    if (walletScreeningStartedRef.current === result.token.address) return;
     let cancelled = false;
-    setWalletScreeningForMint(result.token.address);
+    walletScreeningStartedRef.current = result.token.address;
     setWalletScreeningLoading(true);
     setWalletScreeningError("");
     setWalletScreening(null);
@@ -1032,7 +1032,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
       if (!cancelled) setWalletScreeningLoading(false);
     });
     return () => { cancelled = true; };
-  }, [result?.api_version, result?.token.address, tokenRelatedWallets, walletScreeningForMint, walletScreeningLoading, request]);
+  }, [loading, result?.api_version, result?.token.address, tokenRelatedWallets, request]);
 
   const loadTokenHistory = useCallback(async (address: string) => {
     if (!v2Available) {
@@ -1126,7 +1126,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
     setWalletGraph(null);
     setTokenHistory(null);
     setWalletScreening(null);
-    setWalletScreeningForMint("");
+    walletScreeningStartedRef.current = null;
     setWalletScreeningLoading(false);
     setWalletScreeningError("");
     if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(address)) {
