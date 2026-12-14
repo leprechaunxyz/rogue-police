@@ -38,6 +38,7 @@ Add an explainable, low-cost wallet-behaviour triage layer without making the pr
 ## Public-source audit
 
 - [SolRPDS](https://github.com/DeFiLabX/SolRPDS) is licensed CC BY 4.0 and contains historical liquidity-pool/token observations (liquidity additions/removals, ratios, timestamps and inactivity status). It supports token-level rug-pattern research, not wallet-level blacklist matching.
+- [ScytheRadar's public datasets](https://github.com/scytheradar/scythe-radar-datasets) are CC0. The OFAC export contains two Solana addresses and is imported as a dated sanctions-only snapshot. Its separate 19-contract dead-token archive is BSC-only and contains token contracts, not Solana wallet labels, so it is deliberately excluded from this Solana workflow.
 - [SolArchive](https://solarchive.org/) publishes Solana transaction, account and token snapshots in Parquet under CC BY 4.0. It is a promising no-key source for an offline, targeted index, but the archive is very large and does not provide a lightweight wallet-history lookup API.
 - [Crime Wallets](https://github.com/ashantilagos/crimewallets) describes 4,816 addresses found in aged-wallet sale listings. This may be a coordination-risk lead, not proof of rug participation. No LICENSE file was found, so the addresses are not copied or redistributed.
 - [Wallet Sleuth's source methodology](https://walletsleuth.app/docs/methodology/sources) identifies an AllenHark daily Pump.fun scammer/launcher list, but the original feed URL and licence still require verification.
