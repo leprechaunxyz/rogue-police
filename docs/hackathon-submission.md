@@ -3,7 +3,7 @@
 **Project:** TokenCasebook — Evidence Before Verdict  
 **Track:** Analytics, Data & Media  
 **Hackathon:** [Long Tail — Analytics, Data & Media with CoinGecko Data](https://superteam.fun/earn/listing/long-tail-analytics-data-and-media-with-coingecko-data)  
-**Public repository:** https://github.com/leprechaunxyz/rogue-police
+**Source repository:** https://github.com/leprechaunxyz/rogue-police (legacy GitHub slug; product brand is TokenCasebook)
 
 ## Product links and release status
 
