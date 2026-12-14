@@ -16,19 +16,19 @@ function rawText(value: unknown, fallback = "Not recorded"): string {
   else if (typeof value === "number" && Number.isFinite(value)) raw = String(value);
   else if (typeof value === "boolean") raw = String(value);
   else return fallback;
-  return raw.replace(/[\\r\\n\\u0000-\\u001f]+/g, " ");
+  return raw.replace(/[\r\n\u0000-\u001f]+/g, " ");
 }
 
 function text(value: unknown, fallback = "Not recorded"): string {
   return rawText(value, fallback)
-    .replace(/([\\\\\\x60*_{}\\[\\]()#+\\-.!~])/g, "\\\\$1")
+    .replace(/([\\\x60*_{}\[\]()#+\-.!~])/g, "\\$1")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;");
 }
 
 function safeHttpUrl(value: unknown): string {
   const candidate = rawText(value, "");
-  if (!candidate || /[\\s<>\\u0000-\\u001f]/.test(candidate)) return "";
+  if (!candidate || /[\s<>\u0000-\u001f]/.test(candidate)) return "";
   try {
     const url = new URL(candidate);
     return url.protocol === "https:" && Boolean(url.hostname) && !url.username && !url.password
