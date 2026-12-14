@@ -159,6 +159,126 @@ export async function fetchPumpFunDeployerHistory(
 }
 
 
+export type PumpFunFundingWalkStatus = "available" | "queued" | "rate_limited" | "unavailable";
+
+export interface PumpFunFundingHop {
+  wallet: string;
+  funder: string;
+  amountSol: number | null;
+  method: "transfer" | "create_account" | "outflow" | "fee_payer" | string;
+  at: string | null;
+  slot: number | null;
+  signature: string | null;
+}
+
+export interface PumpFunSharedFunder {
+  funder: string;
+  alsoFundedFirst: string[];
+  sample: string[];
+  walksThrough: string[];
+}
+
+export interface PumpFunFundingWalk {
+  status: PumpFunFundingWalkStatus;
+  address: string;
+  state: string | null;
+  answer: string | null;
+  hops: PumpFunFundingHop[];
+  stopReason: string | null;
+  stopWhy: string | null;
+  sharedFunders: PumpFunSharedFunder[];
+  walkedAt: string | null;
+  message: string | null;
+}
+
+/**
+ * Starts or reads pumpdata.fun's free first-SOL funding walk.
+ * This is a funding-path observation, not common-ownership or coordination proof.
+ * Never attempts a paid fallback.
+ */
+export async function fetchPumpFunFundingWalk(
+  address: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<PumpFunFundingWalk> {
+  const empty = (
+    status: PumpFunFundingWalkStatus,
+    state: string | null,
+    message: string | null,
+  ): PumpFunFundingWalk => ({
+    status, address, state, answer: null, hops: [], stopReason: null,
+    stopWhy: null, sharedFunders: [], walkedAt: null, message,
+  });
+  try {
+    const response = await fetchImpl(
+      `https://pumpdata.fun/wallet/${encodeURIComponent(address)}/funding`,
+      { method: "POST", headers: { accept: "application/json" }, cache: "no-store" },
+    );
+    if (response.status === 429) {
+      return empty("rate_limited", null, "The provider's free funding-walk limit was reached. Try again later; no paid fallback was attempted.");
+    }
+    if (response.status === 402) {
+      return empty("rate_limited", null, "The provider did not return a free funding walk. No paid fallback was attempted.");
+    }
+    if (response.status === 202) {
+      const payload = record(await response.json());
+      const state = stringOrNull(payload.state) ?? "queued";
+      return empty("queued", state, "Funding walk is still processing. Refresh this lookup in a few seconds.");
+    }
+    if (!response.ok) {
+      return empty("unavailable", null, `pumpdata.fun funding walk returned HTTP ${response.status}.`);
+    }
+    const payload = record(await response.json());
+    const state = stringOrNull(payload.state);
+    if (state === "queued" || state === "running") {
+      return empty("queued", state, "Funding walk is still processing. Refresh this lookup in a few seconds.");
+    }
+    if (state === "failed" || state === "not_walked") {
+      return empty("unavailable", state, stringOrNull(payload.note) ?? stringOrNull(payload.would_answer) ?? "No completed funding walk was returned.");
+    }
+    const hops = Array.isArray(payload.hops) ? payload.hops.map((value): PumpFunFundingHop => {
+      const item = record(value);
+      return {
+        wallet: stringOrNull(item.wallet) ?? "",
+        funder: stringOrNull(item.funder) ?? "",
+        amountSol: numberOrNull(item.amount_sol),
+        method: stringOrNull(item.method) ?? "unknown",
+        at: stringOrNull(item.at),
+        slot: numberOrNull(item.slot),
+        signature: stringOrNull(item.signature),
+      };
+    }).filter((hop) => hop.wallet && hop.funder) : [];
+    const sharedFunders = Array.isArray(payload.shared_funders)
+      ? payload.shared_funders.map((value): PumpFunSharedFunder => {
+          const item = record(value);
+          const strings = (input: unknown) => Array.isArray(input)
+            ? input.filter((entry): entry is string => typeof entry === "string" && entry.length > 0)
+            : [];
+          return {
+            funder: stringOrNull(item.funder) ?? "",
+            alsoFundedFirst: strings(item.also_funded_first),
+            sample: strings(item.sample),
+            walksThrough: strings(item.walks_through),
+          };
+        }).filter((item) => item.funder)
+      : [];
+    const stop = record(payload.stop);
+    return {
+      status: "available",
+      address,
+      state: state ?? "done",
+      answer: stringOrNull(payload.answer),
+      hops,
+      stopReason: stringOrNull(stop.reason),
+      stopWhy: stringOrNull(stop.why),
+      sharedFunders,
+      walkedAt: stringOrNull(payload.walked_at),
+      message: null,
+    };
+  } catch {
+    return empty("unavailable", null, "pumpdata.fun funding history could not be reached. No conclusion was produced.");
+  }
+}
+
 export interface PumpFunWalletProfile {
   status: "available" | "no_record" | "rate_limited" | "unavailable";
   address: string;
