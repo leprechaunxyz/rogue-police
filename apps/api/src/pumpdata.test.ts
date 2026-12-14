@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { fetchPumpFunDeployerHistory, fetchPumpFunFundingWalk, fetchPumpFunWalletProfile } from "./pumpdata";
+import { fetchPumpFunDeployerHistory, fetchPumpFunFundingWalk, fetchPumpFunLaunchCheck, fetchPumpFunWalletProfile } from "./pumpdata";
 
 const ADDRESS = "11111111111111111111111111111111";
 
@@ -182,6 +182,45 @@ describe("fetchPumpFunDeployerHistory", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(result.status).toBe("rate_limited");
     expect(result.message).toContain("no paid fallback");
+  });
+
+  it("preserves token-level launch flags verbatim for a wallet's recent creator history", async () => {
+    const mint = "TokenMint11111111111111111111111111111111";
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({
+      mint,
+      checked_at: "2026-12-14T12:00:00Z",
+      answer: ["The deployer sold quickly after launch."],
+      rules_say: "skip",
+      flags: [{ flag: "deployer_sells_fast", says: "The deployer sold a large share quickly." }],
+    }), {
+      status: 200,
+      headers: { "x-data-as-of": "2026-12-14T12:00:00Z" },
+    }));
+    const result = await fetchPumpFunLaunchCheck(mint, fetchImpl as unknown as typeof fetch);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(fetchImpl.mock.calls[0]?.[0]).toBe(`https://pumpdata.fun/check/${mint}.json`);
+    expect(result.status).toBe("available");
+    expect(result.flags).toEqual([{ flag: "deployer_sells_fast", says: "The deployer sold a large share quickly." }]);
+    expect(result.answer[0]).toBe("The deployer sold quickly after launch.");
+    expect(result.rulesSay).toBe("skip");
+    expect(result.dataAsOf).toBe("2026-12-14T12:00:00Z");
+  });
+
+  it("surfaces key-required and rate-limited token checks without a paid fallback", async () => {
+    const mint = "TokenMint11111111111111111111111111111111";
+    const fetchImpl = vi.fn(async () => new Response("{}", { status: 401 }));
+    const result = await fetchPumpFunLaunchCheck(mint, fetchImpl as unknown as typeof fetch);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(result.status).toBe("rate_limited");
+    expect(result.message).toContain("No paid fallback");
+  });
+
+  it("distinguishes an unknown launch from an unavailable token check", async () => {
+    const mint = "TokenMint11111111111111111111111111111111";
+    const fetchImpl = vi.fn(async () => new Response("{}", { status: 404 }));
+    const result = await fetchPumpFunLaunchCheck(mint, fetchImpl as unknown as typeof fetch);
+    expect(result.status).toBe("no_record");
+    expect(result.flags).toEqual([]);
   });
 
   it("reports temporary rate limits and provider failures without inventing a result", async () => {
