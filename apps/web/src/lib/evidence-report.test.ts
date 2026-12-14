@@ -75,7 +75,7 @@ describe("buildEvidenceReportMarkdown", () => {
     expect(report).toContain("Priced-trade coverage: 90%");
     expect(report).toContain("Repeated rapid exits");
     expect(report).toContain("2 buys / 3 sells");
-    expect(report).toContain("first observed buy 2026-12-12T10:00:00Z; first observed sell 2026-12-12T10:04:00Z");
+    expect(report).toContain("first observed buy 2026-12-12T10:00:00Z; first observed sell after first buy 2026-12-12T10:04:00Z");
     expect(report).toContain("not a lot-matched holding period");
     expect(report).toContain("Snapshot evaluated: 2026-09-13");
     expect(report).toContain("full-chain history: no");
