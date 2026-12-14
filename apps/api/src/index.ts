@@ -6,14 +6,12 @@ import { enforceScanRateLimit, enforceSessionCreationRateLimit } from "./rate-li
 import { resolveTrustedClientIp } from "./trusted-client-ip";
 import { getInvestigationCase, getTokenHistory, getWalletGraph, listInvestigationCases, type D1Database } from "./storage";
 import { investigateWallet, isValidSolanaWallet } from "./wallet-investigation-service";
-import { screenWalletRiskHistory } from "./raiden";
 
 export interface WorkerEnv {
   APP_ORIGIN?: string;
   DB?: D1Database;
   COINGECKO_API_KEY?: string;
   HELIUS_API_KEY?: string;
-  RAIDEN_API_KEY?: string;
   ROGUE_POLICE_PROXY_SECRET?: string;
 }
 
@@ -426,60 +424,6 @@ const worker = {
       }
     }
 
-    if (url.pathname === "/api/v2/screening/wallets" && request.method === "POST") {
-      if (!env.DB) {
-        return json({ error: { code: "DATABASE_UNAVAILABLE", message: "Wallet screening requires a secure browser session." } }, 503, cors);
-      }
-      const clientId = await resolveSessionActor(request, env.DB);
-      if (!clientId) {
-        return json({ error: { code: "INVALID_CLIENT", message: "Secure browser session missing or expired. Refresh the application." } }, 401, cors);
-      }
-      const contentType = request.headers.get("Content-Type") ?? "";
-      if (!contentType.toLowerCase().includes("application/json")) {
-        return json({ error: { code: "UNSUPPORTED_MEDIA_TYPE", message: "Content-Type must be application/json." } }, 415, cors);
-      }
-      const rawBody = await request.text();
-      if (rawBody.length > 16_384) {
-        return json({ error: { code: "BODY_TOO_LARGE", message: "Wallet screening request is too large." } }, 413, cors);
-      }
-      let body: unknown;
-      try {
-        body = JSON.parse(rawBody);
-      } catch {
-        return json({ error: { code: "INVALID_JSON", message: "Request body must be valid JSON." } }, 400, cors);
-      }
-      const addresses = (body as Record<string, unknown>)?.addresses;
-      if (!Array.isArray(addresses) || addresses.length < 1 || addresses.length > 60 ||
-          addresses.some((address) => typeof address !== "string" || !isValidSolanaWallet(address))) {
-        return json({ error: { code: "INVALID_WALLET_BATCH", message: "Provide 1–60 valid Solana wallet addresses." } }, 400, cors);
-      }
-      if (!env.RAIDEN_API_KEY) {
-        return json({ error: { code: "RUG_HISTORY_PROVIDER_NOT_CONFIGURED", message: "Historical rug-wallet screening is not configured. Add the optional RAIDEN_API_KEY Worker secret to enable it." } }, 503, cors);
-      }
-      try {
-        const rateLimit = await enforceScanRateLimit(
-          env.DB,
-          clientId,
-          await resolveTrustedClientIp(request, env.ROGUE_POLICE_PROXY_SECRET),
-        );
-        if (!rateLimit.allowed) {
-          return json(
-            { error: { code: "RATE_LIMITED", message: "Wallet screening request limit reached. Try again shortly." } },
-            429,
-            { ...cors, "retry-after": String(rateLimit.retryAfterSeconds) },
-          );
-        }
-      } catch {
-        return json({ error: { code: "RATE_LIMIT_UNAVAILABLE", message: "Request quota could not be verified; no wallet screening was started." } }, 503, cors);
-      }
-      try {
-        const result = await screenWalletRiskHistory(addresses as string[], env.RAIDEN_API_KEY);
-        return json({ result }, 200, cors);
-      } catch (error) {
-        const message = error instanceof Error ? error.message : "Wallet screening failed.";
-        return json({ error: { code: "WALLET_SCREENING_FAILED", message } }, 500, cors);
-      }
-    }
 
     return json(
       { error: { code: "NOT_FOUND", message: "API route not found." } },
