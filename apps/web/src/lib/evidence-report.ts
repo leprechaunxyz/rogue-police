@@ -63,6 +63,7 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
     const relatedType = text(link?.related_entity_type, "entity");
     const observationId = text(item.observation_id, "");
     const observation = observations.find((candidate) => candidate.id === observationId);
+    const sourceProvider = text(observation?.provider, "Provider not recorded");
     const sourceEndpoint = text(observation?.endpoint, "Not directly linked");
     const sourceCompleteness = text(observation?.completeness, "unknown");
     return [
@@ -72,7 +73,7 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
       `- Polarity: ${text(item.polarity, "neutral")}`,
       `- Severity: ${typeof item.severity === "number" ? item.severity : "Not recorded"}`,
       `- Confidence: ${formatPercent(item.confidence)}`,
-      `- Source observation: ${sourceEndpoint} (${sourceCompleteness})`,
+      `- Source observation: ${sourceProvider} ${sourceEndpoint} (${sourceCompleteness})`,
       `- Related ${relatedType}: ${relatedAddress || "None linked"}`,
       "",
       text(item.detail, "No supporting detail was recorded."),
@@ -83,7 +84,7 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
     const paginationSummary = Object.keys(pagination).length
       ? Object.entries(pagination).slice(0, 8).map(([key, value]) => `${key}=${String(value)}`).join("; ")
       : "No pagination metadata";
-    return `| ${escapeTable(text(item.endpoint))} | ${escapeTable(text(item.completeness, "unknown"))} | ${escapeTable(paginationSummary)} |`;
+    return `| ${escapeTable(text(item.provider, "Provider not recorded"))} | ${escapeTable(text(item.endpoint))} | ${escapeTable(text(item.completeness, "unknown"))} | ${escapeTable(paginationSummary)} |`;
   });
   const subjectLink = entityType === "wallet"
     ? `https://solscan.io/account/${encodeURIComponent(address)}`
@@ -118,9 +119,9 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
     "",
     sourceSection,
     "",
-    "| Recorded endpoint | Completeness | Pagination metadata |",
-    "|---|---|---|",
-    ...(observationRows.length ? observationRows : ["| None recorded | unknown | No observation data |"]),
+    "| Provider | Recorded endpoint | Completeness | Pagination metadata |",
+    "|---|---|---|---|",
+    ...(observationRows.length ? observationRows : ["| Provider not recorded | None recorded | unknown | No observation data |"]),
     "",
     "## Limitations",
     "",
