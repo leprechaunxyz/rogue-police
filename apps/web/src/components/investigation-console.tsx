@@ -875,6 +875,7 @@ function v2CaseDisplay(data: V2Case): Investigation {
       confidence: 0.95,
       evidenceClass: "annotation",
       relatedEntityAddress: null,
+      relatedEntityType: null,
     });
   }
   return v2Display({
