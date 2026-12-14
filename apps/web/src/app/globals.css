@@ -100,3 +100,41 @@
 .market-chart polyline{fill:none;stroke:var(--accent);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .chart-foot{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:9px;letter-spacing:.04em}
 @media(max-width:700px){.market-chart-panel{padding:13px}.chart-controls button{padding:6px 9px}.chart-foot{font-size:8px}}
+
+
+/* UX correction: prevent iOS focus zoom and keep the report scale stable. */
+input, textarea, select { font-size:16px; }
+html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
+body { zoom:1; }
+.search-row input { font-size:16px; }
+
+/* Full-viewport investigation state. */
+.investigation-loading{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100svh;padding:28px 20px;background:rgba(8,9,12,.98);text-align:center}
+.investigation-loading .eyebrow{margin:22px 0 8px}
+.investigation-loading h2{margin:0;font-size:clamp(25px,5vw,38px);letter-spacing:-.04em}
+.loading-subtitle{max-width:390px;color:var(--muted);font-size:13px;line-height:1.6}
+.loading-orbit{width:62px;height:62px;border:2px solid #303648;border-top-color:var(--accent);border-radius:50%;animation: dossier-spin 1s linear infinite;display:grid;place-items:center}
+.loading-orbit span{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 18px var(--accent)}
+@keyframes dossier-spin{to{transform:rotate(360deg)}}
+.loading-steps{width:min(440px,100%);list-style:none;padding:0;margin:22px 0 0;text-align:left}
+.loading-steps li{display:flex;align-items:center;gap:13px;padding:13px 4px;border-bottom:1px solid var(--line);color:#687080;font-size:12px;line-height:1.4}
+.loading-steps li.current{color:var(--text)}
+.loading-steps li.complete{color:#a8cbb4}
+.step-mark{width:28px;height:28px;flex:0 0 28px;display:grid;place-items:center;border:1px solid #343a49;border-radius:50%;font:10px ui-monospace,monospace}
+.loading-steps li.current .step-mark{border-color:var(--accent);color:var(--accent);box-shadow:0 0 14px #a8b7ff22}
+.loading-steps li.complete .step-mark{border-color:#527c61;color:#a8cbb4}
+.chart-line{stroke-width:2.8}
+.chart-line.up{stroke:#31c982}
+.chart-line.down{stroke:#ff626e}
+.chart-change{font-variant-numeric:tabular-nums;font-weight:700}
+.chart-change.up{color:#31c982}
+.chart-change.down{color:#ff626e}
+.market-chart polyline{stroke:currentColor}
+.verdict-card{grid-column:span 2}
+.verdict-card strong{font-size:clamp(25px,4vw,34px)}
+@media(max-width:700px){
+ .investigation-loading{padding:22px 18px}
+ .loading-steps li{font-size:11px}
+ .verdict-card{grid-column:span 2}
+ .search-row input{font-size:16px!important}
+}
