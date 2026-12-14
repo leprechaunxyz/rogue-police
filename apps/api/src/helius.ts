@@ -21,7 +21,7 @@ export interface HeliusWalletGraph {
   pageCount: number;
   paginationComplete: boolean;
   recordsTruncated: boolean;
-  paginationIssue: "page_limit" | "missing_cursor" | null;
+  paginationIssue: "page_limit" | "missing_cursor" | "missing_pagination" | null;
   interpretation: string;
   nodes: Array<{ address: string; role: "wallet" | "counterparty"; transferCount: number }>;
   edges: HeliusWalletGraphEdge[];
@@ -111,8 +111,13 @@ export async function getHeliusWalletGraph(
       aggregates.set(counterparty, aggregate);
     }
 
-    const pagination = payload.pagination ?? {};
-    hasMore = pagination.hasMore === true;
+    const pagination = payload.pagination;
+    if (!pagination || typeof pagination.hasMore !== "boolean") {
+      hasMore = true;
+      paginationIssue = "missing_pagination";
+      break;
+    }
+    hasMore = pagination.hasMore;
     const nextCursor = typeof pagination.nextCursor === "string" && pagination.nextCursor
       ? pagination.nextCursor
       : null;
