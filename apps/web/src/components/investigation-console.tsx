@@ -866,6 +866,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
   const [chartRange, setChartRange] = useState<"30D" | "90D" | "1Y" | "ALL">("30D");
   const [activeTab, setActiveTab] = useState<"token" | "wallet" | "graph" | "cases">("token");
   const [loading, setLoading] = useState(false);
+  const [loadingStage, setLoadingStage] = useState(0);
   const [error, setError] = useState("");
   const [result, setResult] = useState<Investigation | null>(null);
   const [history, setHistory] = useState<HistoryItem[]>([]);
@@ -901,6 +902,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
     const cutoff = rangeMs === Number.POSITIVE_INFINITY ? 0 : latestTimestamp - rangeMs;
     return candles.filter((candle) => candle.timestamp >= cutoff);
   }, [result, chartRange]);
+  const chartDirection = chartCandles.length > 1 && chartCandles[chartCandles.length - 1].close >= chartCandles[0].close ? "up" : "down";
   const chartPath = useMemo(() => {
     if (chartCandles.length < 2) return "";
     const values = chartCandles.map((candle) => candle.close);
@@ -1023,8 +1025,10 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
       setError("Enter a valid Solana mint address (32–44 base58 characters).");
       return;
     }
+    setLoadingStage(0);
     setLoading(true);
     try {
+      setLoadingStage(1);
       const data = await request(
         v2Available ? "/api/v2/investigations/token" : "/api/scan",
         {
@@ -1032,11 +1036,13 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           body: JSON.stringify(v2Available ? { mint: mint.trim() } : { token_address: mint.trim() }),
         },
       );
+      setLoadingStage(2);
       const tokenResult = data.result as V2TokenResult;
       setResult(v2Available ? v2Display(tokenResult) : data.result);
       if (v2Available) {
         void loadSecondaryMarket(mint.trim());
         if (tokenResult.investigationId) {
+          setLoadingStage(3);
           try {
             const saved = await request("/api/v2/investigations/" + encodeURIComponent(tokenResult.investigationId));
             const caseFile = saved.result as V2Case;
@@ -1047,12 +1053,13 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
             // Keep the immediate investigation summary if saved-case details cannot be reopened.
           }
         }
+        setLoadingStage(4);
         await loadTokenHistory(mint.trim());
       }
       await loadHistory();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Investigation failed.");
-    } finally { setLoading(false); }
+    } finally { setLoading(false); setLoadingStage(0); }
   }
 
   async function loadWallet(addressInput: string) {
@@ -1198,7 +1205,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         <div className="top-meta"><span className="live-dot" /> SOLANA FORENSIC INTELLIGENCE <span className="version">BETA</span></div>
       </header>
 
-      <section className="hero">
+      {activeTab === "token" && !result && <section className="hero">
         <p className="eyebrow">INVESTIGATE BEHAVIOUR. CONNECT THE EVIDENCE.</p>
         <h1>Look beyond the token.<br /><span>Follow the behaviour.</span></h1>
         <p className="intro">Investigate Solana tokens through liquidity, holder distribution and wallet history. Every conclusion carries its evidence, confidence and known limitations.</p>
@@ -1222,12 +1229,19 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         {activeTab === "wallet" && walletError && <div className="error-banner" role="alert">{walletError}</div>}
         {activeTab === "wallet" && walletLoading && <div className="loading-line"><span /> Capturing CoinGecko wallet observations…</div>}
         {activeTab === "token" && error && <div className="error-banner" role="alert">{error}</div>}
-        {activeTab === "token" && loading && <div className="loading-line"><span /> Collecting available CoinGecko evidence and examining wallet history…</div>}
-      </section>
+      </section>}
+
+      {loading && activeTab === "token" && <section className="investigation-loading" role="status" aria-live="polite">
+        <div className="loading-orbit"><span /></div>
+        <p className="eyebrow">LIVE INVESTIGATION</p><h2>Building your dossier</h2>
+        <p className="loading-subtitle">Collecting and checking available evidence for this mint.</p>
+        <ol className="loading-steps">
+          {["Validate mint and connect to data sources","Collect market, liquidity, holder and trade observations","Assess evidence, coverage and risk signals","Save the case and assemble the report"].map((label, index) => <li key={label} className={loadingStage > index ? "complete" : loadingStage === index ? "current" : ""}><span className="step-mark">{loadingStage > index ? "✓" : String(index + 1).padStart(2, "0")}</span><span>{label}</span></li>)}
+        </ol>
+      </section>}
 
       {activeTab === "wallet" && walletResult && <section className="results" aria-live="polite">
         <div className="section-heading"><div><p className="eyebrow">INDEPENDENT WALLET CASE / {walletResult.investigationId}</p><h2>Wallet intelligence profile</h2></div><div className="header-actions"><span className="coverage-tag">{Math.round(walletResult.provider.coverage * 100)}% endpoint response coverage</span><button type="button" className="refresh-button" disabled={exportingCaseId === walletResult.investigationId} onClick={() => void exportCase(walletResult.investigationId)}>{exportingCaseId === walletResult.investigationId ? "EXPORTING…" : "EXPORT EVIDENCE JSON"}</button></div></div>
-        <p className="attribution">Wallet and on-chain observations powered by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">CoinGecko API</a>.</p>
         {exportError && <p className="error-banner">{exportError}</p>}
         <article className="asset-card">
           <div><p className="micro-label">WALLET UNDER INVESTIGATION</p><h3>Solana wallet</h3><p className="address">{walletResult.wallet.address}</p></div>
@@ -1360,7 +1374,6 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
 
       {activeTab === "token" && result && <section className="results" aria-live="polite">
         <div className="section-heading"><div><p className="eyebrow">CASE FILE / {new Date(result.scanned_at).toLocaleString()}</p><h2>Investigation results</h2></div><div className="header-actions"><span className="coverage-tag">{result.confidence} confidence{result.provider_coverage == null ? "" : ` · ${Math.round(result.provider_coverage * 100)}% provider coverage`}</span>{result.investigationId && <button type="button" className="refresh-button" disabled={exportingCaseId === result.investigationId} onClick={() => void exportCase(result.investigationId!)}>{exportingCaseId === result.investigationId ? "EXPORTING…" : "EXPORT EVIDENCE JSON"}</button>}</div></div>
-        <p className="attribution">Primary market and token observations powered by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">CoinGecko API</a>.</p>
         {exportError && <p className="error-banner">{exportError}</p>}
         {result.api_version === "v2" && (result.provider?.unavailableEndpoints.length ?? 0) > 0 && <article className="panel data-gap-panel">
           <div className="panel-heading"><h3>Data retrieval gaps</h3><span>{result.provider?.unavailableEndpoints.length} endpoint failures</span></div>
@@ -1370,12 +1383,17 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           </div>)}
         </article>}
 
+        <div className="metric-grid">
+          <article className="metric-card verdict-card"><p className="micro-label">OVERALL ASSESSMENT</p><strong className={verdictClass}>{result.verdict}</strong><p>{result.verdict_reason}</p></article>
+          <article className="metric-card"><p className="micro-label">COMPOSITE RISK</p><strong>{result.composite_risk_score == null ? "Not scored" : result.composite_risk_score + "/100"}</strong><div className="meter"><span style={{ width: (result.composite_risk_score ?? 0) + "%" }} /></div><p>Not scored because required evidence coverage is incomplete.</p></article>
+          <article className="metric-card"><p className="micro-label">{result.api_version === "v2" ? "RELATED WALLET LINKS" : "WALLETS EXAMINED"}</p><strong>{result.wallets_examined}</strong><p>{result.api_version === "v2" ? "Observed top-holder relationships; not independent wallet verdicts." : `${result.collapse_candidates} target-token drawdown candidates`}</p></article>
+        </div>
         <div className="asset-card">
           <div><p className="micro-label">ASSET UNDER INVESTIGATION</p><h3>{result.token.name} <span>{result.token.symbol}</span></h3><p className="address">{result.token.address}</p></div>
           <div className="asset-price"><strong>{money(result.token.price_usd)}</strong><span>Current observed price</span></div>
         </div>
         {result.marketHistory?.candles && result.marketHistory.candles.length > 1 && <article className="panel market-chart-panel">
-          <div className="panel-heading"><h3>Price history</h3><span>CoinGecko · daily candles</span></div>
+          <div className="panel-heading"><h3>Price history</h3><span className={chartDirection === "up" ? "chart-change up" : "chart-change down"}>{chartCandles.length > 1 ? `${chartDirection === "up" ? "+" : ""}${(((chartCandles[chartCandles.length - 1].close / chartCandles[0].close) - 1) * 100).toFixed(2)}%` : "—"} · {chartCandles.length} points</span></div>
           <div className="chart-controls">
             {(["30D", "90D", "1Y", "ALL"] as const).map((range) => <button type="button" key={range} className={chartRange === range ? "active" : ""} onClick={() => setChartRange(range)}>{range}</button>)}
           </div>
@@ -1383,7 +1401,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
             <line x1="18" y1="24" x2="702" y2="24" />
             <line x1="18" y1="106" x2="702" y2="106" />
             <line x1="18" y1="188" x2="702" y2="188" />
-            <polyline points={chartPath} />
+            <polyline className={`chart-line ${chartDirection}`} points={chartPath} />
           </svg> : <p className="muted">No candles are available in this time window.</p>}
           <div className="chart-foot"><span>{chartCandles[0]?.date.slice(0, 10) ?? "—"} → {chartCandles[chartCandles.length - 1]?.date.slice(0, 10) ?? "—"}</span><span>{result.marketHistory.pageCount ?? 0} pages · {result.marketHistory.historyTruncated ? ((result.marketHistory.pageCount ?? 0) >= 12 ? "12-page cap reached; older history may exist" : "pagination incomplete; older history may exist") : result.marketHistory.complete ? "provider history exhausted" : "history completeness unknown"}</span></div>
         </article>}
@@ -1408,11 +1426,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           </>}
           {!secondaryMarketLoading && !secondaryMarketError && !secondaryMarket && <p className="muted">No eligible Solana pair with the investigated mint as the base token was returned by this source.</p>}
         </article>}
-        <div className="metric-grid">
-          <article className="metric-card verdict-card"><p className="micro-label">OVERALL ASSESSMENT</p><strong className={verdictClass}>{result.verdict}</strong><p>{result.verdict_reason}</p></article>
-          <article className="metric-card"><p className="micro-label">COMPOSITE RISK</p><strong>{result.composite_risk_score == null ? "Not scored" : result.composite_risk_score + "/100"}</strong><div className="meter"><span style={{ width: (result.composite_risk_score ?? 0) + "%" }} /></div><p>Not scored because required evidence coverage is incomplete.</p></article>
-          <article className="metric-card"><p className="micro-label">{result.api_version === "v2" ? "RELATED WALLET LINKS" : "WALLETS EXAMINED"}</p><strong>{result.wallets_examined}</strong><p>{result.api_version === "v2" ? "Observed top-holder relationships; not independent wallet verdicts." : `${result.collapse_candidates} target-token drawdown candidates`}</p></article>
-        </div>
+        
         {result.api_version === "v2" && result.activity && (
           <>
             <div className="section-heading"><span>{result.activity.requestedWindowDays}-DAY REQUESTED TOKEN TRADE ACTIVITY</span><span>DESCRIPTIVE ONLY · COINGECKO</span></div>
@@ -1532,7 +1546,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         <button type="button" className={activeTab === "graph" ? "active" : ""} onClick={() => setActiveTab("graph")}>GRAPH</button>
         <button type="button" className={activeTab === "cases" ? "active" : ""} onClick={() => setActiveTab("cases")}>CASES</button>
       </nav>
-      <footer className="footer">RUGDOSSIER <span>·</span> SOLANA ONLY <span>·</span> EVIDENCE BEFORE VERDICT <span>·</span> <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">POWERED BY COINGECKO API</a></footer>
+      <footer className="footer">RUGDOSSIER <span>·</span> SOLANA ONLY <span>·</span> EVIDENCE BEFORE VERDICT</footer>
     </main>
   );
 }
