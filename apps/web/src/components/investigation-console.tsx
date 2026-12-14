@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { deriveRecentOhlcvWindow, extractOhlcvCandles } from "@/lib/ohlcv-candles";
+import { deriveRecentOhlcvWindow, extractOhlcvCandles } from "@rogue-police/forensics";
 import type { FormEvent } from "react";
 
 type WalletFinding = {
