@@ -51,5 +51,5 @@
 - Historical wallet intelligence may correctly show no match or insufficient history. Do not imply that absence of a match means the wallet is clean.
 - OFAC matches are a separate dated compliance signal; re-verification against the official current list is required before reliance.
 - Show the wallet graph only after a fresh authenticated Helius transfer request succeeds.
-- Do not show RugPullRadar data until its API key has been issued and the integration has been validated.
+- Do not show RugPullRadar / CoinBundleCap data: the staging-only credential is configured, but the provider's exact endpoint/schema contract is still pending and no live adapter is implemented.
 - Make the final video viewable to anyone with the link.
