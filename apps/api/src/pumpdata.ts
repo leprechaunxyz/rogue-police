@@ -279,6 +279,75 @@ export async function fetchPumpFunFundingWalk(
   }
 }
 
+export interface PumpFunLaunchCheck {
+  status: "available" | "no_record" | "rate_limited" | "unavailable";
+  mint: string;
+  checkedAt: string | null;
+  dataAsOf: string | null;
+  answer: string[];
+  rulesSay: string | null;
+  flags: Array<{ flag: string; says: string }>;
+  message: string | null;
+}
+
+/**
+ * Fetches the provider's free, token-level check for one of a wallet's own launches.
+ * Flags are preserved verbatim and never promoted to a wallet/rug verdict.
+ */
+export async function fetchPumpFunLaunchCheck(
+  mint: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<PumpFunLaunchCheck> {
+  const empty = (
+    status: PumpFunLaunchCheck["status"],
+    dataAsOf: string | null,
+    message: string | null,
+  ): PumpFunLaunchCheck => ({
+    status, mint, checkedAt: null, dataAsOf, answer: [], rulesSay: null, flags: [], message,
+  });
+  try {
+    const response = await fetchImpl(
+      `https://pumpdata.fun/check/${encodeURIComponent(mint)}.json`,
+      { method: "GET", headers: { accept: "application/json" }, cache: "no-store" },
+    );
+    const dataAsOf = response.headers.get("x-data-as-of") ?? response.headers.get("x-live-as-of");
+    if (response.status === 401 || response.status === 402 || response.status === 429) {
+      return empty("rate_limited", dataAsOf, "The provider's free token-check allowance is unavailable or exhausted. No paid fallback was attempted.");
+    }
+    if (response.status === 404) {
+      return empty("no_record", dataAsOf, "No Pump.fun token check was returned for this launch.");
+    }
+    if (!response.ok) {
+      return empty("unavailable", dataAsOf, `pumpdata.fun token check returned HTTP ${response.status}.`);
+    }
+    const payload = record(await response.json());
+    const flags = Array.isArray(payload.flags)
+      ? payload.flags.map((value) => {
+          const item = record(value);
+          return {
+            flag: stringOrNull(item.flag) ?? "",
+            says: stringOrNull(item.says) ?? "",
+          };
+        }).filter((item) => item.flag || item.says)
+      : [];
+    const answer = Array.isArray(payload.answer)
+      ? payload.answer.filter((value): value is string => typeof value === "string")
+      : typeof payload.answer === "string" ? [payload.answer] : [];
+    return {
+      status: "available",
+      mint,
+      checkedAt: stringOrNull(payload.checked_at),
+      dataAsOf,
+      answer,
+      rulesSay: stringOrNull(payload.rules_say),
+      flags,
+      message: null,
+    };
+  } catch {
+    return empty("unavailable", null, "pumpdata.fun token check could not be reached. No conclusion was produced.");
+  }
+}
+
 export interface PumpFunWalletProfile {
   status: "available" | "no_record" | "rate_limited" | "unavailable";
   address: string;
