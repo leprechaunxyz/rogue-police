@@ -1,4 +1,5 @@
 import registry from "./data/wallet-risk-registry.json";
+import sanctions from "./data/ofac-solana-sanctions.json";
 
 export type WalletTradeSample = {
   kind: string | null;
@@ -105,6 +106,16 @@ export function deriveWalletIntelligence(
     });
   }
 
+  const sanctionsMatches = sanctions.addresses
+    .filter((record) => record.address === address)
+    .map((record) => ({
+      ...record,
+      sourceName: sanctions.source.name,
+      sourceUrl: sanctions.source.upstream,
+      snapshotDate: sanctions.source.snapshotDate,
+      reverifyBeforeReliance: true,
+    }));
+
   const matches = records.filter((record) => record.address === address && record.sourceStatus !== "retracted");
   const sourceById = new Map(registryRecords.sources.map((source)=>[source.id,source]));
   const registryMatches = matches.map((match)=>({
@@ -135,6 +146,9 @@ export function deriveWalletIntelligence(
     observedTokenAddresses: tokenEvidence.map((item) => item.tokenAddress),
     registryMatches,
     registryRecordCount:registryMatches.length,
+    sanctionsMatches,
+    sanctionsSnapshotDate:sanctions.source.snapshotDate,
+    sanctionsSourceUrl:sanctions.source.upstream,
     localRegistryUpdatedAt:registry.updatedAt,
     sources:registryRecords.sources.map((source)=>({id:source.id,name:source.name,url:source.url,status:source.status})),
     coverage:{
