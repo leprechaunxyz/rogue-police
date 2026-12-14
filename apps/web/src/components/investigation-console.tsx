@@ -889,6 +889,8 @@ function v2CaseDisplay(data: V2Case): Investigation {
       sourceProvider: null,
       sourceEndpoint: null,
       sourceCompleteness: null,
+      sourceObservedAt: null,
+      sourceTimeType: null,
     });
   }
   return v2Display({
