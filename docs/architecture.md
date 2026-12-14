@@ -52,7 +52,7 @@ Before enabling an analysis, verify the actual CoinGecko plan, endpoint access, 
 
 ## Deployment rule
 
-No production Worker deployment or production D1 migration until code is committed, deterministic tests pass, API compatibility is reviewed, production data preservation is verified and rollback is documented. Preview work must remain isolated from production API origins and production aliases. A Vercel Preview build is not accepted as verified until its source SHA, Preview-only staging API URL, READY deployment state and runtime smoke test are all confirmed.
+No production Worker deployment or production D1 migration until code is committed, deterministic tests pass, API compatibility is reviewed, production data preservation is verified and rollback is documented. Preview work must remain isolated from production API origins and production aliases. The current Vercel Preview for branch `rug-dossier-release-2026-12-13` is READY on source SHA `4bc1dd07996ce1a77430fb79e16084e49c33b7c4`; authenticated browser testing confirmed session bootstrap, staging health, token and wallet investigations, saved-case reopen, JSON export and a live Helius transfer graph. The Preview frontend proxies to the existing Cloudflare staging API and must never target production. This does not authorize a canonical staging API deployment, production deployment, or promotion.
 
 
 ## Staging deployment boundary
