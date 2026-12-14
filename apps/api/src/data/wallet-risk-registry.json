@@ -111,6 +111,17 @@
       "refreshHours": null,
       "retractionPolicy": "Use only a versioned snapshot with documented corrections and dataset provenance.",
       "displayPolicy": "Do not import, redistribute, train or serve its records in RugDossier without separate commercial permission. Use the published schema/methodology only to guide independently derived features."
+    },
+    {
+      "id": "silent-killer-v1-3",
+      "name": "Silent Killer v1.3 (Pump.fun dev-wallet rug-event/control research dataset)",
+      "url": "https://zenodo.org/records/22116163",
+      "kind": "research-event-dataset",
+      "license": "CC-BY-4.0-data; MIT-code",
+      "access": "public-research-dataset",
+      "status": "candidate-not-ingested-pending-event-level-schema-and-address-provenance-review",
+      "refreshHours": null,
+      "displayPolicy": "Do not ingest or display addresses until event-level provenance and label semantics are reviewed. Do not use developer-wallet silence as a rug signal; the corrected study reports that silence does not distinguish rug from non-rug developer wallets."
     }
   ],
   "records": [],
@@ -124,6 +135,7 @@
     "AllenHark is referenced as a daily public Solana Pump.fun scammer/launcher source in Wallet Sleuth methodology, but the original feed URL and licence were not independently verified; do not ingest yet.",
     "SolRugDetector (arXiv:2603.24625) reports a 117-token manually verified benchmark, 76,469 in-the-wild token candidates, 7,322 profitable addresses and 78 large-scale groups. Its paper describes the released token dataset fields as token address, behavioral category and event summary; a machine-readable wallet-address feed and reuse terms have not yet been verified, so no wallet labels are imported.",
     "The separate OFAC Solana snapshot contains two addresses from a CC0 re-export of the US Treasury SDN list (snapshot 2026-09-13). It is sanctions evidence, not a rug-pull label, and must be re-verified against the official current export before reliance.",
-    "MELT (Zinteck/MELT; git-disl/MELT) contains 41,470 Pump.fun launches, 221,984,351 parsed transaction/bundle/feature rows, and wallet coordination traces for co-purchases, common funders and Jito bundles. The published dataset is CC BY-NC 4.0; it is not ingested or redistributed in RugDossier without separate commercial permission."
+    "MELT (Zinteck/MELT; git-disl/MELT) contains 41,470 Pump.fun launches, 221,984,351 parsed transaction/bundle/feature rows, and wallet coordination traces for co-purchases, common funders and Jito bundles. The published dataset is CC BY-NC 4.0; it is not ingested or redistributed in RugDossier without separate commercial permission.",
+    "Silent Killer v1.3 is a CC-BY-4.0 research dataset with 27 operationally classified rug events, 26 unique developer wallets and 91 controls. The corrected study reports that developer-wallet silence does not distinguish rug from non-rug wallets. Its event-level address provenance has not yet been reviewed, so no addresses or silence heuristic are imported."
   ]
 }
