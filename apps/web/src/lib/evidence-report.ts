@@ -308,7 +308,7 @@ export function buildEvidenceReportMarkdown(input: unknown, exportedAt = new Dat
     `- Case ID: ${caseId}`,
     `- Subject: ${name}${symbol ? ` (${symbol})` : ""}`,
     `- Subject type: ${entityType}`,
-    `- Address: ${subjectLink ? `[${address}](${subjectLink})` : "Not recorded"}`,
+    `- Address: ${subjectLink ? `[${addressLabel}](<${subjectLink}>)` : "Not recorded"}`,
     `- Case status: ${caseStatus}`,
     `- Case created: ${createdAt}`,
     `- Case updated: ${updatedAt}`,
