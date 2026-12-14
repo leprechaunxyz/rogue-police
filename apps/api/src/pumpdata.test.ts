@@ -186,7 +186,7 @@ describe("fetchPumpFunDeployerHistory", () => {
 
   it("preserves token-level launch flags verbatim for a wallet's recent creator history", async () => {
     const mint = "TokenMint11111111111111111111111111111111";
-    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({
+    const fetchImpl = vi.fn(async (_input: RequestInfo | URL) => new Response(JSON.stringify({
       mint,
       checked_at: "2026-12-14T12:00:00Z",
       answer: ["The deployer sold quickly after launch."],
