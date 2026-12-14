@@ -36,15 +36,17 @@
 **Fallback:** If Helius retrieval is unavailable, omit this segment rather than showing a saved or fabricated graph.
 
 ### 2:35–2:50 — Save, export and close
-**Screen:** Reopen the saved case, show the Evidence Dossier, export the readable Markdown report and structured JSON, finish on RugDossier branding and the canonical staging URL.
+**Screen:** Reopen the saved case, show the Evidence Dossier, export the readable Markdown report and structured JSON, finish on RugDossier branding and the PR #8 Cloudflare branch Preview URL.
 **Voiceover:** “Save and reopen the investigation, then review observed findings separately from interpretation, then export the readable report and integrity-checked case JSON. RugDossier: investigate the mint, follow the evidence.”
 
 ## Recording notes
 
-- If the fresh token scan does not provide a clear source-coverage walkthrough, use the saved point-in-time staging case in [the evidence dossier case study](evidence-dossier-example.md), provided it is still accessible in the Cases view. It was retrieved at 2026-12-14 14:29:35 UTC; label it as a saved historical snapshot, not a fresh scan.
+- If the fresh token scan does not provide a clear source-coverage walkthrough, use the saved point-in-time staging case in [the evidence dossier case study](evidence-dossier-example.md), provided it is still accessible in the branch Preview's Cases view. The preview has a separate browser origin/session; if the case is not listed, do not claim it is available there. The case was retrieved at 2026-12-14 14:29:35 UTC; label it as a saved historical snapshot, not a fresh scan.
 
-- Record the canonical Cloudflare staging app: https://rogue-police-web-staging.leprechaunxyz.workers.dev
+- Record the PR #8 Cloudflare branch Preview for the new Evidence Dossier: https://coinbundlecap-staging-integration-rogue-police-web-staging.leprechaunxyz.workers.dev
+- The canonical Cloudflare staging app https://rogue-police-web-staging.leprechaunxyz.workers.dev remains the pre-Dossier release/reference baseline; do not present it as containing the PR #8 UI.
 - Use a genuinely fresh Solana mint and wallet. Never use fabricated addresses, prewritten verdicts or stale sample figures.
+- The branch Preview calls the existing staging API; a fresh investigation/save creates a staging case record. Prefer an already available case for the walkthrough. Do not run extra scans solely to manufacture a positive signal.
 - Record at 1920×1080, 16:9. Keep the final video under three minutes.
 - Keep the real application visible; do not replace it with mock screens.
 - Show the actual values, source attribution and coverage returned by the live investigation.
