@@ -106,11 +106,11 @@ The initial registry is bundled with the Worker and is read-only. No new Worker,
 
 ## Validation checkpoint — 2026-12-14
 
-- GitHub Actions CI run #1069 passed on the provider-independence documentation commit before the subsequent removal of unused provider helper code. CI run #1072 is the validation run for the code cleanup and must be green before that cleanup is considered verified.
-- PR #8 Cloudflare API Preview build `ba1856a9-f439-4eff-ac37-45e2957f003f` succeeded on `b6b3f0d202e17546eea87a6440def56011d7dc93`.
-- PR #8 Cloudflare Web Preview build `00d6450d-c2d6-4c5c-ab0e-f33721b1f76c` succeeded on Preview-routing commit `ff93bfca118a926012d2129b649ad44dc76189d7`. The Web Preview points to the matching API Preview, not canonical staging.
+- GitHub Actions CI run #1072 passed after provider-scaffolding removal. CI run #1076 also passed on the current PR #8 head `2d861f25414d18d0414d58ebf0c086efeab7d054`: unit tests, typecheck, API Worker bundle, lint and frontend production build. Staging publish/bundle-snapshot steps were skipped.
+- PR #8 Cloudflare API Preview build `7bba0081-ca9e-47c0-ade3-e6df71d804e7` succeeded on application-code commit `815e272fd0fb0dc6fcfcc26c2e731711903fe920`.
+- PR #8 Cloudflare Web Preview build `1ae5aa5e-1ebc-4b1d-add2-16a5533a8635` succeeded on the same application-code commit. The Web Preview points to the matching API Preview, not canonical staging. Subsequent PR head changes were documentation-only and CI #1076 passed on that current head.
 - The API Preview binds the isolated `rogue-police-preview-db` database (`552ecff0-0fe1-4170-9185-dec4bbb135de`), separate from canonical staging and production D1.
-- No Preview session or case write was made during build preparation. A live browser smoke test of token/wallet dossiers, partial/empty/legacy cases and Markdown/JSON exports remains outstanding.
+- No Preview session or case write was made during build preparation. Browser acceptance of token/wallet dossiers, partial/empty/legacy cases and Markdown/JSON exports remains outstanding. The first browser load creates a session row in Preview D1, so that acceptance run is held until disposable Preview D1 writes are explicitly authorized.
 - PR #8 remains open and draft. No merge, canonical staging promotion, production deployment or production D1 mutation occurred in this validation pass.
 
 ## Provider-independence decision and cleanup
