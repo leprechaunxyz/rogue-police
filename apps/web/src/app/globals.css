@@ -272,3 +272,49 @@ body{background:var(--bg);color:var(--text)}
  .bottom-tabs{bottom:calc(8px + env(safe-area-inset-bottom))}
  .verdict-card{grid-column:1/-1}
 }
+
+
+/* Investigation follow-up: persistent search, explicit graph action, legible progress. */
+.result-search-sticky{
+  position:sticky;top:62px;z-index:90;
+  padding:8px 0 12px;background:rgba(244,246,248,.97);
+  backdrop-filter:blur(14px);
+}
+.compact-search-panel{padding:10px 12px;border-radius:9px;box-shadow:0 5px 18px rgba(20,35,50,.08)}
+.compact-search-panel label{margin-bottom:6px;font-size:9px}
+.compact-search-panel .search-row input{padding:10px 12px;min-height:40px}
+.compact-search-panel .search-row button{min-height:40px;padding:0 16px}
+.inline-action{
+  display:inline-flex;align-items:center;gap:8px;margin-top:8px;
+  border:1px solid #bfd4e6;border-radius:6px;background:#edf5fc;
+  color:#245b8f;padding:8px 10px;font:700 10px ui-monospace,SFMono-Regular,Menlo,monospace;
+  letter-spacing:.06em;cursor:pointer;
+}
+.inline-action:hover{background:#e0eef9;border-color:#8eb3d2}
+.inline-action span{font-size:14px;line-height:1}
+.token-wallet-visual{background:#f7fafc;border-color:#dce5ed}
+.token-wallet-visual svg{width:100%;height:auto;display:block}
+.token-related-graph .detail-row{align-items:flex-start;gap:14px}
+.token-related-graph .detail-row span{min-width:0;display:flex;flex-direction:column;gap:4px;overflow-wrap:anywhere}
+.token-related-graph .detail-row small{font-size:10px;color:#667085;line-height:1.4}
+.loading-steps li{position:relative;transition:opacity .2s ease,color .2s ease,background-color .2s ease}
+.loading-steps li.pending{opacity:.46}
+.loading-steps li.complete{opacity:.88;color:#15803d}
+.loading-steps li.current{
+  opacity:1;color:#173b5c;font-weight:700;
+  background:linear-gradient(100deg,#eaf3fb 0%,#fff 48%,#eaf3fb 100%);
+  background-size:220% 100%;animation:step-progress-sweep 2.2s ease-in-out infinite;
+}
+.loading-steps li.current .step-mark{
+  border:2px solid #2563a6;background:#e7f2fb;color:#174c7a;
+  box-shadow:0 0 0 5px #2563a61c;animation:step-beacon 1.15s ease-in-out infinite;
+}
+.loading-steps li.complete .step-mark{background:#edf8f0;border-color:#8bc69e;color:#15803d}
+@keyframes step-progress-sweep{0%{background-position:100% 0}100%{background-position:-120% 0}}
+@media(max-width:700px){
+  .result-search-sticky{top:56px;padding:7px 0 9px}
+  .compact-search-panel{padding:8px}
+  .compact-search-panel .search-row{gap:6px}
+  .compact-search-panel .search-row button{padding:0 10px;font-size:9px}
+  .token-wallet-visual{padding:5px}
+}
