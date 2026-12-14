@@ -821,17 +821,43 @@ function concentrationTone(value: number | null, watch: number) {
   if (value === null) return "neutral";
   return value >= watch ? "danger" : "positive";
 }
-function walletVerdictTone(verdict: string) {
-  if (verdict === "HIGH RISK" || verdict === "AVOID") return "danger";
-  if (verdict === "CAUTION") return "danger";
-  if (verdict === "HEALTHY" || verdict === "LOWER RISK") return "positive";
-  return "neutral";
-}
 function sellPressureTone(value: number | null, watch: number, high: number) {
   if (value === null) return "neutral";
-  if (value >= high) return "danger";
-  if (value >= watch) return "warning";
-  return "positive";
+  return value >= watch || value >= high ? "danger" : "positive";
+}
+function walletBehaviorProfile(wallet: WalletInvestigation) {
+  const ratio = wallet.behavior.sellToBuyVolumeRatio;
+  const trades = wallet.behavioralDna.sample.tradeCount;
+  const pricedCoverage = wallet.behavioralDna.pricedTradeCoverage;
+  const sampleNote = trades < 5 || pricedCoverage === null || pricedCoverage < 0.6
+    ? "Limited priced sample"
+    : "Observed priced-trade sample";
+  if (ratio === null) {
+    return {
+      label: "INCONCLUSIVE SAMPLE",
+      tone: "neutral",
+      detail: "A sell-to-buy comparison is unavailable because priced buying was not observed. " + sampleNote + ".",
+    };
+  }
+  if (ratio >= 1.5) {
+    return {
+      label: "HIGH SELL PRESSURE",
+      tone: "danger",
+      detail: `Priced selling is ${ratio.toFixed(2)}× buying across ${trades} returned trades. ${sampleNote}; this is not proof of intent or wrongdoing.`,
+    };
+  }
+  if (ratio >= 1) {
+    return {
+      label: "SELL-HEAVY ACTIVITY",
+      tone: "danger",
+      detail: `Priced selling meets or exceeds buying (${ratio.toFixed(2)}×) across ${trades} returned trades. ${sampleNote}; this is not proof of intent or wrongdoing.`,
+    };
+  }
+  return {
+    label: "BUY-HEAVY ACTIVITY",
+    tone: "positive",
+    detail: `Priced buying exceeds selling (${ratio.toFixed(2)}× sell/buy) across ${trades} returned trades. ${sampleNote}; this does not establish wallet safety.`,
+  };
 }
 function formatUnixSeconds(value: string) {
   const timestamp = Number(value);
@@ -912,6 +938,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
       statusClass: evidence.risk ? "danger" : evidence.positive ? "positive" : "neutral",
     }));
   }, [result]);
+  const walletProfile = walletResult ? walletBehaviorProfile(walletResult) : null;
   const chartPath = useMemo(() => {
     if (chartCandles.length < 2) return "";
     const values = chartCandles.map((candle) => candle.close);
@@ -1324,7 +1351,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         {exportError && <p className="error-banner">{exportError}</p>}
         <article className="asset-card">
           <div><p className="micro-label">WALLET UNDER INVESTIGATION</p><h3>Solana wallet</h3><p className="address">{walletResult.wallet.address}</p></div>
-          <div className="asset-price"><strong className={walletVerdictTone(walletResult.assessment.verdict)}>{walletResult.assessment.verdict}</strong><span>Behavioural indicators are descriptive; no calibrated safety verdict.</span></div>
+          <div className="asset-price"><strong className={walletProfile?.tone ?? "neutral"}>{walletProfile?.label ?? "INCONCLUSIVE SAMPLE"}</strong><span>{walletProfile?.detail ?? "No behavioural sample available."} Observed behaviour only; not a wallet safety verdict.</span></div>
         </article>
         <div className="metric-grid">
           <article className="metric-card"><p className="micro-label">TOKEN BALANCES</p><strong>{walletResult.wallet.balanceAssetCount}</strong><p>Assets returned across the current balance snapshot.</p></article>
@@ -1344,7 +1371,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           <article className="metric-card"><p className="micro-label">TRANSFER COUNTERPARTIES</p><strong>{walletResult.behavior.uniqueTransferCounterparties}</strong><p>Distinct addresses observed on incoming/outgoing transfers; not ownership links.</p></article>
           <article className="metric-card"><p className="micro-label">TRADED TOKENS / POOLS</p><strong>{walletResult.behavior.uniqueTradedTokens} / {walletResult.behavior.uniquePools}</strong><p>Distinct target tokens and pools in returned trades.</p></article>
         </div>
-        <div className="section-heading"><span>WALLET BEHAVIOURAL DNA</span><span>DESCRIPTIVE FEATURE VECTOR · NOT A RISK SCORE</span></div>
+        <div className="section-heading"><span>WALLET BEHAVIOUR PATTERNS</span><span>OBSERVED PATTERNS · NOT A STANDALONE VERDICT</span></div>
         <div className="metric-grid">
           <article className="metric-card"><p className="micro-label">ACTIVITY STYLE</p><strong>{walletResult.behavioralDna.activityStyle}</strong><p>Based on observed buy/sell counts.</p></article>
           <article className="metric-card"><p className="micro-label">TRADES / ACTIVE DAY</p><strong>{walletResult.behavioralDna.tradeIntensityPerActiveDay ?? "—"}</strong><p>{walletResult.behavioralDna.sample.activeTradeDays} active UTC days.</p></article>
@@ -1353,7 +1380,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           <article className="metric-card"><p className="micro-label">POOL DIVERSITY</p><strong>{walletResult.behavioralDna.poolDiversity == null ? "—" : Math.round(walletResult.behavioralDna.poolDiversity * 100) + "%"}</strong><p>Unique pools relative to observed trades.</p></article>
           <article className="metric-card"><p className="micro-label">TOKEN BREADTH</p><strong>{walletResult.behavioralDna.tokenBreadth}</strong><p>Distinct traded token addresses.</p></article>
           <article className="metric-card"><p className="micro-label">TRANSFER COUNTERPARTY DIVERSITY</p><strong>{walletResult.behavioralDna.transferCounterpartyDiversity == null ? "—" : Math.round(walletResult.behavioralDna.transferCounterpartyDiversity * 100) + "%"}</strong><p>Distinct counterparties / observed transfers.</p></article>
-          <article className="metric-card"><p className="micro-label">SAMPLED PNL WIN RATE</p><strong className={walletResult.behavioralDna.pnlWinRate == null || walletResult.provider.pnlRecords < 5 ? "neutral" : walletResult.behavioralDna.pnlWinRate >= 0.65 ? "positive" : walletResult.behavioralDna.pnlWinRate <= 0.35 ? "danger" : "warning"}>{walletResult.behavioralDna.pnlWinRate == null ? "—" : Math.round(walletResult.behavioralDna.pnlWinRate * 100) + "%"}</strong><p>{walletResult.provider.pnlRecords} of {walletResult.provider.pnlTotalRecords ?? "unknown"} provider token rows sampled; not a lifetime-complete win rate or a standalone risk verdict.</p></article>
+          <article className="metric-card"><p className="micro-label">SAMPLED PNL WIN RATE</p><strong className={walletResult.behavioralDna.pnlWinRate == null || walletResult.provider.pnlRecords < 5 ? "neutral" : walletResult.behavioralDna.pnlWinRate >= 0.65 ? "positive" : walletResult.behavioralDna.pnlWinRate <= 0.35 ? "danger" : "neutral"}>{walletResult.behavioralDna.pnlWinRate == null ? "—" : Math.round(walletResult.behavioralDna.pnlWinRate * 100) + "%"}</strong><p>{walletResult.provider.pnlRecords} of {walletResult.provider.pnlTotalRecords ?? "unknown"} provider token rows sampled; not a lifetime-complete win rate or a standalone risk verdict.</p></article>
           <article className="metric-card"><p className="micro-label">PRICED TRADE COVERAGE</p><strong>{walletResult.behavioralDna.pricedTradeCoverage == null ? "—" : Math.round(walletResult.behavioralDna.pricedTradeCoverage * 100) + "%"}</strong><p>{walletResult.behavioralDna.pricedTradeCoverage == null ? "Coverage not captured for this historical case." : walletResult.behavioralDna.pricedTradeCoverage === 1 ? "All observed directional trades priced." : "Some trade USD values are missing."}</p></article>
         </div>
         <p className="muted">{walletResult.behavioralDna.interpretation} Sample: {walletResult.behavioralDna.sample.tradeCount} trades, {walletResult.behavioralDna.sample.transferCount} transfers, {walletResult.behavioralDna.sample.requestedWindowDays}-day requested window; pagination {walletResult.behavioralDna.sample.paginationComplete ? "complete for returned responses" : "partial or unknown"}.</p>
@@ -1384,7 +1411,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           <div className="detail-row"><span>Pages retrieved</span><b>{walletResult.provider.tradePages} trades · {walletResult.provider.transferPages} transfers</b></div>
           <div className="detail-row"><span>PnL token statistics</span><b>{walletResult.provider.pnlRecords} of {walletResult.provider.pnlTotalRecords ?? "unknown"} provider rows across {walletResult.provider.pnlPages} pages · {walletResult.provider.pnlRecordsTruncated ? "bounded sample; more remain" : walletResult.provider.pnlPaginationComplete ? "complete" : "partial / unknown"}</b></div>
           <div className="detail-row"><span>Positive / negative PnL tokens</span><b>{walletResult.behavior.profitablePnlTokenCount} / {walletResult.behavior.losingPnlTokenCount} returned token records</b></div>
-          <div className="detail-row"><span>Verdict</span><b>INSUFFICIENT DATA — behavioural analysis is not yet calibrated</b></div>
+          <div className="detail-row"><span>Observed behaviour readout</span><b>{walletProfile?.label ?? "INCONCLUSIVE SAMPLE"} — {walletProfile?.detail ?? "No sufficient priced trade sample."}</b></div>
           {walletResult.provider.unavailableEndpoints.map((item, index) => <div className="detail-row" key={index}><span>{shorten(item.endpoint)}</span><b>HTTP {item.status}: {item.reason}</b></div>)}
           <div className="limitations"><p className="micro-label">INTERPRETATION RULE</p><p>Wallet PnL, activity counts and transfers are observations, not proof of manipulation. Shared counterparties or timing patterns require corroboration before any coordination claim.</p></div>
         </article>
