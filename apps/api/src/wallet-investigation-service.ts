@@ -5,6 +5,7 @@ import {
   type FindingInput,
   type ObservationInput,
 } from "./storage";
+import { deriveWalletIntelligence } from "./wallet-intelligence";
 
 export interface WalletPageOptions {
   perPage: number;
@@ -471,6 +472,24 @@ export async function investigateWallet(
   const tradesPagination = calls.find((call) => call.key === "trades")?.pagination as Partial<PaginationSummary>;
   const transfersPagination = calls.find((call) => call.key === "transfers")?.pagination as Partial<PaginationSummary>;
   const paginationComplete = tradesPagination.complete === true && transfersPagination.complete === true;
+  const walletIntelligence = deriveWalletIntelligence(
+    address,
+    tradeAttributes.map((item) => ({
+      kind: typeof item.kind === "string" ? item.kind : null,
+      tokenAddress: item.kind === "buy"
+        ? (typeof item.to_token_address === "string" ? item.to_token_address : null)
+        : item.kind === "sell"
+          ? (typeof item.from_token_address === "string" ? item.from_token_address : null)
+          : null,
+      timestamp: timestampMilliseconds(item.block_timestamp),
+      volumeUsd: number(item.volume_in_usd),
+    })),
+    {
+      requestedWindowDays: DEFAULT_ACTIVITY_WINDOW_DAYS,
+      paginationComplete,
+      pricedTradeCoverage,
+    },
+  );
   const walletSummary = {
     address,
     balanceAssetCount: balanceRows.length,
@@ -684,7 +703,7 @@ export async function investigateWallet(
       ],
     },
     observations,
-    report: { wallet: walletSummary, behavior, behavioralDna, provider, annotations },
+    report: { wallet: walletSummary, behavior, behavioralDna, walletIntelligence, provider, annotations },
     evidence,
     findings,
     actorId,
@@ -696,6 +715,7 @@ export async function investigateWallet(
     wallet: walletSummary,
     behavior,
     behavioralDna,
+    walletIntelligence,
     annotations,
     assessment,
     provider,
