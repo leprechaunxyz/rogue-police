@@ -3,7 +3,7 @@ import type { D1Database } from "./storage";
 export interface RateLimitResult {
   allowed: boolean;
   retryAfterSeconds: number;
-  limitedBy?: "client-minute" | "client-hour" | "ip-minute" | "session-ip-minute" | "session-ip-hour";
+  limitedBy?: "client-minute" | "client-hour" | "ip-minute" | "provider-minute" | "session-ip-minute" | "session-ip-hour";
 }
 
 async function hash(value: string): Promise<string> {
@@ -84,4 +84,27 @@ export async function enforceSessionCreationRateLimit(
   const hour = await reserve(db, subjectHash, nowMs, 3_600_000, 30);
   if (!hour.allowed) return { ...hour, limitedBy: "session-ip-hour" };
   return { allowed: true, retryAfterSeconds: 0 };
+}
+
+export async function enforceKeylessScanRateLimit(
+  db: D1Database,
+  clientId: string,
+  ipAddress: string,
+  nowMs = Date.now(),
+): Promise<RateLimitResult> {
+  const clientLimit = await enforceScanRateLimit(db, clientId, ipAddress, nowMs);
+  if (!clientLimit.allowed) return clientLimit;
+
+  // GeckoTerminal's keyless public endpoint pool is shared across all callers.
+  // Keep this Worker to one token scan per minute to stay below its documented
+  // unauthenticated request budget, even when many browser sessions are active.
+  const providerLimit = await reserve(db, "coingecko-keyless-global", nowMs, 60_000, 1);
+  if (!providerLimit.allowed) {
+    return {
+      allowed: false,
+      retryAfterSeconds: providerLimit.retryAfterSeconds,
+      limitedBy: "provider-minute",
+    };
+  }
+  return clientLimit;
 }
