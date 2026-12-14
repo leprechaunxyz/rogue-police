@@ -753,6 +753,7 @@ describe("investigateToken", () => {
         tx_from_address: String(index + 1).repeat(32),
         block_timestamp: new Date(start + day * 86_400_000).toISOString(),
         pool_address: "POOL-1",
+        is_anomalous: index === 0,
       },
     }));
     client.getTokenTradesRange = firstTradeRange({
@@ -769,6 +770,12 @@ describe("investigateToken", () => {
     expect(concentration?.polarity).toBe("risk");
     expect(concentration?.title).toBe("High observed seller concentration");
     expect(concentration?.detail).toContain("89.0%");
+    const flaggedWallet = result.evidence.find((item) => item.relatedEntityAddress === "1".repeat(32));
+    const unflaggedWallet = result.evidence.find((item) => item.relatedEntityAddress === "2".repeat(32));
+    expect(flaggedWallet?.polarity).toBe("risk");
+    expect(flaggedWallet?.evidenceClass).toBe("annotation");
+    expect(unflaggedWallet?.polarity).toBe("reassuring");
+    expect(unflaggedWallet?.evidenceClass).toBe("annotation");
     expect(result.assessment.verdict).toBe("CAUTION");
     expect(result.assessment.riskScore).not.toBeNull();
   });
