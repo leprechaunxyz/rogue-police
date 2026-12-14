@@ -1,4 +1,4 @@
-### Latest PR #8 validation — 14 December 2026, 22:20 UTC
+### Latest PR #8 validation — 14 December 2026
 
 - PR #8 remains open, draft and unmerged at head `036e3bdf20fc19b00097b1bb90c33bbeeea8eb1e`.
 - CI #1089 (`49405987508`) passed on that exact head: unit tests, typecheck, API Worker bundle, lint and frontend production build succeeded. Staging publish/deploy and bundle-snapshot steps were skipped.
