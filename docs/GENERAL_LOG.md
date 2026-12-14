@@ -1384,3 +1384,11 @@ The previous Preview notes above describe an earlier configuration and are super
 - Corrected README deployment wording to identify Cloudflare branch Preview, not Vercel, as the isolated Preview environment.
 - Browser acceptance remains outstanding. The first browser load creates a session row in disposable Preview D1; no Preview D1 write was made because explicit approval for even disposable Preview writes has not been given.
 - PR #8 remains open/draft/unmerged. No canonical staging promotion, production deployment, merge or hackathon submission occurred.
+
+
+## 2026-12-14 — CI #1077 and Preview rebuild
+
+- CI #1077 (`49402544622`) passed on the current PR #8 head after the local wallet-risk registry cleanup: unit tests, typecheck, API Worker bundle, lint and frontend production build passed; staging publish/bundle-snapshot steps skipped.
+- The latest PR #8 API Preview build (`9858930e-40a6-4713-90c9-6f64806d99e6`) succeeded on commit `c81bcec81320028f5f65154cc6b181958b9ea8d8` and deployed to the existing Preview URL. Cloudflare build logs show 148 API tests passed, 24 web tests passed, 27 forensics tests passed, and 3 SolRPDS parser tests passed.
+- The latest Web Preview rebuild (`fcdf4109-6a9d-4ea5-9e6a-3bff2f1b6680`) was running at this checkpoint; prior Web Preview build `1ae5aa5e-1ebc-4b1d-add2-16a5533a8635` succeeded on application-code commit `815e272fd0fb0dc6fcfcc26c2e731711903fe920`.
+- Browser acceptance remains outstanding and is held until explicit approval for the disposable Preview D1 session/case writes required by the flow.
