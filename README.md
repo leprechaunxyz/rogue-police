@@ -15,7 +15,7 @@ RugDossier is an evidence-led Solana token and wallet forensic intelligence cons
 
 This repository contains an earlier project baseline. The submission is the distinct Solana forensic-intelligence feature set developed during the Long Tail build window: CoinGecko-backed token and wallet investigations, reproducible evidence-linked case files, transparent endpoint/sample coverage, wallet-to-token relationship exploration, and evidence-led verdicts. The December 12 sparse-market reporting addition specifically ensures that severe observed market deterioration remains visible even when the trade sample is tiny, while low activity stays neutral and cannot independently imply fraud.
 
-The feature is a working investigation tool, not a static report or a restyled Builder Kit recipe. A judge can open the [canonical Cloudflare staging app](https://rogue-police-web-staging.leprechaunxyz.workers.dev), run a Solana investigation, inspect the evidence and limitations, reopen the saved case in the same browser session, and export the case evidence as JSON.
+The feature is a working investigation tool, not a static report or a restyled Builder Kit recipe. A judge can open the [canonical Cloudflare staging app](https://rogue-police-web-staging.leprechaunxyz.workers.dev), run a Solana investigation, inspect the Evidence Dossier and timestamped source chronology, reopen the saved case in the same browser session, and export both a readable Markdown evidence report and the canonical structured JSON case.
 
 ## Judge quick start
 
