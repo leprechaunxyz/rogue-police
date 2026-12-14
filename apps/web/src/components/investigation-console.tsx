@@ -1589,8 +1589,8 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
             {pumpFunHistory.deployerHistory.status === "no_launches" && <p className="muted">{pumpFunHistory.deployerHistory.message ?? "No Pump.fun launches appear in this provider record."}</p>}
             {pumpFunHistory.deployerHistory.status === "rate_limited" && <p className="muted">{pumpFunHistory.deployerHistory.message ?? "Free deployer-history limit reached; no paid fallback was attempted."}</p>}
             {pumpFunHistory.deployerHistory.status === "unavailable" && <p className="muted">{pumpFunHistory.deployerHistory.message ?? "Pump.fun deployer history is unavailable."}</p>}
-            <div className="section-heading"><span>CREATOR'S RECENT LAUNCH CHECKS</span><span>UP TO TWO TOKEN CHECKS</span></div>
-            <p className="muted">These are provider-generated token-level checks for the latest launches returned under this wallet's deployer record. The wallet is the recorded creator; each flag describes the token's observed launch pattern, not proof of a rug or a wallet-wide verdict.</p>
+            <div className="section-heading"><span>CREATOR&apos;S RECENT LAUNCH CHECKS</span><span>UP TO TWO TOKEN CHECKS</span></div>
+            <p className="muted">These are provider-generated token-level checks for the latest launches returned under this wallet&apos;s deployer record. The wallet is the recorded creator; each flag describes the token&apos;s observed launch pattern, not proof of a rug or a wallet-wide verdict.</p>
             {pumpFunHistory.launchChecks.map((check) => <div className="launch-check" key={check.mint}>
               <div className="detail-row"><span><a href={`https://solscan.io/token/${encodeURIComponent(check.mint)}`} target="_blank" rel="noreferrer">{shorten(check.mint)}</a></span><b>{check.checkedAt ? `Checked ${new Date(check.checkedAt).toLocaleString()}` : check.status.toUpperCase()}</b></div>
               {check.status === "available" && <>
