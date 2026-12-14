@@ -864,6 +864,7 @@ function formatUnixSeconds(value: string) {
 export default function InvestigationConsole({ initialMint = "" }: { initialMint?: string }) {
   const [mint, setMint] = useState(initialMint);
   const [resumeMint, setResumeMint] = useState<string | null>(null);
+  const [resumeCaseId, setResumeCaseId] = useState<string | null>(null);
   const [resuming, setResuming] = useState(false);
   const resumeStarted = useRef(false);
   const [chartRange, setChartRange] = useState<"30D" | "90D" | "1Y" | "ALL">("30D");
@@ -1075,6 +1076,14 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
       );
       setLoadingStage(2);
       const tokenResult = data.result as V2TokenResult;
+      if (v2Available && tokenResult.investigationId) {
+        try {
+          const pending = JSON.parse(window.localStorage.getItem("rogue-police.pending-token-investigation") ?? "null") as Record<string, unknown> | null;
+          if (pending?.mint === address) window.localStorage.setItem("rogue-police.pending-token-investigation", JSON.stringify({ ...pending, investigationId: tokenResult.investigationId }));
+        } catch {
+          // The response still contains the saved investigation if storage is unavailable.
+        }
+      }
       setResult(v2Available ? v2Display(tokenResult) : data.result);
       if (v2Available) {
         void loadSecondaryMarket(address);
@@ -1116,8 +1125,11 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
       const pending = JSON.parse(window.localStorage.getItem("rogue-police.pending-token-investigation") ?? "null") as { mint?: string; startedAt?: number } | null;
       if (pending?.mint && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(pending.mint) &&
           typeof pending.startedAt === "number" && Date.now() - pending.startedAt < 30 * 60 * 1000) {
-        setMint(pending.mint);
-        setResumeMint(pending.mint);
+        queueMicrotask(() => {
+          setMint(pending.mint!);
+          setResumeMint(pending.mint!);
+          setResumeCaseId(typeof pending.investigationId === "string" ? pending.investigationId : null);
+        });
       } else if (pending) {
         window.localStorage.removeItem("rogue-police.pending-token-investigation");
       }
@@ -1131,8 +1143,33 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
     resumeStarted.current = true;
     setResuming(true);
     setResumeMint(null);
-    void runTokenInvestigation(resumeMint);
-  }, [resumeMint, sessionReady, healthChecked, loading, runTokenInvestigation]);
+    if (resumeCaseId && v2Available) {
+      void (async () => {
+        setLoading(true);
+        try {
+          const saved = await request("/api/v2/investigations/" + encodeURIComponent(resumeCaseId));
+          const caseFile = saved.result as V2Case;
+          if (caseFile.subject.entity_type === "token") {
+            setResult(v2CaseDisplay(caseFile));
+            setMint(resumeMint);
+            switchTab("token");
+            void loadSecondaryMarket(resumeMint);
+            await loadTokenHistory(resumeMint);
+            await loadHistory();
+            window.localStorage.removeItem("rogue-police.pending-token-investigation");
+            setLoading(false);
+            setResuming(false);
+            return;
+          }
+        } catch {
+          // If the saved case cannot be reopened, rerun the mint below.
+        }
+        await runTokenInvestigation(resumeMint);
+      })();
+    } else {
+      void runTokenInvestigation(resumeMint);
+    }
+  }, [resumeMint, resumeCaseId, sessionReady, healthChecked, loading, runTokenInvestigation, v2Available, request, switchTab, loadSecondaryMarket, loadTokenHistory, loadHistory]);
 
   async function loadWallet(addressInput: string) {
     switchTab("wallet");
