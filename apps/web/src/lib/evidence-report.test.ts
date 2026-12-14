@@ -51,4 +51,53 @@ describe("buildEvidenceReportMarkdown", () => {
     });
     expect(report).toContain("/a\\|b");
   });
+  it("includes wallet behaviour, registry, sanctions and historical pool supplements", () => {
+    const report = buildEvidenceReportMarkdown({
+      subject: { entity_type: "wallet", address: "WalletAddress" },
+      supplemental: {
+        wallet: { address: "WalletAddress", observedTradeCount: 12, observedTransferCount: 4 },
+        walletBehavioralDna: {
+          pricedTradeCoverage: 0.9,
+          sample: { tradeCount: 12, transferCount: 4, requestedWindowDays: 30, paginationComplete: true },
+        },
+        walletIntelligence: {
+          interpretation: "A review lead, not a verdict.",
+          coverage: { registryCoverage: "partial", fullChainHistory: false },
+          signals: [{ label: "Repeated rapid exits", summary: "Observed across three tokens.", threshold: "3 tokens / 10 trades", evidence: [{ tokenAddress: "Mint", buys: 2, sells: 3, firstBuyToSellMinutes: 4 }] }],
+          registryMatches: [{ sourceName: "Registry A", pattern: "repeat deployer", observedAt: "2026-12-13", evidenceUrl: "https://example.com/evidence" }],
+          sanctionsEvaluated: true,
+          sanctionsSnapshotDate: "2026-09-13",
+          sanctionsMatches: [{ entityName: "Entity A", sdnEntry: "123", sanctionsProgram: "Program A", snapshotDate: "2026-09-13", sourceUrl: "https://example.com/ofac" }],
+        },
+        historicalPoolMatches: [{ mint: "Mint", record: { inactivePoolCount: 2, observedPoolCount: 3, inactivityShare: 2 / 3, evidence: { poolAddress: "PoolAddress", lastPoolActivityAt: "2024-11-01" } } }],
+      },
+    });
+
+    expect(report).toContain("Observed trades / transfers: 12 / 4");
+    expect(report).toContain("Repeated rapid exits");
+    expect(report).toContain("Registry A");
+    expect(report).toContain("Entity A");
+    expect(report).toContain("Historical pool exposure");
+    expect(report).toContain("2 / 3 observed pools inactive");
+    expect(report).toContain("https://solscan.io/account/PoolAddress");
+  });
+
+  it("includes token activity, market-history and cohort supplements", () => {
+    const report = buildEvidenceReportMarkdown({
+      subject: { entity_type: "token", address: "Mint" },
+      supplemental: {
+        token: {
+          activity: { tradeCount: 15, requestedWindowDays: 30, windowVerified: true, buyCount: 9, sellCount: 6, buyVolumeCoverage: 0.9, sellVolumeCoverage: 0.8, paginationComplete: true, senderCoverage: 0.85 },
+          marketHistory: { source: "token_ohlcv", points: 25, requestedDays: 30, startDate: "2026-11-15", endDate: "2026-12-10", complete: false, historyTruncated: true },
+          walletCohortIntelligence: { interpretation: "Cohort patterns are review leads.", signals: [{ label: "Concentrated sell burst", summary: "Five sells across three senders.", threshold: "3 senders / 5 sells" }] },
+        },
+      },
+    });
+
+    expect(report).toContain("Trades: 15 across a requested 30-day window; verified window: yes");
+    expect(report).toContain("Candles:"); // case-insensitive detail is included below in the market-history row
+    expect(report).toContain("Concentrated sell burst");
+    expect(report).toContain("Cohort patterns are review leads.");
+  });
+
 });
