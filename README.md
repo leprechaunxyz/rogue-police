@@ -41,9 +41,9 @@ These are genuine captures from the pre-rebrand application build, not mockups. 
 
 ## How CoinGecko API is used
 
-CoinGecko is the primary market and token-intelligence data provider. The server-side API calls CoinGecko Onchain endpoints for Solana token market data and metadata, pools, top holders, trades, OHLCV, historical holder counts, liquidity events, and wallet balances, trades, transfers and PnL. Each response is retained as a provenance-bearing observation with endpoint, retrieval time, payload, pagination and completeness metadata. Derived measurements and findings are linked to those observations; unavailable data is labelled unavailable rather than silently substituted or fabricated.
+CoinGecko remains the primary market and token-intelligence source. When a Demo/Pro key is present, the server uses CoinGecko Onchain endpoints for token metadata, pools, top holders, full trade windows, OHLCV, holder history, liquidity events and wallet balances/trades/transfers/PnL. Without a key, TokenCasebook uses CoinGecko's official public keyless GeckoTerminal endpoints for token data, included top pools, a recent pool-trade sample and pool OHLCV. Keyless mode is globally limited to one scan per minute. It does not provide top holders, full 30-day trade windows, holder charts, liquidity events or wallet history; those sources remain explicitly unavailable and the resulting dossier can correctly report insufficient evidence. Each returned response is retained as a provenance-bearing observation with endpoint, retrieval time, payload, pagination and completeness metadata.
 
-The CoinGecko API key is stored only as a Cloudflare Worker secret. It is never shipped to the browser or committed to the repository. Visible market and on-chain data is attributed in the app as “Powered by CoinGecko API”.
+A CoinGecko Demo/Pro API key is optional and, when supplied, is stored only as a Cloudflare Worker secret. It is never shipped to the browser or committed to the repository. Public keyless mode remains available for limited token investigations. Visible market and on-chain data is attributed in the app as “Powered by CoinGecko API”.
 
 For additional context when CoinGecko market fields are missing, the app can show a separate DEX Screener Solana pair snapshot (price, liquidity, 24-hour volume, buys/sells and price change). It is explicitly labelled as a secondary source, is not used to fill historical OHLCV or holder/authority evidence, and is excluded from risk scoring. Helius Wallet API separately powers optional transfer-counterparty graph data when `HELIUS_API_KEY` is configured as a Worker secret. The Wallet API is currently in beta, so the adapter bounds pagination and explicitly marks truncated or incomplete samples.
 
@@ -123,7 +123,7 @@ Wallet relationships describe observed participation only. They do not prove ben
 
 ## Local development
 
-Requirements: Node.js 20.9+ and pnpm 12.28+. Install dependencies with `pnpm install --frozen-lockfile`. Copy `.env.example` to `apps/web/.env.local` and set `ROGUE_POLICE_API_URL=http://127.0.0.1:8787`. Create `apps/api/.dev.vars` (never commit it) with `COINGECKO_API_KEY=your_key`. In one terminal, initialize local D1 and start the API Worker:
+Requirements: Node.js 20.9+ and pnpm 12.28+. Install dependencies with `pnpm install --frozen-lockfile`. Copy `.env.example` to `apps/web/.env.local` and set `ROGUE_POLICE_API_URL=http://127.0.0.1:8787`. The CoinGecko key is optional: without it, local token investigations use the limited public keyless mode; add a Demo/Pro key to `apps/api/.dev.vars` only when full holder, trade-history and wallet endpoints are needed. In one terminal, initialize local D1 and start the API Worker:
 
 ```bash
 pnpm --filter @rogue-police/api exec wrangler d1 migrations apply rogue-police-staging-db --local
@@ -155,7 +155,7 @@ The CI pipeline also creates the staging API Worker bundle and validates the Nex
 - API: https://rogue-police-api-staging.leprechaunxyz.workers.dev
 - D1: `rogue-police-staging-db`
 
-The API Worker requires the `COINGECKO_API_KEY` Cloudflare secret. Provision it with Wrangler/Cloudflare secrets management; never place the value in Git, `wrangler.toml`, browser code, Notion or logs. The frontend Worker must not receive the provider secret.
+The API Worker can run limited token investigations without a CoinGecko secret by using the official public keyless GeckoTerminal endpoint set. A `COINGECKO_API_KEY` Cloudflare Worker secret is optional and unlocks full holder, trade-history, liquidity and wallet endpoints. Never place the value in Git, `wrangler.toml`, browser code, Notion or logs; the frontend Worker must not receive the provider secret.
 
 Useful API routes:
 
@@ -172,7 +172,7 @@ Protected API calls require the server-issued `rp_session` cookie. The browser s
 
 ## Data and plan limitations
 
-CoinGecko endpoint access and depth depend on the account plan. The current trade collector requests a 30-day window and cursor pagination, but explicitly marks the effective window unverified until the account entitlement and returned data establish it. Pool and top-holder collection are bounded and can be marked partial. An HTTP 200 response is not proof that an investigation completed successfully; inspect the persisted case status, source observations and coverage.
+CoinGecko endpoint access and depth depend on the mode and account plan. Keyless mode samples recent pool trades without cursor pagination and is always marked partial; keyed mode requests a 30-day window with cursor pagination, but explicitly marks the effective window unverified until the account entitlement and returned data establish it. Pool and top-holder collection are bounded and can be marked partial. An HTTP 200 response is not proof that an investigation completed successfully; inspect the persisted case status, source observations and coverage.
 
 Wallet and token analysis must never fabricate missing values or silently switch data providers. Unsupported or incomplete analyses remain unavailable/partial and lower confidence.
 
