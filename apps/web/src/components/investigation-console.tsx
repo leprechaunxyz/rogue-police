@@ -391,6 +391,12 @@ function asRecord(value: unknown): Record<string, unknown> {
 function asString(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value.trim() : null;
 }
+function concentrationTone(value: number | null, warningAt: number, dangerAt: number): string {
+  if (value === null) return "neutral";
+  if (value >= dangerAt) return "danger";
+  if (value >= warningAt) return "warning";
+  return "positive";
+}
 function v2Display(result: V2TokenResult): Investigation {
   const { token, assessment, provider, activity, holderTrend } = result;
   const rawMarketHistory = result.marketHistory;
@@ -1541,11 +1547,9 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         {result.api_version === "v2" && result.activity && (
           <>
             <div className="section-heading"><span>{result.activity.requestedWindowDays}-DAY REQUESTED TOKEN TRADE ACTIVITY</span><span>DESCRIPTIVE ONLY · COINGECKO</span></div>
-            <div className="metric-grid">
-              <article className="metric-card"><p className="micro-label">OBSERVED TRADES</p><strong>{result.provider?.unavailableEndpoints.some((item) => item.endpoint.includes("/trades")) ? "—" : result.activity.tradeCount}</strong><p>{result.provider?.unavailableEndpoints.some((item) => item.endpoint.includes("/trades")) ? `CoinGecko trade request unavailable (HTTP ${result.provider.unavailableEndpoints.find((item) => item.endpoint.includes("/trades"))?.status ?? "unknown"}); zero retrieved records does not mean zero market activity.` : `${result.activity.buyCount} buys · ${result.activity.sellCount} sells`}</p></article>
-              <article className="metric-card"><p className="micro-label">DISTINCT TRADERS / POOLS</p><strong>{tradeEndpointUnavailable ? "—" : `${result.activity.uniqueTraders} / ${result.activity.uniquePools}`}</strong><p>{tradeEndpointUnavailable ? "No trade records were retrieved; unique traders and pools cannot be assessed." : "Unique transaction senders and pools in returned trades."}</p></article>
-              <article className="metric-card"><p className="micro-label">BUY VOLUME (PRICED)</p><strong>{money(result.activity.buyVolumeUsd)}</strong><p>{result.provider?.unavailableEndpoints.some((item) => item.endpoint.includes("/trades")) ? "Not assessed: no trade records were returned." : `${result.activity.buyVolumePricedCount}/${result.activity.buyCount} buys priced · ${Math.round(result.activity.buyVolumeCoverage * 100)}% coverage`}</p></article>
-              <article className="metric-card"><p className="micro-label">SELL VOLUME (PRICED)</p><strong>{money(result.activity.sellVolumeUsd)}</strong><p>{result.provider?.unavailableEndpoints.some((item) => item.endpoint.includes("/trades")) ? "Not assessed: no trade records were returned." : `${result.activity.sellVolumePricedCount}/${result.activity.sellCount} sells priced · ${Math.round(result.activity.sellVolumeCoverage * 100)}% coverage`}</p></article>
+            <div className="metric-grid two">
+              <article className="metric-card"><p className="micro-label">BUY VOLUME (PRICED)</p><strong className="positive">{money(result.activity.buyVolumeUsd)}</strong><p>{tradeEndpointUnavailable ? "Not assessed: no trade records were returned." : `${result.activity.buyVolumePricedCount}/${result.activity.buyCount} buys priced · ${Math.round(result.activity.buyVolumeCoverage * 100)}% coverage`}</p></article>
+              <article className="metric-card"><p className="micro-label">SELL VOLUME (PRICED)</p><strong className="danger">{money(result.activity.sellVolumeUsd)}</strong><p>{tradeEndpointUnavailable ? "Not assessed: no trade records were returned." : `${result.activity.sellVolumePricedCount}/${result.activity.sellCount} sells priced · ${Math.round(result.activity.sellVolumeCoverage * 100)}% coverage`}</p></article>
             </div>
             <div className="section-heading"><span>TRANSACTION-SENDER CONCENTRATION</span><span>OBSERVED VOLUME SHARE · NOT OWNERSHIP</span></div>
             <div className="metric-grid">
@@ -1556,8 +1560,8 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
             </div>
             <p className="muted">Transaction senders are not verified beneficial owners. Concentration alone does not establish common control, coordination, manipulation or intent.</p>
             <div className="metric-grid two">
-              <article className="metric-card"><p className="micro-label">LARGEST OBSERVED SELL</p><strong>{money(result.activity.largestSellUsd)}</strong><p>Largest priced sell in the returned sample; {result.provider?.tradeWindowVerified ? "all ten 3-day query windows completed" : "the full 30-day window is not verified"}.</p></article>
-              <article className="metric-card"><p className="micro-label">PROVIDER-FLAGGED ANOMALIES</p><strong>{tradeEndpointUnavailable ? "—" : result.activity.providerFlaggedAnomalousTrades}</strong><p>{tradeEndpointUnavailable ? "No trade records were returned to evaluate." : "CoinGecko anomaly flags; not independent proof of manipulation."}</p></article>
+              <article className="metric-card"><p className="micro-label">LARGEST OBSERVED SELL</p><strong className="danger">{money(result.activity.largestSellUsd)}</strong><p>Largest priced sell in the returned sample; {result.provider?.tradeWindowVerified ? "30-day query coverage verified" : "full 30-day coverage not verified"}. Size alone does not establish market impact.</p></article>
+              <article className="metric-card"><p className="micro-label">PROVIDER-FLAGGED ANOMALIES</p><strong className={tradeEndpointUnavailable ? "neutral" : result.activity.providerFlaggedAnomalousTrades > 0 ? "danger" : "positive"}>{tradeEndpointUnavailable ? "—" : result.activity.providerFlaggedAnomalousTrades}</strong><p>{tradeEndpointUnavailable ? "No trade records were returned to evaluate." : result.activity.providerFlaggedAnomalousTrades > 0 ? `CoinGecko marked ${result.activity.providerFlaggedAnomalousTrades} trade(s) as anomalous in this sample. The current API response does not include provider reason codes, so the exact anomaly type cannot be stated.` : "No CoinGecko anomaly flags in the returned sample. This does not prove the absence of suspicious trades."}</p></article>
             </div>
             <p className="muted">{tradeEndpointUnavailable ? `CoinGecko trade request unavailable (HTTP ${tradeEndpointUnavailable.status}); trade activity, sender concentration and pagination cannot be assessed. Zero retrieved records do not mean zero market activity.` : <>Trade aggregates are descriptive. They do not establish price impact, manipulation, wash trading, intent or common ownership. Cursor coverage: {result.activity.paginationComplete ? "pagination exhausted for the returned response" : result.activity.recordsTruncated ? "bounded page limit reached; more trades remain" : "partial or not returned"}. The {result.activity.requestedWindowDays}-day sample uses {result.provider?.tradeSamplingMode === "time_stratified_range" ? `${result.provider?.tradeSampleWindowCount ?? 0} time-stratified windows` : "legacy cursor pagination"}; {result.provider?.tradeSamplingMode === "time_stratified_range" ? "CoinGecko exact-range access is available" : "exact-range access is not available and the legacy fallback is in use"}; {result.provider?.tradeWindowVerified ? "all ten query windows completed; observed trade count remains descriptive." : "query coverage is incomplete because some requested windows or pages remain unverified."}</>}</p>
           </>
