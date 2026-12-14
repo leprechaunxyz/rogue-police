@@ -1,6 +1,7 @@
 import { assessFindings, isTradeWindowCoverageVerified } from "@rogue-police/forensics";
 import type { Finding } from "@rogue-police/forensics";
 import { CoinGeckoError } from "./coingecko";
+import { deriveTokenCohortIntelligence } from "./token-cohort-intelligence";
 import {
   persistInvestigationCase,
   type D1Database,
@@ -185,6 +186,7 @@ export interface TokenInvestigationResult {
     paginationComplete: boolean;
     recordsTruncated: boolean;
   };
+  walletCohortIntelligence: ReturnType<typeof deriveTokenCohortIntelligence>;
   relatedWallets: number;
   evidence: Array<{
     id: string;
@@ -1345,6 +1347,19 @@ export async function investigateToken(
     paginationComplete: tradePaginationComplete,
     recordsTruncated: tradePagination.hasMore === true,
   };
+  const walletCohortIntelligence = deriveTokenCohortIntelligence(
+    tradeAttributes.map((item) => ({
+      sender: walletAddress(item.tx_from_address),
+      kind: typeof item.kind === "string" ? item.kind : null,
+      timestamp: timestampMilliseconds(item.block_timestamp),
+      volumeUsd: numeric(item.volume_in_usd),
+    })),
+    {
+      requestedWindowDays: 30,
+      paginationComplete: tradeWindowVerified && tradePaginationComplete,
+      senderCoverage,
+    },
+  );
 
   // Trader links are graph observations only. A transaction sender is not assumed
   // to be the beneficial owner, deployer, or controller of the signing wallet.
@@ -1826,6 +1841,7 @@ export async function investigateToken(
       holderTrend,
       marketHistory,
       activity,
+      walletCohortIntelligence,
       provider: {
         successfulEndpoints,
         unavailableEndpoints,
@@ -1936,6 +1952,7 @@ export async function investigateToken(
       holderHistoryDaysRequested: holderTrend.requestedDays,
     },
     activity,
+    walletCohortIntelligence,
     relatedWallets: new Set(evidence
       .filter((item) => item.entity?.type === "wallet")
       .map((item) => item.entity?.address)
