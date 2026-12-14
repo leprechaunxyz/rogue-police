@@ -40,6 +40,20 @@ describe("wallet historical intelligence", () => {
     expect(result.interpretation).toContain("not evidence that a wallet is clean");
   });
 
+  it("does not report no-pattern when sell-through evidence lacks priced coverage", () => {
+    const trades = ["A", "B", "C", "D", "E"].flatMap((tokenAddress, index) => [
+      { kind: "buy", tokenAddress, timestamp: 1_700_000_000_000 + index * 100_000, volumeUsd: null },
+      { kind: "sell", tokenAddress, timestamp: 1_700_000_000_000 + index * 100_000 + 7_200_000, volumeUsd: null },
+    ]);
+    const result = deriveWalletIntelligence(WALLET, trades, {
+      requestedWindowDays: 30,
+      paginationComplete: true,
+      pricedTradeCoverage: 0,
+    });
+    expect(result.status).toBe("insufficient_history");
+    expect(result.coverage.pricedCoverageAdequate).toBe(false);
+  });
+
   it("keeps provider registry status and source provenance unchanged", () => {
     const result=deriveWalletIntelligence(WALLET,[],{requestedWindowDays:30,paginationComplete:false,pricedTradeCoverage:0},[
       {address:WALLET,sourceId:"test-source",sourceStatus:"likely",pattern:"repeat-deployer",evidenceUrl:"https://example.com/evidence",observedAt:"2026-12-14T00:00:00Z"}
