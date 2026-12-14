@@ -50,7 +50,7 @@ export async function fetchProviderJson<T = unknown>(
 
     if (response.status === 429) {
       const retryHeader = response.headers.get("retry-after");
-      const retryAfterSeconds = retryHeader && /^\\d+$/.test(retryHeader)
+      const retryAfterSeconds = retryHeader && /^\d+$/.test(retryHeader)
         ? Math.min(86_400, Number(retryHeader))
         : null;
       throw new ProviderHttpError(
