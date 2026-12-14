@@ -431,12 +431,6 @@ function asRecord(value: unknown): Record<string, unknown> {
 function asString(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value.trim() : null;
 }
-function concentrationTone(value: number | null, warningAt: number, dangerAt: number): string {
-  if (value === null) return "neutral";
-  if (value >= dangerAt) return "danger";
-  if (value >= warningAt) return "warning";
-  return "positive";
-}
 function v2Display(result: V2TokenResult): Investigation {
   const { token, assessment, provider, activity, holderTrend } = result;
   const rawMarketHistory = result.marketHistory;
@@ -1032,7 +1026,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
       if (!cancelled) setWalletScreeningLoading(false);
     });
     return () => { cancelled = true; };
-  }, [loading, result?.api_version, result?.token.address, tokenRelatedWallets, request]);
+  }, [loading, result, tokenRelatedWallets, request]);
 
   const loadTokenHistory = useCallback(async (address: string) => {
     if (!v2Available) {
@@ -1708,7 +1702,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           <article className="panel"><div className="panel-heading"><h3>{result.api_version === "v2" ? "Evidence domains" : "Token signals"}</h3><span>{result.token_signals.length} domains</span></div>{result.token_signals.length ? result.token_signals.map((item, index) => <div className="detail-row" key={index}><span>{item.label}</span><b>{item.detail}</b></div>) : <p className="muted">No material token signals returned.</p>}<div className="detail-row"><span>Pool liquidity</span><b>{money(result.token.liquidity_usd)}</b></div><div className="detail-row"><span>Market capitalisation</span><b>{money(result.token.market_cap_usd)}</b></div><div className="detail-row"><span>Fully diluted valuation</span><b>{money(result.token.fdv_usd)}</b></div></article>
           <article className="panel"><div className="panel-heading"><h3>{result.api_version === "v2" ? "Linked wallet leads" : "Wallet behaviour"}</h3><span>{result.api_version === "v2" ? (result.related_wallets ?? 0) + " links" : result.wallet_findings.length + " patterns"}</span></div>{result.api_version === "v2" ? (
             <>
-              <p className="muted">Observed holder and transaction-sender relationships are not verified beneficial owners. Historical screening is provided separately by Raiden's indexed pump.fun rug-history dataset; it does not establish global wallet safety.</p>
+              <p className="muted">Observed holder and transaction-sender relationships are not verified beneficial owners. Historical screening is provided separately by Raiden&apos;s indexed pump.fun rug-history dataset; it does not establish global wallet safety.</p>
               {walletScreeningLoading && <p className="muted">Screening linked addresses against indexed historical rug-dump records…</p>}
               {walletScreeningError && <p className="muted">Historical rug screening unavailable: {walletScreeningError}</p>}
               {walletScreening && <div className="metric-grid two">
@@ -1749,7 +1743,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
             <article className="metric-card"><p className="micro-label">CONCLUSIVE SCREENING</p><strong>{walletScreening.screenedCount} / {walletScreening.requestedCount}</strong><p>{Math.round(walletScreening.screeningCoverage * 100)}% coverage · {walletScreening.inconclusiveCount} inconclusive.</p></article>
             <article className="metric-card"><p className="micro-label">SUSPICIOUS WALLET SHARE</p><strong className={walletScreening.suspiciousCount > 0 ? "danger" : "neutral"}>{walletScreening.suspiciousShare == null ? "—" : Math.round(walletScreening.suspiciousShare * 100) + "%"}</strong><p>{walletScreening.suspiciousCount} operator / same-slot co-dumper matches among conclusive results.</p></article>
           </div>}
-          <p className="muted">Source: Raiden Terminal's indexed pump.fun rug history. A no-known-match result is not a global safety guarantee; the dataset does not cover every Solana launch. Sniper-only matches are WATCH, not operator findings.</p>
+          <p className="muted">Source: Raiden Terminal&apos;s indexed pump.fun rug history. A no-known-match result is not a global safety guarantee; the dataset does not cover every Solana launch. Sniper-only matches are WATCH, not operator findings.</p>
           {tokenRelatedWallets.length > 0 ? tokenRelatedWallets.map((wallet) => {
             const screening = walletScreeningByAddress.get(wallet.address);
             const status = screening?.status;
