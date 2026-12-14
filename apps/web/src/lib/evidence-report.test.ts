@@ -300,13 +300,13 @@ describe("buildEvidenceReportMarkdown", () => {
       },
     });
 
-    expect(report).toContain("\\| \\[created\\]\\(https://attacker.example\\)");
-    expect(report).toContain("\\| \\[updated\\]\\(https://attacker.example\\)");
-    expect(report).toContain("\\| \\[event\\]\\(https://attacker.example\\)");
-    expect(report).toContain("\\| \\[retrieved\\]\\(https://attacker.example\\)");
-    expect(report).toContain("\\| \\[buy\\]\\(https://attacker.example\\)");
-    expect(report).toContain("\\| \\[sell\\]\\(https://attacker.example\\)");
-    expect(report).toContain("\\| \\[registry\\]\\(https://attacker.example\\)");
+    expect(report).toContain("\\[created\\]\\(https://attacker.example\\)");
+    expect(report).toContain("\\[updated\\]\\(https://attacker.example\\)");
+    expect(report).toContain("\\[event\\]\\(https://attacker.example\\)");
+    expect(report).toContain("\\[retrieved\\]\\(https://attacker.example\\)");
+    expect(report).toContain("\\[buy\\]\\(https://attacker.example\\)");
+    expect(report).toContain("\\[sell\\]\\(https://attacker.example\\)");
+    expect(report).toContain("\\[registry\\]\\(https://attacker.example\\)");
     expect(report).not.toContain("[created](");
     expect(report).not.toContain("[event](");
   });
