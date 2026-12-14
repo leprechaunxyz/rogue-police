@@ -31,6 +31,8 @@ describe("token trader cohort intelligence", () => {
       { sender: "C", kind: "sell", timestamp: base + 7 * 60_000, volumeUsd: 30 },
       { sender: "A", kind: "sell", timestamp: base + 8 * 60_000, volumeUsd: 30 },
       { sender: "B", kind: "sell", timestamp: base + 9 * 60_000, volumeUsd: 30 },
+      { sender: "D", kind: "buy", timestamp: base + 30_000, volumeUsd: 20 },
+      { sender: "E", kind: "buy", timestamp: base + 50_000, volumeUsd: 20 },
     ];
     const result = deriveTokenCohortIntelligence(trades, {
       requestedWindowDays: 30, paginationComplete: false, senderCoverage: 1,
