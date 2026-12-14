@@ -1535,3 +1535,11 @@ The previous Preview notes above describe an earlier configuration and are super
 - The GitHub repository slug `leprechaunxyz/rogue-police` and internal `@rogue-police/*` workspace package scopes remain legacy technical identifiers. The connected GitHub actions do not expose a repository-rename operation; no repository recreation or risky package-scope migration was attempted.
 - PR #8 remains open, draft and unmerged. No production deployment, canonical staging change, database mutation, provider-secret change, merge or hackathon submission was performed.
 
+## TokenCasebook deployment gate — 15 December 2026
+
+- CI #1122 (`49419178540`) passed on brand migration commit `22bfef4203baa28f024d740266ccfcfc2d79ecb5`: unit tests, typecheck, staging Worker bundle, lint and frontend production build succeeded; staging publish/deploy and bundle-snapshot steps were skipped.
+- The Vercel project is renamed `tokencasebook`. `https://tokencasebook.vercel.app` is verified and attached to the `coinbundlecap-staging-integration` Preview branch. The former `https://rogue-police.vercel.app` alias is configured to redirect to the new address.
+- Attempted one exact-head Vercel Preview deployment from the current PR branch. Vercel rejected it with HTTP 402 `api-deployments-free-per-day` and a 24-hour retry window. No plan upgrade, payment, or paid workaround was used.
+- The new alias still resolves to the last READY Preview deployment, commit `c0027dbf89ddc221d3d26e3399f5b95724101baa`, which predates the TokenCasebook wordmark. The source rebrand is committed and CI-verified but is not yet live in the deployed UI.
+- README, hackathon submission brief and demo script now state this limitation. No production or canonical staging deployment, D1 mutation, secret change, merge or hackathon submission occurred.
+
