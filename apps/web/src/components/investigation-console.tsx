@@ -985,26 +985,6 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
     () => new Map((walletScreening?.results ?? []).map((item) => [item.address, item])),
     [walletScreening],
   );
-  useEffect(() => {
-    if (!result || result.api_version !== "v2" || tokenRelatedWallets.length === 0) return;
-    if (walletScreeningForMint === result.token.address || walletScreeningLoading) return;
-    let cancelled = false;
-    setWalletScreeningForMint(result.token.address);
-    setWalletScreeningLoading(true);
-    setWalletScreeningError("");
-    setWalletScreening(null);
-    void request("/api/v2/screening/wallets", {
-      method: "POST",
-      body: JSON.stringify({ addresses: tokenRelatedWallets.map((wallet) => wallet.address).slice(0, 60) }),
-    }).then((data) => {
-      if (!cancelled) setWalletScreening(data.result as WalletRiskScreeningBatch);
-    }).catch((cause) => {
-      if (!cancelled) setWalletScreeningError(cause instanceof Error ? cause.message : "Historical rug-wallet screening is unavailable.");
-    }).finally(() => {
-      if (!cancelled) setWalletScreeningLoading(false);
-    });
-    return () => { cancelled = true; };
-  }, [result?.api_version, result?.token.address, tokenRelatedWallets, walletScreeningForMint, walletScreeningLoading, request]);
   const chartPath = useMemo(() => {
     if (chartCandles.length < 2) return "";
     const values = chartCandles.map((candle) => candle.close);
@@ -1032,6 +1012,27 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
     }
     return payload;
   }, []);
+
+  useEffect(() => {
+    if (!result || result.api_version !== "v2" || tokenRelatedWallets.length === 0) return;
+    if (walletScreeningForMint === result.token.address || walletScreeningLoading) return;
+    let cancelled = false;
+    setWalletScreeningForMint(result.token.address);
+    setWalletScreeningLoading(true);
+    setWalletScreeningError("");
+    setWalletScreening(null);
+    void request("/api/v2/screening/wallets", {
+      method: "POST",
+      body: JSON.stringify({ addresses: tokenRelatedWallets.map((wallet) => wallet.address).slice(0, 60) }),
+    }).then((data) => {
+      if (!cancelled) setWalletScreening(data.result as WalletRiskScreeningBatch);
+    }).catch((cause) => {
+      if (!cancelled) setWalletScreeningError(cause instanceof Error ? cause.message : "Historical rug-wallet screening is unavailable.");
+    }).finally(() => {
+      if (!cancelled) setWalletScreeningLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, [result?.api_version, result?.token.address, tokenRelatedWallets, walletScreeningForMint, walletScreeningLoading, request]);
 
   const loadTokenHistory = useCallback(async (address: string) => {
     if (!v2Available) {
