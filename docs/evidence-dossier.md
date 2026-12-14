@@ -19,6 +19,7 @@ Token and wallet investigations present a compact dossier summary before the det
 - Related entity addresses link to the appropriate Solscan account or token view when the saved case includes the entity type and address.
 - Token chronology is built only from source event/retrieval timestamps linked through the evidence-to-observation relationship. Wallet chronology includes only timestamped registry, sanctions-snapshot and historical-pool records; behavioural signals without transaction timestamps are not presented as a transaction timeline.
 - Wallet summaries keep observed sample counts separate from rule-based behavioural review leads and external/historical matches.
+- When loaded in the console, wallet reports also include Pump.fun wallet/deployer/funding-path context and SolRPDS historical pool matches. Token reports can include the secondary DEX Screener market snapshot. These are labelled as contextual provider observations, not automatically promoted to risk-score evidence.
 - Coverage gaps and interpretation limitations remain visible in the detailed source panels.
 - Missing evidence is explicitly described as insufficient evidence; it is never converted into a clean-wallet or clean-token conclusion.
 
@@ -33,7 +34,9 @@ The **Export report** action downloads a Markdown report from the saved v2 case:
 - evidence items with domain, classification, polarity, severity and confidence;
 - related entity links where recorded;
 - recorded observation endpoint paths, provider names, event/retrieval timestamps and pagination metadata;
-- assessment limitations and interpretation safeguards.
+- assessment limitations and interpretation safeguards;
+- loaded wallet behaviour, registry, sanctions, Pump.fun and SolRPDS supplements;
+- token activity, OHLCV, cohort and secondary-market context when available.
 
 The report includes a SHA-256 digest over the report body. Missing subject addresses do not produce placeholder Solscan links, and missing timestamps are labelled as unavailable rather than inferred. The JSON export remains the canonical structured case artifact and retains the original observations and payloads. The Markdown report is a readable companion, not a replacement for the JSON record.
 
