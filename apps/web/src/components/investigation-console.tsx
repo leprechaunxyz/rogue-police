@@ -324,7 +324,7 @@ type WalletInvestigation = {
     signals: Array<{
       id: string; label: string; severity: "informational" | "review"; summary: string;
       threshold: string;
-      evidence: Array<{ tokenAddress: string; buys: number; sells: number; firstBuyAt: string | null; firstSellAt: string | null; holdMinutes: number | null; buyVolumeUsd: number | null; sellVolumeUsd: number | null }>;
+      evidence: Array<{ tokenAddress: string; buys: number; sells: number; firstBuyAt: string | null; firstSellAt: string | null; firstBuyToSellMinutes: number | null; buyVolumeUsd: number | null; sellVolumeUsd: number | null }>;
     }>;
     registryMatches: Array<{ address: string; sourceId: string; sourceStatus: string; pattern: string; evidenceUrl: string; observedAt: string; sourceName: string; sourceUrl: string | null }>;
     sanctionsMatches: Array<{ address: string; chain: string; asset: string; sanctionsProgram: string; entityName: string; sdnEntry: string; sourceName: string; sourceUrl: string; snapshotDate: string; reverifyBeforeReliance: boolean }>;
@@ -1719,7 +1719,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
             <p className="muted">Rule: {signal.threshold}</p>
             {signal.evidence.map((item) => <div className="detail-row" key={item.tokenAddress}>
               <span>{shorten(item.tokenAddress)}</span>
-              <b>{item.buys} buys / {item.sells} sells · {item.holdMinutes == null ? "hold time unknown" : item.holdMinutes + " min first buy-to-sell"}</b>
+              <b>{item.buys} buys / {item.sells} sells · {item.firstBuyToSellMinutes == null ? "first buy-to-sell interval unknown" : item.firstBuyToSellMinutes + " min first observed buy-to-sell interval"}</b>
             </div>)}
           </div>) : <p className="muted">No configured pattern crossed its review threshold in this sample. This is not a clean-wallet determination.</p>}
           <div className="detail-row"><span>Observed tokens / trades</span><b>{walletResult.walletIntelligence.coverage.observedTokens} / {walletResult.walletIntelligence.coverage.observedTrades}</b></div>
