@@ -13,7 +13,7 @@ describe("buildEvidenceReportMarkdown", () => {
         detail: "A provider observation recorded a removal.", observation_id: "obs-1",
       }],
       evidenceLinks: [{ evidence_id: "e-1", related_entity_type: "wallet", related_entity_address: "WalletAddress" }],
-      observations: [{ id: "obs-1", provider: "coingecko", endpoint: "/tokens/MintAddress/pools", completeness: "partial", pagination: { pageCount: 2, hasMore: true } }],
+      observations: [{ id: "obs-1", provider: "coingecko", endpoint: "/tokens/MintAddress/pools", event_at: "2026-12-13T10:00:00Z", retrieved_at: "2026-12-14T10:00:00Z", completeness: "partial", pagination: { pageCount: 2, hasMore: true } }],
     }, "2026-12-14T11:00:00Z");
 
     expect(report).toContain("RugDossier Evidence Report");
@@ -22,6 +22,7 @@ describe("buildEvidenceReportMarkdown", () => {
     expect(report).toContain("Classification: observed");
     expect(report).toContain("Related wallet: [WalletAddress](https://solscan.io/account/WalletAddress)");
     expect(report).toContain("Source observation: coingecko /tokens/MintAddress/pools (partial)");
+    expect(report).toContain("Source timestamp: 2026-12-13T10:00:00Z (event time)");
     expect(report).toContain("/tokens/MintAddress/pools");
     expect(report).toContain("pageCount=2; hasMore=true");
     expect(report).toContain("Only a partial sample was returned.");
