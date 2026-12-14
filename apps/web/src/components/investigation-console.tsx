@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { extractOhlcvCandles } from "@/lib/ohlcv-candles";
+import { deriveRecentOhlcvWindow, extractOhlcvCandles } from "@/lib/ohlcv-candles";
 import type { FormEvent } from "react";
 
 type WalletFinding = {
@@ -391,7 +391,15 @@ function asString(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value.trim() : null;
 }
 function v2Display(result: V2TokenResult): Investigation {
-  const { token, assessment, provider, activity, holderTrend, marketHistory } = result;
+  const { token, assessment, provider, activity, holderTrend } = result;
+  const rawMarketHistory = result.marketHistory;
+  const marketHistory: MarketHistory = {
+    ...rawMarketHistory,
+    priceChangeWindowDays: rawMarketHistory.priceChangeWindowDays
+      ?? Math.min(rawMarketHistory.spanDays ?? 0, rawMarketHistory.requestedDays),
+    priceChangeWindowPoints: rawMarketHistory.priceChangeWindowPoints
+      ?? Math.min(rawMarketHistory.points, rawMarketHistory.requestedDays),
+  };
   const issues = [...provider.unavailableEndpoints, ...provider.incompleteEndpoints].map((item) =>    `${item.endpoint}: ${item.reason} (HTTP ${item.status || "unavailable"})`,  );  if (provider.poolPages > 0) {
     issues.push(`Top pools: ${provider.poolRecords} records across ${provider.poolPages} pages; ${provider.poolPaginationComplete ? "complete within the returned page set" : "partial or bounded by the 15-page limit"}.`);
   }
@@ -526,6 +534,13 @@ function v2CaseDisplay(data: V2Case): Investigation {
     complete: holderTrendRecord.complete === true,
   };
   const marketHistoryRecord = asRecord(report.marketHistory);
+  const candles = Array.isArray(marketHistoryRecord.candles)
+    ? marketHistoryRecord.candles as MarketHistory["candles"]
+    : extractOhlcvCandles(data.observations);
+  const recentWindow = deriveRecentOhlcvWindow(
+    candles ?? [],
+    asNumber(marketHistoryRecord.requestedDays) ?? 30,
+  );
   const marketHistory: MarketHistory = {
     requestedDays: asNumber(marketHistoryRecord.requestedDays) ?? 30,
     points: asNumber(marketHistoryRecord.points) ?? 0,
@@ -542,13 +557,11 @@ function v2CaseDisplay(data: V2Case): Investigation {
     firstCloseUsd: asNumber(marketHistoryRecord.firstCloseUsd),
     lastCloseUsd: asNumber(marketHistoryRecord.lastCloseUsd),
     priceChangePct: asNumber(marketHistoryRecord.priceChangePct),
-    priceChangeWindowDays: asNumber(marketHistoryRecord.priceChangeWindowDays) ?? 0,
-    priceChangeWindowPoints: asNumber(marketHistoryRecord.priceChangeWindowPoints) ?? 0,
+    priceChangeWindowDays: asNumber(marketHistoryRecord.priceChangeWindowDays) ?? recentWindow.days,
+    priceChangeWindowPoints: asNumber(marketHistoryRecord.priceChangeWindowPoints) ?? recentWindow.points,
     priceChangeWindowStartDate: asString(marketHistoryRecord.priceChangeWindowStartDate),
     priceChangeWindowEndDate: asString(marketHistoryRecord.priceChangeWindowEndDate),
-    candles: Array.isArray(marketHistoryRecord.candles)
-      ? marketHistoryRecord.candles as MarketHistory["candles"]
-      : extractOhlcvCandles(data.observations),
+    candles,
     pageCount: asNumber(marketHistoryRecord.pageCount) ?? 0,
     historyTruncated: marketHistoryRecord.historyTruncated === true,
     complete: marketHistoryRecord.complete === true,
