@@ -1141,34 +1141,36 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
   useEffect(() => {
     if (!resumeMint || !sessionReady || !healthChecked || loading || resumeStarted.current) return;
     resumeStarted.current = true;
-    setResuming(true);
-    setResumeMint(null);
-    if (resumeCaseId && v2Available) {
-      void (async () => {
-        setLoading(true);
-        try {
-          const saved = await request("/api/v2/investigations/" + encodeURIComponent(resumeCaseId));
-          const caseFile = saved.result as V2Case;
-          if (caseFile.subject.entity_type === "token") {
-            setResult(v2CaseDisplay(caseFile));
-            setMint(resumeMint);
-            switchTab("token");
-            void loadSecondaryMarket(resumeMint);
-            await loadTokenHistory(resumeMint);
-            await loadHistory();
-            window.localStorage.removeItem("rogue-police.pending-token-investigation");
-            setLoading(false);
-            setResuming(false);
-            return;
+    queueMicrotask(() => {
+      setResuming(true);
+      setResumeMint(null);
+      if (resumeCaseId && v2Available) {
+        void (async () => {
+          setLoading(true);
+          try {
+            const saved = await request("/api/v2/investigations/" + encodeURIComponent(resumeCaseId));
+            const caseFile = saved.result as V2Case;
+            if (caseFile.subject.entity_type === "token") {
+              setResult(v2CaseDisplay(caseFile));
+              setMint(resumeMint);
+              switchTab("token");
+              void loadSecondaryMarket(resumeMint);
+              await loadTokenHistory(resumeMint);
+              await loadHistory();
+              window.localStorage.removeItem("rogue-police.pending-token-investigation");
+              setLoading(false);
+              setResuming(false);
+              return;
+            }
+          } catch {
+            // If the saved case cannot be reopened, rerun the mint below.
           }
-        } catch {
-          // If the saved case cannot be reopened, rerun the mint below.
-        }
-        await runTokenInvestigation(resumeMint);
-      })();
-    } else {
-      void runTokenInvestigation(resumeMint);
-    }
+          await runTokenInvestigation(resumeMint);
+        })();
+      } else {
+        void runTokenInvestigation(resumeMint);
+      }
+    });
   }, [resumeMint, resumeCaseId, sessionReady, healthChecked, loading, runTokenInvestigation, v2Available, request, switchTab, loadSecondaryMarket, loadTokenHistory, loadHistory]);
 
   async function loadWallet(addressInput: string) {
