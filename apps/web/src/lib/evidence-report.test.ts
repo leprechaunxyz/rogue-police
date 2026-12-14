@@ -182,6 +182,26 @@ describe("buildEvidenceReportMarkdown", () => {
     expect(report).toContain("do not establish wallet intent");
   });
 
+  it("sanitizes provider text and rejects non-HTTPS evidence links", () => {
+    const report = buildEvidenceReportMarkdown({
+      supplemental: {
+        walletIntelligence: {
+          registryMatches: [{ sourceName: "<img src=x onerror=alert(1)>", pattern: "<script>alert(1)</script>", evidenceUrl: "javascript:alert(1)", observedAt: "2026-12-14" }],
+          sanctionsMatches: [],
+          sanctionsEvaluated: true,
+          sanctionsSnapshotDate: "2026-09-13",
+        },
+        secondaryMarket: { pairUrl: "javascript:alert(2)" },
+      },
+    });
+
+    expect(report).toContain("&lt;img src=x onerror=alert(1)&gt;");
+    expect(report).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
+    expect(report).not.toContain("javascript:");
+    expect(report).not.toContain("[source evidence](");
+    expect(report).not.toContain("[Open source pair](");
+  });
+
   it("includes secondary DEX Screener context without promoting it to risk evidence", () => {
     const report = buildEvidenceReportMarkdown({
       supplemental: {
