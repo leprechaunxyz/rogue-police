@@ -157,3 +157,122 @@ export async function fetchPumpFunDeployerHistory(
     return emptyResult(address, "unavailable", null, "pumpdata.fun could not be reached. No conclusion was produced.");
   }
 }
+
+
+export interface PumpFunWalletProfile {
+  status: "available" | "no_record" | "rate_limited" | "unavailable";
+  address: string;
+  dataAsOf: string | null;
+  message: string | null;
+  walletClass: string | null;
+  pnlSol: number | null;
+  putInSol: number | null;
+  tookOutSol: number | null;
+  coins: number | null;
+  firstSeen: string | null;
+  why: string | null;
+  summary: string | null;
+  recent: {
+    daysActive: number | null;
+    tradesPerDay: number | null;
+    medianHoldSeconds: number | null;
+    fastShare: number | null;
+    snipeShare: number | null;
+    flipShare: number | null;
+  } | null;
+}
+
+/**
+ * Opt-in, free-tier-only Pump.fun wallet profile lookup.
+ * The provider's class is descriptive and is never mapped to a RugDossier risk verdict.
+ */
+export async function fetchPumpFunWalletProfile(
+  address: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<PumpFunWalletProfile> {
+  const url = `https://pumpdata.fun/free/wallets?addresses=${encodeURIComponent(address)}`;
+  try {
+    const response = await fetchImpl(url, {
+      method: "GET",
+      headers: { accept: "application/json" },
+      cache: "no-store",
+    });
+    const headerAsOf = response.headers.get("x-data-as-of") ?? response.headers.get("x-live-as-of");
+
+    if (response.status === 402) {
+      return {
+        status: "rate_limited", address, dataAsOf: headerAsOf,
+        message: "Free wallet lookup allowance exhausted. No paid fallback was attempted.",
+        walletClass: null, pnlSol: null, putInSol: null, tookOutSol: null, coins: null,
+        firstSeen: null, why: null, summary: null, recent: null,
+      };
+    }
+    if (response.status === 429) {
+      return {
+        status: "rate_limited", address, dataAsOf: headerAsOf,
+        message: "Free wallet lookup rate limit reached. Try again later; no paid fallback was attempted.",
+        walletClass: null, pnlSol: null, putInSol: null, tookOutSol: null, coins: null,
+        firstSeen: null, why: null, summary: null, recent: null,
+      };
+    }
+    if (response.status === 404) {
+      return {
+        status: "no_record", address, dataAsOf: headerAsOf,
+        message: "No Pump.fun wallet record was returned for this address.",
+        walletClass: null, pnlSol: null, putInSol: null, tookOutSol: null, coins: null,
+        firstSeen: null, why: null, summary: null, recent: null,
+      };
+    }
+    if (!response.ok) {
+      return {
+        status: "unavailable", address, dataAsOf: headerAsOf,
+        message: `pumpdata.fun returned HTTP ${response.status}.`,
+        walletClass: null, pnlSol: null, putInSol: null, tookOutSol: null, coins: null,
+        firstSeen: null, why: null, summary: null, recent: null,
+      };
+    }
+
+    const payload = record(await response.json());
+    const wallet = record(payload[address]);
+    if (Object.keys(wallet).length === 0) {
+      return {
+        status: "no_record", address, dataAsOf: headerAsOf,
+        message: "No Pump.fun wallet record was returned for this address.",
+        walletClass: null, pnlSol: null, putInSol: null, tookOutSol: null, coins: null,
+        firstSeen: null, why: null, summary: null, recent: null,
+      };
+    }
+
+    const freshness = record(wallet.freshness);
+    const recent = wallet.recent == null ? null : record(wallet.recent);
+    return {
+      status: "available",
+      address,
+      dataAsOf: headerAsOf ?? stringOrNull(freshness.data_as_of) ?? stringOrNull(freshness.live_as_of),
+      message: null,
+      walletClass: stringOrNull(wallet.class),
+      pnlSol: numberOrNull(wallet.pnl_sol),
+      putInSol: numberOrNull(wallet.put_in),
+      tookOutSol: numberOrNull(wallet.took_out),
+      coins: numberOrNull(wallet.coins),
+      firstSeen: stringOrNull(wallet.first_seen),
+      why: stringOrNull(wallet.why),
+      summary: stringOrNull(wallet.summary),
+      recent: recent ? {
+        daysActive: numberOrNull(recent.days_active),
+        tradesPerDay: numberOrNull(recent.trades_per_day),
+        medianHoldSeconds: numberOrNull(recent.median_hold_s),
+        fastShare: numberOrNull(recent.fast_share),
+        snipeShare: numberOrNull(recent.snipe_share),
+        flipShare: numberOrNull(recent.flip_share),
+      } : null,
+    };
+  } catch {
+    return {
+      status: "unavailable", address, dataAsOf: null,
+      message: "pumpdata.fun could not be reached. No conclusion was produced.",
+      walletClass: null, pnlSol: null, putInSol: null, tookOutSol: null, coins: null,
+      firstSeen: null, why: null, summary: null, recent: null,
+    };
+  }
+}
