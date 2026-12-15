@@ -258,8 +258,8 @@ type WalletGraph = {
   pageCount: number;
   paginationComplete: boolean;
   recordsTruncated: boolean;
-  paginationIssue: "page_limit" | "missing_cursor" | "missing_pagination" | "missing_data" | null;
-  interpretation: string;
+  paginationIssue?: "page_limit" | "missing_cursor" | "missing_pagination" | "missing_data" | null;
+  interpretation?: string;
   edges: Array<{
     counterparty: string;
     transferCount: number;
@@ -1675,6 +1675,9 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           setWalletResult(mapped);
           setPumpFunHistory(null);
           setPumpFunHistoryError("");
+          setWalletGraph(null);
+          setWalletGraphError("");
+          setWalletGraphLoading(false);
           setPumpFunHistoryLoading(false);
           setWalletAddress(mapped.wallet.address);
           setActiveTab("wallet");
@@ -2006,7 +2009,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
               </div>)}
             </div> : <p className="muted">No transfer counterparties were returned in this Helius sample. This does not prove the wallet has no on-chain activity.</p>}
           </> : <p className="muted">Helius is not configured for this API environment. The endpoint returned saved-case relationships only; no independent on-chain transfer history was available for this address.</p>}
-          <div className="limitations"><p className="micro-label">HOW TO READ THIS GRAPH</p><p>{walletGraph.interpretation} Helius checks up to five pages of 100 transfers (500 records). When pagination is incomplete, additional transfers may exist. Transfer relationships are not proof of common ownership, intent, coordination or wrongdoing, and this graph is context rather than a standalone verdict.</p></div>
+          <div className="limitations"><p className="micro-label">HOW TO READ THIS GRAPH</p><p>{walletGraph.interpretation ?? "Saved-case relationships are derived from prior investigations, not from a live on-chain transfer query."} Helius checks up to five pages of 100 transfers (500 records). When pagination is incomplete, additional transfers may exist. Transfer relationships are not proof of common ownership, intent, coordination or wrongdoing, and this graph is context rather than a standalone verdict.</p></div>
         </article>}
         {walletResult.annotations.length > 0 && <>
           <div className="section-heading"><span>OBSERVED SAMPLE NOTES</span><span>PROVENANCE-LINKED · NOT SCORED</span></div>
