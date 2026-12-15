@@ -55,7 +55,9 @@ jobs:
           const origin = "https://tokencasebook.vercel.app";
           const landing = await fetch(origin, { redirect: "manual" });
           if (landing.status !== 200) {
-            throw new Error(`TokenCasebook public landing returned HTTP ${landing.status}; public judge access is not verified.`);
+            const location = landing.headers.get("location") ?? "(no Location header)";
+            console.log("Unauthenticated landing response:", { status: landing.status, location });
+            throw new Error(`TokenCasebook public landing returned HTTP ${landing.status} with Location ${location}; public judge access is not verified.`);
           }
           const html = await landing.text();
           if (!html.includes("TOKENCASEBOOK") && !html.includes("TokenCasebook")) {
