@@ -7,11 +7,11 @@
 
 ## Product links and release status
 
-- **Public app candidate:** https://coinbundlecap-staging-integration-rogue-police-web-staging.leprechaunxyz.workers.dev — latest clean Cloudflare Preview build `7eb1221d-d2dc-4c11-a519-eb57ce8fd870`, unique URL https://24b19cf4-rogue-police-web-staging.leprechaunxyz.workers.dev. Build passed 204 tests, lint, typecheck, OpenNext production build, asset upload and Wrangler Preview deploy. The public landing and keyed API health returned HTTP 200. A separate public web-proxy acceptance run passed session bootstrap, wrapped-SOL investigation and saved-case reopen (all HTTP 200): partial, `INSUFFICIENT DATA`, 78.3% coverage, 8 observations and 63 evidence records. CI #1220 passed full interactive browser acceptance of the Evidence Dossier, Markdown/JSON downloads and saved-case reopen, with zero browser runtime errors.
+- **Public app candidate:** https://coinbundlecap-staging-integration-rogue-police-web-staging.leprechaunxyz.workers.dev — latest clean Cloudflare Preview build `44686e47-40dd-4695-82f4-5c5ab6e2bd23`, unique URL https://d572f409-rogue-police-web-staging.leprechaunxyz.workers.dev, application commit `d9ad9ccb3de2e21b440123ef8993eb5062d24a32`. Build passed 204 tests, lint, typecheck, OpenNext production build, asset upload and Wrangler Preview deploy. CI #1224 and #1229 verified public landing and keyed API health (HTTP 200). A separate web-proxy acceptance passed session bootstrap, wrapped-SOL investigation and saved-case reopen (all HTTP 200): partial, `INSUFFICIENT DATA`, 78.3% coverage, 8 observations and 63 evidence records. CI #1220, #1223 and #1228 passed full Chromium browser acceptance of the investigation, Evidence Dossier, Markdown/JSON downloads and saved-case reopen, with zero browser runtime errors.
 - **Canonical Vercel URL:** https://tokencasebook.vercel.app — READY deployment `dpl_DXEWC95jcmaJ1L6acoQK1yEDpubp`, built after the branch Preview API env update. Anonymous judge access remains blocked by Vercel SSO (HTTP 302); no SSO change was made.
 - **API Preview:** Keyed isolated Worker version #70 at `https://3a4bb6c2-rogue-police-api-staging.leprechaunxyz.workers.dev` returns HTTP 200 health with CoinGecko configured/keyed and disposable D1 reachable; a browser session was created successfully. It inherits the existing CoinGecko secret binding without exposing or copying the value and binds only `rogue-police-preview-db` (`552ecff0-0fe1-4170-9185-dec4bbb135de`). The earlier keyless Preview #20 investigation failed on HTTP 429. CI #1196 passed keyed session bootstrap, wrapped-SOL investigation and saved-case reopen on #70: partial status, `INSUFFICIENT DATA`, 78.3% coverage, 8 observations and 63 evidence records. Cloudflare's separate Workers Builds branch Preview routes to keyed Worker #70 and disposable Preview D1; the latest web Preview build passed all 204 tests and OpenNext deployment. CI #1214 verified the public branch landing and proxied keyed API health (both HTTP 200). A separate web-proxy acceptance run passed session bootstrap, wrapped-SOL investigation and saved-case reopen (all HTTP 200), with partial status, 78.3% coverage, 8 observations, 63 evidence records and `INSUFFICIENT DATA`. CI #1220 and #1223 passed full Chromium browser acceptance of the public app: wrapped-SOL investigation, Evidence Dossier, Markdown/JSON downloads, saved-case reopen and zero browser runtime errors.
 - **Legacy Cloudflare staging URL:** https://rogue-police-web-staging.leprechaunxyz.workers.dev — publicly reachable but still serves an older build with rejected pre-lock branding and no Evidence Dossier. Do not use it as the TokenCasebook submission link.
-- **Demo video:** [Watch the public 80-second captioned TokenCasebook demo](assets/token-casebook-demo.mp4). The real MP4 is committed in this branch and the underlying CI artifact is retained for 90 days. The [2:50-minute recording script](demo-script.md) is ready.
+- **Demo video:** [Watch the public 80.76-second captioned TokenCasebook demo](assets/token-casebook-demo.mp4). The real MP4 and four genuine screenshots are committed in this branch; the underlying CI browser artifact is retained for 90 days. The listing specifically requires a YouTube, Loom or X link, so publishing the MP4 to one of those platforms remains a final gate. The [2:50-minute recording script](demo-script.md) is ready.
 
 The GitHub repository slug remains `rogue-police` as a legacy technical identifier; the public product name and Vercel project are TokenCasebook.
 
@@ -96,7 +96,7 @@ Public Chromium acceptance now passes on the Cloudflare branch Preview for the p
 
 ## Submission checklist
 
-- [x] Public unauthenticated application link verified on Cloudflare Workers Builds Preview (CI #1214, #1220 and #1223; HTTP 200 and full browser flow). The separate Vercel canonical alias remains SSO-protected.
+- [x] Public unauthenticated application link verified on Cloudflare Workers Builds Preview (CI #1224 and #1229; HTTP 200 and keyed API health). Full Chromium browser flow passed in CI #1220, #1223 and #1228. The separate Vercel canonical alias remains SSO-protected.
 - [x] Public GitHub repository.
 - [x] README explains the CoinGecko integration and Solana usage.
 - [x] Root `.env.example` contains configuration guidance and no real credentials.
@@ -117,8 +117,10 @@ Public Chromium acceptance now passes on the Cloudflare branch Preview for the p
 - [x] CI #1131 (`49419872320`) passed on latest PR #8 head `d9e8ff6774f7a9489674b6c565c6f5b30a830b06`.
 - [x] Complete live browser acceptance covering keyed token investigation, Evidence Dossier chronology, Markdown/JSON exports and saved-case reopen (CI #1220).
 - [ ] PR #9 release review and explicit approval before merge or canonical staging promotion.
-- [x] Record and publish a real application demo video (80.76 seconds, captioned MP4, public repository asset).
-- [x] Add the public demo video URL to this document and README.
+- [x] Record and publish a real 80.76-second captioned application demo MP4 as a public repository asset, with four real screenshots.
+- [ ] Publish the video to YouTube, Loom or X and add that platform URL; the track explicitly requires one.
+- [x] Add the public GitHub-hosted MP4 URL to this document and README.
+- [ ] Add the YouTube, Loom or X URL when the video is published there.
 - [ ] Complete the hackathon entry in the Superteam Earn submission portal.
 
 The video must show the real application and actual returned values. Mock screens, fabricated results and a concept-only video do not meet the track requirements. The product is not submitted by this repository update.
