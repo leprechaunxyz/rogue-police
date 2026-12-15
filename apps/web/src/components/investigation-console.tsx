@@ -322,6 +322,8 @@ type WalletInvestigation = {
     interpretation: string;
   };
   walletIntelligence: {
+    classification: "dubious" | "neutral" | "clean" | "insufficient_history";
+    classificationReason: string;
     observedTokenAddresses: string[];
     status: string;
     label: string;
@@ -1040,6 +1042,8 @@ function v2WalletCaseDisplay(data: V2Case): WalletInvestigation {
     walletIntelligence: report.walletIntelligence && typeof report.walletIntelligence === "object"
       ? report.walletIntelligence as unknown as WalletInvestigation["walletIntelligence"]
       : {
+          classification: "insufficient_history",
+          classificationReason: "This saved case predates the evidence-gated wallet classification. No clean or adverse conclusion can be inferred.",
           status: "insufficient_history",
           label: "Historical intelligence unavailable for this saved case",
           signals: [],
@@ -1107,37 +1111,18 @@ function sellPressureTone(value: number | null, watch: number, high: number) {
   return value >= watch || value >= high ? "danger" : "positive";
 }
 function walletBehaviorProfile(wallet: WalletInvestigation) {
-  const ratio = wallet.behavior.sellToBuyVolumeRatio;
-  const trades = wallet.behavioralDna.sample.tradeCount;
-  const pricedCoverage = wallet.behavioralDna.pricedTradeCoverage;
-  const sampleNote = trades < 5 || pricedCoverage === null || pricedCoverage < 0.6
-    ? "Limited number of trades with price information"
-    : "Trades with price information in the records checked";
-  if (ratio === null) {
-    return {
-      label: "NOT ENOUGH DATA",
-      tone: "neutral",
-      detail: "We could not compare selling with buying because no buy records had price information. " + sampleNote + ".",
-    };
-  }
-  if (ratio >= 1.5) {
-    return {
-      label: "HIGH SELL PRESSURE",
-      tone: "danger",
-      detail: `Priced selling is ${ratio.toFixed(2)}× buying across ${trades} returned trades. ${sampleNote}; this is not proof of intent or wrongdoing.`,
-    };
-  }
-  if (ratio >= 1) {
-    return {
-      label: "SELL-HEAVY ACTIVITY",
-      tone: "danger",
-      detail: `Priced selling meets or exceeds buying (${ratio.toFixed(2)}×) across ${trades} returned trades. ${sampleNote}; this is not proof of intent or wrongdoing.`,
-    };
-  }
+  const classification = wallet.walletIntelligence.classification;
+  const labels = {
+    dubious: { label: "DUBIOUS", tone: "danger" },
+    neutral: { label: "NEUTRAL · REVIEW CONTEXT", tone: "neutral" },
+    clean: { label: "CLEAN IN CHECKED SAMPLE", tone: "positive" },
+    insufficient_history: { label: "INSUFFICIENT HISTORY", tone: "neutral" },
+  } as const;
+  const selected = labels[classification] ?? labels.insufficient_history;
   return {
-    label: "BUY-HEAVY ACTIVITY",
-    tone: "positive",
-    detail: `Priced buying exceeds selling (${ratio.toFixed(2)}× sell/buy) across ${trades} returned trades. ${sampleNote}; this does not establish wallet safety.`,
+    ...selected,
+    detail: wallet.walletIntelligence.classificationReason
+      + " Sell/buy ratios and trading style are descriptive activity metrics, not standalone evidence of wrongdoing.",
   };
 }
 function formatUnixSeconds(value: string) {
