@@ -173,7 +173,16 @@ jobs:
             exit 0
           fi
           git commit -m "docs: publish real TokenCasebook browser demo [skip ci]"
-          git push origin "HEAD:${GITHUB_HEAD_REF}"
+          if ! git push origin "HEAD:${GITHUB_HEAD_REF}"; then
+            echo "Branch advanced during artifact publication; rebasing the asset-only commit."
+            git fetch origin "${GITHUB_HEAD_REF}"
+            git reset --hard "origin/${GITHUB_HEAD_REF}"
+            git add docs/assets/token-casebook-demo.mp4 docs/assets/token-casebook-landing.png docs/assets/token-casebook-investigation.png docs/assets/token-casebook-evidence-dossier.png docs/assets/token-casebook-reopened-case.png
+            if ! git diff --cached --quiet; then
+              git commit -m "docs: publish TokenCasebook browser demo assets [skip ci]"
+              git push origin "HEAD:${GITHUB_HEAD_REF}"
+            fi
+          fi
       - name: One-time isolated API Preview acceptance
         if: github.event_name == 'pull_request' && github.event.action == 'opened' && github.head_ref == 'coinbundlecap-staging-integration' && hashFiles('preview-api-acceptance-once.txt') != ''
         run: |
