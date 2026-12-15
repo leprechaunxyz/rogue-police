@@ -1541,6 +1541,19 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
       return;
     }
     setWalletLoading(true);
+    // Add the independent Pump.fun creator/funding-history source to every
+    // wallet trace; failure here must not block the primary wallet report.
+    setPumpFunHistoryLoading(true);
+    void request("/api/v2/wallet-history/pumpfun", {
+      method: "POST",
+      body: JSON.stringify({ address }),
+    }).then((data) => {
+      setPumpFunHistory(data.result as PumpFunHistoryResult);
+    }).catch((cause) => {
+      setPumpFunHistoryError(cause instanceof Error ? cause.message : "Pump.fun history lookup failed.");
+    }).finally(() => {
+      setPumpFunHistoryLoading(false);
+    });
     try {
       const data = await request(v2Available ? "/api/v2/investigations/wallet" : "/api/wallet-investigation", {
         method: "POST",
