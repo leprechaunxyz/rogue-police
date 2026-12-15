@@ -102,7 +102,7 @@ export async function proxyWorker(
       headers,
       body,
       cache: "no-store",
-      signal: AbortSignal.timeout(45_000),
+      signal: AbortSignal.timeout(55_000),
     });
     const responseBody = await upstream.text();
     return new Response(responseBody, {
