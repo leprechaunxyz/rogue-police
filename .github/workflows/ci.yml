@@ -77,7 +77,7 @@ jobs:
         if: always() && github.event_name == 'pull_request' && github.head_ref == 'coinbundlecap-staging-integration' && hashFiles('preview-api-acceptance-once.txt') != ''
         run: |
           node --input-type=module <<'NODE'
-          const api = "https://coinbundlecap-staging-integration-rogue-police-api-staging.leprechaunxyz.workers.dev";
+          const api = "https://3a4bb6c2-rogue-police-api-staging.leprechaunxyz.workers.dev";
           const mint = "So11111111111111111111111111111111111111112";
           const session = await fetch(`${api}/api/v2/session`, {
             method: "POST",
