@@ -16,7 +16,7 @@ describe("buildEvidenceReportMarkdown", () => {
       observations: [{ id: "obs-1", provider: "coingecko", endpoint: "/tokens/MintAddress/pools", event_at: "2026-12-13T10:00:00Z", retrieved_at: "2026-12-14T10:00:00Z", completeness: "partial", pagination: { pageCount: 2, hasMore: true } }],
     }, "2026-12-14T11:00:00Z");
 
-    expect(report).toContain("RugDossier Evidence Report");
+    expect(report).toContain("TokenCasebook Evidence Report");
     expect(report).toContain("INSUFFICIENT DATA");
     expect(report).toContain("Liquidity removal observed");
     expect(report).toContain("Classification: observed");
