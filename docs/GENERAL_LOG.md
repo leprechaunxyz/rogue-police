@@ -1755,3 +1755,12 @@ The previous Preview notes above describe an earlier configuration and are super
 - Verified through the TokenCasebook Vercel app proxy: `/api/v2/health` returns HTTP 200, `service: tokencasebook-api`, and `databaseReachable: true`. It still reports `coinGeckoConfigured: false` and `heliusConfigured: false`.
 - The branded health response is deployed; CoinGecko-backed investigations, unauthenticated judge access, browser acceptance and the real demo recording remain outstanding. PR #8 remains draft and unmerged.
 
+## TokenCasebook Trace navigation and plain-language pass — 15 December 2026
+
+- Created branch `restore-trace-plain-language` from `coinbundlecap-staging-integration`; no changes were made to the default branch or production.
+- Restored a visible **Trace** navigation tab. It opens the existing wallet investigation view, preserving wallet lookup, linked-wallet checks and saved wallet cases.
+- Rewrote major navigation, action labels, investigation summaries, wallet report headings, data coverage explanations, comparison labels and risk caveats in simpler English. Preserved source attribution, incomplete-data warnings and the distinction between observations and conclusions.
+- Added `docs/ui-language-guide.md` with preferred wording, writing rules and accuracy requirements for the remaining interface copy.
+- Code commit: `acbb7b4fb122b68b2fb96fb1c579260ea4c28f90`. A full build/test run and visual review are still required; this entry does not claim the entire interface has passed language QA.
+- No merge, production deployment, canonical staging write or hackathon submission was made.
+
