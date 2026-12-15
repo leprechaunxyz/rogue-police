@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
   validate:
@@ -134,24 +135,32 @@ jobs:
           console.log("Public Cloudflare TokenCasebook Preview and keyed isolated API passed.", health);
           NODE
       - name: Install Chromium for public Preview browser acceptance
-        if: github.event_name == 'pull_request' && github.head_ref == 'coinbundlecap-staging-integration'
+        if: github.event_name == 'pull_request' && github.event.action == 'opened' && github.head_ref == 'coinbundlecap-staging-integration'
         run: |
           python -m pip install --disable-pip-version-check playwright==1.56.0
           python -m playwright install --with-deps chromium
       - name: Browser-accept public TokenCasebook investigation and Dossier
-        if: github.event_name == 'pull_request' && github.head_ref == 'coinbundlecap-staging-integration'
+        if: github.event_name == 'pull_request' && github.event.action == 'opened' && github.head_ref == 'coinbundlecap-staging-integration'
         env:
           TOKENCASEBOOK_PREVIEW_URL: https://coinbundlecap-staging-integration-rogue-police-web-staging.leprechaunxyz.workers.dev
           TOKENCASEBOOK_ARTIFACT_DIR: artifacts/token-casebook-browser
         run: python scripts/preview-browser-acceptance.py
       - name: Upload TokenCasebook browser acceptance evidence
-        if: always() && github.event_name == 'pull_request' && github.head_ref == 'coinbundlecap-staging-integration'
+        if: always() && github.event_name == 'pull_request' && github.event.action == 'opened' && github.head_ref == 'coinbundlecap-staging-integration'
         uses: actions/upload-artifact@v4
         with:
           name: token-casebook-browser-acceptance
           path: artifacts/token-casebook-browser
           if-no-files-found: warn
           retention-days: 90
+      - name: Download previously accepted TokenCasebook browser evidence
+        if: github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.head_ref == 'coinbundlecap-staging-integration'
+        uses: actions/download-artifact@v4
+        with:
+          name: token-casebook-browser-acceptance
+          run-id: 49473820870
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: artifacts/token-casebook-browser
       - name: Publish real TokenCasebook browser demo assets
         if: success() && github.event_name == 'pull_request' && github.head_ref == 'coinbundlecap-staging-integration'
         run: |
