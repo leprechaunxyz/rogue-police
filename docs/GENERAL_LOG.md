@@ -1,3 +1,12 @@
+## Keyed API acceptance passed; public access still blocked — 15 December 2026
+
+- GitHub Actions CI #1196 (run `49469785264`) passed on release PR #9 head `ec5e805aca1726f9976040c737464bec11e3f915`: unit tests, typecheck, API Worker bundle, lint, frontend build and the isolated keyed API acceptance step all passed.
+- The acceptance test used wrapped SOL mint `So11111111111111111111111111111111111111112` against isolated Worker version #70 and disposable D1. Session bootstrap succeeded; the investigation was saved and reopened with matching ID/mint. Result: investigation `a332732e-da4a-4657-834f-668ddb38d161`, status `partial`, verdict `INSUFFICIENT DATA`, coverage `0.783` (78.3%), 8 observations and 63 evidence records. This is a successful workflow acceptance, not a claim that the token is safe.
+- The same CI run's anonymous landing probe logged HTTP 302 to `vercel.com/sso-api`. The step is `continue-on-error`, so the overall green run does not mean public judge access passed. Vercel's Git status for the PR separately failed with `build-rate-limit`; no new UI deployment was produced.
+- Corrected the app metadata in source to TokenCasebook and added a CI guard against Rogossier/RugDossier/Rogue Dossier strings in `apps/web/src`. Archived the pre-brand-lock product audit proposal with a clear superseded/rejected notice.
+- Updated the Vercel branch Preview env and `apps/web/wrangler.jsonc` Preview variable to keyed Worker #70. Canonical staging/production remain untouched. PR #9 is draft and unmerged; PR #8 remains closed and unmerged.
+- Remaining: new Vercel build after quota reset, browser UI acceptance, branded screenshots, real public demo video, and explicit approval to change Vercel SSO or merge/promote/submit.
+
 ## Keyed isolated API Preview restored for Vercel branch — 15 December 2026
 
 - Found the prior isolated Cloudflare Worker version #70 at `https://3a4bb6c2-rogue-police-api-staging.leprechaunxyz.workers.dev` (version ID `3a4bb6c2-cef7-4f84-8a37-6d904995fd9e`). It inherits the existing parent Worker's `COINGECKO_API_KEY` binding via Cloudflare `inherit`, binds `DB` only to disposable Preview D1 `rogue-police-preview-db` (`552ecff0-0fe1-4170-9185-dec4bbb135de`), and does not inherit Helius. Secret value was not read or copied.
