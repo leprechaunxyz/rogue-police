@@ -1,108 +1,124 @@
-# Long Tail Hackathon submission — RugDossier
+# Long Tail Hackathon submission — TokenCasebook
 
-## Project
+**Project:** TokenCasebook — Evidence Before Verdict  
+**Track:** Analytics, Data & Media  
+**Hackathon:** [Long Tail — Analytics, Data & Media with CoinGecko Data](https://superteam.fun/earn/listing/long-tail-analytics-data-and-media-with-coingecko-data)  
+**Source repository:** https://github.com/leprechaunxyz/rogue-police (legacy GitHub slug; product brand is TokenCasebook)
 
-**RugDossier — Evidence Before Verdict**
+## Product links and release status
 
-**Track:** Analytics, Data & Media
+- **App URL:** https://tokencasebook.vercel.app — READY Vercel deployment; anonymous judge access is currently blocked by Vercel SSO (HTTP 302 to `vercel.com/sso-api`).
+- **Brand deployment:** READY deployment `dpl_6tbMrktdahFooEjkwg9nX4dPuv8Y`, source commit `d74f0edd97335a9a6b824e58b3e96f69f7e511a4`. The landing HTML confirms TokenCasebook branding and the latest public Pump.fun wallet-lookup UI is included. `rogue-police.vercel.app` redirects to the new app URL.
+- **API Preview:** `coinbundlecap-staging-integration` under parent Worker `rogue-police-api-staging` (not a separate Worker). Latest deployment #17 (`ad0ea895-31b5-4568-bed3-bed622cc0ef3`, source commit `0ba30959ee8d4bce0b5e8f77b72f19002c0a7140`) binds the isolated `rogue-police-preview-db` (`552ecff0-0fe1-4170-9185-dec4bbb135de`). Health returns HTTP 200, D1 reachable and CoinGecko keyless mode available. Limited token investigations work without a key; full CoinGecko holder history, full trade windows and wallet balances/trades/PnL require a Demo/Pro key.
+- **Canonical staging application:** https://rogue-police-web-staging.leprechaunxyz.workers.dev — merged PR #6 release; does not contain PR #8's Evidence Dossier.
+- **Demo video:** Not recorded or published yet. The [2:50-minute recording script](demo-script.md) is ready.
 
-**Hackathon listing:** https://superteam.fun/earn/listing/long-tail-analytics-data-and-media-with-coingecko-data
+The GitHub repository slug remains `rogue-police` as a legacy technical identifier; the public product name and Vercel project are TokenCasebook.
 
-**Live application:** https://rogue-police-web-staging.leprechaunxyz.workers.dev
+## Short description
+* [TokenCasebook identity, voice and visual direction](brand-identity.md).  
+- **Demo video:** Not recorded or published yet. The [2:50-minute recording script](demo-script.md) is ready.
 
-**Public source:** https://github.com/leprechaunxyz/rogue-police
-
-**Product walkthrough video:** Pending final public upload (maximum three minutes). Use [docs/demo-script.md](demo-script.md) as the recording guide.
+The canonical staging application contains the merged PR #6 release, including token/wallet investigations and historical-wallet intelligence. PR #8 adds the Evidence Dossier and Markdown report export. The READY TokenCasebook Vercel deployment `dpl_6tbMrktdahFooEjkwg9nX4dPuv8Y` serves the latest public brand and Pump.fun wallet-history fallback at `https://tokencasebook.vercel.app`; it routes to the Cloudflare branch Preview under `rogue-police-api-staging`, whose latest deployment #17 binds the isolated Preview D1. The isolated Preview D1 is confirmed reachable. To avoid public GeckoTerminal 429s and enable full CoinGecko coverage without asking the user for a key, Preview API version #70 (`3a4bb6c2-cef7-4f84-8a37-6d904995fd9e`) was created with the existing staging `COINGECKO_API_KEY` inherited as a secret binding and the DB bound only to Preview D1. It was created with deployment disabled; canonical staging traffic was not changed. The Vercel branch environment now points to this version, and a fresh Git-connected deployment plus keyed API acceptance are pending. CI #1168/#1169 confirmed anonymous requests are redirected to Vercel SSO (HTTP 302 to `vercel.com/sso-api`); public judge access needs an explicit access-policy decision. Preview D1 has its additive session/rate-limit schema; one prior browser-session row is preserved. A one-time isolated API session/token-investigation/reopen acceptance run is now executing in CI #1171. Browser acceptance and the real demo recording remain outstanding. PR #8 remains open and draft.
 
 ## Short description
 
-RugDossier is a Solana token and wallet forensics console built for the long tail of crypto assets. It turns CoinGecko Onchain observations into evidence-linked investigations, showing observed risk, reassuring signals, evidence coverage, confidence and unavailable data separately. Instead of declaring a rug pull from a price collapse or hiding risk behind “not enough data,” it explains what the provider actually returned and what remains unknown.
+TokenCasebook is a Solana token and wallet forensics console for long-tail assets. It turns CoinGecko Onchain observations into reproducible investigations and explains which findings are observed, derived or merely review leads. It shows source coverage, confidence, pagination and unavailable data alongside risk and reassuring evidence. It does not turn a price collapse, a thin trade sample or a missing record into an unsupported rug verdict.
 
-## Problem
+## Problem and solution
 
-Long-tail tokens often have thin trading histories, incomplete holder data and rapidly changing liquidity. A dashboard can show a sharp price move without explaining who holds the supply, whether liquidity events were observed, or whether the available evidence is complete. Sparse data also creates a dangerous temptation: either overstate a rug verdict or return a generic insufficient-data message that hides useful warning signs.
+Long-tail tokens often have thin trading histories, incomplete holder data and rapidly changing liquidity. A price chart alone cannot explain authority state, holder concentration, liquidity events or whether the sample is complete. Sparse evidence also creates a risk of false certainty.
 
-## Solution
+A user enters a Solana mint or wallet. TokenCasebook collects CoinGecko Onchain observations server-side, stores source provenance and builds an evidence-linked case. Findings are separated into observed facts, derived measurements, hypotheses/review leads and neutral annotations. The assessment exposes source availability, pagination, evidence coverage and confidence. Users can follow observed holder and transfer relationships into independent wallet investigations, reopen saved cases and export structured case data. PR #8 adds a readable Evidence Dossier report with provenance, interpretation limits and a SHA-256 digest.
 
-A user enters a native Solana mint or wallet address. RugDossier calls CoinGecko's Solana Onchain API server-side, stores source observations and builds a reproducible case. Optional secondary providers are separately labelled: DEX Screener supplies a current Solana pair snapshot, while Helius can supply parsed wallet transfers and counterparty edges. Neither secondary source replaces CoinGecko market evidence or affects the CoinGecko-derived risk score. Findings are labelled as observed, derived, hypothesis or neutral annotation; risk and reassuring evidence remain distinct. The assessment exposes provider-response coverage, eligible evidence coverage, confidence and source limitations. Users can follow observed holder/sender relationships into independent wallet investigations, reopen saved cases and export evidence JSON.
+## What was built during the 1–15 December hackathon window
 
-## Hackathon-specific feature
+The existing repository has an earlier baseline. The distinct hackathon feature set is the Solana forensic-intelligence workflow and its evidence-led case system:
 
-The distinct feature set built during the 1–15 December 2026 window is the Solana forensic-investigation workflow and its evidence-led case system. Historical wallet intelligence was merged in PR #6 and deployed to canonical Cloudflare staging on 14 December: repeat rapid buy-to-sell behaviour across tokens, multi-token sell-through review signals, token-level multi-sender rapid trading and concentrated sell bursts, a versioned historical inactive-pool dataset, and separately labelled sanctions evidence. The December 12 sparse-market enhancement surfaces material CoinGecko OHLCV drawdowns even when trade samples are small or unavailable. A trade timeout is labelled unavailable—not misreported as zero market activity. Low activity is descriptive, not proof of fraud. A price collapse alone cannot trigger a rug-pull verdict. Historical wallet signals remain review-only, with explicit sample-coverage gates; sender similarity is not proof of common ownership or coordination. The SolRPDS index is historical token/pool context, not a wallet blacklist. The current release does not claim lifetime chain coverage or treat missing matches as proof that a wallet is clean.
+- CoinGecko-backed Solana token and independent wallet investigations.
+- Source observations, evidence records, findings, counter-evidence slots, snapshots, audit events and saved investigation history.
+- Explicit pagination, sample-window, pricing and source-completeness reporting.
+- Sparse-market reporting that surfaces a material observed OHLCV drawdown even when trade activity is small or unavailable; low activity remains neutral.
+- Historical wallet review signals for repeated rapid buy-to-sell behaviour and multi-token sell-through patterns, with coverage gates.
+- Token-cohort review signals for rapid multi-sender trading and concentrated sell bursts.
+- A versioned historical inactive-pool dataset and separately labelled, dated sanctions snapshot.
+- PR #8 Evidence Dossier UI and readable Markdown/JSON export with sanitization and provenance.
 
-## CoinGecko API integration
+Historical wallet and cohort signals are human-review leads, not fraud labels, automatic blacklists or proof of coordination. The SolRPDS dataset describes historical token/pool inactivity, not wallet culpability. An absent registry match or undetected pattern does not mean a wallet is clean.
 
-CoinGecko is the primary market/token data provider. The API uses CoinGecko Onchain endpoints for token information, pools, top holders, trades, OHLCV, holder history, supported-pool liquidity events, and wallet balances, trades, transfers and PnL. The CoinGecko API key is kept server-side in Cloudflare Worker secrets. Findings are linked to stored provider observations; missing data is not silently substituted with another provider. DEX Screener is a separately attributed current-pair snapshot only (no historical OHLCV in its public API reference) and is not scored. Helius Wallet API is a separately attributed optional transfer graph source; its Worker secret must be configured before live wallet transfer edges are available. The app visibly attributes CoinGecko market/token data.
+## How CoinGecko API is used
 
-## Solana integration
+CoinGecko is the core market/token data source and is central to the product. With no API key, TokenCasebook uses the official public keyless GeckoTerminal endpoint set for Solana token data, included top pools, recent pool trades and pool OHLCV; this mode is globally rate-limited to one scan per minute and its recent trade sample is explicitly partial. A Demo/Pro API key unlocks the full CoinGecko Onchain set used for top holders, full trade windows, holder history, liquidity events and wallet balances/trades/transfers/PnL. Every returned response is retained as a provenance-bearing observation with endpoint, retrieval time, payload and pagination/completeness metadata.
 
-Solana is the target network, not a cosmetic label. The product validates native Solana mint and wallet addresses and queries the CoinGecko Onchain solana network for token pools, holders, trades and wallet activity. Helius Wallet API can optionally enrich wallet history with parsed transfers and counterparties. It is read-only: no wallet signature, custody or transaction execution is required.
+CoinGecko data is attributed in the application. Missing or unavailable CoinGecko fields remain unavailable; they are not silently replaced by a different provider. Keyless mode does not claim holder or wallet coverage, and it cannot support a negative/no-pattern conclusion from its bounded recent sample. Access depth and historical range depend on the active API mode, account entitlement and actual response.
 
-## Verified staging example (12 December 2026)
+## How Solana is used
 
-The public staging workflow has successfully investigated and persisted the supplied Solana mint 8VLwJvZyp8pXQtHazQXXYx4U6doBpz3hrvTi9FHDTki5. The verified browser report included a -65.32% close-to-close change across two daily OHLCV candles, 99.99% of supply across the ten highest-ranked holder records in an eleven-record sample, a supported-pool liquidity-removal observation, and CoinGecko-reported revoked mint and freeze authorities. The CoinGecko trade request timed out with HTTP 408, so the UI marks trade activity and sender concentration unavailable. The verdict remained INSUFFICIENT DATA; observed risk findings remained visible. Two candles are not a verified 30-day history, holder concentration is not proof of collusion, and a liquidity event does not establish intent.
+Solana is the actual target chain, not a cosmetic label. The product validates native Solana mint and wallet addresses and queries CoinGecko's Onchain network ID `solana`. Public keyless mode supports token/pool market observations; a CoinGecko Demo/Pro key enables holder records and independent wallet activity. Wallet relationship views describe observed participation only. The product is read-only: it does not request wallet signatures, custody assets or execute trades. In keyless mode, a public Pump.fun wallet-history lookup can show provider-reported activity class, creator launches and a bounded first-SOL funding walk; this is separately attributed and does not replace CoinGecko wallet balances, trades or PnL.
 
-## Canonical Cloudflare staging release — 14 December 2026
+## Evidence and interpretation contract
 
-The merged release containing PR #6 is deployed to the canonical staging Workers:
+- **Observed:** returned directly by a source, with source and retrieval provenance.
+- **Derived:** computed by TokenCasebook from observed records, with method and sample boundaries.
+- **Hypothesis/review lead:** a pattern for human review; not proof of intent or wrongdoing.
+- **Annotation:** neutral context such as partial or unavailable source coverage.
+- **Risk/reassuring/neutral:** evidence polarity, not a standalone verdict.
 
-- Web: https://rogue-police-web-staging.leprechaunxyz.workers.dev (Worker version `b57b9c2d-f2ec-49ea-85cd-236be6f156e7`).
-- API: https://rogue-police-api-staging.leprechaunxyz.workers.dev (Worker version `f908ef5c-5bd1-4b13-963a-b4c14ef8ee2d`).
-- Application source corresponds to the PR #6 merge commit `f9b3fcdfbf3f02bc9b094ee77d70eda79f289751`; a subsequent non-runtime trigger marker was removed from the release branch.
+A no-match, no-pattern or unavailable result is not proof of safety. Bounded provider samples are not lifetime chain history. Wallet associations do not establish beneficial ownership, common control, coordination or causation. The risk methodology is provisional and is not an empirically calibrated probability model.
 
-Read-only Cloudflare runtime telemetry confirms, on these deployed versions, HTTP 200 for the web root, the web-to-API proxied health route, and the API health route. Those requests completed with Worker outcome `ok`. The API health handler returns HTTP 200 only when its D1 reachability check succeeds; its JSON also reports provider-binding configuration. Cloudflare's deployed Worker settings show the D1 binding plus server-side CoinGecko and Helius secret bindings are present (secret values were not read). Cloudflare currently reports no detected issues for either staging Worker. The browser/network client available during this review could not independently fetch the hostnames, so this verification is based on Cloudflare's request telemetry rather than a direct browser session. A successful health-route status does not by itself prove a complete token investigation; the final judge-facing interaction still needs a live browser pass.
+## Optional enrichments and provider independence
 
-**RugPullRadar integration status:** the provider approved the attribution/display model and confirmed free use in free product features, with a one-month API trial key to follow separately. The latest reply said to check email soon, but no separate key email was present in the mailbox at the time of this update. No RugPullRadar key is configured and no provider data is yet claimed in the live product. Any later paid feature that includes their data requires a separate commercial agreement before launch.
+DEX Screener can provide a separately labelled current-pair snapshot; it is not historical OHLCV and is excluded from the CoinGecko-derived risk score. Helius can optionally provide parsed wallet-transfer edges; those edges are separately attributed and do not establish identity or common ownership. Neither optional enrichment is required for the core token investigation.
 
-No production Worker was deployed, no D1 migration or manual D1 write was performed, and no billing or plan change was made. PR #5 remains open and draft; PR #6 is merged.
+CoinBundleCap/RugPullRadar is not integrated and is not a runtime dependency. Its unused staging-only credential and the unused adapter scaffolding were removed. No provider email, access request, external API contract or third-party response is part of the build or release plan. The first-party intelligence path uses existing investigation observations, pinned datasets with reviewed licenses and a locally auditable evidence registry.
 
-## Earlier Vercel Preview acceptance evidence — 14 December 2026 (historical, not the current judge URL)
+## Verified case study — 14 December 2026
 
-The current interactive branch Preview is [RugDossier on Vercel](https://rogue-police-ljiul2zs2-leprechaunxyz-3113.vercel.app) (deployment `dpl_8rm7Tysy63fJN46fCtKbRaQaggMM`, source commit `f0518a746ddb4a52b0bdcd745161223f9dc08089`, READY). Vercel deployment protection is enabled; the submission/review link must include the temporary share token supplied separately.
+A real canonical-staging investigation of Solana mint `8VLwJvZyp8pXQtHazQXXYx4U6doBpz3hrvTi9FHDTki5` was retrieved at **2026-12-14 14:29:35 UTC**:
 
-Authenticated browser acceptance on this Preview confirmed:
+- 12 evidence items and 7 source observations.
+- 78.3% eligible evidence coverage; medium confidence.
+- Two reassuring authority observations: mint and freeze authorities were revoked.
+- One derived market-risk observation: a 65.32% close-to-close decline across the two available daily OHLCV candles (10–11 December).
+- Nine neutral holder relationships; no common-ownership inference.
+- Holder history was partial (4 points against a 30-day request); daily OHLCV was partial (2 candles against 30 days); trade range was unavailable (zero records and none of ten requested sample windows queried successfully).
+- Defensible conclusion: **INSUFFICIENT DATA**—not “safe” and not “confirmed rug”.
 
-- Session bootstrap returned HTTP 200 and set `rp_session` with `HttpOnly; Secure; SameSite=Lax`.
-- The API health route returned HTTP 200 with the Cloudflare staging database reachable and CoinGecko configured.
-- A fresh Wrapped SOL mint investigation returned live CoinGecko data, persisted a partial case, and correctly returned `INSUFFICIENT DATA` rather than inferring a healthy verdict from incomplete evidence. The bounded holder, pool, trade and OHLCV samples expose their coverage/truncation limits.
-- The saved token case reopened in the UI. **Export Evidence JSON** downloaded a 4.37 MB `rogue-police.case-export.v1` document with a SHA-256 integrity record.
-- A live wallet investigation returned CoinGecko balance, trade, transfer and PnL observations with explicit page-limit/partial-history caveats. The Helius graph route returned a real transfer and counterparty, and the UI rendered the SVG wallet graph with complete pagination for that returned sample.
-- The Vercel same-origin market-snapshot route is now present. DEX Screener returned HTTP 429 during the live run; the UI reports the secondary snapshot as unavailable and does not substitute it into CoinGecko scoring.
-- Mobile viewport testing at 390 px showed no horizontal overflow and no uncaught JavaScript errors.
-- The chart compatibility fix reconstructs the close series from retained CoinGecko OHLCV observations when the older staging API report omits `marketHistory.candles`. The final Preview rendered 30 daily points; 30D, 90D, 1Y and ALL controls responded; reopening the saved case retained the chart; the false “0 daily candles” coverage warning is gone.
-- Local validation: 21 forensics tests + 6 web proxy tests + 112 API tests passed; ESLint, workspace TypeScript checks, Next.js production build and full `pnpm audit` passed. Vercel now installs with `pnpm install --frozen-lockfile`; the build log confirms the lockfile passes supply-chain policies.
+This is a dated historical snapshot, not a current market claim or a case preloaded into the isolated PR #8 Preview. See [the full case study](evidence-dossier-example.md).
 
-The Preview frontend proxies to the existing canonical Cloudflare staging API. The PR API source itself has not been deployed to canonical staging; no production deployment or promotion was performed. The current protected share link expires on 15 December 2026 at 1:35:37 AM (Vercel display time); regenerate it for a later review window.
+## Preview and release verification
 
-## Earlier protected Preview access evidence — 14 December 2026 (historical, not the current judge URL)
+PR #8 is open and draft. Its API Preview build and Web Preview build both completed successfully. The Web Preview points to the matching API Preview, whose Wrangler Preview configuration binds the separate `rogue-police-preview-db`; canonical staging and production D1 are not used by that Preview. First browser load creates a session only in the disposable Preview database. No Preview investigation or case write was made during preparation.
 
-The current app-code Preview is [RugDossier on Vercel](https://rogue-police-ljiul2zs2-leprechaunxyz-3113.vercel.app) (deployment `dpl_CEADo9wBdoNFszuGAHa4Y9XdA3SR`, exact PR #5 head `512ecb2ed97b669a6a56479118482c00e1c43b54`, READY). Vercel SSO protection remains enabled. The separately shared temporary access-bypass URL is required for a browser that is not signed into the Vercel team; do not remove its query parameters. The bypass credential is temporary and is not committed to this repository.
+GitHub Actions CI run [#1092](https://github.com/leprechaunxyz/rogue-police/actions/runs/49407289933) passed on application/docs head `a8609b361a1e804fb4ce7ecb8ca13d0e8bc13bad`. CI [#1095](https://github.com/leprechaunxyz/rogue-police/actions/runs/49408288952) passed on PR #8 head `9d96e75489d2b8de78a35463c12d8686ceea3d38` at that checkpoint; unit tests, typecheck, API Worker bundle, lint and frontend production build all passed, while staging publish/deploy and bundle-snapshot steps were skipped. CI #1096 (`49409591686`) subsequently passed on documentation-only head `94acf54c6dbe087937306d293fbac4df098b50ca`. CI [#1101](https://github.com/leprechaunxyz/rogue-police/actions/runs/49412239732) passed on the Vercel Preview isolation code/test head `52c24317e650e7cd0a5c7dad3c7ac08b9a7ac242`; unit tests, typecheck, API Worker bundle, lint and frontend production build passed, while staging publish/deploy and bundle-snapshot steps were skipped. CI #1104 (`49412750730`) also passed on the then-current docs checkpoint `a3a3e12005997de96de0a84badff4e17c27c8d2d`; it passed the same validation suite with staging publish/deploy and bundle-snapshot skipped. Demo-script commit `886bf8727dbd5cf3bab8aa06d364f5cfd90749bb` passed CI #1105 (`49413829618`): unit tests, typecheck, staging Worker bundle, lint and frontend production build succeeded; staging publish/deploy and bundle-snapshot steps were skipped. Subsequent README, submission-brief and engineering-log changes are documentation-only. The latest CI run does not replace browser acceptance. The isolated Cloudflare API and Web Preview builds remain verified successful on the preceding runtime commit `b8a86ea372d97c749bbb5fb6de756fdfc4514528`; the only subsequent runtime change is the Vercel Preview API-origin fallback hardening.
 
-- A clean-browser Playwright check confirmed the access URL bypasses the SSO login and loads the RugDossier app. The mint input and enabled INVESTIGATE control rendered with no failed requests or uncaught JavaScript errors.
-- Mobile viewport 390×844 had no horizontal overflow. `/api/v2/health` and `/api/staging-health` both returned HTTP 200 with staging D1 reachable and CoinGecko configured.
-- GitHub Actions CI run [#770](https://github.com/leprechaunxyz/rogue-police/actions/runs/49228567796) passed on the exact app-code head.
-- This latest smoke check did not submit a session or investigation request and created no additional D1 records. Earlier authenticated token, wallet, chart, case-reopen and export acceptance is recorded above for the preceding app build.
-- The Preview UI continues to proxy provider calls to canonical Cloudflare staging, which remains on the pre-PR API. The sparse-trade compatibility path is present in the Preview UI and evidence export; the API-side helper is committed and CI-tested but has not been deployed to canonical staging.
-
-## Run it
-
-Open the [canonical Cloudflare staging app](https://rogue-police-web-staging.leprechaunxyz.workers.dev), paste a Solana mint address and click **Investigate**, inspect the evidence and limitations, then reopen the saved case and export the evidence JSON. The older protected Vercel Preview links above are historical acceptance records, not the current judge URL. See [README setup instructions](../README.md) for local development.
+A live browser smoke test of the current PR #8 Preview remains outstanding. Disposable Preview D1 session and case writes are authorized for acceptance. The TokenCasebook Vercel app is READY at `https://tokencasebook.vercel.app`; its branch-scoped API URL targets the Cloudflare Preview under `rogue-police-api-staging`, whose latest deployment #17 binds the isolated Preview D1. Health confirms D1 reachable and CoinGecko keyless mode available. CI #1168 is testing anonymous access to the app URL. The latest PR #8 UI adds a public Pump.fun wallet-history fallback for keyless mode and passed CI #1167, but it is not yet in the deployed Vercel build because the daily deployment quota blocked a fresh build. Required acceptance scenarios are token investigation, public wallet fallback, saved-case reopen, partial/empty/legacy rendering, Evidence Dossier chronology and Markdown/JSON exports. Do not describe Preview builds or unit tests as a substitute for browser acceptance.
 
 ## Submission checklist
 
-- [x] Public live app
-- [x] Public GitHub repository
-- [x] README describes CoinGecko API use, Solana use and the hackathon-specific feature
-- [x] .env.example with no committed secrets
-- [x] Visible CoinGecko API attribution
-- [x] 2:45-minute product walkthrough script
-- [x] Two app visuals in README (full-page live screenshot and a wallet-form detail crop)
-- [x] Verify a live authenticated Helius transfer-graph request through Vercel Preview (one observed transfer and counterparty; completeness is limited to the returned provider sample)
-- [x] Verify saved token case reopen and SHA-256-protected JSON evidence download in the interactive Preview
-- [ ] Public demo video link (maximum three minutes)
-- [x] PR #6 historical-wallet-intelligence branch passes GitHub Actions CI run [#943](https://github.com/leprechaunxyz/rogue-police/actions/runs/49347691417) on commit `c1d938dbb19d40cba0f4187cecb08ed29514fb56`: API 145/145, forensics 27/27, web 11/11, TypeScript, lint, API Worker bundle and frontend production build all pass.
-- [x] PR #6 merged; historical wallet intelligence is included in the canonical staging release.
-- [x] Canonical Cloudflare staging Workers deployed; read-only runtime telemetry confirms HTTP 200 for web root, proxied API health and API health on the deployed versions.
-- [ ] Complete a live browser token investigation on the canonical staging URL and verify the returned case/export against the current release.
-- [ ] Add the public demo video link (maximum three minutes) and submit the hackathon entry.
+- [ ] Public unauthenticated application link verified (CI #1168/#1169 received HTTP 302 to Vercel SSO).
+- [x] Public GitHub repository.
+- [x] README explains the CoinGecko integration and Solana usage.
+- [x] Root `.env.example` contains configuration guidance and no real credentials.
+- [x] CoinGecko attribution is present in the application.
+- [x] README includes two application visuals.
+- [x] README describes the distinct feature work built from 1 December onward.
+- [x] Real dated staging case study with source and coverage limitations.
+- [x] Demo script under three minutes.
+- [x] PR #6 merged and its historical-wallet-intelligence release deployed to canonical staging.
+- [x] PR #8 Evidence Dossier implementation; latest isolated API and Web Preview rebuilds both succeeded on cleanup commit `c81bcec81320028f5f65154cc6b181958b9ea8d8`.
+- [x] CI #1092 (`49407289933`) passed on application/docs head `a8609b361a1e804fb4ce7ecb8ca13d0e8bc13bad`.
+- [x] CI #1095 (`49408288952`) passed on PR #8 head `9d96e75489d2b8de78a35463c12d8686ceea3d38` at that checkpoint.
+- [x] CI #1096 (`49409591686`) passed on documentation-only head `94acf54c6dbe087937306d293fbac4df098b50ca` (unit tests, typecheck, API Worker bundle, lint and frontend production build; staging publish/deploy and bundle-snapshot steps skipped).
+- [x] CI #1104 (`49412750730`) passed on PR #8 head `a3a3e12005997de96de0a84badff4e17c27c8d2d`; the staging publish/deploy and bundle-snapshot steps were skipped.
+- [x] CI #1117 (`49415785674`) passed on PR #8 head `0a7b50a97300f98ff82802a672eb0084f36c1978`; the full validation workflow succeeded. CI #1105 (`49413829618`) passed on demo-script commit `886bf8727dbd5cf3bab8aa06d364f5cfd90749bb`; the subsequent current PR head was documentation-only.
+- [x] CI #1114 (`49414984982`) passed on report-sanitization follow-up commit `70f0a93ffbb458094b73e7b026d9082732934088`.
+- [x] CI #1122 (`49419178540`) passed on the TokenCasebook brand migration.
+- [x] CI #1131 (`49419872320`) passed on latest PR #8 head `d9e8ff6774f7a9489674b6c565c6f5b30a830b06`.
+- [ ] Complete live browser acceptance covering keyless token investigation, public Pump.fun wallet fallback, saved-case reopen, partial/empty/legacy rendering, dossier chronology and Markdown/JSON export.
+- [ ] PR #8 release review and explicit approval before merge or canonical staging promotion.
+- [ ] Record and publish a real application demo video (maximum three minutes), viewable by anyone with the link.
+- [ ] Add the public demo video URL to this document and README.
+- [ ] Complete the hackathon entry in the Superteam Earn submission portal.
 
+The video must show the real application and actual returned values. Mock screens, fabricated results and a concept-only video do not meet the track requirements. The product is not submitted by this repository update.

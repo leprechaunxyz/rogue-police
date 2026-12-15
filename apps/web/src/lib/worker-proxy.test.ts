@@ -7,9 +7,9 @@ afterEach(() => {
 });
 
 describe("resolveWorkerOrigin", () => {
-  it("defaults Vercel Preview deployments to the staging API", () => {
+  it("defaults Vercel Preview deployments to the isolated branch Preview API", () => {
     expect(resolveWorkerOrigin({ vercelEnv: "preview" })).toBe(
-      "https://rogue-police-api-staging.leprechaunxyz.workers.dev",
+      "https://coinbundlecap-staging-integration-rogue-police-api-staging.leprechaunxyz.workers.dev",
     );
   });
   it("preserves an explicit API origin for a Preview branch", () => {

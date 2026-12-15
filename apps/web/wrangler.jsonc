@@ -23,7 +23,7 @@
   },
   "previews": {
     "vars": {
-      "ROGUE_POLICE_API_URL": "https://rogue-police-api-staging.leprechaunxyz.workers.dev"
+      "ROGUE_POLICE_API_URL": "https://coinbundlecap-staging-integration-rogue-police-api-staging.leprechaunxyz.workers.dev"
     }
   },
   "observability": {

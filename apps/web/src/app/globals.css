@@ -27,7 +27,7 @@
 .topbar{position:sticky;top:0;z-index:100;background:var(--bg)}
 
 
-/* RugDossier product pass: tighter hierarchy, generous whitespace, CMC-inspired information density. */
+/* TokenCasebook product pass: tighter hierarchy, generous whitespace, source-first information density. */
 :root{--bg:#08090c;--surface:#111319;--surface2:#181b24;--line:#282d39;--muted:#9ba2b2;--text:#f4f5f8;--accent:#a8b7ff;--danger:#ff7373;--warning:#d8d8d8;--positive:#c8d0ff}
 .console{width:min(1240px,calc(100% - 56px))}
 .topbar{padding:19px 0;background:rgba(8,9,12,.94);backdrop-filter:blur(14px)}
@@ -161,7 +161,7 @@ body { zoom:1; }
 }
 
 
-/* RugDossier light forensic console — semantic color and compact hierarchy. */
+/* TokenCasebook light forensic console — semantic color and compact hierarchy. */
 :root{
   color-scheme:light;
   --bg:#f4f6f8;
@@ -336,3 +336,41 @@ body{background:var(--bg);color:var(--text)}
 .trace-wallet-button{padding:9px 12px;white-space:nowrap}
 .neutral{color:#2563eb!important}
 @media(max-width:560px){.wallet-address-row{grid-template-columns:minmax(0,1fr) auto;gap:9px}.trace-wallet-button{grid-column:1/-1;width:100%}.asset-logo{width:46px;height:46px;flex-basis:46px}}
+
+/* Evidence dossier presentation */
+.evidence-dossier{margin:14px 0;border-color:#cbd8e4;background:#fff}
+.evidence-dossier>.panel-heading{align-items:flex-start;gap:12px}
+.evidence-dossier>.panel-heading span{font-size:10px;text-align:right;color:#667085}
+.dossier-summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:14px 0}
+.dossier-summary-item{min-width:0;padding:13px;border:1px solid #dce5ed;border-radius:7px;background:#f7fafc}
+.dossier-summary-item>span,.dossier-summary-item>small{display:block;color:#667085;font-size:10px;line-height:1.45}
+.dossier-summary-item>strong{display:block;margin:7px 0;color:#183b5b;font-size:19px;line-height:1.25;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.dossier-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:12px 0}
+.dossier-columns>div{padding:13px;border:1px solid #e1e7ed;border-radius:7px;background:#fbfcfd}
+.dossier-columns h4{margin:0 0 7px;color:#244e72;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+.dossier-columns p{margin:5px 0;color:#526173;font-size:11px;line-height:1.55}
+.dossier-footnote{margin:12px 0 0;padding-top:11px;border-top:1px solid #e4eaf0;color:#667085;font-size:10px;line-height:1.55}
+.dossier-evidence-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:12px}
+.dossier-evidence-item{min-width:0;padding:13px;border:1px solid #dce5ed;border-radius:7px;background:#fbfcfd}
+.dossier-evidence-item h4{margin:9px 0 6px;color:#1e3f5d;font-size:13px;line-height:1.35}
+.dossier-evidence-item>p{margin:0;color:#526173;font-size:11px;line-height:1.55}
+.dossier-item-meta{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.evidence-pill,.evidence-class,.evidence-domain{display:inline-flex;align-items:center;border:1px solid #d5e0e9;border-radius:999px;padding:4px 7px;color:#536477;background:#f3f6f9;font:9px ui-monospace,SFMono-Regular,Menlo,monospace;text-transform:uppercase;letter-spacing:.04em}
+.evidence-pill.risk{border-color:#efc4c4;color:#9f2727;background:#fff3f3}
+.evidence-pill.reassuring{border-color:#b8ddc5;color:#166534;background:#f0fbf3}
+.evidence-pill.neutral{border-color:#d5e0e9;color:#536477;background:#f3f6f9}
+.dossier-item-foot{margin-top:10px;padding-top:8px;border-top:1px solid #e5ebf0;color:#667085;font-size:9px;line-height:1.5;overflow-wrap:anywhere}
+.dossier-item-foot a{color:#245b8f;text-decoration:underline;text-underline-offset:2px}
+.header-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px}
+@media(max-width:700px){.dossier-summary-grid{grid-template-columns:1fr}.dossier-columns,.dossier-evidence-list{grid-template-columns:1fr}.evidence-dossier>.panel-heading{display:block}.evidence-dossier>.panel-heading span{display:block;margin-top:5px;text-align:left}.header-actions{justify-content:flex-start}}
+
+.dossier-timeline-block{margin:15px 0 4px;padding:13px;border:1px solid #dce5ed;border-radius:7px;background:#fbfcfd}
+.dossier-timeline-block>h4{margin:0 0 12px;color:#244e72;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+.dossier-timeline{list-style:none;margin:0;padding:0 0 0 13px;border-left:1px solid #b9c9d7}
+.dossier-timeline li{position:relative;display:grid;gap:4px;padding:0 0 15px 12px}
+.dossier-timeline li:last-child{padding-bottom:0}
+.dossier-timeline li:before{content:"";position:absolute;left:-18px;top:3px;width:8px;height:8px;border:2px solid #fff;border-radius:50%;background:#547b9e;box-shadow:0 0 0 1px #9bb0c2}
+.dossier-timeline time{color:#667085;font:10px ui-monospace,SFMono-Regular,Menlo,monospace}
+.dossier-timeline strong{color:#1e3f5d;font-size:12px}
+.dossier-timeline span{color:#607286;font-size:9px;text-transform:uppercase;letter-spacing:.05em}
+.dossier-timeline p{margin:0;color:#526173;font-size:10px;line-height:1.5}
