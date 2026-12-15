@@ -74,7 +74,7 @@ jobs:
           console.log("Public TokenCasebook landing and isolated keyless API health passed.", health);
           NODE
       - name: One-time isolated API Preview acceptance
-        if: always() && github.event_name == 'pull_request' && github.head_ref == 'coinbundlecap-staging-integration' && hashFiles('.preview-api-acceptance-once') != ''
+        if: always() && github.event_name == 'pull_request' && github.head_ref == 'coinbundlecap-staging-integration' && hashFiles('preview-api-acceptance-once.txt') != ''
         run: |
           node --input-type=module <<'NODE'
           const api = "https://coinbundlecap-staging-integration-rogue-police-api-staging.leprechaunxyz.workers.dev";
