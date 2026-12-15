@@ -1,9 +1,9 @@
-# RugDossier — Product Audit & Rebuild Plan
+# TokenCasebook — Product Audit & Rebuild Plan
 
-**Working brand:** RugDossier (single-word brand; confirm domain and trademark availability before public launch).  
+**Working brand:** TokenCasebook (single-word brand; confirm domain and trademark availability before public launch).  
 **Product:** Solana token and wallet forensic intelligence.  
 **Primary action:** Paste a Solana mint address → investigate → inspect findings → open related wallets/relationships → save or export the case.  
-**Visual reference:** CoinMarketCap asset-detail information architecture, adapted to RugDossier's existing dark palette, accent colour, branding and copy. No copied CMC assets or branding.
+**Visual reference:** CoinMarketCap asset-detail information architecture, adapted to TokenCasebook's existing dark palette, accent colour, branding and copy. No copied CMC assets or branding.
 
 ## Product requirements
 
@@ -30,7 +30,7 @@
 - An opt-in Pump.fun wallet-history panel calls only pumpdata.fun's free wallet-profile and deployer-history endpoints after the user explicitly requests the lookup. It is source-attributed, requires no API key/account/payment, and never falls back to a paid endpoint. It reports the provider's rule-based wallet activity class, SOL in/out and venue-limited PnL, recent activity, plus creator launch/graduation history and provider-defined outcomes. These are descriptive, excluded from the composite risk score, and do not prove historical rug participation. Coverage is Pump.fun-only; cross-DEX arbitrage may appear negative when off-venue sells are excluded. Token-linked address rows also surface CoinGecko anomaly flags from the investigated token's own verified trade sample as non-scoring annotations; this is not historical rug-participant screening.
 - Session-scoped case history and JSON export.
 - Demo mint shortcut removed from the application form.
-- First UI pass on this branch: RugDossier wordmark/metadata, tighter dashboard spacing and reduced explanatory clutter.
+- First UI pass on this branch: TokenCasebook wordmark/metadata, tighter dashboard spacing and reduced explanatory clutter.
 - Wallet spoke diagram replaced with an SVG vector scope; address list remains the precise inspection surface.
 - Session bootstrap catch now emits bounded diagnostic metadata without returning database internals to the browser; health reports whether Helius is configured (configuration is not proof of successful retrieval).
 
@@ -88,7 +88,7 @@
 - Record a concise public product walkthrough (maximum three minutes) after the real workflow is verified.
 
 ## Naming note
-**RugDossier** is the leading working name: one word, memorable, and directly communicates investigation/visibility into rug-risk behaviour. It avoids the odd "rogue police" reading while keeping the rug-pull focus. This is a working product name, not a legal or domain clearance.
+**TokenCasebook** is the leading working name: one word, memorable, and directly communicates investigation/visibility into rug-risk behaviour. It avoids the odd "rogue police" reading while keeping the rug-pull focus. This is a working product name, not a legal or domain clearance.
 
 
 ## 2026-12-14 — Assessment and wallet UX refinement
