@@ -1,16 +1,16 @@
-# RugDossier — Product walkthrough (2 minutes 50 seconds)
+# TokenCasebook — Product walkthrough (2 minutes 50 seconds)
 
-**One-sentence takeaway:** RugDossier turns Solana token and wallet addresses into reproducible, evidence-led investigations—with historical context, behavioural review signals and explicit coverage limits.
+**One-sentence takeaway:** TokenCasebook turns Solana token and wallet addresses into reproducible, evidence-led investigations—with historical context, behavioural review signals and explicit coverage limits.
 
 ## Shot-by-shot
 
 ### 0:00–0:12 — Hook
-**Screen:** RugDossier title, then the live application.
-**Voiceover:** “Long-tail tokens can have thin histories and incomplete data. An investigator needs more than a red warning—or a reassuring ‘not enough data’. RugDossier shows what the evidence says, what it does not say, and where the gaps remain.”
+**Screen:** TokenCasebook title, then the live application.
+**Voiceover:** “Long-tail tokens can have thin histories and incomplete data. An investigator needs more than a red warning—or a reassuring ‘not enough data’. TokenCasebook shows what the evidence says, what it does not say, and where the gaps remain.”
 
 ### 0:12–0:30 — Start with a Solana mint
 **Screen:** Paste a fresh Solana mint address and select Investigate.
-**Voiceover:** “Start with a native Solana mint. RugDossier retrieves CoinGecko Onchain market and token observations server-side. No wallet connection, signature or transaction execution is required.”
+**Voiceover:** “Start with a native Solana mint. TokenCasebook retrieves CoinGecko Onchain market and token observations server-side. No wallet connection, signature or transaction execution is required.”
 
 ### 0:30–0:58 — Market history and sparse-data handling
 **Screen:** Token overview, assessment and OHLCV chart. Switch 30D, 90D, 1Y and ALL.
@@ -36,8 +36,8 @@
 **Fallback:** If Helius retrieval is unavailable, omit this segment rather than showing a saved or fabricated graph.
 
 ### 2:35–2:50 — Save, export and close
-**Screen:** Reopen the saved case, export Evidence JSON, finish on RugDossier branding and the canonical staging URL.
-**Voiceover:** “Save and reopen the investigation, then export the evidence with its sources and limitations. RugDossier: investigate the mint, follow the evidence.”
+**Screen:** Reopen the saved case, export Evidence JSON, finish on TokenCasebook branding and the canonical staging URL.
+**Voiceover:** “Save and reopen the investigation, then export the evidence with its sources and limitations. TokenCasebook: investigate the mint, follow the evidence.”
 
 ## Recording notes
 
