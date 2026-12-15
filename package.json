@@ -1,0 +1,22 @@
+{
+  "name": "rogue-police",
+  "private": true,
+  "packageManager": "pnpm@12.28.0",
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @rogue-police/web dev",
+    "build": "pnpm --filter @rogue-police/web build",
+    "lint": "pnpm --filter @rogue-police/web lint",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "pnpm -r --if-present test && node --test scripts/build-solrpds-token-index.test.mjs"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "overrides": {
+    "terser": "^5.51.3"
+  }
+}

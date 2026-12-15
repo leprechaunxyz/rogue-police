@@ -1,0 +1,21 @@
+{
+  "name": "@rogue-police/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy:staging": "wrangler deploy",
+    "typecheck": "tsc --noEmit",
+    "bundle:staging": "wrangler deploy --dry-run --minify --outdir dist",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@rogue-police/forensics": "file:../../packages/forensics"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.3",
+    "wrangler": "^4.20.0",
+    "vitest": "4.1.12"
+  }
+}

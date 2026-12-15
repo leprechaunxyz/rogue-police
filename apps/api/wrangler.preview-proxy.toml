@@ -1,0 +1,5 @@
+name = "rogue-police-api-staging"
+main = "src/preview-proxy.js"
+compatibility_date = "2026-12-11"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true

@@ -1,0 +1,30 @@
+name = "rogue-police-api-staging"
+main = "src/index.ts"
+compatibility_date = "2026-12-11"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+
+
+[[d1_databases]]
+binding = "DB"
+database_name = "rogue-police-staging-db"
+database_id = "9b1aa79d-bc22-49a2-a4b9-9c5ac106356f"
+migrations_dir = "migrations"
+
+[observability]
+enabled = true
+head_sampling_rate = 1
+
+# COINGECKO_API_KEY is provisioned separately as a Cloudflare Worker secret.
+# Never place provider credentials in this manifest or commit them to Git.
+
+[triggers]
+crons = ["0 * * * *"]
+
+# Worker Previews use a separate D1 database from both staging and production.
+[previews]
+[[previews.d1_databases]]
+binding = "DB"
+database_name = "rogue-police-preview-db"
+database_id = "552ecff0-0fe1-4170-9185-dec4bbb135de"
+migrations_dir = "migrations"
