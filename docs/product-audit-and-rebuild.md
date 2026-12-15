@@ -1,4 +1,6 @@
-# RugDossier — Product Audit & Rebuild Plan
+# Historical Product Audit & Rebuild Plan (Superseded)
+
+> **Archive notice — superseded.** This is a historical proposal written before the permanent brand decision. Its proposed RugDossier name and related branding direction were rejected. The product is **TokenCasebook**; this document is retained only as an audit record and must not be used as the current product, brand, or release specification. The current source of truth is [brand-identity.md](brand-identity.md) and [TOKENCASEBOOK-BRAND-LOCK.md](decisions/TOKENCASEBOOK-BRAND-LOCK.md).
 
 **Working brand:** RugDossier (single-word brand; confirm domain and trademark availability before public launch).  
 **Product:** Solana token and wallet forensic intelligence.  
