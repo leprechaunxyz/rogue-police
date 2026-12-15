@@ -2,7 +2,7 @@ import { CoinGeckoClient } from "./coingecko";
 import { getHeliusWalletGraph, HeliusApiError } from "./helius";
 import { getDexScreenerMarketSnapshot, DexScreenerApiError } from "./dexscreener";
 import { investigateToken, isValidSolanaMint } from "./investigation-service";
-import { enforceScanRateLimit, enforceSessionCreationRateLimit } from "./rate-limit";
+import { enforceKeylessScanRateLimit, enforceScanRateLimit, enforceSessionCreationRateLimit } from "./rate-limit";
 import { resolveTrustedClientIp } from "./trusted-client-ip";
 import { getInvestigationCase, getTokenHistory, getWalletGraph, listInvestigationCases, type D1Database } from "./storage";
 import { investigateWallet, isValidSolanaWallet } from "./wallet-investigation-service";
@@ -155,11 +155,13 @@ const worker = {
       return json(
         {
           ok: databaseReachable,
-          service: "rogue-police-api",
+          service: "tokencasebook-api",
           apiVersion: "v2",
           databaseConfigured: Boolean(env.DB),
           databaseReachable,
           coinGeckoConfigured: Boolean(env.COINGECKO_API_KEY),
+          coinGeckoMode: env.COINGECKO_API_KEY ? "keyed" : "keyless",
+          coinGeckoKeylessAvailable: true,
           heliusConfigured: Boolean(env.HELIUS_API_KEY),
           externalDataProvider: "CoinGecko",
         },
@@ -333,16 +335,12 @@ const worker = {
         return json({ error: { code: "INVALID_MINT", message: "Enter a valid Solana mint address." } }, 400, cors);
       }
 
-      if (!env.COINGECKO_API_KEY) {
-        return json({ error: { code: "PROVIDER_NOT_CONFIGURED", message: "CoinGecko credentials are not configured." } }, 503, cors);
-      }
-
+      const keylessMode = !env.COINGECKO_API_KEY;
       try {
-        const rateLimit = await enforceScanRateLimit(
-          env.DB,
-          clientId,
-          await resolveTrustedClientIp(request, env.ROGUE_POLICE_PROXY_SECRET),
-        );
+        const trustedIp = await resolveTrustedClientIp(request, env.ROGUE_POLICE_PROXY_SECRET);
+        const rateLimit = keylessMode
+          ? await enforceKeylessScanRateLimit(env.DB, clientId, trustedIp)
+          : await enforceScanRateLimit(env.DB, clientId, trustedIp);
         if (!rateLimit.allowed) {
           return json(
             { error: { code: "RATE_LIMITED", message: "Investigation request limit reached. Try again shortly." } },
@@ -361,7 +359,7 @@ const worker = {
       } catch (error) {
         const message = error instanceof Error ? error.message : "Unknown investigation error.";
         const safeMessage = env.COINGECKO_API_KEY ? message.replaceAll(env.COINGECKO_API_KEY, "[redacted]") : message;
-        console.error("[rogue-police] token investigation failed", { name: error instanceof Error ? error.name : "UnknownError", message: safeMessage.slice(0, 300) });
+        console.error("[tokencasebook] token investigation failed", { name: error instanceof Error ? error.name : "UnknownError", message: safeMessage.slice(0, 300) });
         return json({ error: { code: "INVESTIGATION_FAILED", message: "The investigation could not be persisted. No verdict was produced." } }, 500, cors);
       }
     }
@@ -395,7 +393,12 @@ const worker = {
         return json({ error: { code: "INVALID_WALLET", message: "Enter a valid Solana wallet address." } }, 400, cors);
       }
       if (!env.COINGECKO_API_KEY) {
-        return json({ error: { code: "PROVIDER_NOT_CONFIGURED", message: "CoinGecko credentials are not configured." } }, 503, cors);
+        return json({
+          error: {
+            code: "WALLET_REQUIRES_KEY",
+            message: "Wallet balances, transfers, and full wallet trade history are not available through CoinGecko's public keyless mode. A CoinGecko Demo or Pro API key is required for wallet investigations; limited token investigations remain available.",
+          },
+        }, 503, cors);
       }
       try {
         const rateLimit = await enforceScanRateLimit(

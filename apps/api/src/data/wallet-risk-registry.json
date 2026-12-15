@@ -3,17 +3,6 @@
   "updatedAt": null,
   "sources": [
     {
-      "id": "rugpullradar",
-      "name": "RugPullRadar",
-      "url": "https://rugpullradar.online",
-      "kind": "repeat-deployer-patterns",
-      "access": "provider-api-key",
-      "status": "awaiting-free-trial-key",
-      "refreshHours": 24,
-      "retractionPolicy": "Remove or mark a record retracted when it disappears from the provider response.",
-      "displayPolicy": "Preserve the provider's exact pattern and confirmed/likely status; include retrieval time, source link and automated/may-be-wrong caveat."
-    },
-    {
       "id": "pumpdata",
       "name": "PumpData",
       "url": "https://pumpdata.fun/pump-fun-api",
@@ -136,6 +125,7 @@
     "SolRugDetector (arXiv:2603.24625) reports a 117-token manually verified benchmark, 76,469 in-the-wild token candidates, 7,322 profitable addresses and 78 large-scale groups. Its paper describes the released token dataset fields as token address, behavioral category and event summary; a machine-readable wallet-address feed and reuse terms have not yet been verified, so no wallet labels are imported.",
     "The separate OFAC Solana snapshot contains two addresses from a CC0 re-export of the US Treasury SDN list (snapshot 2026-09-13). It is sanctions evidence, not a rug-pull label, and must be re-verified against the official current export before reliance.",
     "MELT (Zinteck/MELT; git-disl/MELT) contains 41,470 Pump.fun launches, 221,984,351 parsed transaction/bundle/feature rows, and wallet coordination traces for co-purchases, common funders and Jito bundles. The published dataset is CC BY-NC 4.0; it is not ingested or redistributed in RugDossier without separate commercial permission.",
-    "Silent Killer v1.3 is a CC-BY-4.0 research dataset with 27 operationally classified rug events, 26 unique developer wallets and 91 controls. The corrected study reports that developer-wallet silence does not distinguish rug from non-rug wallets. Its event-level address provenance has not yet been reviewed, so no addresses or silence heuristic are imported."
+    "Silent Killer v1.3 is a CC-BY-4.0 research dataset with 27 operationally classified rug events, 26 unique developer wallets and 91 controls. The corrected study reports that developer-wallet silence does not distinguish rug from non-rug wallets. Its event-level address provenance has not yet been reviewed, so no addresses or silence heuristic are imported.",
+    "CoinBundleCap/RugPullRadar was evaluated but is not integrated. Its unused staging credential and adapter scaffolding were removed; no API contract or provider response is awaited."
   ]
 }

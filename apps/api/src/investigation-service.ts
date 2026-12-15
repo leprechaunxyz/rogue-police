@@ -11,6 +11,7 @@ import {
 } from "./storage";
 
 export interface CoinGeckoTokenSource {
+  readonly mode?: "keyed" | "keyless";
   getToken(address: string): Promise<unknown>;
   getTokenInfo(address: string): Promise<unknown>;
   getPools(address: string, page?: number): Promise<unknown>;
@@ -326,8 +327,8 @@ function finding(
 }
 
 const POOL_PAGE_SIZE = 20;
-// CoinGecko allows pagination beyond page 10 on paid Analyst+ plans; keep a bounded 15-page sample.
-const POOL_PAGE_LIMIT = 15;
+// Bound discovery to 3 pages (up to 60 pools) so a full scan stays within the provider request budget; truncation is reported.
+const POOL_PAGE_LIMIT = 3;
 
 async function captureTokenPools(
   address: string,
@@ -346,6 +347,10 @@ async function captureTokenPools(
         throw new Error("CoinGecko pool response is missing its data array.");
       }
       pages.push(payload);
+      if (client.mode === "keyless") {
+        complete = false;
+        break;
+      }
       if (data.length < POOL_PAGE_SIZE) {
         complete = true;
         break;
@@ -499,7 +504,8 @@ function extractOhlcvPoints(payload: unknown): OhlcvPoint[] {
   }).sort((a, b) => a.timestamp - b.timestamp);
 }
 
-const OHLCV_HISTORY_PAGE_LIMIT = 12;
+// One six-month page is enough for 30-day analysis; older history is explicitly marked truncated.
+const OHLCV_HISTORY_PAGE_LIMIT = 1;
 const OHLCV_HISTORY_PAGE_DAYS = 183;
 
 interface OhlcvHistory {
@@ -718,7 +724,9 @@ async function captureLegacyTokenTrades(
   const pageSize = 75;
   const pageLimit = 10;
   const payloadByteBudget = 900_000;
-  const endpoint = `/onchain/networks/solana/tokens/${address}/trades?trading_period=30d&per_page=${pageSize}&include_anomalous=true`;
+  let endpoint = client.mode === "keyless"
+    ? `CoinGecko keyless pool-trade sample for token ${address} (recent window; non-paginated)`
+    : `/onchain/networks/solana/tokens/${address}/trades?trading_period=30d&per_page=${pageSize}&include_anomalous=true`;
   const pages: unknown[] = [];
   let cursor: string | undefined;
   let complete = false;
@@ -738,6 +746,7 @@ async function captureLegacyTokenTrades(
       });
       const root = record(payload);
       const meta = record(root.meta);
+      if (client.mode === "keyless" && typeof meta.source_endpoint === "string") endpoint = meta.source_endpoint;
       if (!Array.isArray(root.data) || !hasOwn(meta, "next_cursor")) {
         throw new Error("CoinGecko trade response is missing data or cursor metadata.");
       }
@@ -789,7 +798,7 @@ async function captureLegacyTokenTrades(
       pageCount: pages.length,
       pageSize,
       pageLimit,
-      requestedWindowDays: 30,
+      requestedWindowDays: client.mode === "keyless" ? 1 : 30,
       returnedRecordCount,
       payloadBytes,
       sizeLimitReached,
@@ -818,7 +827,7 @@ async function captureTokenTrades(
   const pageSize = 45;
   const sampleWindowCount = 10;
   const sampleWindowDays = 3;
-  const pageLimitPerWindow = 2;
+  const pageLimitPerWindow = 1;
   const sampleWindowSeconds = sampleWindowDays * 24 * 60 * 60;
   // Keep the serialized observation below the app's 1 MiB per-observation storage guard.
   const payloadByteBudget = 1_000_000;
@@ -968,7 +977,7 @@ async function captureTokenTrades(
 }
 
 const LIQUIDITY_EVENT_SUPPORTED_DEXES = new Set(["pumpswap", "meteora-damm-v2"]);
-const LIQUIDITY_EVENT_MAX_PAGES = 3;
+const LIQUIDITY_EVENT_MAX_PAGES = 2;
 const LIQUIDITY_EVENT_HISTORY_START = "2026-05";
 
 async function capturePoolLiquidityEvents(

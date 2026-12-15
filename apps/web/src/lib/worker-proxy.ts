@@ -4,10 +4,10 @@ export function resolveWorkerOrigin(environment: {
   apiUrl?: string;
   vercelEnv?: string;
 }): string {
-  // Vercel Preview deployments must never fall through to the production API.
-  // An explicit branch-scoped URL still takes precedence when configured.
+  // Vercel Preview deployments must route to the isolated Preview API,
+  // never canonical staging or production. A branch-scoped URL takes precedence.
   const fallback = environment.vercelEnv === "preview"
-    ? "https://rogue-police-api-staging.leprechaunxyz.workers.dev"
+    ? "https://coinbundlecap-staging-integration-rogue-police-api-staging.leprechaunxyz.workers.dev"
     : "https://rogue-police-api.leprechaunxyz.workers.dev";
   return (environment.apiUrl?.trim() || fallback).replace(/\/+$/, "");
 }
@@ -102,7 +102,7 @@ export async function proxyWorker(
       headers,
       body,
       cache: "no-store",
-      signal: AbortSignal.timeout(45_000),
+      signal: AbortSignal.timeout(55_000),
     });
     const responseBody = await upstream.text();
     return new Response(responseBody, {

@@ -187,6 +187,18 @@ describe("CoinGeckoClient", () => {
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
+  it("retries a transient CoinGecko 429 after the provider retry-after window", async () => {
+    const fetchImpl = vi.fn()
+      .mockResolvedValueOnce(new Response("rate limited", {
+        status: 429,
+        headers: { "retry-after": "0.001" },
+      }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ data: [] }), { status: 200 }));
+    const client = new CoinGeckoClient({ apiKey: "test", fetchImpl });
+    await expect(client.getToken("mint")).resolves.toEqual({ data: [] });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
   it("returns a structured rate-limit error without leaking provider response bodies", async () => {
     const fetchImpl = vi.fn(async () =>
       new Response("private provider detail", {
