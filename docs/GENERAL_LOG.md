@@ -1,3 +1,11 @@
+## Keyed isolated API version — 15 December 2026
+
+- Keyless GeckoTerminal requests from the Cloudflare Preview returned HTTP 429 from CoinGecko. The failed one-time test created one failed W-SOL investigation in disposable Preview D1; no canonical staging or production data was touched.
+- Avoided asking for a new key or reading any secret value. Created Cloudflare Worker version #70 (`3a4bb6c2-cef7-4f84-8a37-6d904995fd9e`, URL `https://3a4bb6c2-rogue-police-api-staging.leprechaunxyz.workers.dev`) from the latest API Preview code. It inherits `COINGECKO_API_KEY` from existing parent Worker version #69 using Cloudflare's `inherit` binding and binds `DB` only to `rogue-police-preview-db` (`552ecff0-0fe1-4170-9185-dec4bbb135de`). `APP_ORIGIN` is set to `https://tokencasebook.vercel.app`.
+- Version #70 was created with `deploy=false`; canonical staging Worker traffic and its D1 binding remain unchanged. Secret values were not read, copied or logged. Helius was not inherited.
+- Updated the branch-scoped Vercel `ROGUE_POLICE_API_URL` to version #70. A fresh Git-connected Vercel deployment is required for the build-time environment change to take effect. CI #1174 is running the one-time session/token-investigation/saved-case-reopen test against version #70.
+- The public app URL remains SSO-protected; CI #1168/#1169 returned HTTP 302 to `vercel.com/sso-api`. No SSO setting or shareable bypass was changed.
+
 ## Vercel deployment and public-access check — 15 December 2026
 
 - Confirmed the canonical alias `https://tokencasebook.vercel.app` now points to READY Vercel deployment `dpl_6tbMrktdahFooEjkwg9nX4dPuv8Y`, source commit `d74f0edd97335a9a6b824e58b3e96f69f7e511a4`. This Git-connected deployment includes the latest public Pump.fun wallet-lookup UI; the earlier statement that the UI was not deployed is superseded.
