@@ -65,6 +65,7 @@ jobs:
           path: apps/web/.open-next
           if-no-files-found: error
           retention-days: 2
+          include-hidden-files: true
       - name: Verify public TokenCasebook Preview and API health
         if: github.event_name == 'pull_request' && github.head_ref == 'coinbundlecap-staging-integration'
         continue-on-error: true
