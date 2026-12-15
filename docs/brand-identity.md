@@ -1,49 +1,46 @@
-# TokenCasebook brand identity
+# Rogossier brand identity
 
 ## Name
 
-**TokenCasebook** — one word, combining *Token* and *Casebook*.
+**Rogossier** — one word, a spoken blend of *rogue* and *dossier*.
 
-The name describes the product directly: a structured place to investigate Solana tokens and wallets, connect observations, preserve evidence provenance, and produce case reports. Use the exact spelling **TokenCasebook** in prose and **TOKENCASEBOOK** in the wordmark. Do not hyphenate or split the name.
+Pronunciation: **ROG-uh-see-ay**. It names a case file for examining suspicious or unusual token and wallet behaviour, without declaring an asset or person guilty.
 
-## Product descriptor
+The spelling is deliberately a single uninterrupted word: no space, hyphen or camel-case split. Use **Rogossier** in prose and **ROGOSSIER** for the compact interface wordmark.
 
-**Solana token and wallet intelligence**
+## Positioning
 
-## Core message
+Rogossier is an evidence-led Solana token and wallet investigation workspace. It collects observations, connects entities, preserves provenance and produces case reports that make uncertainty visible.
 
-**Evidence before verdict.**
-
-TokenCasebook helps investigators understand what the available evidence supports, what remains uncertain, and where source coverage is incomplete. It is an investigation and documentation tool, not an automated guilt label or a trading signal.
-
-## Visual direction
-
-Keep the existing blue/periwinkle accent and dark neutral interface. The current design tokens in `apps/web/src/app/globals.css` are:
-
-- Primary accent: `#A8B7FF`
-- Positive / reassuring accent: `#C8D0FF`
-- Risk indicator: `#FF7373`
-- Dark background: `#08090C`
-- Main text: `#F4F5F8`
-
-Use blue for the wordmark accent, focus states, navigation, and evidence-linked interface details. Reserve red for an actual risk indicator; do not make the overall identity feel aggressive or alarmist.
+The product does not issue unsupported guilt labels, present a risk score as proof, or turn incomplete data into a reassuring verdict.
 
 ## Voice
 
-- Calm, precise, and source-first.
-- Prefer “investigate”, “review”, “evidence”, “coverage”, “case”, and “findings”.
-- Distinguish observed facts from derived measurements and review leads.
-- State uncertainty and unavailable data plainly.
-- Avoid language that implies guilt, certainty, or a guaranteed rug-pull verdict.
+- Clear, restrained and investigative.
+- Prefer “observed”, “derived”, “not observed”, “incomplete” and “insufficient data”.
+- Explain source coverage and limitations beside conclusions.
+- Describe behavioural patterns as review leads, not proof of coordination or intent.
+- Keep provider attribution visible.
 
-## Rollout checklist
+## Visual direction
 
-- The current README screenshot assets were captured before the TokenCasebook wordmark change. The branded application is now deployed on READY Vercel deployment `dpl_5ttfpics1QxvfnEjtUo1MqHm7biH`. Refresh them from the real application after browser acceptance; do not substitute a mock-up.
-- Record the real product walkthrough only after CoinGecko is configured in the isolated Preview and the live token/wallet, saved-case and export workflows have passed browser acceptance.
+- Retain the existing blue-led identity: calm, legible and analytical.
+- Use blue for primary actions, navigation and evidence structure.
+- Reserve warning colours for concrete data-quality or security conditions, not ordinary investigative findings.
+- Keep layouts quiet and document-like: clear hierarchy, generous spacing, compact evidence metadata.
+- Avoid aggressive red/black crime aesthetics, police badges, weapons, sirens or “gotcha” imagery.
 
-## Naming boundaries
+## Product language
 
-- Public product name: **TokenCasebook**.
-- Public app URL: `https://tokencasebook.vercel.app`.
-- The previous `rogue-police.vercel.app` address redirects to the new app URL.
-- GitHub repository slug `leprechaunxyz/rogue-police`, branch names, Worker names, database names, and internal `@rogue-police/*` workspace scopes remain infrastructure identifiers until they can be migrated safely. They are not public product names.
+- “Evidence before verdict.”
+- “Investigate behaviour. Connect the evidence.”
+- “Follow the evidence.”
+- “Insufficient data” is a valid outcome.
+
+## Public naming and URLs
+
+- Public product name: **Rogossier**.
+- Public app URL: https://rogossier.vercel.app.
+- Vercel project: `rogossier`.
+- GitHub repository slug `leprechaunxyz/rogue-police`, Cloudflare Worker/database names, branch names and internal `@rogue-police/*` package scopes remain technical identifiers. They are not public product names.
+- The legacy `rogue-police.vercel.app` address is not the canonical product URL.
