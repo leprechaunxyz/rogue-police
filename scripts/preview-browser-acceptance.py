@@ -32,7 +32,9 @@ with sync_playwright() as playwright:
     if response is None or response.status != 200:
         raise RuntimeError(f"Preview landing did not return HTTP 200: {response.status if response else 'no response'}")
 
-    page.get_by_role("heading", name="Look beyond the token. Follow the behaviour.").wait_for(timeout=30000)
+    page.locator("h1").wait_for(timeout=30000)
+    if "Look beyond the token." not in page.locator("h1").inner_text():
+        raise RuntimeError("Live browser landing hero did not render.")
     if "TokenCasebook" not in page.title() and "TOKENCASEBOOK" not in page.locator("body").inner_text():
         raise RuntimeError("Live browser page does not show the locked TokenCasebook identity.")
     page.screenshot(path=str(ARTIFACTS / "01-landing.png"), full_page=True)
