@@ -4,7 +4,7 @@ import "./globals.css";
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export const metadata: Metadata = {
-  title: "TokenCasebook — Check Solana Tokens and Wallets",
+  title: "TokenCasebook — Solana Token & Wallet Intelligence",
   description: "Review Solana tokens and wallet activity using market data, public records and clear explanations of what the information can and cannot show.",
   applicationName: "TokenCasebook",
 };
