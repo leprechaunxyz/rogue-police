@@ -179,6 +179,6 @@ Wallet and token analysis must never fabricate missing values or silently switch
 - Deploy and validate staging first.
 - Staging D1 and production D1 are separate.
 - No production Worker deployment or production D1 migration without an explicit production-readiness review, data-preservation check, and rollback plan.
-- Use Cloudflare for the API and D1. The PR #8 branch Preview is `coinbundlecap-staging-integration` under parent Worker `rogue-police-api-staging`; it is not a separate Worker. Its latest deployment #17 binds `rogue-police-preview-db`, separate from canonical staging and production.
+- Use Cloudflare for the API and D1. The PR #8 branch Preview is `coinbundlecap-staging-integration` under parent Worker `rogue-police-api-staging`; it is not a separate Worker. Direct Preview #20 is the only verified API health/session route and binds disposable `rogue-police-preview-db`; the stable branch alias and API-created proxy deployments returned 404. The branch Vercel env now targets direct Preview #20, but a fresh Vercel build is blocked by the daily deployment quota.
 - Vercel Preview routing is branch-scoped. `ROGUE_POLICE_API_URL` now points to direct isolated API Preview #20 (`https://c491fb66-rogue-police-api-staging.leprechaunxyz.workers.dev`). The current READY Vercel deployment predates that environment update; a new build is blocked by the Hobby deployment quota until reset.
 - Record every substantive implementation, test, build, deployment, defect and resolution in both `docs/GENERAL_LOG.md` and the existing Notion Project HQ.
