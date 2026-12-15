@@ -15,19 +15,23 @@ jobs:
         shell: bash
         run: |
           set +e
-          hosts=(
-            "rogue-police-web-staging.leprechaunxyz.workers.dev"
-            "rogue-police-api-staging.leprechaunxyz.workers.dev"
-            "798a53dd-rogue-police-web-staging.leprechaunxyz.workers.dev"
-            "d6f624a0-rogue-police-api-staging.leprechaunxyz.workers.dev"
-          )
-          for host in "${hosts[@]}"; do
+          FRONT="https://rogue-police-web-staging.leprechaunxyz.workers.dev"
+          API="https://rogue-police-api-staging.leprechaunxyz.workers.dev"
+          for host in "rogue-police-web-staging.leprechaunxyz.workers.dev" "rogue-police-api-staging.leprechaunxyz.workers.dev" "798a53dd-rogue-police-web-staging.leprechaunxyz.workers.dev" "d6f624a0-rogue-police-api-staging.leprechaunxyz.workers.dev"; do
             echo "===== DNS: $host ====="
             getent ahostsv4 "$host" || echo "DNS_LOOKUP_FAILED"
-            echo "===== HTTPS: https://$host/ ====="
-            curl -sS -L --connect-timeout 10 --max-time 25 -D - -o /tmp/probe-body "https://$host/" -w "HTTP_STATUS=%{http_code} REMOTE_IP=%{remote_ip} TLS_VERIFY=%{ssl_verify_result}\n" || echo "CURL_EXIT=$?"
-            head -c 500 /tmp/probe-body 2>/dev/null || true
-            echo
           done
+          echo "===== FRONTEND DOCUMENT ====="
+          curl -sS -L --connect-timeout 10 --max-time 25 -D /tmp/front-headers -o /tmp/front-body "$FRONT/" -w "HTTP_STATUS=%{http_code} REMOTE_IP=%{remote_ip} TLS_VERIFY=%{ssl_verify_result}\n"
+          head -n 12 /tmp/front-headers
+          echo "HTML_BYTES=$(wc -c < /tmp/front-body)"
+          grep -oE 'src="[^"]+\.js[^"]*"' /tmp/front-body | head -n 8
           echo "===== API HEALTH ====="
-          curl -sS -L --connect-timeout 10 --max-time 25 -D - "https://rogue-police-api-staging.leprechaunxyz.workers.dev/api/v2/health" -w "\nHTTP_STATUS=%{http_code} REMOTE_IP=%{remote_ip} TLS_VERIFY=%{ssl_verify_result}\n" || echo "HEALTH_CURL_EXIT=$?"
+          curl -sS -L --connect-timeout 10 --max-time 25 -D - "$API/api/v2/health" -w "\nHTTP_STATUS=%{http_code} REMOTE_IP=%{remote_ip} TLS_VERIFY=%{ssl_verify_result}\n"
+          echo "===== CORS PREFLIGHT FROM CLOUDFLARE FRONTEND ====="
+          curl -sS -X OPTIONS "$API/api/v2/session" -H "Origin: $FRONT" -H "Access-Control-Request-Method: GET" -H "Access-Control-Request-Headers: content-type,authorization" -D - -o /tmp/cors-body -w "\nHTTP_STATUS=%{http_code}\n"
+          cat /tmp/cors-body
+          echo "===== SESSION GET WITH FRONTEND ORIGIN ====="
+          curl -sS "$API/api/v2/session" -H "Origin: $FRONT" -D - -o /tmp/session-body -w "\nHTTP_STATUS=%{http_code}\n"
+          head -c 1000 /tmp/session-body
+          echo
