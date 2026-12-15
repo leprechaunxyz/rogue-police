@@ -390,8 +390,8 @@ async function capturePnl(
  * Independent wallet profile. Trade and transfer cursors are followed within
  * a bounded ten-page / 30-day window; PnL token statistics are paginated in
  * five provider-maximum pages of 300 token rows.
- * This service still emits no behavioural
- * safety verdict until evidence semantics and historical coverage are audited.
+ * The wallet-intelligence layer emits an evidence-gated, sample-scoped classification.
+ * It never treats behavioural heuristics or an absent registry match as proof of safety.
  */
 export async function investigateWallet(
   db: D1Database,
@@ -677,10 +677,10 @@ export async function investigateWallet(
     subject: { type: "wallet", address },
     status: successful.length === 0 ? "failed" : "partial",
     assessment,
-    methodologyVersion: "rp-wallet-observation-v6",
-    methodologyDescription: "Independent Solana wallet source capture with ten-page CoinGecko activity cursor pagination, bounded 300-row PnL pages, and a descriptive multi-dimensional behavioural fingerprint. No identity, intent or behavioural risk conclusion is inferred.",
+    methodologyVersion: "rp-wallet-observation-v7",
+    methodologyDescription: "Independent Solana wallet source capture with ten-page CoinGecko activity cursor pagination, bounded 300-row PnL pages, a descriptive multi-dimensional behavioural fingerprint, and an evidence-gated wallet classification scoped to the returned 30-day sample. Behavioural heuristics are review leads, not proof of intent or wrongdoing.",
     methodologyConfiguration: {
-      version: "rp-wallet-observation-v6",
+      version: "rp-wallet-observation-v7",
       provider: "CoinGecko",
       network: "solana",
       pageSize: PAGE_SIZE,
@@ -688,7 +688,7 @@ export async function investigateWallet(
       pnlPageSize: PNL_PAGE_SIZE,
       maxPnlPages: MAX_PNL_PAGES,
       activityWindowDays: DEFAULT_ACTIVITY_WINDOW_DAYS,
-      verdictPolicy: "INSUFFICIENT DATA until behavioural evidence and source coverage are validated",
+      verdictPolicy: "Wallet classification is separate from the aggregate case assessment: dubious requires a dated sanctions match or a registry record marked confirmed; neutral means review-only signals or unverified source leads in a sufficiently covered sample; clean is limited to a complete, sufficiently covered 30-day sample with no configured adverse signal; insufficient_history is returned when coverage gates fail. Clean never means lifetime-safe.",
       limitations: [
         "Trades and transfers use the provider's explicit 30-day activity window.",
         "Trade and transfer cursor pagination is bounded to ten pages per activity endpoint; a remaining cursor means the response is partial.",
