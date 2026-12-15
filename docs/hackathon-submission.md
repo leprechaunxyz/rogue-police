@@ -17,7 +17,7 @@ The GitHub repository slug remains `rogue-police` as a legacy technical identifi
 
 ## Short description
 * [TokenCasebook identity, voice and visual direction](brand-identity.md).  
-- **Demo video:** [Watch the public 80-second captioned TokenCasebook demo](assets/token-casebook-demo.mp4). The real MP4 is committed in this branch and the underlying CI artifact is retained for 90 days. The [2:50-minute recording script](demo-script.md) is ready.
+
 
 The canonical staging application contains the merged PR #6 release, including token/wallet investigations and historical-wallet intelligence. Draft PR #9 carries the Evidence Dossier and Markdown/JSON exports for release review; PR #8 remains closed and unmerged. The public Cloudflare branch Preview is the current app candidate and has passed 204 tests, build, HTTP landing/API health and end-to-end session/investigation/save-reopen through the web proxy. The accepted wrapped-SOL case remains partial (`INSUFFICIENT DATA`, 78.3% coverage, 8 observations, 63 evidence records). The canonical Vercel alias is READY on deployment `dpl_DXEWC95jcmaJ1L6acoQK1yEDpubp`, built after the Preview API env update, but anonymous access remains blocked by Vercel SSO. No production or canonical staging D1 was used.
 
