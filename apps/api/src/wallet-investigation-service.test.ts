@@ -102,6 +102,9 @@ describe("independent wallet investigations", () => {
     expect(result.behavior.uniqueTransferCounterparties).toBe(2);
     expect(result.behavior.uniqueTransferTokens).toBe(2);
     expect(result.behavior.uniqueTradedTokens).toBe(1);
+    expect(result.wallet.tradedTokens).toEqual([expect.objectContaining({
+      address: "TOKEN", tradeCount: 2, buyCount: 1, sellCount: 1, volumeUsd: 200,
+    })]);
     expect(result.behavior.uniquePools).toBe(2);
     expect(result.behavior.profitablePnlTokenCount).toBe(1);
     expect(result.behavior.losingPnlTokenCount).toBe(1);
