@@ -1,3 +1,12 @@
+## Vercel Preview backend env correction and deployment quota gate — 15 December 2026
+
+- Updated only the branch-scoped Vercel Preview environment variable `ROGUE_POLICE_API_URL` to the verified direct API Preview `https://c491fb66-rogue-police-api-staging.leprechaunxyz.workers.dev`. It is targeted only to Preview branch `coinbundlecap-staging-integration` and points to disposable `rogue-police-preview-db`; production and canonical staging envs are untouched.
+- The current READY Vercel deployment `dpl_6A5VJv6MfXbWfHGo8smmSYadcijn` predates this environment change, so it still uses the prior stable branch alias. A new Preview deployment is required to pick up the corrected API URL.
+- Attempted a fresh forced Vercel Preview build from branch head `6c0ed8251286b6eff951f9b047359dcbbfe87188`. Vercel rejected it with HTTP 402: Hobby free deployment quota exceeded (>100 deployments); retry after 24 hours. No CLI workaround, paid upgrade or alternate project was attempted.
+- Cloudflare Preview API deployments #24 and #25 were created with the correct isolated D1 binding, but their random URLs and stable branch alias returned Cloudflare's generic 404 page. Do not treat those as working routes. The direct Preview #20 URL remains the only verified health/session route.
+- Current hard gates: wait for Vercel deployment quota reset before rebuilding the app with the corrected branch Preview API URL; then re-run full browser acceptance. Public anonymous access still requires explicit approval to disable Vercel SSO. CoinGecko keyless scan test was accepted but failed due provider HTTP 429 and expected 501 key-required endpoints; do not call it a passing investigation.
+- No production promotion, canonical staging D1 writes/migrations, PR #8 reopening, merge or hackathon submission.
+
 ## Isolated API acceptance probe and Preview routing repair — 15 December 2026
 
 - Confirmed the actual disposable D1 database ID from Cloudflare: `rogue-police-preview-db` = `552ecff0-0fe1-4170-9185-dec4bbb135de`. Earlier notes had a transposed character in this ID; use this exact UUID.
