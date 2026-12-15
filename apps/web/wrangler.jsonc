@@ -23,7 +23,7 @@
   },
   "previews": {
     "vars": {
-      "ROGUE_POLICE_API_URL": "https://rogue-police-api-staging.leprechaunxyz.workers.dev"
+      "ROGUE_POLICE_API_URL": "https://3a4bb6c2-rogue-police-api-staging.leprechaunxyz.workers.dev"
     }
   },
   "observability": {

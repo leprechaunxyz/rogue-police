@@ -1,0 +1,39 @@
+name: Cloudflare public endpoint diagnostic
+
+on:
+  push:
+    branches:
+      - coinbundlecap-staging-integration
+    paths:
+      - .github/workflows/network-diagnostic.yml
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Resolve and probe frontend and API endpoints
+        shell: bash
+        run: |
+          set +e
+          FRONT="https://rogue-police-web-staging.leprechaunxyz.workers.dev"
+          API="https://rogue-police-api-staging.leprechaunxyz.workers.dev"
+          for host in "rogue-police-web-staging.leprechaunxyz.workers.dev" "rogue-police-api-staging.leprechaunxyz.workers.dev" "798a53dd-rogue-police-web-staging.leprechaunxyz.workers.dev" "d6f624a0-rogue-police-api-staging.leprechaunxyz.workers.dev"; do
+            echo "===== DNS: $host ====="
+            getent ahostsv4 "$host" || echo "DNS_LOOKUP_FAILED"
+          done
+          echo "===== FRONTEND DOCUMENT ====="
+          curl -sS -L --connect-timeout 10 --max-time 25 -D /tmp/front-headers -o /tmp/front-body "$FRONT/" -w "HTTP_STATUS=%{http_code} REMOTE_IP=%{remote_ip} TLS_VERIFY=%{ssl_verify_result}\n"
+          head -n 12 /tmp/front-headers
+          echo "HTML_BYTES=$(wc -c < /tmp/front-body)"
+          echo "===== API HEALTH ====="
+          curl -sS "$API/api/v2/health" -D - -o /tmp/api-health-body -w "\nHTTP_STATUS=%{http_code}\n"
+          cat /tmp/api-health-body
+          echo "===== SESSION POST DIRECT TO API ====="
+          curl -sS -X POST "$API/api/v2/session" -H "Content-Type: application/json" -D - -o /tmp/api-session-body -w "\nHTTP_STATUS=%{http_code}\n"
+          cat /tmp/api-session-body
+          echo "===== SESSION POST THROUGH FRONTEND PROXY ====="
+          curl -sS -X POST "$FRONT/api/v2/session" -H "Content-Type: application/json" -D - -o /tmp/front-session-body -w "\nHTTP_STATUS=%{http_code}\n"
+          cat /tmp/front-session-body
+          echo "===== HEALTH THROUGH FRONTEND PROXY ====="
+          curl -sS "$FRONT/api/v2/health" -D - -o /tmp/front-health-body -w "\nHTTP_STATUS=%{http_code}\n"
+          cat /tmp/front-health-body

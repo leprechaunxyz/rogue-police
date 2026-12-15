@@ -7,10 +7,11 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -35,6 +36,14 @@ jobs:
         run: pnpm test
       - name: Typecheck
         run: pnpm typecheck
+      - name: Enforce TokenCasebook brand
+        run: |
+          if grep -RniE 'Rogossier|RugDossier|Rogue Dossier' apps/web/src; then
+            echo "Rejected product branding found in application source."
+            exit 1
+          fi
+          grep -q 'title: "TokenCasebook — Solana Token & Wallet Intelligence"' apps/web/src/app/layout.tsx
+          grep -q 'applicationName: "TokenCasebook"' apps/web/src/app/layout.tsx
       - name: Bundle staging Worker
         run: pnpm --filter @rogue-police/api bundle:staging
       - name: Upload staging Worker bundle
@@ -43,11 +52,200 @@ jobs:
           name: rogue-police-api-staging-bundle
           path: apps/api/dist
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 90
       - name: Lint
         run: pnpm lint
       - name: Build frontend
         run: pnpm build
+      - name: Build Cloudflare web Worker Preview bundle
+        run: pnpm --filter @rogue-police/web build:cloudflare
+      - name: Upload Cloudflare web Worker Preview bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: token-casebook-web-preview-bundle
+          path: apps/web/.open-next
+          if-no-files-found: error
+          retention-days: 2
+          include-hidden-files: true
+      - name: Check Cloudflare Preview deployment credentials
+        id: cloudflare-preview-auth
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Cloudflare deploy credentials are not configured in repository secrets; Preview version upload skipped."
+          fi
+      - name: Verify public TokenCasebook Preview and API health
+        if: github.event_name == 'pull_request' && github.head_ref == 'coinbundlecap-staging-integration'
+        continue-on-error: true
+        run: |
+          node --input-type=module <<'NODE'
+          const origin = "https://tokencasebook.vercel.app";
+          const landing = await fetch(origin, { redirect: "manual" });
+          if (landing.status !== 200) {
+            const location = landing.headers.get("location") ?? "(no Location header)";
+            console.log("Unauthenticated landing response:", { status: landing.status, location });
+            throw new Error(`TokenCasebook public landing returned HTTP ${landing.status} with Location ${location}; public judge access is not verified.`);
+          }
+          const html = await landing.text();
+          if (!html.includes("TOKENCASEBOOK") && !html.includes("TokenCasebook")) {
+            throw new Error("The public landing response does not contain the TokenCasebook brand.");
+          }
+          const response = await fetch(`${origin}/api/v2/health`, { redirect: "manual" });
+          if (response.status !== 200) {
+            throw new Error(`TokenCasebook public API health returned HTTP ${response.status}.`);
+          }
+          const health = await response.json();
+          if (health.service !== "tokencasebook-api" || health.databaseReachable !== true || health.coinGeckoMode !== "keyed" || health.coinGeckoConfigured !== true) {
+            throw new Error(`Preview health is not ready for keyed CoinGecko investigations: ${JSON.stringify(health)}`);
+          }
+          console.log("Public TokenCasebook landing and isolated keyed API health passed.", health);
+          NODE
+      - name: Verify public Cloudflare TokenCasebook Preview and keyed API
+        if: github.event_name == 'pull_request' && github.head_ref == 'coinbundlecap-staging-integration'
+        run: |
+          node --input-type=module <<'NODE'
+          const origin = "https://coinbundlecap-staging-integration-rogue-police-web-staging.leprechaunxyz.workers.dev";
+          const landing = await fetch(origin, { redirect: "manual" });
+          if (landing.status !== 200) {
+            throw new Error(`Cloudflare TokenCasebook Preview landing returned HTTP ${landing.status}.`);
+          }
+          const html = await landing.text();
+          if (!/TokenCasebook/i.test(html) || /RugDossier|Rogossier|Rogue Dossier/i.test(html)) {
+            throw new Error("Cloudflare Preview landing does not carry the locked TokenCasebook brand.");
+          }
+          const response = await fetch(`${origin}/api/v2/health`, { redirect: "manual", cache: "no-store" });
+          if (response.status !== 200) {
+            throw new Error(`Cloudflare Preview proxied API health returned HTTP ${response.status}.`);
+          }
+          const health = await response.json();
+          if (health.service !== "tokencasebook-api" || health.databaseReachable !== true || health.coinGeckoMode !== "keyed" || health.coinGeckoConfigured !== true) {
+            throw new Error(`Cloudflare Preview API is not isolated/keyed/healthy: ${JSON.stringify(health)}`);
+          }
+          console.log("Public Cloudflare TokenCasebook Preview and keyed isolated API passed.", health);
+          NODE
+      - name: Install Chromium for public Preview browser acceptance
+        if: github.event_name == 'pull_request' && github.event.action == 'opened' && github.head_ref == 'coinbundlecap-staging-integration'
+        run: |
+          python -m pip install --disable-pip-version-check playwright==1.56.0
+          python -m playwright install --with-deps chromium
+      - name: Browser-accept public TokenCasebook investigation and Dossier
+        if: github.event_name == 'pull_request' && github.event.action == 'opened' && github.head_ref == 'coinbundlecap-staging-integration'
+        env:
+          TOKENCASEBOOK_PREVIEW_URL: https://coinbundlecap-staging-integration-rogue-police-web-staging.leprechaunxyz.workers.dev
+          TOKENCASEBOOK_ARTIFACT_DIR: artifacts/token-casebook-browser
+        run: python scripts/preview-browser-acceptance.py
+      - name: Upload TokenCasebook browser acceptance evidence
+        if: always() && github.event_name == 'pull_request' && github.event.action == 'opened' && github.head_ref == 'coinbundlecap-staging-integration'
+        uses: actions/upload-artifact@v4
+        with:
+          name: token-casebook-browser-acceptance
+          path: artifacts/token-casebook-browser
+          if-no-files-found: warn
+          retention-days: 90
+      - name: Download previously accepted TokenCasebook browser evidence
+        if: github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.head_ref == 'coinbundlecap-staging-integration' && hashFiles('docs/assets/token-casebook-demo.mp4') == ''
+        uses: actions/download-artifact@v4
+        with:
+          name: token-casebook-browser-acceptance
+          run-id: 49473820870
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: artifacts/token-casebook-browser
+      - name: Publish real TokenCasebook browser demo assets
+        if: success() && github.event_name == 'pull_request' && github.head_ref == 'coinbundlecap-staging-integration' && hashFiles('docs/assets/token-casebook-demo.mp4') == ''
+        run: |
+          mkdir -p docs/assets
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          ffmpeg -y -i artifacts/token-casebook-browser/token-casebook-browser-acceptance.webm -c:v libx264 -preset medium -crf 24 -pix_fmt yuv420p -movflags +faststart -an docs/assets/token-casebook-demo.mp4
+          cp artifacts/token-casebook-browser/01-landing.png docs/assets/token-casebook-landing.png
+          cp artifacts/token-casebook-browser/02-investigation-summary.png docs/assets/token-casebook-investigation.png
+          cp artifacts/token-casebook-browser/03-evidence-dossier.png docs/assets/token-casebook-evidence-dossier.png
+          cp artifacts/token-casebook-browser/04-reopened-case.png docs/assets/token-casebook-reopened-case.png
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/assets/token-casebook-demo.mp4 docs/assets/token-casebook-landing.png docs/assets/token-casebook-investigation.png docs/assets/token-casebook-evidence-dossier.png docs/assets/token-casebook-reopened-case.png
+          if git diff --cached --quiet; then
+            echo "Browser demo assets are unchanged."
+            exit 0
+          fi
+          git commit -m "docs: publish real TokenCasebook browser demo [skip ci]"
+          asset_backup="$(mktemp -d)"
+          cp docs/assets/token-casebook-demo.mp4 docs/assets/token-casebook-landing.png docs/assets/token-casebook-investigation.png docs/assets/token-casebook-evidence-dossier.png docs/assets/token-casebook-reopened-case.png "$asset_backup/"
+          for attempt in 1 2 3; do
+            if git push origin "HEAD:${GITHUB_HEAD_REF}"; then
+              echo "Published the real TokenCasebook browser demo assets."
+              exit 0
+            fi
+            echo "Branch advanced during asset publication (attempt $attempt); restoring assets onto the latest branch."
+            git fetch origin "${GITHUB_HEAD_REF}"
+            git reset --hard "origin/${GITHUB_HEAD_REF}"
+            mkdir -p docs/assets
+            cp "$asset_backup/"* docs/assets/
+            git add docs/assets/token-casebook-demo.mp4 docs/assets/token-casebook-landing.png docs/assets/token-casebook-investigation.png docs/assets/token-casebook-evidence-dossier.png docs/assets/token-casebook-reopened-case.png
+            if git diff --cached --quiet; then
+              echo "Browser demo assets are already published."
+              exit 0
+            fi
+            git commit -m "docs: publish TokenCasebook browser demo assets [skip ci]"
+          done
+          echo "Could not publish browser demo assets after three attempts."
+          exit 1
+      - name: One-time isolated API Preview acceptance
+        if: github.event_name == 'pull_request' && github.event.action == 'opened' && github.head_ref == 'coinbundlecap-staging-integration' && hashFiles('preview-api-acceptance-once.txt') != ''
+        run: |
+          node --input-type=module <<'NODE'
+          console.log("Testing isolated keyed API Preview Worker version #70.");
+          const api = "https://3a4bb6c2-rogue-police-api-staging.leprechaunxyz.workers.dev";
+          const mint = "So11111111111111111111111111111111111111112";
+          const session = await fetch(`${api}/api/v2/session`, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: "{}",
+          });
+          if (!session.ok) {
+            throw new Error(`Preview session bootstrap failed: HTTP ${session.status} ${await session.text()}`);
+          }
+          const setCookie = session.headers.get("set-cookie") ?? "";
+          const cookie = setCookie.split(";")[0];
+          if (!/^rp_session=[A-Za-z0-9_-]{40,50}$/.test(cookie)) {
+            throw new Error("Preview session did not return a valid secure session cookie.");
+          }
+          const scan = await fetch(`${api}/api/v2/investigations/token`, {
+            method: "POST",
+            headers: { "content-type": "application/json", cookie },
+            body: JSON.stringify({ mint }),
+          });
+          const scanBody = await scan.json();
+          if (!scan.ok) {
+            throw new Error(`Preview token investigation failed: HTTP ${scan.status} ${JSON.stringify(scanBody)}`);
+          }
+          const id = scanBody.result?.investigationId;
+          if (typeof id !== "string" || !id || scanBody.result?.token?.address !== mint || scanBody.result?.status === "failed") {
+            throw new Error(`Preview token investigation returned an invalid saved result: ${JSON.stringify(scanBody.result)}`);
+          }
+          const reopen = await fetch(`${api}/api/v2/investigations/${encodeURIComponent(id)}`, {
+            headers: { cookie },
+          });
+          const reopened = await reopen.json();
+          if (!reopen.ok || reopened.result?.investigation?.id !== id || reopened.result?.subject?.address !== mint) {
+            throw new Error(`Preview saved-case reopen failed: HTTP ${reopen.status} ${JSON.stringify(reopened)}`);
+          }
+          console.log("Isolated API Preview acceptance passed.", {
+            investigationId: id,
+            status: reopened.result.investigation.status,
+            verdict: reopened.result.investigation.verdict,
+            coverage: reopened.result.investigation.coverage,
+            observationCount: reopened.result.observations?.length ?? null,
+            evidenceCount: reopened.result.evidence?.length ?? null,
+          });
+          NODE
       - name: Publish deployable staging bundle
         if: github.event_name == 'push' && contains(github.event.head_commit.message, '[deploy-staging]')
         env:

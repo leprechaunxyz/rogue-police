@@ -12,7 +12,7 @@ const HOLDER = "11111111111111111111111111111111";
 function fakeDatabase() {
   let entityCount = 0;
   const statement = {
-    bind: vi.fn(() => statement),
+    bind: vi.fn((..._args: unknown[]) => statement),
     first: vi.fn(async () => ({ id: "entity-" + entityCount++ })),
     all: vi.fn(async () => ({ success: true, results: [] })),
     run: vi.fn(async () => ({ success: true })),
@@ -24,7 +24,7 @@ function fakeDatabase() {
     prepare: vi.fn(() => statement),
     batch,
   } as unknown as D1Database;
-  return { db, batch };
+  return { db, batch, statement };
 }
 
 function holderChartPayload(points = 30, startCount = 5000, dailyChange = 5) {
@@ -41,8 +41,7 @@ function holderChartPayload(points = 30, startCount = 5000, dailyChange = 5) {
   };
 }
 
-function ohlcvPayload(points = 30) {
-  const start = Date.UTC(2026, 10, 12);
+function ohlcvPayload(points = 30, start = Date.UTC(2026, 10, 12)) {
   return {
     data: {
       attributes: {
@@ -54,6 +53,17 @@ function ohlcvPayload(points = 30) {
       },
     },
   };
+}
+
+function pagedOhlcv(payload: unknown) {
+  let firstPage = true;
+  return vi.fn(async () => {
+    if (firstPage) {
+      firstPage = false;
+      return payload;
+    }
+    return { data: { attributes: { ohlcv_list: [] } } };
+  });
 }
 
 function healthyClient(): CoinGeckoTokenSource {
@@ -108,8 +118,8 @@ function healthyClient(): CoinGeckoTokenSource {
       },
     })),
     getHoldersChart: vi.fn(async () => holderChartPayload()),
-    getTokenOhlcv: vi.fn(async () => ohlcvPayload()),
-    getPoolOhlcv: vi.fn(async () => ohlcvPayload()),
+    getTokenOhlcv: pagedOhlcv(ohlcvPayload()),
+    getPoolOhlcv: pagedOhlcv(ohlcvPayload()),
     getTokenTrades: vi.fn(async () => ({ data: [], meta: { next_cursor: null } })),
     getTokenTradesRange: vi.fn(async () => {
       if (tradeRangeCalls++ > 0) return { data: [], meta: { next_cursor: null } };
@@ -140,16 +150,17 @@ describe("investigateToken", () => {
     expect(result.token.liquidityUsd).toBe(20000);
     expect(result.assessment.verdict).toBe("INSUFFICIENT DATA");
     expect(result.assessment.coverage).toBeGreaterThanOrEqual(0.75);
-    expect(result.provider.coverage).toBe(0.714);
+    expect(result.provider.coverage).toBe(0.571);
     expect(result.assessment.limitations.some((item) => item.includes("healthy verdict requires at least 75% provider coverage"))).toBe(true);
     expect(result.activity.tradeCount).toBe(2);
     expect(result.activity.requestedWindowDays).toBe(30);
-    expect(result.activity.windowVerified).toBe(false);
+    expect(result.activity.windowVerified).toBe(true);
     expect(result.provider.tradeWindowDaysRequested).toBe(30);
-    expect(result.provider.tradeWindowVerified).toBe(false);
+    expect(result.provider.tradeWindowVerified).toBe(true);
     const traderEvidence = result.evidence.find((item) => item.domain === "wallet_graph");
-    expect(traderEvidence?.detail).toContain("A 30-day token-trade range was queried in 10 time-stratified windows");
+    expect(traderEvidence?.detail).toContain("queried in all 10 non-overlapping 3-day windows and pagination is complete");
     expect(traderEvidence?.detail).toContain("returned sample has no usable timestamps");
+    expect(result.evidence.find((item) => item.title === "Very few trades observed")?.polarity).toBe("neutral");
     expect(traderEvidence?.detail).not.toContain("retrieved 30-day sample");
     expect(result.activity.buyCount).toBe(1);
     expect(result.activity.sellCount).toBe(1);
@@ -166,10 +177,10 @@ describe("investigateToken", () => {
     expect(result.provider.tradeSamplingMode).toBe("time_stratified_range");
     expect(result.provider.tradeSampleWindowCount).toBe(10);
     expect(result.relatedWallets).toBe(3);
-    expect(result.evidence).toHaveLength(7);
+    expect(result.evidence).toHaveLength(8);
     expect(result.evidence.some((item) => item.title === "High top-holder concentration" || item.title === "Broad top-holder distribution")).toBe(false);
     expect(result.evidence.find((item) => item.relatedEntityAddress === HOLDER)?.polarity).toBe("neutral");
-    expect(result.provider.successfulEndpoints).toHaveLength(5);
+    expect(result.provider.successfulEndpoints).toHaveLength(4);
     expect(result.holderTrend.points).toBe(30);
     expect(result.holderTrend.firstCount).toBe(5000);
     expect(result.holderTrend.lastCount).toBe(5145);
@@ -184,6 +195,35 @@ describe("investigateToken", () => {
     expect(result.provider.holderSampleCount).toBe(1);
     expect(result.provider.holderTotalCount).toBe(5145);
     expect(result.provider.holderSampleComplete).toBe(false);
+    expect(result.provider.holderLedgerComplete).toBe(false);
+  });
+
+  it("marks a fully returned top-40 request complete without claiming the full holder ledger", async () => {
+    const { db } = fakeDatabase();
+    const client = healthyClient();
+    client.getTopHolders = vi.fn(async () => ({
+      data: {
+        attributes: {
+          holders: Array.from({ length: 40 }, (_, index) => ({
+            rank: index + 1,
+            address: index === 0 ? HOLDER : `${index + 1}${"2".repeat(39)}`,
+            amount: String(1000 - index),
+            percentage: "0.1",
+            value: "100",
+            label: null,
+          })),
+        },
+      },
+    }));
+
+    const result = await investigateToken(db, client, MINT);
+
+    expect(result.provider.holderSampleCount).toBe(40);
+    expect(result.provider.holderTotalCount).toBe(5145);
+    expect(result.provider.holderSampleComplete).toBe(true);
+    expect(result.provider.holderLedgerComplete).toBe(false);
+    expect(result.provider.coverage).toBeGreaterThan(0.571);
+    expect(result.provider.incompleteEndpoints.some((item) => item.endpoint.includes("top_holders"))).toBe(false);
   });
 
   it("reports a severe CoinGecko price collapse even when verified 30-day trading activity is sparse", async () => {
@@ -247,7 +287,7 @@ describe("investigateToken", () => {
     expect(result.provider.poolRecordsTruncated).toBe(false);
   });
 
-  it("caps top-pool pagination at fifteen pages and marks the pool set partial", async () => {
+  it("caps top-pool pagination at three pages and marks the pool set partial", async () => {
     const { db } = fakeDatabase();
     const client = healthyClient();
     const getPools = vi.fn(async () => ({
@@ -259,13 +299,13 @@ describe("investigateToken", () => {
 
     const result = await investigateToken(db, client, MINT);
 
-    expect(getPools).toHaveBeenCalledTimes(15);
-    expect(result.provider.poolPages).toBe(15);
-    expect(result.provider.poolRecords).toBe(300);
+    expect(getPools).toHaveBeenCalledTimes(3);
+    expect(result.provider.poolPages).toBe(3);
+    expect(result.provider.poolRecords).toBe(60);
     expect(result.provider.poolPaginationComplete).toBe(false);
     expect(result.provider.poolRecordsTruncated).toBe(true);
     const poolIncomplete = result.provider.incompleteEndpoints.find((item) => item.endpoint.includes("/pools"));
-    expect(poolIncomplete?.reason).toContain("15-page collection limit was reached");
+    expect(poolIncomplete?.reason).toContain("3-page collection limit was reached");
   });
 
   it("selects an age-qualified supported pool and captures cursor-paginated liquidity events", async () => {
@@ -342,13 +382,14 @@ describe("investigateToken", () => {
     client.getTokenOhlcv = vi.fn(async () => {
       throw new CoinGeckoError("Token OHLCV requires a higher CoinGecko plan.", 403);
     });
-    client.getPoolOhlcv = vi.fn(async () => ohlcvPayload());
+    client.getPoolOhlcv = pagedOhlcv(ohlcvPayload());
 
     const result = await investigateToken(db, client, MINT);
 
-    expect(client.getPoolOhlcv).toHaveBeenCalledWith("POOL-1", "day", 1, 30, true);
+    expect(client.getPoolOhlcv).toHaveBeenCalledWith("POOL-1", "day", 1, 183, true);
     expect(result.marketHistory.source).toBe("pool_fallback");
-    expect(result.marketHistory.complete).toBe(true);
+    expect(result.marketHistory.complete).toBe(false);
+    expect(result.marketHistory.historyTruncated).toBe(true);
     expect(result.provider.ohlcvSource).toBe("pool_fallback");
   });
 
@@ -356,11 +397,12 @@ describe("investigateToken", () => {
     const { db } = fakeDatabase();
     const client = healthyClient();
     client.getTokenOhlcv = vi.fn(async () => ({ data: { attributes: { ohlcv_list: [] } } }));
-    client.getPoolOhlcv = vi.fn(async () => ohlcvPayload());
+    client.getPoolOhlcv = pagedOhlcv(ohlcvPayload());
     const result = await investigateToken(db, client, MINT);
-    expect(client.getPoolOhlcv).toHaveBeenCalledWith("POOL-1", "day", 1, 30, true);
+    expect(client.getPoolOhlcv).toHaveBeenCalledWith("POOL-1", "day", 1, 183, true);
     expect(result.marketHistory.source).toBe("pool_fallback");
-    expect(result.marketHistory.complete).toBe(true);
+    expect(result.marketHistory.complete).toBe(false);
+    expect(result.marketHistory.historyTruncated).toBe(true);
   });
 
   it("selects the highest-liquidity pool with the investigated mint as its base token", async () => {
@@ -385,12 +427,12 @@ describe("investigateToken", () => {
     client.getTokenOhlcv = vi.fn(async () => {
       throw new CoinGeckoError("Token OHLCV requires a higher CoinGecko plan.", 403);
     });
-    client.getPoolOhlcv = vi.fn(async () => ohlcvPayload());
+    client.getPoolOhlcv = pagedOhlcv(ohlcvPayload());
 
     await investigateToken(db, client, MINT);
 
-    expect(client.getPoolOhlcv).toHaveBeenCalledWith("BASE-HIGH-LIQUIDITY", "day", 1, 30, true);
-    expect(client.getPoolOhlcv).not.toHaveBeenCalledWith("QUOTE-SIDE-POOL", "day", 1, 30, true);
+    expect(client.getPoolOhlcv).toHaveBeenCalledWith("BASE-HIGH-LIQUIDITY", "day", 1, 183, true);
+    expect(client.getPoolOhlcv).not.toHaveBeenCalledWith("QUOTE-SIDE-POOL", "day", 1, 183, true);
   });
 
   it("does not use a quote-side pool as a substitute for the token's own OHLCV", async () => {
@@ -414,31 +456,75 @@ describe("investigateToken", () => {
     expect(result.marketHistory.complete).toBe(false);
   });
 
-  it("prefers matching base-token pool OHLCV when it improves partial token history", async () => {
-    const { db } = fakeDatabase();
+  it("caps token OHLCV to one six-month page and marks older history truncated", async () => {
+    const { db, statement } = fakeDatabase();
     const client = healthyClient();
-    client.getTokenOhlcv = vi.fn(async () => ohlcvPayload(3));
-    client.getPoolOhlcv = vi.fn(async () => ohlcvPayload(30));
+    const firstPage = ohlcvPayload(30, Date.UTC(2026, 10, 12));
+    const tokenOhlcvMock = vi.fn(async () => firstPage);
+    client.getTokenOhlcv = tokenOhlcvMock;
 
     const result = await investigateToken(db, client, MINT);
 
-    expect(client.getPoolOhlcv).toHaveBeenCalledWith("POOL-1", "day", 1, 30, true);
+    expect(tokenOhlcvMock).toHaveBeenCalledTimes(1);
+    expect(result.marketHistory.points).toBe(30);
+    expect(result.marketHistory.spanDays).toBe(30);
+    expect(result.marketHistory.complete).toBe(false);
+    expect(result.marketHistory.historyTruncated).toBe(true);
+    expect(result.marketHistory.candles).toHaveLength(30);
+    const recordedEndpoints = statement.bind.mock.calls
+      .map((call) => call[4])
+      .filter((value): value is string => typeof value === "string" && value.includes("/ohlcv/day"));
+    expect(recordedEndpoints).toContain(
+      `/onchain/networks/solana/tokens/${MINT}/ohlcv/day?aggregate=1&limit=183&currency=usd&include_empty_intervals=true`,
+    );
+    expect(client.getPoolOhlcv).toHaveBeenCalledWith("POOL-1", "day", 1, 183, true);
+    expect(result.marketHistory.source).toBe("token_ohlcv");
+  });
+  it("marks OHLCV history truncated after one six-month page when older candles remain", async () => {
+    const { db } = fakeDatabase();
+    const client = healthyClient();
+    const start = Date.UTC(2026, 11, 14) - 182 * 86_400_000;
+    const tokenOhlcvMock = vi.fn(async () => ohlcvPayload(183, start));
+    client.getTokenOhlcv = tokenOhlcvMock;
+
+    const result = await investigateToken(db, client, MINT);
+
+    expect(tokenOhlcvMock).toHaveBeenCalledTimes(1);
+    expect(result.marketHistory.pageCount).toBe(1);
+    expect(result.marketHistory.points).toBe(183);
+    expect(result.marketHistory.complete).toBe(false);
+    expect(result.marketHistory.historyTruncated).toBe(true);
+    expect(result.marketHistory.priceChangeWindowDays).toBe(30);
+    expect(result.marketHistory.priceChangeWindowPoints).toBe(30);
+    expect(client.getPoolOhlcv).not.toHaveBeenCalled();
+  });
+  it("prefers matching base-token pool OHLCV when it improves partial token history", async () => {
+    const { db } = fakeDatabase();
+    const client = healthyClient();
+    client.getTokenOhlcv = pagedOhlcv(ohlcvPayload(3));
+    client.getPoolOhlcv = pagedOhlcv(ohlcvPayload(30));
+
+    const result = await investigateToken(db, client, MINT);
+
+    expect(client.getPoolOhlcv).toHaveBeenCalledWith("POOL-1", "day", 1, 183, true);
     expect(result.marketHistory.source).toBe("pool_fallback");
     expect(result.marketHistory.points).toBe(30);
-    expect(result.marketHistory.complete).toBe(true);
+    expect(result.marketHistory.complete).toBe(false);
+    expect(result.marketHistory.historyTruncated).toBe(true);
   });
 
   it("retains token-level OHLCV when the matching pool fallback has worse coverage", async () => {
     const { db } = fakeDatabase();
     const client = healthyClient();
-    client.getTokenOhlcv = vi.fn(async () => ohlcvPayload(3));
-    client.getPoolOhlcv = vi.fn(async () => ohlcvPayload(2));
+    client.getTokenOhlcv = pagedOhlcv(ohlcvPayload(3));
+    client.getPoolOhlcv = pagedOhlcv(ohlcvPayload(2));
 
     const result = await investigateToken(db, client, MINT);
 
     expect(result.marketHistory.source).toBe("token_ohlcv");
     expect(result.marketHistory.points).toBe(3);
     expect(result.marketHistory.complete).toBe(false);
+    expect(result.marketHistory.historyTruncated).toBe(true);
     expect(result.provider.ohlcvSource).toBe("token_ohlcv");
   });
 
@@ -506,8 +592,8 @@ describe("investigateToken", () => {
       getPools: vi.fn(async () => ({ data: [] })),
       getTopHolders: vi.fn(async () => ({ data: { attributes: { holders: [] } } })),
       getHoldersChart: vi.fn(async () => holderChartPayload()),
-      getTokenOhlcv: vi.fn(async () => ohlcvPayload()),
-      getPoolOhlcv: vi.fn(async () => ohlcvPayload()),
+      getTokenOhlcv: pagedOhlcv(ohlcvPayload()),
+      getPoolOhlcv: pagedOhlcv(ohlcvPayload()),
       getTokenTrades: vi.fn(async () => ({ data: [], meta: { next_cursor: null } })),
       getTokenTradesRange: vi.fn(async () => ({ data: [], meta: { next_cursor: null } })),
     };
@@ -517,6 +603,40 @@ describe("investigateToken", () => {
     expect(result.assessment.verdict).toBe("INSUFFICIENT DATA");
     expect(result.assessment.riskScore).toBeNull();
     expect(result.assessment.coverage).toBe(0);
+  });
+
+
+  it("verifies empty trade windows for a low-cap token without scoring sparse activity as fraud", async () => {
+    const { db } = fakeDatabase();
+    const client = healthyClient();
+    client.getToken = vi.fn(async () => ({
+      data: { attributes: {
+        name: "Low Cap Example",
+        symbol: "LOW",
+        price_usd: "0.001",
+        market_cap_usd: "5000",
+        total_reserve_in_usd: "10",
+        volume_usd: { h24: "0.05" },
+      } },
+    }));
+    client.getTokenTradesRange = vi.fn(async () => ({ data: [], meta: { next_cursor: null } }));
+
+    const result = await investigateToken(db, client, MINT);
+    const sparse = result.evidence.find((item) => item.id === "sparse-observed-trading");
+    const activityDomain = result.assessment.domains.find((item) => item.domain === "market_activity");
+
+    expect(result.token.marketCapUsd).toBe(5000);
+    expect(result.token.liquidityUsd).toBe(10);
+    expect(result.activity.tradeCount).toBe(0);
+    expect(result.activity.windowVerified).toBe(true);
+    expect(result.provider.tradeWindowVerified).toBe(true);
+    expect(sparse?.title).toBe("Very few trades observed");
+    expect(sparse?.detail).toContain("CoinGecko returned 0 trades");
+    expect(sparse?.polarity).toBe("neutral");
+    expect(sparse?.evidenceClass).toBe("annotation");
+    expect(activityDomain?.riskScore).toBeNull();
+    expect(result.evidence.find((item) => item.id === "liquidity-depth-low")?.polarity).toBe("risk");
+    expect(result.assessment.verdict).not.toBe("HEALTHY");
   });
 
   it("labels recurring seller activity only across distinct time-stratified windows", async () => {
@@ -624,6 +744,77 @@ describe("investigateToken", () => {
     expect(result.activity.senderConcentrationSampleComplete).toBe(true);
   });
 
+  it("scores concentrated selling only with a verified 30-day sample and broad sender coverage", async () => {
+    const { db } = fakeDatabase();
+    const client = healthyClient();
+    const start = Date.now() - 29 * 86_400_000;
+    const offsets = [0, 3, 6, 9, 12, 15, 18, 21, 24, 29];
+    const trades = offsets.map((day, index) => ({
+      attributes: {
+        kind: "sell",
+        volume_in_usd: index < 5 ? "17.8" : "2.2",
+        tx_from_address: String(index + 1).repeat(32),
+        block_timestamp: new Date(start + day * 86_400_000).toISOString(),
+        pool_address: "POOL-1",
+        is_anomalous: index === 0,
+      },
+    }));
+    client.getTokenTradesRange = firstTradeRange({
+      data: trades,
+      meta: { next_cursor: null },
+    });
+
+    const result = await investigateToken(db, client, MINT);
+    const concentration = result.evidence.find((item) => item.id === "top-five-seller-concentration");
+
+    expect(result.provider.tradeWindowVerified).toBe(true);
+    expect(result.activity.senderCoverage).toBe(1);
+    expect(result.activity.topFiveSellerShare).toBe(0.89);
+    expect(concentration?.polarity).toBe("risk");
+    expect(concentration?.title).toBe("High observed seller concentration");
+    expect(concentration?.detail).toContain("89.0%");
+    const flaggedWallet = result.evidence.find((item) => item.relatedEntityAddress === "1".repeat(32));
+    const unflaggedWallet = result.evidence.find((item) => item.relatedEntityAddress === "2".repeat(32));
+    expect(flaggedWallet?.polarity).toBe("risk");
+    expect(flaggedWallet?.evidenceClass).toBe("annotation");
+    expect(unflaggedWallet?.polarity).toBe("reassuring");
+    expect(unflaggedWallet?.evidenceClass).toBe("annotation");
+    expect(result.assessment.verdict).toBe("CAUTION");
+    expect(result.assessment.riskScore).not.toBeNull();
+  });
+
+  it("keeps a high seller-concentration warning visible when the returned trade sample is incomplete", async () => {
+    const { db } = fakeDatabase();
+    const client = healthyClient();
+    const start = Date.now() - 29 * 86_400_000;
+    const offsets = [0, 3, 6, 9, 12, 15, 18, 21, 24, 29];
+    const trades = offsets.map((day, index) => ({
+      attributes: {
+        kind: "sell",
+        volume_in_usd: index < 5 ? "17.8" : "2.2",
+        tx_from_address: String(index + 1).repeat(32),
+        block_timestamp: new Date(start + day * 86_400_000).toISOString(),
+        pool_address: "POOL-1",
+      },
+    }));
+    client.getTokenTradesRange = vi.fn(async () => ({
+      data: trades,
+      meta: { next_cursor: "repeating-cursor" },
+    }));
+
+    const result = await investigateToken(db, client, MINT);
+    const concentration = result.evidence.find((item) => item.id === "top-five-seller-concentration-provisional");
+
+    expect(result.provider.tradeWindowVerified).toBe(false);
+    expect(result.activity.topFiveSellerShare).toBe(0.89);
+    expect(concentration?.title).toBe("Preliminary high seller concentration");
+    expect(concentration?.evidenceClass).toBe("derived");
+    expect(concentration?.detail).toContain("not fully verified");
+    expect(result.assessment.verdict).toBe("CAUTION");
+    expect(result.assessment.riskScore).not.toBeNull();
+    expect(result.assessment.confidence).not.toBe("insufficient");
+  });
+
   it("calculates top-ten holder concentration only from ten complete percentage records", async () => {
     const { db } = fakeDatabase();
     const client = healthyClient();
@@ -674,7 +865,7 @@ describe("investigateToken", () => {
     expect(missingPercentage.token.top10HolderConcentrationPct).toBeNull();
   });
 
-  it("paginates a second cursor page fairly within the time-stratified trade windows", async () => {
+  it("keeps one page per time-stratified trade window and marks cursored windows partial", async () => {
     const { db } = fakeDatabase();
     const client = healthyClient();
     let firstWindowStart: number | null = null;
@@ -700,28 +891,28 @@ describe("investigateToken", () => {
     client.getTokenTradesRange = getTokenTradesRange;
     const result = await investigateToken(db, client, MINT);
 
-    expect(getTokenTradesRange).toHaveBeenCalledTimes(11);
+    expect(getTokenTradesRange).toHaveBeenCalledTimes(10);
     expect(getTokenTradesRange.mock.calls[0]?.[1]?.perPage).toBe(45);
     expect(Number(getTokenTradesRange.mock.calls[0]?.[1]?.to) - Number(getTokenTradesRange.mock.calls[0]?.[1]?.from)).toBe(259199);
     expect(Number(getTokenTradesRange.mock.calls[1]?.[1]?.from)).toBe(Number(getTokenTradesRange.mock.calls[0]?.[1]?.to) + 1);
-    expect(getTokenTradesRange.mock.calls[10]?.[1]?.cursor).toBe("more-in-window");
-    expect(result.activity.tradeCount).toBe(11);
-    expect(result.provider.tradePages).toBe(11);
-    expect(result.provider.tradeRecords).toBe(11);
+    
+    expect(result.activity.tradeCount).toBe(10);
+    expect(result.provider.tradePages).toBe(10);
+    expect(result.provider.tradeRecords).toBe(10);
     expect(result.provider.tradeSamplingMode).toBe("time_stratified_range");
     expect(result.provider.tradeSampleWindowCount).toBe(10);
-    expect(result.provider.tradeSampleWindowPageLimit).toBe(2);
+    expect(result.provider.tradeSampleWindowPageLimit).toBe(1);
     expect(result.provider.tradeSampleWindowsQueried).toBe(10);
     expect(result.provider.tradeSampleWindowsUnqueried).toBe(0);
-    expect(result.provider.tradeSampleWindowsWithMore).toBe(0);
+    expect(result.provider.tradeSampleWindowsWithMore).toBe(1);
     expect(result.provider.tradeSampleSpanSeconds).toBe(2591999);
-    expect(result.provider.tradeWindowVerified).toBe(true);
+    expect(result.provider.tradeWindowVerified).toBe(false);
     expect(result.provider.tradePayloadBytes).toBeGreaterThan(0);
     expect(result.provider.tradePayloadBytes).toBeLessThanOrEqual(1_000_000);
-    expect(result.activity.paginationComplete).toBe(true);
-    expect(result.activity.recordsTruncated).toBe(false);
-    expect(result.provider.tradePaginationComplete).toBe(true);
-    expect(result.provider.tradeRecordsTruncated).toBe(false);
+    expect(result.activity.paginationComplete).toBe(false);
+    expect(result.activity.recordsTruncated).toBe(true);
+    expect(result.provider.tradePaginationComplete).toBe(false);
+    expect(result.provider.tradeRecordsTruncated).toBe(true);
   });
 
   it("verifies the requested trade window only when every sampled range is complete and spans at least 29 days", async () => {
@@ -792,12 +983,12 @@ describe("investigateToken", () => {
     client.getTokenTradesRange = getTokenTradesRange;
     const result = await investigateToken(db, client, MINT);
 
-    expect(getTokenTradesRange).toHaveBeenCalledTimes(20);
-    expect(result.activity.tradeCount).toBe(20);
+    expect(getTokenTradesRange).toHaveBeenCalledTimes(10);
+    expect(result.activity.tradeCount).toBe(10);
     expect(result.activity.paginationComplete).toBe(false);
     expect(result.activity.recordsTruncated).toBe(true);
     expect(result.provider.tradeSampleWindowsWithMore).toBe(10);
-    expect(result.provider.tradeCursorCycleDetected).toBe(true);
+    expect(result.provider.tradeCursorCycleDetected).toBe(false);
   });
 
   it("does not mark malformed trade responses as complete", async () => {
@@ -842,9 +1033,9 @@ describe("investigateToken", () => {
     expect(result.status).toBe("partial");
     expect(result.relatedWallets).toBe(2);
     expect(result.evidence.map((item) => item.relatedEntityAddress)).not.toContain(HOLDER);
-    expect(result.provider.unavailableEndpoints).toHaveLength(1);
+    expect(result.provider.unavailableEndpoints.some((item) => item.status === 403 && item.endpoint.includes("holders"))).toBe(true);
     expect(result.provider.unavailableEndpoints[0].status).toBe(403);
-    expect(result.provider.incompleteEndpoints).toHaveLength(1);
+    expect(result.provider.incompleteEndpoints.some((item) => item.endpoint.includes("/ohlcv"))).toBe(true);
     expect(result.provider.incompleteEndpoints[0].endpoint).toContain("/trades/range");
     expect(result.provider.incompleteEndpoints[0].reason).toContain("full 30-day coverage is not verified");
   });

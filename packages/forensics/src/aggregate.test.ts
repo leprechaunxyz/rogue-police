@@ -65,6 +65,21 @@ describe("assessFindings", () => {
     expect(result.coverage).toBe(0);
   });
 
+  it("keeps a low-strength supported risk visible when reassuring evidence also exists", () => {
+    const result = assessFindings([
+      finding({ id: "minor-risk", severity: 20, dependencyKey: "seller-concentration" }),
+      finding({
+        id: "reassuring",
+        domain: "authority",
+        dependencyKey: "revoked-authority",
+        polarity: "reassuring",
+        severity: 90,
+      }),
+    ]);
+    expect(result.verdict).toBe("CAUTION");
+    expect(result.riskScore).toBeGreaterThan(0);
+  });
+
   it("does not let unrelated reassuring domains dilute a serious risk signal", () => {
     const result = assessFindings([
       finding({ id: "serious-risk", severity: 90, coverage: 0.95 }),

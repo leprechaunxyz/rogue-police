@@ -1,3 +1,217 @@
+## Public demo assets published — 15 December 2026
+
+- CI #1223 and #1228 passed the Chromium browser-acceptance step; #1228's final asset-push step hit a non-fast-forward race. CI #1229 downloaded the accepted 90-day artifact from run #1226, converted its 80.76-second WebM recording to H.264 MP4, and successfully published the MP4 plus four genuine screenshots to the integration branch.
+- Public asset commit: `301e5a080b598e5fbc26b714e653b82d576fb317` (`docs: publish TokenCasebook browser demo assets [skip ci]`).
+- Published files: `docs/assets/token-casebook-demo.mp4`, `token-casebook-landing.png`, `token-casebook-investigation.png`, `token-casebook-evidence-dossier.png`, `token-casebook-reopened-case.png`.
+- Public video URL: https://raw.githubusercontent.com/leprechaunxyz/rogue-police/coinbundlecap-staging-integration/docs/assets/token-casebook-demo.mp4
+- The GitHub-hosted MP4 is public, but the official track requires a YouTube, Loom or X link. YouTube is not connected to the publishing workspace; user authorization and explicit privacy/audience choices are still needed before upload.
+- Public app candidate: https://coinbundlecap-staging-integration-rogue-police-web-staging.leprechaunxyz.workers.dev
+- Full browser acceptance: live investigation, Dossier, Markdown/JSON exports, saved-case reopen, zero runtime errors. API health and public landing HTTP 200; keyed CoinGecko and isolated Preview D1.
+- PR #9 remains draft/unmerged; PR #8 remains closed/unmerged. No production deployment, canonical staging writes, Vercel SSO change or hackathon submission. Explicit approval is still required before final submission/merge.
+
+## Full public Preview browser acceptance passed — 15 December 2026
+
+- GitHub Actions CI #1220 (`49472792120`) passed on Ubuntu 24.04. It passed 204 tests, typecheck, brand guard, lint, API Worker bundle, frontend build and Cloudflare/OpenNext Preview bundle.
+- Chromium opened the actual public branch Preview URL; HTTP 200 and page title `TokenCasebook — Solana Token & Wallet Intelligence`.
+- Live wrapped-SOL investigation rendered with the Evidence Dossier. Markdown export downloaded at 60,329 bytes; JSON export downloaded at 4,657,957 bytes. The same saved case reopened successfully; zero browser runtime errors.
+- Isolated browser test case `58a48067-6c21-4557-b87f-f1d2b373f490` was written only to disposable Preview D1.
+- CI artifact `token-casebook-browser-acceptance`, ID `16848356258`, contains real screenshots, acceptance JSON, Markdown/JSON exports and a 17.44-second raw WebM recording. The artifact was downloaded and inspected; the landing screenshot confirms the correct blue TokenCasebook identity.
+- CI #1223 adds readable captions, timed pauses and a 90-day retention period for the longer walkthrough artifact. It also generates viewport screenshots of landing, investigation summary, Evidence Dossier and reopened case.
+- No canonical staging/production D1 writes; no merge, production promotion, SSO change or hackathon submission. PR #9 remains draft; PR #8 remains closed/unmerged.
+
+## Public web-proxy investigation and saved-case acceptance passed — 15 December 2026
+
+- A one-time Cloudflare Workers Builds Preview acceptance run `dcdec74a-54a4-4ac3-9def-8ce5134cc3a3` tested the public branch URL end-to-end. Session bootstrap HTTP 200; wrapped-SOL investigation HTTP 200; saved-case reopen HTTP 200 with matching ID and mint.
+- Result: investigation `69c16ffd-9db8-478f-ad9e-f8d05aab7707`, status `partial`, verdict `INSUFFICIENT DATA`, coverage `0.783`, 8 observations, 63 evidence records. Test writes were confined to disposable Preview D1 `rogue-police-preview-db`.
+- Removed the one-time acceptance runner after success and restored the Cloudflare Workers Builds trigger to the read-only smoke check. The final clean build below was run after removal.
+- Final clean build `7eb1221d-d2dc-4c11-a519-eb57ce8fd870` completed successfully on commit `0b60d2e7b3f15b0ab61f02a26cc46ec6ee693ccb`; unique URL `https://24b19cf4-rogue-police-web-staging.leprechaunxyz.workers.dev`; stable alias `https://coinbundlecap-staging-integration-rogue-police-web-staging.leprechaunxyz.workers.dev`. 204 tests passed (152 API, 27 forensics, 25 web), plus lint, typecheck, OpenNext build, asset upload and Wrangler Preview deploy. Final smoke check passed HTTP 200 for landing and keyed API health with isolated D1 reachable.
+- Full visual browser acceptance of Evidence Dossier chronology and Markdown/JSON export controls remains outstanding; refreshed branded screenshots and public demo video are still missing. Browser Rendering remains under a long rate-limit cooldown.
+- PR #9 remains draft and unmerged; PR #8 remains closed and unmerged. No SSO policy change, production deployment, merge or hackathon submission.
+
+## Public Preview route and keyed proxy health verified — 15 December 2026
+
+- GitHub Actions CI #1214 (run `49472110462`) completed successfully on branch head `bc0ff8bdaf7dd381063fd033ba861b0726dc7ff6`.
+- 204 tests passed: 152 API, 27 forensics, 25 web. Typecheck, TokenCasebook brand guard, staging Worker bundle, lint, frontend build and Cloudflare web Worker Preview bundle all passed.
+- The Cloudflare Workers Build bundle uploaded successfully. The optional isolated version upload was skipped because deployment credentials are not configured; no deployment traffic was changed by this workflow.
+- The public TokenCasebook landing probe passed HTTP 200 and found the locked brand. The public proxied `/api/v2/health` check passed HTTP 200 and confirmed service `tokencasebook-api`, keyed CoinGecko configuration/mode and disposable Preview D1 reachability.
+- The older Vercel public check still correctly reports HTTP 302 to Vercel SSO. That step is configured to continue on error; it does not affect the green Cloudflare Preview verification.
+- This confirms the public branch URL and its API proxy/health. It is not yet full interactive browser acceptance of token investigation, saved-case reopen and Evidence Dossier Markdown/JSON exports.
+- Submission materials updated to distinguish route/health acceptance from full UI acceptance. Demo video and refreshed screenshots remain outstanding. PR #9 remains draft/unmerged; PR #8 remains closed/unmerged. No production promotion, SSO change, merge or hackathon submission.
+
+## Public Cloudflare TokenCasebook branch Preview built — 15 December 2026
+
+- Cloudflare Workers Builds branch Preview is available at `https://coinbundlecap-staging-integration-rogue-police-web-staging.leprechaunxyz.workers.dev`; latest unique build URL: `https://d572f409-rogue-police-web-staging.leprechaunxyz.workers.dev`.
+- Latest web build `44686e47-40dd-4695-82f4-5c5ab6e2bd23` completed successfully on branch `coinbundlecap-staging-integration`, commit `d9ad9ccb3de2e21b440123ef8993eb5062d24a32`. Build logs: 152 API tests, 27 forensics tests and 25 web tests passed (204 total); lint, typecheck, Next.js/OpenNext production build, static asset upload and Wrangler Preview deploy all succeeded. Prior build `91620cc3-5ef8-4ba0-85f6-b11ac86cc173` also succeeded and generated unique URL `https://ce289ab6-rogue-police-web-staging.leprechaunxyz.workers.dev`.
+- Preview config routes API requests to keyed isolated API Worker #70 and disposable D1 `rogue-police-preview-db`. No canonical staging traffic or production Worker was changed.
+- Canonical Vercel alias `https://tokencasebook.vercel.app` now resolves to READY deployment `dpl_DXEWC95jcmaJ1L6acoQK1yEDpubp`, branch `coinbundlecap-staging-integration`, commit `fe79c9b22ea7c93ffd986433f85a8dd9884777b1`. This deployment was created after the branch Preview API environment update. Anonymous requests still redirect to Vercel SSO; no SSO setting changed.
+- Added a read-only Cloudflare Preview landing/API health check to GitHub CI. Its execution on the latest workflow commit is not yet confirmed. Cloudflare Browser Rendering is rate-limited with a 66,525-second retry delay, so live visual/browser verification is pending.
+- PR #9 remains draft and unmerged; PR #8 remains closed and unmerged. No merge, production promotion, SSO change or hackathon submission.
+- Release state: the Cloudflare Preview is a public candidate URL with successful build evidence, **not yet a fully browser-accepted judge link**. Remaining: verify the live page/brand and proxied keyed API in a real browser, complete UI workflow acceptance, refresh branded screenshots, record/publish the real demo video under three minutes, and obtain explicit approval for merge/final submission. No user input is needed for isolated validation work; explicit SSO approval is only needed if selecting the Vercel canonical URL.
+
+## Cloudflare web Preview build packaged; deployment credential gate confirmed — 15 December 2026
+
+- CI #1208 (run `49471002003`) passed unit tests, typecheck, TokenCasebook brand guard, API Worker bundle, lint, frontend build and OpenNext Cloudflare web Preview build. The hidden `.open-next` artifact upload now succeeds; artifact name `token-casebook-web-preview-bundle`, size 13,088,501 bytes.
+- The workflow safely checked for existing GitHub repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Both are absent, so the isolated web Worker version upload was skipped. No new key was requested or created; no Cloudflare Worker version was deployed and canonical staging traffic remains unchanged.
+- This confirms the alternative public Cloudflare web Preview cannot be deployed from GitHub Actions without existing deployment credentials. The Vercel project remains protected by SSO, and Vercel's Hobby build-rate limit blocks a fresh deployment. The only available public Cloudflare staging URL still serves the rejected pre-brand-lock RugDossier build and is not suitable for submission.
+- CI #1196 API acceptance remains valid: keyed wrapped-SOL case saved and reopened with partial status, 78.3% coverage, 8 observations, 63 evidence records and verdict `INSUFFICIENT DATA`.
+- PR #9 remains draft, open and mergeable; PR #8 remains closed and unmerged. No SSO change, merge, production promotion or hackathon submission.
+- Next user-controlled gate: explicit approval to disable Vercel SSO protection for the TokenCasebook project. Do not disable it or use an SSO bypass without that approval. No new API key or paid plan will be requested.
+
+## Keyed API acceptance passed; public access still blocked — 15 December 2026
+
+- GitHub Actions CI #1196 (run `49469785264`) passed on release PR #9 head `ec5e805aca1726f9976040c737464bec11e3f915`: unit tests, typecheck, API Worker bundle, lint, frontend build and the isolated keyed API acceptance step all passed.
+- The acceptance test used wrapped SOL mint `So11111111111111111111111111111111111111112` against isolated Worker version #70 and disposable D1. Session bootstrap succeeded; the investigation was saved and reopened with matching ID/mint. Result: investigation `a332732e-da4a-4657-834f-668ddb38d161`, status `partial`, verdict `INSUFFICIENT DATA`, coverage `0.783` (78.3%), 8 observations and 63 evidence records. This is a successful workflow acceptance, not a claim that the token is safe.
+- The same CI run's anonymous landing probe logged HTTP 302 to `vercel.com/sso-api`. The step is `continue-on-error`, so the overall green run does not mean public judge access passed. Vercel's Git status for the PR separately failed with `build-rate-limit`; no new UI deployment was produced.
+- Corrected the app metadata in source to TokenCasebook and added a CI guard against Rogossier/RugDossier/Rogue Dossier strings in `apps/web/src`. Archived the pre-brand-lock product audit proposal with a clear superseded/rejected notice.
+- Updated the Vercel branch Preview env and `apps/web/wrangler.jsonc` Preview variable to keyed Worker #70. Canonical staging/production remain untouched. PR #9 is draft and unmerged; PR #8 remains closed and unmerged.
+- Remaining: new Vercel build after quota reset, browser UI acceptance, branded screenshots, real public demo video, and explicit approval to change Vercel SSO or merge/promote/submit.
+
+## Keyed isolated API Preview restored for Vercel branch — 15 December 2026
+
+- Found the prior isolated Cloudflare Worker version #70 at `https://3a4bb6c2-rogue-police-api-staging.leprechaunxyz.workers.dev` (version ID `3a4bb6c2-cef7-4f84-8a37-6d904995fd9e`). It inherits the existing parent Worker's `COINGECKO_API_KEY` binding via Cloudflare `inherit`, binds `DB` only to disposable Preview D1 `rogue-police-preview-db` (`552ecff0-0fe1-4170-9185-dec4bbb135de`), and does not inherit Helius. Secret value was not read or copied.
+- Direct health probe returned HTTP 200: `databaseReachable:true`, `coinGeckoConfigured:true`, `coinGeckoMode:"keyed"`, `heliusConfigured:false`. Browser session bootstrap returned HTTP 200 with `{"ok":true,"session":"created"}`.
+- Updated only the branch-scoped Vercel Preview environment variable `ROGUE_POLICE_API_URL` for `coinbundlecap-staging-integration` from keyless Preview #20 to Worker version #70. Production and canonical staging environments were not changed.
+- The direct POST investigation acceptance probe was blocked by the tool's safety gate; no token investigation was initiated against #70 during this check. Do not claim successful provider data collection or saved-case reopen. Earlier keyless Preview #20 test remains a failed 429 result.
+- Existing READY Vercel UI deployment `dpl_6A5VJv6MfXbWfHGo8smmSYadcijn` predates this environment update. A new deployment is still blocked by Vercel Hobby daily deployment quota; anonymous judge access remains blocked by SSO. No SSO changes, bypass links, merge, production promotion or submission.
+- Refreshed README, submission brief and demo-script backend notes to distinguish keyed #70 from failed keyless #20. Browser acceptance, successful scan, new UI build, screenshots, public demo video and SSO approval remain release gates.
+
+## PR cleanup and TokenCasebook brand correction — 15 December 2026
+
+- Closed PR #2 (sticky top-bar preview) at the user's direction. Its only branch-specific change was a deployment log entry; the sticky header implementation already exists, so no application code was merged.
+- Corrected PR #5's user-facing title, description, README, app metadata and product-audit naming note to the fixed **TokenCasebook** brand. The rejected RugDossier proposal is explicitly marked as rejected. PR #5 remains draft and unmerged; GitHub currently reports it non-mergeable, so no merge was attempted.
+- PR #8 remains closed and unmerged. Its recorded head is an older source-import snapshot. The active integration branch and PR #5 base have diverged from their common ancestor; the active integration branch is 360 commits ahead and 7 commits behind PR #5's branch. The seven newer base-branch commits are brand/documentation corrections; reconcile those docs carefully before reopening or merging PR #8.
+- No production deployment, canonical staging write, D1 migration, SSO change, paid service, or hackathon submission occurred.
+
+## Submission materials refreshed against current release state — 15 December 2026
+
+- Refreshed README, `docs/hackathon-submission.md` and `docs/demo-script.md` to remove stale deployment IDs, obsolete Preview #17 references and the incorrect PR #8 open/draft state.
+- Current docs now identify READY UI deployment `dpl_6A5VJv6MfXbWfHGo8smmSYadcijn` (source `cf9b4dcfb2ce24b92cbf8da0631cf86b16b57a2c`), public SSO restriction, the direct isolated API Preview #20 URL, the keyless CoinGecko 429 test result, and the Vercel 24-hour deployment quota gate.
+- Documentation commits: README current-release update `2d1624a96d1781b4124bab6c3f6fa57623cb1fb7`, README Preview correction `2e1cab6ae32087c67d8fdda7f3fadb59fd3740e2`, submission refresh `3a51faf6a867eb8153685140ac614d2dd59817f3`, public-access reference update `61b9a8067601ff5329eb73ee70b66bbca382a84b`, demo script refresh `5730dd999566486d284ff4f63ffa48ce6326cb18`, demo backend-gate note `106e0507176083675e9cbcb070781af6ed2176c9`.
+- No deployment was created from these docs-only commits. The only app build after brand correction remains READY deployment #dpl_6A5; the Preview API env correction still needs a new build after Vercel quota reset.
+- PR #8 remains closed and unmerged. No submission has been made. Public judge access still requires explicit user approval to disable Vercel SSO.
+
+## Vercel Preview backend env correction and deployment quota gate — 15 December 2026
+
+- Updated only the branch-scoped Vercel Preview environment variable `ROGUE_POLICE_API_URL` to the verified direct API Preview `https://c491fb66-rogue-police-api-staging.leprechaunxyz.workers.dev`. It is targeted only to Preview branch `coinbundlecap-staging-integration` and points to disposable `rogue-police-preview-db`; production and canonical staging envs are untouched.
+- The current READY Vercel deployment `dpl_6A5VJv6MfXbWfHGo8smmSYadcijn` predates this environment change, so it still uses the prior stable branch alias. A new Preview deployment is required to pick up the corrected API URL.
+- Attempted a fresh forced Vercel Preview build from branch head `6c0ed8251286b6eff951f9b047359dcbbfe87188`. Vercel rejected it with HTTP 402: Hobby free deployment quota exceeded (>100 deployments); retry after 24 hours. No CLI workaround, paid upgrade or alternate project was attempted.
+- Cloudflare Preview API deployments #24 and #25 were created with the correct isolated D1 binding, but their random URLs and stable branch alias returned Cloudflare's generic 404 page. Do not treat those as working routes. The direct Preview #20 URL remains the only verified health/session route.
+- Current hard gates: wait for Vercel deployment quota reset before rebuilding the app with the corrected branch Preview API URL; then re-run full browser acceptance. Public anonymous access still requires explicit approval to disable Vercel SSO. CoinGecko keyless scan test was accepted but failed due provider HTTP 429 and expected 501 key-required endpoints; do not call it a passing investigation.
+- No production promotion, canonical staging D1 writes/migrations, PR #8 reopening, merge or hackathon submission.
+
+## Isolated API acceptance probe and Preview routing repair — 15 December 2026
+
+- Confirmed the actual disposable D1 database ID from Cloudflare: `rogue-police-preview-db` = `552ecff0-0fe1-4170-9185-dec4bbb135de`. Earlier notes had a transposed character in this ID; use this exact UUID.
+- The working direct API Preview deployment `c491fb66-rogue-police-api-staging.leprechaunxyz.workers.dev` (Cloudflare Preview deployment #20, commit tag `2119f5c`) returned HTTP 200 for health and successfully created a D1-backed browser session.
+- Ran one isolated token investigation for the existing case-study mint `8VLwJvZyp8pXQtHazQXXYx4U6doBpz3hrvTi9FHDTki5`. API accepted the request, but the investigation status was `failed`: CoinGecko keyless token/info/pools calls returned HTTP 429; holder, holder-chart and full trade-range endpoints returned the expected key-required 501. Result: zero evidence, zero coverage, verdict `INSUFFICIENT DATA`. Do not present this as a passing investigation. The failed case is isolated to Preview D1.
+- Reopened the saved failed case in the same browser session: HTTP 200, matching investigation ID and mint, 7 observations, 0 evidence. This verifies session creation, D1 persistence and case retrieval, but not successful provider data collection.
+- The Vercel Preview env variable `ROGUE_POLICE_API_URL` points to the stable branch Preview alias `https://coinbundlecap-staging-integration-rogue-police-api-staging.leprechaunxyz.workers.dev`; direct probes returned Cloudflare 404. Its latest Preview deployment #23 was a proxy targeting a version-specific URL that also returned 404.
+- Created isolated Preview deployment #24 (`7a80e3f3-6399-49ad-a2ef-3c1a73955af9`) in the existing `coinbundlecap-staging-integration` Preview, with a minimal proxy forwarding to the verified direct Preview #20 and binding only the disposable Preview D1. This does not touch canonical staging or production D1. The random deployment URL is `https://7a80e3f3-rogue-police-api-staging.leprechaunxyz.workers.dev`; the stable branch alias still needs verification before updating Vercel.
+- Current status: health/session/case-reopen paths are verified on the direct Preview #20; provider scan remains blocked by keyless CoinGecko 429; stable branch Preview alias and the Vercel-to-API path are not yet verified. Continue with Preview-only routing checks; do not promote any Worker version to canonical staging or production.
+
+## Corrected TokenCasebook Preview is READY — 15 December 2026
+
+- Vercel project name is `tokencasebook`; the project ID is unchanged. The integration branch's corrected frontend commit `cf9b4dcfb2ce24b92cbf8da0631cf86b16b57a2c` built successfully as READY deployment `dpl_6A5VJv6MfXbWfHGo8smmSYadcijn` (`https://tokencasebook-94imre6im-leprechaunxyz-3113.vercel.app`).
+- Vercel now reports the canonical alias `https://tokencasebook.vercel.app` attached to this corrected READY deployment. A fresh lookup by canonical alias resolves to deployment `dpl_6A5VJv6MfXbWfHGo8smmSYadcijn`; no manual alias reassignment or production promotion was performed.
+- The deployment includes the restored `TOKENCASEBOOK` footer and `tokencasebook-*` JSON/Markdown export filenames. README, brand identity, submission brief, demo script and brand-lock document on the integration branch are also corrected.
+- The two preceding docs-only deployment attempts were canceled by the project's Ignored Build Step because they did not modify frontend/build inputs. The UI commit did change `apps/web/src/components/investigation-console.tsx` and therefore built normally; this is not a daily deployment quota failure.
+- Browser Run health probe against the isolated API Preview `https://c491fb66-rogue-police-api-staging.leprechaunxyz.workers.dev/api/v2/health` returned HTTP 200: service `tokencasebook-api`, D1 reachable, keyless CoinGecko mode available, Helius absent. Full keyed CoinGecko functionality is not enabled in this Preview.
+- Public access remains blocked: project SSO is enabled with deployment type `all_except_custom_domains`, and the canonical Vercel subdomain is not exempt. The CI #1188 anonymous request returned HTTP 302 to Vercel SSO. No bypass link or SSO setting change was made. Explicit user approval is required to disable SSO for public judge access.
+- Isolated API case acceptance and full browser workflow acceptance are still outstanding. The successful health probe is not a substitute. No PR #8 reopening, merge, production deployment, D1 migration, or hackathon submission occurred.
+
+## TokenCasebook brand recovery and release-gate correction — 15 December 2026
+
+- Restored the Vercel project name to `tokencasebook` on the existing project ID `prj_gNja3tQdaJiWKP3V34sFuXttrCBk`. The canonical app alias remains `https://tokencasebook.vercel.app`; no alias reassignment, deployment promotion, SSO change or bypass link was performed.
+- Corrected the integration branch's brand-facing materials after detecting unauthorized Rogossier substitutions: `README.md`, `docs/brand-identity.md`, `docs/hackathon-submission.md`, `docs/demo-script.md`, and `docs/decisions/TOKENCASEBOOK-BRAND-LOCK.md`. Corrected the app footer and case/Markdown export filenames in `apps/web/src/components/investigation-console.tsx`. Re-read all five key files; no Rogossier string remains in README, brand identity, submission brief or the UI component. The brand-lock file is also committed on this branch.
+- Corrective commit SHAs: `8513ce9d39de060803308d1397cdde6113b1a87d` (demo script), `e030f3ade09f304666a90b8d00bfa0097cd41625` (brand lock), `d8c1f096a3b54252ce2a8fba5215ce2d88a457ff` (README), `c9bc0060f8dffaad69f45681b8879f785986ea21` (brand identity), `49050b9c6318c6ac94363730450f09adddace528` (submission brief), and `cf9b4dcfb2ce24b92cbf8da0631cf86b16b57a2c` (UI footer/export names).
+- Vercel attempted preview builds for the documentation/UI correction commits, but they were canceled. The alias still resolves to READY deployment `dpl_8T21gLeYJbzT8rNromX5Z2b9dt8b`, source `4fd38827cdf5670721cd324a131ccce67e82b1f6`; that deployed build predates these corrective commits and still cannot be independently inspected anonymously.
+- Important CI correction: CI #1188 run `49428781299` has overall conclusion `success`, but its step `Verify public TokenCasebook Preview and API health` returned HTTP 302 to Vercel SSO and threw an error. The job continued and was reported successful; the step did not pass. The one-time isolated API Preview acceptance step was skipped. Do not describe CI #1188 as proof of anonymous access or case acceptance.
+- Vercel project SSO remains enabled with deployment type `all_except_custom_domains`. The canonical Vercel subdomain is protected. User approval is required before disabling SSO or creating any share/bypass link. No input is required for further safe code, documentation, CI or isolated-Preview work; public-access policy is the explicit approval gate.
+- PR #8 remains closed and unmerged. Do not reopen it, merge, promote a production deployment, or submit the hackathon entry without explicit approval. Live browser acceptance, isolated API acceptance, refreshed real screenshots and a real demo video under three minutes remain outstanding.
+
+## Keyed isolated API version — 15 December 2026
+
+- Keyless GeckoTerminal requests from the Cloudflare Preview returned HTTP 429 from CoinGecko. The failed one-time test created one failed W-SOL investigation in disposable Preview D1; no canonical staging or production data was touched.
+- Avoided asking for a new key or reading any secret value. Created Cloudflare Worker version #70 (`3a4bb6c2-cef7-4f84-8a37-6d904995fd9e`, URL `https://3a4bb6c2-rogue-police-api-staging.leprechaunxyz.workers.dev`) from the latest API Preview code. It inherits `COINGECKO_API_KEY` from existing parent Worker version #69 using Cloudflare's `inherit` binding and binds `DB` only to `rogue-police-preview-db` (`552ecff0-0fe1-4170-9185-dec4bbb135de`). `APP_ORIGIN` is set to `https://tokencasebook.vercel.app`.
+- Version #70 was created with `deploy=false`; canonical staging Worker traffic and its D1 binding remain unchanged. Secret values were not read, copied or logged. Helius was not inherited.
+- Updated the branch-scoped Vercel `ROGUE_POLICE_API_URL` to version #70. A fresh Git-connected Vercel deployment is required for the build-time environment change to take effect. CI #1174 is running the one-time session/token-investigation/saved-case-reopen test against version #70.
+- The public app URL remains SSO-protected; CI #1168/#1169 returned HTTP 302 to `vercel.com/sso-api`. No SSO setting or shareable bypass was changed.
+
+## Vercel deployment and public-access check — 15 December 2026
+
+- Confirmed the canonical alias `https://tokencasebook.vercel.app` now points to READY Vercel deployment `dpl_6tbMrktdahFooEjkwg9nX4dPuv8Y`, source commit `d74f0edd97335a9a6b824e58b3e96f69f7e511a4`. This Git-connected deployment includes the latest public Pump.fun wallet-lookup UI; the earlier statement that the UI was not deployed is superseded.
+- Verified the legacy alias `https://rogue-police.vercel.app` redirects to `tokencasebook.vercel.app`.
+- An unauthenticated GitHub Actions request returned HTTP 302 with Location `https://vercel.com/sso-api?... `, confirming the Vercel SSO policy blocks anonymous judge access. CI #1168 and #1169 both failed only at this public-access gate; unit tests, typecheck, Worker bundle, lint and frontend build passed. Do not create or share a bypass link or change SSO protection without explicit authorization.
+- CI #1171 is running a one-time API acceptance against the isolated Cloudflare Preview URL: session bootstrap, keyless W-SOL token investigation and saved-case reopen. It is permitted to write only to the isolated `rogue-police-preview-db`; no canonical staging or production D1 is involved.
+- The app and backend are otherwise configured: latest API Preview deployment #17 binds the disposable D1; health confirms database reachable and CoinGecko keyless mode available. Limited token investigations and the public Pump.fun wallet-history fallback require no user-provided API key.
+- PR #8 remains draft and unmerged. Remaining gates are public judge access approval, API acceptance result, live UI browser acceptance, refreshed screenshots, public three-minute demo video and explicit release/submission approval.
+
+## TokenCasebook keyless Preview and wallet fallback — 15 December 2026
+
+- Confirmed the Cloudflare branch Preview is not a separate Worker: parent Worker `rogue-police-api-staging`, Preview name `coinbundlecap-staging-integration`, Preview ID `bad10ae360ac4f04a91b39bcb28856c2`.
+- Verified latest Preview deployment #17 (`ad0ea895-31b5-4568-bed3-bed622cc0ef3`, source commit `0ba30959ee8d4bce0b5e8f77b72f19002c0a7140`) binds only `rogue-police-preview-db` (`552ecff0-0fe1-4170-9185-dec4bbb135de`), distinct from canonical staging D1 (`9b1aa79d-bc22-49a2-a4b9-9c5ac106356f`) and production. No production/canonical staging writes or deployments.
+- Vercel API health returned HTTP 200 with `service: tokencasebook-api`, `databaseReachable: true`, `coinGeckoMode: keyless`, `coinGeckoKeylessAvailable: true`, and Helius absent. Limited token investigations are available without a key; full holder history, 30-day trades and CoinGecko wallet balances/trades/PnL need a Demo/Pro key. No secret values were read or copied.
+- Added a no-key public Pump.fun wallet-history path in the wallet tab, using the existing attributed `/api/v2/wallet-history/pumpfun` route. It exposes provider-reported wallet profile, creator-launch history and bounded first-SOL funding-path checks; it is not presented as a fraud verdict or as a replacement for CoinGecko wallet balances/trades/PnL. CI #1167 passed on commit `351383c9d6fe119ae9f1e4ac4b2d029a0d37085b`.
+- Vercel project is `tokencasebook`; canonical app URL is `https://tokencasebook.vercel.app`, READY deployment `dpl_5ttfpics1QxvfnEjtUo1MqHm7biH` from `c4b2ff741fc88de56dd9f2550c6a9d801044642c`. Legacy `rogue-police.vercel.app` alias redirects to the new URL. Current Vercel build predates the latest wallet fallback UI; a fresh exact-head deployment was blocked by the Hobby daily deployment quota (HTTP 402), with no paid workaround.
+- Added an unauthenticated CI smoke check for the TokenCasebook landing page and API health. CI #1168 is running; this will establish whether the new app URL is reachable without an authenticated share link.
+- PR #8 remains draft and unmerged. Browser acceptance, refreshed screenshots, public demo video, merge approval and hackathon submission remain outstanding. No user input is needed for the current autonomous work.
+
+### Preview session row observed — 14 December 2026
+
+- A later read-only D1 audit found one row in `browser_sessions`, created at `2026-12-14T22:20:01.663Z`; `api_rate_limits` contains two rows. The actor UUID and token hash were not copied into the log. D1 metadata alone does not identify who or what initiated the page load.
+- `investigations`, `observations`, `entities`, `evidence`, `findings`, `investigation_snapshots`, and `audit_events` each remain at zero rows. The Cloudflare Browser Rendering session inventory is empty, so the blocked automation attempt did not leave a remote browser session.
+- Preserve the application session row; do not assume it belongs to the test harness or delete it. Browser acceptance is still pending the original 7,099-second retry window. Canonical staging and production remain untouched.
+
+### Latest PR #8 validation — 14 December 2026
+
+- PR #8 remains open, draft and unmerged at head `036e3bdf20fc19b00097b1bb90c33bbeeea8eb1e`.
+- CI #1089 (`49405987508`) passed on that exact head: unit tests, typecheck, API Worker bundle, lint and frontend production build succeeded. Staging publish/deploy and bundle-snapshot steps were skipped.
+- The isolated Preview D1 schema is now prepared: `api_rate_limits` and `browser_sessions` were applied only to `rogue-police-preview-db`; verification confirmed those tables and the investigations/observations tables have zero rows.
+- Browser acceptance remains outstanding because the previously reported Browser Rendering HTTP 429 retry window has not elapsed. No browser session or case was created. Wait for the retry window before attempting browser automation.
+- No merge, canonical staging/production deployment, paid service or submission occurred.
+
+### PR #8 CI #1088 passed — 2026-12-14
+
+- Exact PR head `756476bc9bca8a46dd6b4d536f668f67ac4f1606`; CI run `49405683448` (#1088) completed successfully.
+- Unit tests, typecheck, API Worker bundle, lint and frontend production build all passed. Staging publish/deploy and bundle-snapshot steps were skipped.
+- Isolated Preview D1 schema now includes `api_rate_limits` and `browser_sessions`; all test/session/investigation tables remain empty after read-only verification.
+- Cloudflare Browser Rendering retry window has not elapsed; browser acceptance remains pending. No canonical staging/production changes, merge or submission.
+
+### Isolated Preview D1 schema readiness — 2026-12-14
+
+- Read-only Cloudflare D1 inspection confirmed the branch Preview database `rogue-police-preview-db` (`552ecff0-0fe1-4170-9185-dec4bbb135de`) is distinct from canonical staging DB `9b1aa79d-bc22-49a2-a4b9-9c5ac106356f`.
+- Before setup, the Preview DB had the forensic foundation and observation-scope schema, but lacked `api_rate_limits` and `browser_sessions`; no migration ledger table was present.
+- Applied only the additive SQL from `0002_rate_limits.sql` and `0003_browser_sessions.sql` to the isolated Preview DB. Did not rerun the already-present observation-scope migration.
+- Read-only verification confirmed both tables now exist and `api_rate_limits`, `browser_sessions`, `investigations`, and `observations` each contain zero rows. Verification queries reported `changed_db=false` and `rows_written=0`.
+- This prepares the authorized Preview-only browser-session and saved-case acceptance workflow. Browser automation remains blocked until the previously reported 7,099-second Cloudflare Browser Rendering retry window expires. No canonical staging/production D1 change, Worker promotion, merge or submission occurred.
+
+### Latest PR #8 CI verification — 2026-12-14
+
+- PR #8 current head at verification: `5d875db37995b71f7977b6684b58d16a32f42941`; PR remains open, draft and unmerged.
+- CI #1085 (`49404437041`) passed on that exact head. Unit tests, typecheck, API Worker bundle, lint and frontend production build all succeeded. Staging publish/deploy and bundle-snapshot steps were skipped.
+- Cloudflare PR bot updates available in the discussion still referred to earlier commits: Web Preview was skipped on `f27a899`; API Preview was still building on `b069f3e`. Confirm the Preview deployment on the current head before browser acceptance.
+- Browser acceptance remains outstanding. The first Browser Rendering attempt was rejected with HTTP 429 and a 7,099-second retry window before a browser session started; no Preview D1 rows were written. User has authorized disposable Preview D1 writes. Do not retry before the retry window expires.
+- No merge, canonical staging/production deployment, paid service or hackathon submission occurred.
+
+### PR #8 acceptance-readiness update — 2026-12-14 22:10 UTC
+
+- Re-checked PR #8: open, draft, unmerged; exact head at the start of this pass was `d96ac9b66428984fc8e5628b46e6c3f1fcb15bee`.
+- CI #1082 (`49403422381`) passed on that exact head: unit tests, typecheck, API Worker bundle, lint and frontend production build. Staging publish/deploy and bundle-snapshot jobs were skipped.
+- Latest isolated Cloudflare API and Web Preview builds both succeeded after provider-registry cleanup; Web Preview routes to its matching API Preview and disposable D1, not canonical staging.
+- User explicitly authorized disposable Preview D1 session/case writes for browser acceptance. First Browser Rendering attempt was rejected with HTTP 429 and a 7,099-second retry window before a browser session started; no browser session and no D1 rows were created. Do not retry before the retry window expires.
+- Static review of Evidence Dossier/report code confirms report generation from the saved v2 case payload, explicit missing-data semantics, HTTPS-only external evidence links, Markdown escaping, separate observed/source records, and SHA-256 integrity footer. JSON remains the structured case export.
+- Updated PR #8 verification/remaining-work notes, hackathon submission brief and README to reflect exact CI and browser blocker. PR remains draft/unmerged. No staging or production deployment, no merge and no hackathon submission.
+
+### Provider independence and submission-readiness pass — 2026-12-14 21:35 UTC
+
+- Followed project direction: no provider emails, access requests or external API-contract follow-ups. CoinBundleCap/RugPullRadar is not integrated and is not a runtime dependency.
+- Removed the unused CoinBundleCap Worker environment binding and health indicator, generic provider HTTP helper/tests, CoinBundleCap attribution helper/tests, and the staging-only `COINBUNDLECAP_API_KEY` secret. Cloudflare metadata-only read-back confirms the remaining staging API secrets are CoinGecko and optional Helius; no secret values were read or exposed.
+- Rebuilt `docs/hackathon-submission.md` around the verified canonical release vs PR #8 Preview state, current case study, actual hackathon requirements and outstanding acceptance gates.
+- Updated README local setup instructions, release/Preview distinctions, provider independence and screenshots references; corrected the demo script to avoid unimplemented provider claims.
+- Rewrote stale historical-wallet validation notes to describe the actual isolated API Preview, its disposable D1 and outstanding browser smoke test. First-party roadmap is now raw transaction parsing, local registry provenance and reproducible cohort analysis.
+- CI run #1069 passed before the provider helper removal. CI run #1072 (`49397993112`) validates the cleanup: API unit tests, typecheck, API Worker bundle and lint passed; frontend production build was still running at log entry time.
+- PR #8 remains open/draft/unmerged. No canonical staging or production deployment, no D1 write/migration and no hackathon submission was performed. PR #8 Preview browser acceptance and the public three-minute demo recording remain outstanding.
+
 ### Vercel production-target deployment scope clarified — 2026-12-12 09:04 UTC
 
 - Follow-up inspection of Vercel deployment metadata confirms the sticky-header commit `c7ffa0d8` was built as a Vercel `production` target deployment (`dpl_3SkatSDziHBN2JGR6FwH7HHdhBUJ`, READY). The subsequent main-branch documentation commit `a8bc3531` also produced a READY Vercel `production` deployment (`dpl_5hYCT696qzW4Jp4Dz26z7JwhfxgC`) with the project's production aliases listed.
@@ -1215,3 +1429,353 @@ For each substantive work session, record:
 - Main commits: `0022a96f75165ef65f01fe7ccae4beda9a01b087` (README) and `09f38e330d3761a8072288decd9931cbd6899a5a` (architecture). GitHub Actions runs `48957184765` and `48957193879` were created for these pushes; first was in progress and second queued at log time. No test result is claimed yet.
 - Independently checked Cloudflare API staging bindings: `HELIUS_API_KEY` and `COINGECKO_API_KEY` secret bindings exist; the misspelled `HELUIS_API_KEY` binding has been removed. Secret values remain write-only; this verifies binding names, not provider authentication or live transfer retrieval.
 - Cloudflare staging active versions remain API #66 (`593e755c-21ef-45dd-ad3b-3f928168ad96`) and web #104 (`e96271a0-c43d-43b4-9725-1ec47591ba8b`), each at 100% traffic. No staging deployment or production change was performed during this documentation update.
+
+
+### Vercel Preview end-to-end acceptance and missing proxy route fix — 2026-12-14 01:55 UTC
+
+- Latest PR #5 head: `4bc1dd07996ce1a77430fb79e16084e49c33b7c4`. Added the missing same-origin Next.js route `apps/web/src/app/api/v2/market-snapshot/[mint]/route.ts`. It validates Solana mint syntax, requires the secure browser session, and proxies to the existing authenticated API Worker route. This fixes the Preview's prior HTML 404 for the DEX Screener secondary snapshot request.
+- Vercel Preview deployment `dpl_6jEjfJiViktFLi66uVDVrFGs1HMW` reached READY for the exact commit. URL: https://rogue-police-k4x2p04xq-leprechaunxyz-3113.vercel.app. Deployment protection remains enabled; a temporary share link was generated for review and expires 2026-12-15 00:45:53 UTC.
+- Real Playwright browser run on the Vercel Preview confirmed: homepage HTTP 200; automatic `POST /api/v2/session` HTTP 200; `rp_session` cookie attributes `HttpOnly; Secure; SameSite=Lax`; `/api/v2/health` HTTP 200 with D1 reachable and CoinGecko configured; session-scoped history HTTP 200.
+- Fresh live Wrapped SOL mint `So11111111111111111111111111111111111111112` investigation returned CoinGecko market, holder, pool, trades and OHLCV observations and persisted a partial case. Verdict remained `INSUFFICIENT DATA`; bounded top-holder/pool/trade samples and older-history pagination were explicitly caveated. The new market-snapshot proxy route no longer returns 404; the upstream DEX Screener call returned HTTP 429, which the UI labels as an unavailable secondary snapshot. No fallback data is substituted into CoinGecko scoring.
+- Saved-case UI acceptance passed: token history returned the new case, `OPEN CASE` fetched the saved case and restored the report, and `EXPORT EVIDENCE JSON` downloaded a 4,374,085-byte `rogue-police.case-export.v1` JSON file with SHA-256 integrity metadata.
+- Independent wallet UI acceptance passed for a CoinGecko-observed Solana transaction sender: 113 balance assets, 250 sampled trades and 250 sampled transfers. The UI labels the requested 30-day history as partial/page-limited and PnL as a bounded sample; verdict remains `INSUFFICIENT DATA`. A live authenticated Helius graph request returned one parsed transfer and one counterparty with pagination complete for that returned sample; the UI rendered the wallet SVG scope and top-counterparty list. This does not establish broad or lifetime-complete transfer history.
+- Mobile acceptance at 390×844: document/body width stayed 390 px, no horizontal overflow, wallet input fit the viewport, bottom navigation remained visible, and no uncaught JavaScript errors were observed.
+- Local validation on the exact branch head passed: 14 forensics tests + 118 API tests; ESLint; workspace TypeScript checks; and Next.js production build. The build output includes `/api/v2/market-snapshot/[mint]`. GitHub combined status for this commit currently reports Vercel success only; no new GitHub Actions run was attached, so local test/build evidence is recorded separately from GitHub CI.
+- Updated README, architecture deployment rule, and hackathon submission brief to identify Vercel as the protected Preview UI host and Cloudflare staging as the backend. Marked live Helius graph and JSON reopen/export acceptance complete. Public demo video link (maximum three minutes) remains an external submission asset; the existing demo script has not been rendered into a video.
+- This run created browser-session and investigation test records through the normal application workflow in the Cloudflare staging D1 database. No manual D1 mutation, schema change or migration was made. No canonical staging API deployment, production deployment, alias change, billing/plan change, merge or LoneWolf action occurred.
+
+
+### Final Vercel Preview, OHLCV chart compatibility and dependency hardening — 2026-12-14 02:35 UTC
+
+- Final branch head `f0518a746ddb4a52b0bdcd745161223f9dc08089`; final Vercel Preview deployment `dpl_8rm7Tysy63fJN46fCtKbRaQaggMM` is READY: https://rogue-police-583c08o21-leprechaunxyz-3113.vercel.app. Protected share URL was generated separately and expires on 15 December 2026 at 1:35:37 AM (Vercel display time).
+- Fixed the chart/API-version mismatch without deploying or mutating the canonical staging API. The Preview API report did not include `marketHistory.candles`, although the saved case retained raw CoinGecko OHLCV observations. Shared forensics helpers now reconstruct close candles from those observations, deduplicate inclusive pagination boundaries, sort by timestamp, and derive exact recent-window point/day coverage. The token investigation now reopens its saved case detail after the immediate result so the chart is available on first render as well as on saved-case reopen.
+- Final browser acceptance on the exact READY deployment: secure session bootstrap POST 200; staging health GET 200; token investigation POST 200; saved-case detail GET 200; history GET 200. The UI rendered 30 OHLCV points; 30D, 90D, 1Y and ALL range controls each responded; reopening the saved case retained the chart; no false zero-candle coverage warning; zero uncaught JavaScript errors.
+- The optional DEX Screener market-snapshot request still returned HTTP 502 because the upstream provider responded HTTP 429. The UI reports this optional secondary snapshot as unavailable and does not use it in CoinGecko scoring. Primary token investigation, chart, case persistence and export remain functional.
+- Wallet and Helius UI acceptance remains verified from the prior live run: CoinGecko wallet evidence is explicitly page-limited; the authenticated Helius graph returned one transfer and one counterparty, and the SVG graph rendered. This is completeness for the returned sample, not lifetime-complete history.
+- Dependency security: upgraded Vitest to 4.1.12 in API, web and forensics workspaces; added a patched Terser override. Full `pnpm audit` reports no known vulnerabilities. Vercel project install command was changed to `pnpm install --frozen-lockfile`; the final Vercel build confirms the lockfile passes supply-chain policies and completed successfully.
+- Final local validation: 21 forensics tests, 6 web proxy tests and 112 API tests passed (139 total); ESLint, workspace TypeScript checks and Next.js production build passed. Vercel Preview build completed on the exact source commit. GitHub Actions still has no new workflow run attached to this GitHub-API-written commit; local validation and Vercel build evidence are kept distinct.
+- README, hackathon submission brief and architecture deployment boundary now point to the final Preview. The public demo video (maximum three minutes) remains the only identified submission asset not produced; the existing demo script has not been rendered into a video.
+- The live acceptance run created browser-session and investigation records through normal application workflows in staging D1. No manual D1 mutation, schema change or migration occurred. No canonical staging API deployment, production deployment, alias change, billing/plan change, merge or LoneWolf action occurred. PR #5 remains draft, open and unmerged.
+
+
+## Historical wallet intelligence first implementation — 2026-12-14
+
+- Created a separate `historical-wallet-intelligence` branch from the frozen PR #5 head `6623f7305eb450c9667f8a719e0345f4dedebfb5`; PR #5 itself was not modified.
+- Added a versioned static source registry with explicit provider access, attribution, refresh and retraction policies. It contains no fabricated or unverified wallet addresses.
+- Added deterministic review signals for repeated rapid buy/sell round trips across multiple tokens and repeated multi-token sell-through. Each signal preserves thresholds and token-level observations and is explicitly not a fraud/rug verdict or automatic blacklist.
+- Integrated the derived intelligence object into wallet investigation persistence/response and added a UI panel for source matches, pattern evidence and coverage.
+- Older saved wallet cases without the new object remain explicitly unavailable/insufficient; no historical values are invented.
+- Added unit tests for repeated patterns, sparse samples, no-clean-wallet inference and exact source-label preservation.
+- Important limitation: this first implementation operates on the existing CoinGecko 30-day bounded wallet trade sample. It does not yet provide lifetime Solana coverage, token-holder cohort extraction, cross-wallet cluster analysis, or a populated third-party blacklist registry.
+- RugPullRadar's free one-month key remained outstanding at the last provider check. Its public site is not scraped as an API workaround. Community lists are not ingested until their terms, provenance, scope and label semantics are verified.
+- Hosting deliberately remains read-only and bundled with the existing Worker; no new Worker, D1 migration, scheduled indexer, paid source, account, secret, canonical deployment or merge was created.
+- CI and runtime validation are pending for this branch. No end-to-end or live provider validation is claimed.
+
+
+## Historical wallet intelligence CI validation — 2026-12-14
+
+- GitHub Actions CI run #885 (run ID `49340317864`) passed on exact PR #6 head `34f4ae425f0f1d5bb925229e21f58094bfda3d43`.
+- Passed: dependency installation, unit tests, TypeScript typecheck, API Worker dry-run bundle, lint, and frontend production build. Staging bundle publication steps were skipped.
+- GitHub combined status shows Vercel failure due the daily Hobby build-rate limit; no Vercel Preview deployment was produced.
+- PR #6 remains open, draft and unmerged. PR #5 remains unchanged and open/draft/unmerged.
+- No Cloudflare isolated Preview deployment or interactive runtime smoke test was performed for this new branch. No live RugPullRadar key/API call occurred. CI success is not end-to-end runtime validation.
+
+
+## Public historical-data source audit and final validation — 2026-12-14
+
+- Added source catalogue entries for SolRPDS (CC BY 4.0, token/pool liquidity history), SolArchive (CC BY 4.0, raw historical Solana Parquet archive), Crime Wallets (4,816 aged-wallet-sale-listing addresses; no repository LICENSE found, so not imported), and AllenHark (referenced as a daily public Pump.fun list by Wallet Sleuth methodology; original feed/licence unverified, so not imported).
+- The public-source audit is documented in `docs/historical-wallet-intelligence.md` and the source catalogue is visible in the wallet intelligence panel.
+- SolRPDS is a token/pool research dataset, not wallet-level rug evidence. SolArchive is a large offline indexing source, not a low-latency API; no archive-scale indexing job was run.
+- Final code head before this documentation-only append: `c277f2d2ecb5130627fb2ac359840b3748309e8c`. GitHub Actions CI #889 (run ID `49341099502`) passed: unit tests, TypeScript, Worker dry-run bundle, lint and frontend production build. Staging publication steps skipped.
+- Vercel still fails with the Hobby daily build-rate limit. No Vercel Preview, Cloudflare Preview, interactive runtime smoke test or live provider validation is claimed.
+- PR #6 remains open/draft/unmerged; PR #5 remains unchanged at `6623f7305eb450c9667f8a719e0345f4dedebfb5`, open/draft/unmerged. No canonical deployment, D1 mutation, secret configuration, paid data/API use or merge.
+
+
+## Historical wallet intelligence cohort expansion and final CI — 2026-12-14
+
+- Extended wallet-level review signals with token-level cohort analysis in `apps/api/src/token-cohort-intelligence.ts`. It uses the already-collected CoinGecko token trade sample (no additional provider calls) to detect: (1) at least three observed transaction senders with first observed buy-to-sell intervals within 60 minutes; and (2) at least three senders and five sells within a 10-minute interval.
+- Cohort signals are explicitly review-only, remain outside the automatic verdict/risk score, preserve sender evidence and thresholds, and state that transaction senders are not assumed to be beneficial owners. Complete samples with no configured pattern are distinguished from insufficient samples; neither implies safety.
+- Added a separate OFAC sanctions snapshot containing the two Solana addresses in a CC0 re-export of the US Treasury SDN list (snapshot date 2026-09-13, pinned mirror commit `2d587e997e319ebac983b2748e44f8d798638439`). It is displayed separately from rug/scam labels; the historical snapshot must be re-verified against the official current export before reliance. The same source repository's 19-entry dead-token archive is BSC-only contract data and was not imported into this Solana product.
+- SolRPDS static token/pool index is bundled as 16 JSON shards. Manifest/build checks validate 19,293 token mints with at least one historically inactive pool pair. This is historical token/pool evidence, not a wallet blacklist or proof that an observed trader caused a pool to become inactive.
+- Added explicit legacy-case fallback text so older saved investigations are not represented as if the new cohort or sanctions checks had been run.
+- Latest GitHub Actions CI run #925 (run ID `49345712220`) passed on current PR #6 head `cf5f906922c079b6b719f112e94496ef5ebdfc2e`: unit tests, TypeScript typecheck, API Worker dry-run bundle, lint and frontend production build. Staging publication and bundle-commit steps were skipped.
+- Vercel status remains failed due to the Hobby daily deployment rate limit; no current Preview deployment or interactive runtime smoke test is claimed. Cloudflare staging publication was skipped. CI success is build/test validation, not live runtime validation.
+- RugPullRadar's free trial API key had not arrived at the last mailbox check. No API key or secret was configured.
+- Remaining limits: CoinGecko wallet history is still bounded to its existing 30-day sample; token cohort signals cover only the returned transaction-sender sample; lifetime Solana indexing, complete buyer/seller extraction and cross-token multi-wallet clustering remain unimplemented. Silent Killer v1.3 is now catalogued as a CC-BY-4.0 research candidate, but its event-level address provenance has not yet been reviewed, so no Solana rug-wallet addresses are imported from it.
+- PR #6 remains open, draft and unmerged. PR #5 remains unchanged at `6623f7305eb450c9667f8a719e0345f4dedebfb5`, open, draft and unmerged. No canonical staging/production deployment, D1 mutation, paid source, new account, secret configuration, billing change or merge occurred.
+
+
+## Historical wallet-intelligence coverage test correction — 2026-12-14
+
+- CI run 938 reached the API unit tests and exposed a bad test fixture: one missing token address out of ten still leaves 90% token-address coverage, which correctly passes the configured >=80% threshold. The test incorrectly expected that sample to be insufficient.
+- Corrected the fixture to omit three of ten token addresses (70% coverage), so it now tests the intended below-threshold condition rather than contradicting the rule.
+- No production logic was relaxed. The earlier test results in run 938 were 144 passing / 1 failing; rerun is required on the corrected head.
+
+
+## Historical wallet intelligence coverage gates and final CI — 2026-12-14
+
+- Wallet-level negative results now require at least 10 observed trades, complete trade/transfer pagination, and >=80% priced-trade, token-address and timestamp coverage. Token-cohort negative results additionally require >=80% sender and timestamp coverage. Positive review signals may still be emitted from partial samples, but the UI exposes the coverage and warnings.
+- The wallet interval is named as the first observed buy-to-sell interval, not a lot-level holding period; the provider sample does not contain lot matching.
+- Added explicit UI mapping for token timestamp coverage and regression tests for sparse token-address, sender and timestamp samples. The missing-token fixture was corrected to 70% coverage so it tests below the 80% threshold.
+- GitHub Actions CI run #944 (run ID `49347944668`) passed on exact PR #6 head `209acc99342d31b73aa838c10b378135e93c1a80`: unit tests, TypeScript typecheck, API Worker dry-run bundle, lint and frontend production build. Staging publication and bundle-commit steps were skipped.
+- An isolated Cloudflare web Preview was built at `https://historical-wallet-intelligence-rogue-police-web-staging.leprechaunxyz.workers.dev`; its API URL still targets canonical staging. It is not an isolated API/D1 preview, so no investigation requests were sent through it.
+- Vercel Preview remains blocked by the Hobby daily deployment rate limit. No end-to-end runtime validation of PR #6 is claimed.
+- The hackathon submission checklist still lacks the public demo video. No submission has been made on the user's behalf.
+- PR #6 remains open, draft and unmerged; PR #5 remains unchanged at `6623f7305eb450c9667f8a719e0345f4dedebfb5`, open, draft and unmerged. No canonical staging/production deployment, D1 mutation, paid source, secret configuration, billing change or merge occurred.
+
+
+## 2026-12-14 — baseline semantics clarified and Evidence Dossier active
+
+The earlier log wording describing a “frozen baseline” is superseded by the user's clarification: the RugDossier release/reference snapshot is retained to compare the product against competitors, not to freeze development, builds or staging iteration. The `rug-dossier-release-2026-12-13` branch remains the reference lineage and PR #8 base; active implementation continues on `coinbundlecap-staging-integration`. PR #5 is a competitor-comparison reference, not a development stop. PR #8 remains active, draft and unmerged pending review.
+
+The Evidence Dossier is implemented on PR #8:
+- Token and wallet dossiers separate observed sample facts from interpretation and show evidence polarity/class/domain, source provider, endpoint/completeness, confidence/severity when recorded and related entity links.
+- Token chronology uses linked source event/retrieval timestamps. Wallet chronology uses first-observed buy/sell times for qualifying patterns plus dated registry, sanctions and historical-pool records. The first-observed buy-to-sell interval is explicitly not a lot-matched holding period.
+- Readable Markdown report export combines the saved v2 case record with loaded wallet behaviour, registry/sanctions, Pump.fun and SolRPDS supplements, plus token activity/OHLCV/cohort/secondary DEX Screener context when available. It includes endpoint/pagination provenance, limitations and a SHA-256 digest; structured JSON remains canonical.
+- SolRPDS source attribution includes the pinned CC BY 4.0 source commit and dated source window. Secondary DEX Screener data remains contextual and is not promoted to the risk score.
+- Report output escapes untrusted text, accepts only HTTPS source links and avoids fabricated placeholder explorer links or empty token sections in wallet-only reports.
+- Tests cover provenance, chronology, missing data, report supplements, licensing, source limitations and URL/text sanitization.
+
+No production deployment, D1 write/migration, paid service, merge or hackathon submission is authorized by this work. The web preview Worker is a branch-specific deployment, but its API URL points to the canonical staging API; the API preview also binds the existing staging D1. Do not run stateful investigation/save flows in this preview. No D1 writes were performed.
+
+
+## 2026-12-14 — Evidence Dossier branch preview deployed
+
+Cloudflare Workers Builds preview build `b43c0028-a17c-4c9a-aa81-d837c2fb51ae` succeeded for application commit `c813d62a39dda54824dd2acc9ae9bf04a58be5c7`. It ran workspace tests, lint, typecheck, Next.js/OpenNext production build and `wrangler preview`. The build logs show 157 API tests, 24 web tests, 3 forensics tests and 3 token-pool dataset checks passing.
+
+- Branch preview alias: https://coinbundlecap-staging-integration-rogue-police-web-staging.leprechaunxyz.workers.dev
+- Unique preview deployment: https://8df0e1c1-rogue-police-web-staging.leprechaunxyz.workers.dev
+- API preview: https://coinbundlecap-staging-integration-rogue-police-api-staging.leprechaunxyz.workers.dev (API source unchanged since its successful preview build).
+- GitHub CI #1046 passed on the tested application commit; follow-on CI #1051–#1055 passed on documentation updates. No application-source changes followed c813; the current branch head changes only documentation.
+- The web preview is a branch-specific Worker but its `ROGUE_POLICE_API_URL` still points to the canonical staging API. The API preview also binds the existing staging D1. No stateful smoke flow was run, no D1 write/migration occurred, and no production/canonical staging Worker was updated.
+- Browser retrieval could not access the preview hostname; deployment success is confirmed from Cloudflare build logs, but runtime HTTP health remains unverified.
+
+
+
+## 2026-12-14 — Preview session-write boundary
+
+Source review of `apps/web/src/components/investigation-console.tsx` and `apps/api/src/index.ts` confirms the branch Preview UI automatically POSTs `/api/v2/session` on mount. When opened without a valid preview-origin session cookie, the API inserts a row into the existing staging D1 `browser_sessions` table. The preview UI is therefore not read-only merely on page load. No preview browser session was created. Do not open it in a fresh browser context or run investigation/save flows until the user explicitly authorizes the D1 write.
+
+
+## 2026-12-14 — Isolated PR #8 Preview verified and provider API docs located
+
+The previous Preview notes above describe an earlier configuration and are superseded by this update. The Web Preview no longer targets canonical staging API/D1.
+
+- API Preview build `ba1856a9-f439-4eff-ac37-45e2957f003f` succeeded on source commit `b6b3f0d202e17546eea87a6440def56011d7dc93`. API Preview URL: https://coinbundlecap-staging-integration-rogue-police-api-staging.leprechaunxyz.workers.dev.
+- API Preview Wrangler `[previews]` D1 binding is `rogue-police-preview-db`, ID `552ecff0-0fe1-4170-9185-dec4bbb135de`, separate from canonical staging and production.
+- Web Preview build `00d6450d-c2d6-4c5c-ab0e-f33721b1f76c` succeeded on Preview-routing commit `ff93bfca118a926012d2129b649ad44dc76189d7`. The Preview-only `ROGUE_POLICE_API_URL` points to the branch API Preview. Web Preview URL: https://coinbundlecap-staging-integration-rogue-police-web-staging.leprechaunxyz.workers.dev.
+- GitHub Actions runs `49370532268` and `49370734475` passed all validation jobs. A docs-only update on commit `816ef48bbefc65693972569dc60b933023079014` also passed CI run `49393290075`. Latest docs commit: `867f47bf9486f43f4450af11acb7ee7c9f386a98`; no app source changed after the previously green app head.
+- No Preview D1 session/case was created. First load creates a session only in the disposable Preview D1; browser-driven UI smoke testing remains outstanding because available browser retrieval cannot access the Cloudflare Preview host.
+- Provider source discovery: official RugPullRadar About page documents a JSON API covering rug records/net profit, deployer histories, flagged-deployer list and statistics, with `x-api-key` or Bearer auth; API entry point is https://rugpullradar.online/developers. Public Terms say automated flags/figures are estimates and may be wrong, and describe correction/retraction/removal semantics. Exact authenticated endpoint paths, response/pagination schemas and update/retraction fields still need to be obtained. A follow-up email requesting OpenAPI/Postman/sample responses was sent in the existing provider thread at 22:12 UTC. No adapter is implemented or claimed.
+- PR #8 description, `docs/hackathon-submission.md` and `docs/historical-wallet-intelligence.md` now reflect the successful isolated Preview and the known provider API scope. PR #8 remains open, draft and unmerged.
+- No canonical staging or production D1 write, production deployment, paid service, merge or hackathon submission occurred.
+
+
+## 2026-12-14 — Final provider caveats and submission checklist sync
+
+- Public provider docs and terms are now linked from `docs/historical-wallet-intelligence.md` and `docs/hackathon-submission.md`. The brief states that provider flags are automated estimates subject to correction/retraction/removal and must be shown as attributed review leads, not established facts. It records the provider's free attributed-use confirmation and separate commercial agreement requirement for paid features.
+- Submission checklist now marks both isolated Cloudflare Preview builds as verified and keeps live browser smoke testing as a separate unchecked gate. The Preview DB is disposable and separate; no session/case was created.
+- Latest PR #8 head: `71a87a70ad2bac45cc458d694ecc6eb9193f46b4`. The latest runtime-source commit remains `c813d62a39dda54824dd2acc9ae9bf04a58be5c7`; later differences are the Preview-only web API target and documentation. CI #1062 passed after the Preview routing change; subsequent changes are documentation-only.
+- Provider API endpoint/schema request was followed up by email; no reply received yet. No adapter is implemented or claimed.
+- Actual demo recording remains outstanding. The evidence-case-study PDF layout correction could not be completed due to a file-generation tool rate limit. No production deployment, canonical staging/production D1 write, merge, paid purchase or hackathon submission occurred.
+
+
+## 2026-12-14 — PR #8 preview and CI reconciliation
+
+- Verified GitHub Actions CI #1076 on current PR #8 head `2d861f25414d18d0414d58ebf0c086efeab7d054`: unit tests, typecheck, API Worker bundle, lint and frontend production build all passed; staging publish and bundle snapshot were skipped.
+- Read-only Cloudflare Builds API check confirmed the PR #8 branch Preview has successful API build `7bba0081-ca9e-47c0-ade3-e6df71d804e7` and Web build `1ae5aa5e-1ebc-4b1d-add2-16a5533a8635`, both on application-code commit `815e272fd0fb0dc6fcfcc26c2e731711903fe920`. The current PR head has later documentation-only commits; CI #1076 passed on that head.
+- Reconciled stale provider metadata: removed the unused RugPullRadar source row from the local wallet-risk registry. No CoinBundleCap/RugPullRadar adapter, credential, external API contract or outreach is retained.
+- Corrected README deployment wording to identify Cloudflare branch Preview, not Vercel, as the isolated Preview environment.
+- Browser acceptance remains outstanding. The first browser load creates a session row in disposable Preview D1; no Preview D1 write was made because explicit approval for even disposable Preview writes has not been given.
+- PR #8 remains open/draft/unmerged. No canonical staging promotion, production deployment, merge or hackathon submission occurred.
+
+
+## 2026-12-14 — CI #1077 and Preview rebuild
+
+- CI #1077 (`49402544622`) passed on the current PR #8 head after the local wallet-risk registry cleanup: unit tests, typecheck, API Worker bundle, lint and frontend production build passed; staging publish/bundle-snapshot steps skipped.
+- The latest PR #8 API Preview build (`9858930e-40a6-4713-90c9-6f64806d99e6`) succeeded on commit `c81bcec81320028f5f65154cc6b181958b9ea8d8` and deployed to the existing Preview URL. Cloudflare build logs show 148 API tests passed, 24 web tests passed, 27 forensics tests passed, and 3 SolRPDS parser tests passed.
+- The latest Web Preview rebuild (`fcdf4109-6a9d-4ea5-9e6a-3bff2f1b6680`) was running at this checkpoint; prior Web Preview build `1ae5aa5e-1ebc-4b1d-add2-16a5533a8635` succeeded on application-code commit `815e272fd0fb0dc6fcfcc26c2e731711903fe920`.
+- Browser acceptance remains outstanding and is held until explicit approval for the disposable Preview D1 session/case writes required by the flow.
+
+
+## 2026-12-14 — latest PR #8 Cloudflare Previews green
+
+- Confirmed Cloudflare API Preview build `9858930e-40a6-4713-90c9-6f64806d99e6` and Web Preview build `fcdf4109-6a9d-4ea5-9e6a-3bff2f1b6680` both completed successfully on cleanup commit `c81bcec81320028f5f65154cc6b181958b9ea8d8`. Both updated the existing PR #8 Preview URLs; no canonical staging or production deployment occurred.
+- CI #1077 passed on the current PR head. The API Preview build logs recorded 148 API tests, 24 web tests, 27 forensics tests and 3 SolRPDS parser tests passing; the Web Preview build completed its own test/lint/typecheck/Cloudflare build/deploy pipeline successfully.
+- Browser acceptance is the only outstanding technical validation gate before final release review. The first browser visit writes a session row to the disposable Preview D1; that write is not authorized yet, so no browser session or case has been created.
+
+
+## 2026-12-14 — Vercel Preview isolation check
+
+- Read-only Vercel inspection found a READY PR deployment on the current branch, but the project environment-variable inventory did not show a branch-specific `ROGUE_POLICE_API_URL` for that branch. The only visible branch-scoped API-origin variable is attached to a different legacy preview branch and points to canonical staging.
+- The Vercel Preview was not opened or used for acceptance because its backend routing is not proven isolated from canonical staging. No Vercel project settings or environment variables were changed.
+- The Cloudflare PR #8 Preview remains the only verified isolated UI/API pair: its Web Preview config explicitly routes to the matching API Preview, and the API Preview config binds the disposable `rogue-police-preview-db`.
+
+
+## 2026-12-14 — Preview session audit and final documentation CI checkpoints
+
+- Corrected the earlier Preview-acceptance status: a later read-only audit found one application-level `browser_sessions` row created at `2026-12-14T22:20:01.663Z` and two `api_rate_limits` rows. The origin of that app session cannot be attributed from D1 metadata alone. Preserve it; do not assume it belongs to a browser automation attempt or delete it.
+- The isolated Preview D1 still has zero rows in `investigations`, `observations`, `entities`, `evidence`, `findings`, `investigation_snapshots` and `audit_events`. The Cloudflare Browser Rendering session inventory is empty. Therefore the application session bootstrap has been exercised at least once, but no token/wallet investigation, case persistence, dossier rendering or export has been browser-verified.
+- The first Cloudflare Browser Rendering attempt returned HTTP 429 with a 7,099-second retry window before an automated browser session started. For safety, do not retry before 00:20 UTC on 15 December 2026. The user has authorized disposable Preview D1 session/case writes for acceptance; canonical staging and production D1 remain untouched.
+- CI #1095 (`49408288952`) passed on PR #8 head `9d96e75489d2b8de78a35463c12d8686ceea3d38`: unit tests, typecheck, API Worker bundle, lint and frontend production build passed; staging publish/deploy and bundle-snapshot steps were skipped.
+- Documentation synchronization commit `94acf54c6dbe087937306d293fbac4df098b50ca` updated `docs/hackathon-submission.md` to distinguish CI #1092's earlier application/docs head from CI #1095's checkpoint. CI #1096 (`49409591686`) passed on that docs-only head with unit tests, typecheck, API Worker bundle, lint and frontend production build successful; staging publish/deploy and bundle-snapshot steps were skipped.
+- Follow-up documentation commits `f977ced115b5c5274ad32a20ca7475ab371cbb27` (README) and `092b3b797b37e009e2b45b30d2abf6decfde6295` (submission brief) synchronize the CI record and correct the historical-head wording. CI #1097 (`49409836944`) was running on the latter head at the time of this entry.
+- No application source changed after the isolated Preview runtime builds on `b8a86ea372d97c749bbb5fb6de756fdfc4514528`. PR #8 remains draft/unmerged. No canonical staging or production deployment, merge, paid service, provider outreach or hackathon submission occurred.
+
+
+## 2026-12-14 — follow-up documentation CI status
+
+- CI #1097 (`49409836944`) completed successfully on submission-brief docs commit `092b3b797b37e009e2b45b30d2abf6decfde6295`; unit tests, typecheck, API Worker bundle, lint and frontend production build passed. Staging publish/deploy and bundle-snapshot steps were skipped.
+- Corrected one remaining phrase in `docs/hackathon-submission.md`: CI #1095 is now described as passing on the PR #8 head at that checkpoint, not as the current head. This is a wording-only correction.
+- CI #1098 (`49409938306`) is running on the preceding General Log commit `2ed6f7445554db9acd31d0b6e16ef21f6e31facd`; the correction above will trigger another docs-only CI run.
+
+
+## 2026-12-14 — Vercel Preview isolation pivot
+
+- Per user direction, pivoted the acceptance path from Cloudflare Browser Rendering to Vercel Preview rather than waiting for the Cloudflare browser cooldown.
+- Read-only Vercel inspection confirmed the `rogue-police` project is on the Hobby team, with SSO protection enabled. The only previously configured `ROGUE_POLICE_API_URL` Preview variable was scoped to a different legacy branch and pointed at canonical staging.
+- Added a branch-scoped Preview-only `ROGUE_POLICE_API_URL` for `coinbundlecap-staging-integration`, targeting `https://coinbundlecap-staging-integration-rogue-police-api-staging.leprechaunxyz.workers.dev` (the API Preview bound to disposable `rogue-police-preview-db`). No production or canonical-staging environment variable was changed.
+- Hardened `apps/web/src/lib/worker-proxy.ts` so Vercel Preview defaults to that isolated API Preview when no explicit URL is present; added a unit test. Runtime change commit `482557f49e101a0264443318387e606fc566d24f`; unit-test commit `52c24317e650e7cd0a5c7dad3c7ac08b9a7ac242`; CI #1101 (`49412239732`) passed on that code/test head. Later docs-only commits bring current PR head to `e3710af1c49745f6ee92d8837fa7788bde4646cd`.
+- GitHub Actions CI #1101 (`49412239732`) passed on the exact current head: unit tests, typecheck, API Worker bundle, lint and frontend production build succeeded. Staging publish/deploy and bundle-snapshot steps were skipped.
+- A Vercel deployment created through the API was canceled by the project's Ignored Build Step because the requested commit was documentation-only. A subsequent fresh deployment request for the runtime Preview returned HTTP 402 `api-deployments-free-per-day` with a 24-hour retry. The latest READY Vercel deployment predates the branch-scoped API setting and is unsafe for app session/case writes. No Vercel Sandbox, plan upgrade, paid workaround or billing change was used.
+- Live browser acceptance remains outstanding. Do not use the stale Vercel deployment or route writes to canonical staging. PR #8 remains draft/unmerged; no production deployment, canonical staging write, merge or hackathon submission occurred.
+
+
+## Vercel-first demo and submission documentation reconciliation — 14 December 2026
+
+- Corrected `docs/demo-script.md`: browser acceptance and the real demo recording now require a fresh Vercel Preview configured for the isolated API Preview and disposable `rogue-police-preview-db`. The stale READY deployment is explicitly unsafe for session/case writes; Cloudflare Browser Rendering is no longer the primary acceptance route.
+- Updated `docs/hackathon-submission.md` to remove the old Cloudflare Preview as a judge-facing UI link. The isolated API Preview is documented only as the backend target; no verified judge-facing Evidence Dossier URL exists until a fresh Vercel Preview is deployed and accepted.
+- Updated README to distinguish canonical staging (merged PR #6) from PR #8's unaccepted Evidence Dossier. It no longer points judges to the Cloudflare Preview for the newer workflow.
+- CI #1105 (`49413829618`) passed on demo-script commit `886bf8727dbd5cf3bab8aa06d364f5cfd90749bb`: unit tests, typecheck, staging Worker bundle, lint and frontend production build passed; staging publish/deploy and bundle-snapshot steps were skipped. Subsequent README and submission-brief changes are documentation-only.
+- PR #8 remains open, draft and unmerged. Vercel's Hobby deployment API cap remains the blocker; no new deployment, browser acceptance, paid workaround, canonical staging/production mutation, merge or hackathon submission occurred.
+
+
+## Evidence report Markdown injection hardening — 14 December 2026
+
+- Static review found several provider-/case-controlled timestamp fields were normalized for control characters but emitted without Markdown escaping. This left case created/updated times, source event/retrieval times, wallet first-buy/first-sell times, registry observation dates, sanctions snapshot dates and optional Pump.fun dates vulnerable to Markdown structure injection.
+- Updated `apps/web/src/lib/evidence-report.ts` to pass displayed metadata through the Markdown text escaper; values used for Solscan URL construction remain separately encoded. Missing observation timestamps retain the explicit `Not recorded` label.
+- Added a regression test covering malicious Markdown links in case metadata, observation timestamps, wallet signal timestamps and registry dates.
+- CI #1113 (`49414811606`) passed on the first sanitization/test patch. CI #1114 (`49414984982`) passed on follow-up commit `70f0a93ffbb458094b73e7b026d9082732934088`: unit tests, typecheck, staging Worker bundle, lint and frontend production build all succeeded; staging publish/deploy and bundle-snapshot steps were skipped.
+- This is a report-rendering security hardening change only. No staging/production deployment, D1 write, merge, paid service or hackathon submission occurred.
+
+
+## Vercel Preview became READY; SSO remains the acceptance gate — 14 December 2026
+
+- Vercel Git-connected Preview deployment `dpl_H4RhYNA7ZYALJpSg2JMTGFYU33KR` is READY at `https://rogue-police-pdqmzammd-leprechaunxyz-3113.vercel.app`, branch `coinbundlecap-staging-integration`, source commit `e383290069a1348255a2752ca01f21840fd8621a`, created 2026-12-14 23:00:06 UTC.
+- Read-only Vercel environment metadata confirms Preview-only `ROGUE_POLICE_API_URL` is scoped to this branch and points to `https://coinbundlecap-staging-integration-rogue-police-api-staging.leprechaunxyz.workers.dev`, which binds the disposable `rogue-police-preview-db`. No production or canonical staging variable was changed.
+- The READY deployment includes the Markdown timestamp sanitization patch, but predates the small follow-up runtime commit `70f0a93ffbb458094b73e7b026d9082732934088` that preserves explicit `Not recorded` labels for absent observation timestamps. A new exact-head deployment request returned HTTP 402 `api-deployments-free-per-day` (retry after 24 hours).
+- Project SSO protection is enabled. No share/bypass link was created, no SSO protection was changed, and no browser session/case write was made against this deployment. The deployment is not yet browser-accepted or judge-ready.
+- Updated README, submission brief and demo script to reflect the READY-but-protected Preview, confirmed API-origin configuration, exact-head deployment quota and remaining acceptance gate. PR #8 remains draft/unmerged; no canonical staging/production change, paid workaround or hackathon submission occurred.
+
+
+### Public Vercel app alias established — 14 December 2026 23:12 UTC
+
+- Assigned the verified project custom domain `rogue-police.vercel.app` to READY Preview deployment `dpl_H4RhYNA7ZYALJpSg2JMTGFYU33KR` (source commit `e383290069a1348255a2752ca01f21840fd8621a`). The prior alias target was replaced; no production Cloudflare Worker or D1 was changed.
+- Read-only Vercel metadata confirms the branch-scoped Preview `ROGUE_POLICE_API_URL` points to the isolated PR #8 API Preview and disposable D1. The deployment's server-rendered landing page returned HTTP 200 via the authenticated Vercel fetch path. This does not constitute interactive browser acceptance or unauthenticated external-browser verification.
+- The READY deployment predates final runtime follow-up `70f0a93ffbb458094b73e7b026d9082732934088`; the exact-head deployment remains blocked by the Hobby daily API cap. CI #1117 (`49415785674`) passed on PR head `0a7b50a97300f98ff82802a672eb0084f36c1978`.
+- Updated README and submission brief with the public alias and precise acceptance caveats. PR #8 remains draft/unmerged. No case data was written, no production/canonical-staging change was made, and no hackathon submission was performed.
+
+
+### Preview API health blocker — 15 December 2026 23:13 UTC
+
+- Read-only GET through the public Vercel alias `https://rogue-police.vercel.app/api/v2/health` returned HTTP 200 and `databaseReachable: true`, but `coinGeckoConfigured: false` and `heliusConfigured: false`. The app shell is served; live CoinGecko investigations cannot be considered ready.
+- Cloudflare Workers Previews do not inherit production secrets. The canonical `rogue-police-api-staging` script has the existing `COINGECKO_API_KEY` secret, while the branch Preview has a separate runtime configuration and no inherited key. Secret values are write-only and were not read or exposed.
+- The branch Preview is `coinbundlecap-staging-integration`, under the parent Worker `rogue-police-api-staging` (it is not a separate Worker). Cloudflare Previews do not inherit production secrets. If a Preview-only key is eventually authorized, the dashboard path is Workers & Pages → `rogue-police-api-staging` → select Preview `coinbundlecap-staging-integration` → Settings → Variables and secrets. The key must be re-entered manually; do not use Previews Base or modify canonical staging. No CLI command or key-sharing request is being made.
+- Until that Preview-only secret exists, no token/wallet investigation, case save/reopen, dossier export or demo recording is claimed as accepted. No D1 case rows were created; only read-only health was checked. PR #8 remains draft/unmerged and no submission was made.
+
+## TokenCasebook rebrand — 15 December 2026
+
+- Adopted **TokenCasebook** (Token + Casebook) as the product brand: a plain-language name for investigating Solana tokens and wallets, connecting evidence, and producing case reports. The existing blue visual identity is retained.
+- Updated the app's page metadata, visible wordmark and footer, and Evidence Dossier download filenames.
+- Updated README, hackathon submission brief, demo script, Evidence Dossier guide, historical-wallet-intelligence guide and this engineering log on PR #8.
+- Renamed the Vercel project to `tokencasebook`; attached `https://tokencasebook.vercel.app` to the `coinbundlecap-staging-integration` Preview branch. The prior `https://rogue-police.vercel.app` alias is configured as a redirect to the new brand URL.
+- Checked `tokencasebook.com` and `tokencasebook.app`; both appeared available. No domain was purchased and no paid service was used.
+- The GitHub repository slug `leprechaunxyz/rogue-police` and internal `@rogue-police/*` workspace package scopes remain legacy technical identifiers. The connected GitHub actions do not expose a repository-rename operation; no repository recreation or risky package-scope migration was attempted.
+- PR #8 remains open, draft and unmerged. No production deployment, canonical staging change, database mutation, provider-secret change, merge or hackathon submission was performed.
+
+## TokenCasebook deployment gate — 15 December 2026
+
+- CI #1122 (`49419178540`) passed on brand migration commit `22bfef4203baa28f024d740266ccfcfc2d79ecb5`: unit tests, typecheck, staging Worker bundle, lint and frontend production build succeeded; staging publish/deploy and bundle-snapshot steps were skipped.
+- The Vercel project is renamed `tokencasebook`. `https://tokencasebook.vercel.app` is verified and attached to the `coinbundlecap-staging-integration` Preview branch. The former `https://rogue-police.vercel.app` alias is configured to redirect to the new address.
+- Attempted one exact-head Vercel Preview deployment from the current PR branch. Vercel rejected it with HTTP 402 `api-deployments-free-per-day` and a 24-hour retry window. No plan upgrade, payment, or paid workaround was used.
+- The new alias still resolves to the last READY Preview deployment, commit `c0027dbf89ddc221d3d26e3399f5b95724101baa`, which predates the TokenCasebook wordmark. The source rebrand is committed and CI-verified but is not yet live in the deployed UI.
+- README, hackathon submission brief and demo script now state this limitation. No production or canonical staging deployment, D1 mutation, secret change, merge or hackathon submission occurred.
+
+## TokenCasebook brand guide and UI token audit — 15 December 2026
+
+- Added `docs/brand-identity.md` documenting the Token + Casebook naming rationale, the Solana token/wallet intelligence descriptor, “Evidence before verdict” positioning, calm source-first voice, and the existing blue/periwinkle design tokens.
+- Confirmed the current primary accent is `#A8B7FF`, positive accent `#C8D0FF`, and risk indicator `#FF7373`; the overall visual identity remains dark neutral with blue accents, not danger-red.
+- Updated the stylesheet's product-pass comment to TokenCasebook and linked the brand guide from the README and hackathon submission brief.
+- CI #1122 passed on the preceding brand migration head; these latest changes are documentation/style-comment-only and will receive a fresh CI run. The new Vercel deployment remains blocked by the 24-hour Hobby daily deployment API quota; the alias currently points to the prior READY build, not the new wordmark.
+
+## TokenCasebook deployment completed — 15 December 2026
+
+- Correction to the immediately preceding deployment-gate entry: although a direct Vercel deployment API request returned HTTP 402 due to the Hobby daily API cap, the subsequent Git-connected Preview deployment completed automatically.
+- Vercel project `tokencasebook` now has READY deployment `dpl_5ttfpics1QxvfnEjtUo1MqHm7biH` at `https://tokencasebook.vercel.app`, built from PR branch commit `c4b2ff741fc88de56dd9f2550c6a9d801044642c`. The alias now points to this deployment. Authenticated HTML fetch returned HTTP 200 and verified the `TokenCasebook` wordmark, page title and application metadata.
+- The former `https://rogue-police.vercel.app` alias returns HTTP 307 and redirects to the new TokenCasebook address.
+- API health returns HTTP 200 and confirms Preview D1 is reachable, but reports `coinGeckoConfigured: false` and `heliusConfigured: false`. No CoinGecko investigation can yet be accepted as working.
+- The project SSO policy remains enabled. The connected fetch path is authenticated; unauthenticated judge access has not been independently verified. No SSO/bypass settings were changed.
+- CI #1131 (`49419872320`) passed on PR #8 head `d9e8ff6774f7a9489674b6c565c6f5b30a830b06`. Follow-up docs updates are in progress under CI #1133 (`49420200267`).
+- Updated README, hackathon submission brief, demo script and brand guide to reflect the READY deployment and remaining API/access gates. Updated Notion Project HQ deployment status.
+- No paid plan change, production/canonical-staging deployment, production/canonical-staging D1 mutation, secret-value access, merge or hackathon submission occurred.
+
+## TokenCasebook documentation CI follow-through — 15 December 2026
+
+- CI #1134 (`49420295701`) passed after the deployment-status documentation and Notion sync: unit tests, typecheck, API Worker bundle, lint and frontend production build succeeded; staging publish/deploy and bundle-snapshot steps were skipped.
+- CI #1135 (`49420367861`) passed on documentation checkpoint `fc7fcd7f6b9fb500ccb45a621705ed2a8bc33ccd` with the same validation steps green. The latest README, submission brief and demo-script CI references now point to #1135.
+- TokenCasebook remains deployed on READY Vercel Preview `dpl_5ttfpics1QxvfnEjtUo1MqHm7biH`; the API health endpoint still reports D1 reachable but CoinGecko unconfigured. SSO and interactive browser acceptance remain outstanding.
+- PR #8 remains draft and unmerged. No production/canonical-staging change, secret-value access, billing change, merge or hackathon submission occurred.
+
+## TokenCasebook final docs checkpoint CI — 15 December 2026
+
+- CI #1137 (`49420608214`) passed on branch head `25f2fbf04467bb7d79ed0f7e7a078c01b3b70534`: unit tests, typecheck, API Worker bundle, lint and frontend production build all succeeded; staging publish/deploy and bundle-snapshot steps were skipped.
+- README, hackathon submission brief and demo script now identify #1137 as the latest verified docs-only checkpoint.
+- The rebranded Vercel Preview remains READY at `https://tokencasebook.vercel.app`; API health is HTTP 200 with D1 reachable, but the isolated API Preview still lacks `COINGECKO_API_KEY`. No keyless fallback was substituted: current public documentation does not establish that unauthenticated access covers the full Onchain DEX and wallet endpoint set used by this product, so it is not a safe replacement for the configured CoinGecko API credential.
+- SSO protection remains enabled and unauthenticated judge access is not confirmed. Browser acceptance and the real demo recording remain outstanding. PR #8 remains draft/unmerged; no submission or production/canonical-staging change occurred.
+
+## TokenCasebook CI #1141 — 15 December 2026
+
+- CI #1141 (`49420989851`) passed on documentation checkpoint `65ceed624ae89c52360ffa5609e5081c9077d5d2`: unit tests, typecheck, API Worker bundle, lint and frontend production build succeeded; staging publish/deploy and bundle-snapshot steps were skipped.
+- The latest General Log clarification records the exact Cloudflare hierarchy: parent Worker `rogue-police-api-staging`, branch Preview `coinbundlecap-staging-integration`; it is not a separate Worker. The Preview has D1 only and no CoinGecko secret.
+- TokenCasebook Vercel deployment remains READY. API health remains HTTP 200 with D1 reachable and CoinGecko unconfigured. SSO/public access, live browser acceptance and demo recording remain outstanding.
+- PR #8 remains draft/unmerged. No production/canonical-staging change, secret-value access, billing change, merge or hackathon submission occurred.
+
+## TokenCasebook CI #1143 — 15 December 2026
+
+- CI #1143 (`49421186758`) passed on documentation checkpoint `7e352aa9b0df796209a0b64053dceee0fa0396eb`: unit tests, typecheck, API Worker bundle, lint and frontend production build succeeded; staging publish/deploy and bundle-snapshot steps were skipped.
+- Replaced the obsolete repository-root Wrangler secret command in the earlier Preview health entry with the verified Cloudflare dashboard path and correct parent Worker/Preview names. No CLI action is being requested.
+- The current TokenCasebook deployment and API health remain unchanged: branded app READY; isolated D1 reachable; CoinGecko secret absent; SSO and live browser acceptance unverified.
+- PR #8 remains draft and unmerged. No production/canonical-staging change, secret-value access, billing change, merge or hackathon submission occurred.
+
+## TokenCasebook API health branding deployed — 15 December 2026
+
+- Updated the API health response service identifier from `rogue-police-api` to `tokencasebook-api` and added a regression assertion. Code commit: `04bbcc2e529cf18a4d6aa8dbc05f536c37cc952a`; test commit: `1f7a19990514d8ea373107ecdf43a9afb7a9fb7d`.
+- CI #1146 (`49421476025`) passed: unit tests, typecheck, API Worker bundle, lint and frontend production build all succeeded; staging publish/deploy and bundle-snapshot steps were skipped.
+- Deployed the updated bundle to the isolated Cloudflare branch Preview as deployment #15 (`d3babb70-a1fc-4e4f-b406-7a186f0ad865`), retaining only the Preview D1 binding. No secret or canonical staging binding was added.
+- Verified through the TokenCasebook Vercel app proxy: `/api/v2/health` returns HTTP 200, `service: tokencasebook-api`, and `databaseReachable: true`. It still reports `coinGeckoConfigured: false` and `heliusConfigured: false`.
+- The branded health response is deployed; CoinGecko-backed investigations, unauthenticated judge access, browser acceptance and the real demo recording remain outstanding. PR #8 remains draft and unmerged.
+
+## TokenCasebook Trace navigation and plain-language pass — 15 December 2026
+
+- Created branch `restore-trace-plain-language` from `coinbundlecap-staging-integration`; no changes were made to the default branch or production.
+- Restored a visible **Trace** navigation tab. It opens the existing wallet investigation view, preserving wallet lookup, linked-wallet checks and saved wallet cases.
+- Rewrote major navigation, action labels, investigation summaries, wallet report headings, data coverage explanations, comparison labels and risk caveats in simpler English. Preserved source attribution, incomplete-data warnings and the distinction between observations and conclusions.
+- Added `docs/ui-language-guide.md` with preferred wording, writing rules and accuracy requirements for the remaining interface copy.
+- Code commit: `acbb7b4fb122b68b2fb96fb1c579260ea4c28f90`. A full build/test run and visual review are still required; this entry does not claim the entire interface has passed language QA.
+- No merge, production deployment, canonical staging write or hackathon submission was made.
+
+
+## Trace navigation and plain-language UI pass — final validation — 15 December 2026
+
+- Restored the **Trace** navigation label for the existing wallet activity investigation view. The underlying wallet lookup and linked-wallet investigation logic is unchanged.
+- Rewrote the main token and wallet investigation copy: navigation, actions, report headings, metric descriptions, data-source explanations, missing-data states, historical checks, comparison labels and safety caveats.
+- Updated the global page title and description, plus the footer tagline, to describe the product in ordinary language.
+- Corrected the bottom navigation grid from four columns to three equal columns so Token, Trace and Saved cases occupy the full navigation width at desktop and mobile breakpoints.
+- Added and extended `docs/ui-language-guide.md` with preferred wording, navigation rules and accuracy requirements.
+- Exact runtime code commit validated: `fb4f909129f842cac4212bfc62b9df5f07186449`. Cloudflare Preview build `01357d92-5966-4492-9de5-fec4afba8c55` completed successfully. It ran 204 Vitest tests (27 forensics, 25 web, 152 API) plus 3 Node tests; lint, workspace TypeScript checks, Next.js production build, OpenNext bundle and Wrangler Preview deploy all passed.
+- Branch Preview: https://restore-trace-plain-language-rogue-police-web-staging.leprechaunxyz.workers.dev. Unique build URL: https://fa2a62ae-rogue-police-web-staging.leprechaunxyz.workers.dev.
+- Visual browser acceptance remains unverified. Cloudflare Browser Rendering returned HTTP 429 and requested a 63,878-second wait; the normal web viewer could not access the preview URL. No desktop/mobile screenshot review or interaction test is claimed. The three-column layout was checked in source CSS, but visual confirmation remains outstanding.
+- Vercel's check remains blocked by the existing Hobby build-rate limit. Cloudflare Preview validation succeeded independently.
+- An initial non-preview build request was canceled while still queued after its configured deploy command was found to target the staging Worker deployment rather than the isolated Preview. It was canceled before execution; no canonical staging deployment occurred.
+- No canonical staging write, production deployment, merge, production promotion or hackathon submission was made. PR #10 remains draft/open pending visual browser acceptance and final review.
+

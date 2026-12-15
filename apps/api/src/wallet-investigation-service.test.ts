@@ -102,6 +102,9 @@ describe("independent wallet investigations", () => {
     expect(result.behavior.uniqueTransferCounterparties).toBe(2);
     expect(result.behavior.uniqueTransferTokens).toBe(2);
     expect(result.behavior.uniqueTradedTokens).toBe(1);
+    expect(result.wallet.tradedTokens).toEqual([expect.objectContaining({
+      address: "TOKEN", tradeCount: 2, buyCount: 1, sellCount: 1, volumeUsd: 200,
+    })]);
     expect(result.behavior.uniquePools).toBe(2);
     expect(result.behavior.profitablePnlTokenCount).toBe(1);
     expect(result.behavior.losingPnlTokenCount).toBe(1);
@@ -244,16 +247,49 @@ describe("independent wallet investigations", () => {
   it("caps pagination and flags a remaining cursor as truncated", async () => {
     const { db } = fakeDatabase();
     const client = walletClient();
-    const tradePages = vi.fn(async () => ({
-      data: [{ id: "trade" }],
-      meta: { next_cursor: "more" },
-    }));
+    const tradePages = vi.fn(async (_address: string, options?: { cursor?: string }) => {
+      const page = options?.cursor ? Number(options.cursor.replace("cursor-", "")) : 1;
+      return {
+        data: [{ id: `trade-${page}` }],
+        meta: { next_cursor: `cursor-${page + 1}` },
+      };
+    });
     client.getWalletTrades = tradePages;
 
     const result = await investigateWallet(db, client, WALLET);
 
     expect(tradePages).toHaveBeenCalledTimes(10);
     expect(result.provider.tradePages).toBe(10);
+    expect(result.provider.paginationComplete).toBe(false);
+    expect(result.provider.activityRecordsTruncated).toBe(true);
+    expect(result.assessment.verdict).toBe("INSUFFICIENT DATA");
+  });
+
+  it("stops repeated activity cursors and deduplicates repeated rows", async () => {
+    const { db } = fakeDatabase();
+    const client = walletClient();
+    const tradePages = vi.fn(async () => ({
+      data: [{
+        id: "repeated-trade",
+        attributes: {
+          kind: "buy",
+          volume_in_usd: "25",
+          from_token_address: "USDC",
+          to_token_address: "TOKEN",
+          pool_address: "POOL-1",
+          block_timestamp: "2026-12-01T00:00:00Z",
+        },
+      }],
+      meta: { next_cursor: "cursor-loop" },
+    }));
+    client.getWalletTrades = tradePages;
+
+    const result = await investigateWallet(db, client, WALLET);
+
+    expect(tradePages).toHaveBeenCalledTimes(2);
+    expect(result.wallet.observedTradeCount).toBe(1);
+    expect(result.provider.tradePages).toBe(2);
+    expect(result.provider.tradeCursorCycleDetected).toBe(true);
     expect(result.provider.paginationComplete).toBe(false);
     expect(result.provider.activityRecordsTruncated).toBe(true);
     expect(result.assessment.verdict).toBe("INSUFFICIENT DATA");
@@ -291,6 +327,18 @@ describe("independent wallet investigations", () => {
     expect(result.provider.pnlRecords).toBe(51);
     expect(result.provider.pnlPaginationComplete).toBe(true);
     expect(result.assessment.verdict).toBe("INSUFFICIENT DATA");
+  });
+
+  it("parses numeric-string Unix timestamps in the active-day fingerprint", async () => {
+    const { db } = fakeDatabase();
+    const client = walletClient();
+    client.getWalletTrades = vi.fn(async () => ({
+      data: [{ attributes: { kind: "buy", volume_in_usd: "10", block_timestamp: String(Math.floor(Date.now() / 1000)) } }],
+      meta: { next_cursor: null },
+    }));
+    const result = await investigateWallet(db, client, WALLET);
+    expect(result.behavior.activeTradeDays).toBe(1);
+    expect(result.behavioralDna.tradeIntensityPerActiveDay).toBe(1);
   });
 
   it("records numeric Unix timestamps in the active-day fingerprint", async () => {

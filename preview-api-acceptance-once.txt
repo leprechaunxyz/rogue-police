@@ -1,0 +1,1 @@
+Run the one-time isolated TokenCasebook API acceptance test through the stable Preview proxy (version #72).

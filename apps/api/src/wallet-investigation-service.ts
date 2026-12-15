@@ -5,6 +5,7 @@ import {
   type FindingInput,
   type ObservationInput,
 } from "./storage";
+import { deriveWalletIntelligence } from "./wallet-intelligence";
 
 export interface WalletPageOptions {
   perPage: number;
@@ -60,6 +61,7 @@ interface PaginationSummary extends Record<string, unknown> {
   totalRecords?: number | null;
   windowStart?: string;
   windowEnd?: string;
+  cursorCycleDetected?: boolean;
 }
 
 interface WalletCall {
@@ -114,7 +116,7 @@ function timestampMilliseconds(value: unknown): number | null {
   }
   if (typeof value === "string" && value.trim()) {
     const trimmed = value.trim();
-    if (/^\\d+(?:\\.\\d+)?$/.test(trimmed)) {
+    if (/^\d+(?:\.\d+)?$/.test(trimmed)) {
       const numeric = Number(trimmed);
       return numeric < 1_000_000_000_000 ? numeric * 1000 : numeric;
     }
@@ -239,10 +241,13 @@ async function capturePaged(
   runPage: (options: WalletPageOptions) => Promise<unknown>,
 ): Promise<WalletCall> {
   const pages: unknown[] = [];
+  const seenCursors = new Set<string>();
+  const seenRowIds = new Set<string>();
   let cursor: string | undefined;
   let nextCursor: string | null = null;
   let hasMore = false;
   let complete = false;
+  let cursorCycleDetected = false;
   let returnedRecordCount = 0;
   let failure: ReturnType<typeof errorDetails> | undefined;
 
@@ -255,14 +260,22 @@ async function capturePaged(
       break;
     }
 
-    pages.push(payload);
     const root = record(payload);
     if (!Array.isArray(root.data)) break;
-    returnedRecordCount += root.data.length;
+    const uniqueRows = root.data.filter((row) => {
+      const id = record(row).id;
+      if (typeof id !== "string" || !id.trim()) return true;
+      const rowKey = `${key}:${id}`;
+      if (seenRowIds.has(rowKey)) return false;
+      seenRowIds.add(rowKey);
+      return true;
+    });
+    pages.push(uniqueRows.length === root.data.length ? payload : { ...root, data: uniqueRows });
+    returnedRecordCount += uniqueRows.length;
 
     const meta = record(root.meta);
     const candidate = typeof meta.next_cursor === "string" && meta.next_cursor.trim()
-      ? meta.next_cursor
+      ? meta.next_cursor.trim()
       : null;
 
     if (!candidate) {
@@ -272,6 +285,14 @@ async function capturePaged(
       break;
     }
 
+    if (seenCursors.has(candidate)) {
+      cursorCycleDetected = true;
+      nextCursor = candidate;
+      hasMore = true;
+      break;
+    }
+
+    seenCursors.add(candidate);
     nextCursor = candidate;
     hasMore = true;
     cursor = candidate;
@@ -288,6 +309,7 @@ async function capturePaged(
     windowDays: DEFAULT_ACTIVITY_WINDOW_DAYS,
     windowStart: window.from,
     windowEnd: window.to,
+    cursorCycleDetected,
     mode: "cursor",
   };
   const ok = pages.length > 0;
@@ -368,8 +390,8 @@ async function capturePnl(
  * Independent wallet profile. Trade and transfer cursors are followed within
  * a bounded ten-page / 30-day window; PnL token statistics are paginated in
  * five provider-maximum pages of 300 token rows.
- * This service still emits no behavioural
- * safety verdict until evidence semantics and historical coverage are audited.
+ * The wallet-intelligence layer emits an evidence-gated, sample-scoped classification.
+ * It never treats behavioural heuristics or an absent registry match as proof of safety.
  */
 export async function investigateWallet(
   db: D1Database,
@@ -427,11 +449,30 @@ export async function investigateWallet(
     const timestamp = timestampMilliseconds(item.block_timestamp);
     return timestamp !== null ? new Date(timestamp).toISOString().slice(0, 10) : "";
   }));
-  const uniqueTradedTokens = uniqueStrings(tradeAttributes.map((item) => {
-    if (item.kind === "buy") return item.to_token_address;
-    if (item.kind === "sell") return item.from_token_address;
-    return "";
-  }));
+  const tradedTokenGroups = new Map<string, Record<string, unknown>[]>();
+  for (const item of tradeAttributes) {
+    const tokenAddress = item.kind === "buy" ? item.to_token_address : item.kind === "sell" ? item.from_token_address : null;
+    if (typeof tokenAddress !== "string" || !tokenAddress.trim()) continue;
+    const group = tradedTokenGroups.get(tokenAddress) ?? [];
+    group.push(item);
+    tradedTokenGroups.set(tokenAddress, group);
+  }
+  const tradedTokens = [...tradedTokenGroups.entries()].map(([tokenAddress, records]) => {
+    const buys = records.filter((item) => item.kind === "buy");
+    const sells = records.filter((item) => item.kind === "sell");
+    const values = records.map((item) => number(item.volume_in_usd)).filter((value): value is number => value !== null);
+    const timestamps = records.map((item) => timestampMilliseconds(item.block_timestamp)).filter((value): value is number => value !== null);
+    return {
+      address: tokenAddress,
+      tradeCount: records.length,
+      buyCount: buys.length,
+      sellCount: sells.length,
+      volumeUsd: values.length ? rounded(values.reduce((sum, value) => sum + value, 0)) : null,
+      firstSeen: timestamps.length ? new Date(Math.min(...timestamps)).toISOString() : null,
+      lastSeen: timestamps.length ? new Date(Math.max(...timestamps)).toISOString() : null,
+    };
+  }).sort((left, right) => right.tradeCount - left.tradeCount);
+  const uniqueTradedTokens = new Set(tradedTokens.map((item) => item.address));
   const uniquePools = uniqueStrings(tradeAttributes.map((item) => item.pool_address));
   const transferAttributes = transferRows.map(rowAttributes);
   const incomingTransfers = transferAttributes.filter((item) => item.direction === "in");
@@ -450,8 +491,27 @@ export async function investigateWallet(
   const tradesPagination = calls.find((call) => call.key === "trades")?.pagination as Partial<PaginationSummary>;
   const transfersPagination = calls.find((call) => call.key === "transfers")?.pagination as Partial<PaginationSummary>;
   const paginationComplete = tradesPagination.complete === true && transfersPagination.complete === true;
+  const walletIntelligence = deriveWalletIntelligence(
+    address,
+    tradeAttributes.map((item) => ({
+      kind: typeof item.kind === "string" ? item.kind : null,
+      tokenAddress: item.kind === "buy"
+        ? (typeof item.to_token_address === "string" ? item.to_token_address : null)
+        : item.kind === "sell"
+          ? (typeof item.from_token_address === "string" ? item.from_token_address : null)
+          : null,
+      timestamp: timestampMilliseconds(item.block_timestamp),
+      volumeUsd: number(item.volume_in_usd),
+    })),
+    {
+      requestedWindowDays: DEFAULT_ACTIVITY_WINDOW_DAYS,
+      paginationComplete,
+      pricedTradeCoverage,
+    },
+  );
   const walletSummary = {
     address,
+    tradedTokens,
     balanceAssetCount: balanceRows.length,
     observedTradeCount: tradeRows.length,
     observedTransferCount: transferRows.length,
@@ -541,6 +601,8 @@ export async function investigateWallet(
     paginationComplete,
     tradePages: tradesPagination.pageCount ?? 0,
     transferPages: transfersPagination.pageCount ?? 0,
+    tradeCursorCycleDetected: tradesPagination.cursorCycleDetected === true,
+    transferCursorCycleDetected: transfersPagination.cursorCycleDetected === true,
     activityRecordsTruncated: tradesPagination.hasMore === true || transfersPagination.hasMore === true,
     pnlPages: pnlPagination.pageCount ?? 0,
     pnlRecords: pnlStats.length,
@@ -635,10 +697,10 @@ export async function investigateWallet(
     subject: { type: "wallet", address },
     status: successful.length === 0 ? "failed" : "partial",
     assessment,
-    methodologyVersion: "rp-wallet-observation-v6",
-    methodologyDescription: "Independent Solana wallet source capture with ten-page CoinGecko activity cursor pagination, bounded 300-row PnL pages, and a descriptive multi-dimensional behavioural fingerprint. No identity, intent or behavioural risk conclusion is inferred.",
+    methodologyVersion: "rp-wallet-observation-v7",
+    methodologyDescription: "Independent Solana wallet source capture with ten-page CoinGecko activity cursor pagination, bounded 300-row PnL pages, a descriptive multi-dimensional behavioural fingerprint, and an evidence-gated wallet classification scoped to the returned 30-day sample. Behavioural heuristics are review leads, not proof of intent or wrongdoing.",
     methodologyConfiguration: {
-      version: "rp-wallet-observation-v6",
+      version: "rp-wallet-observation-v7",
       provider: "CoinGecko",
       network: "solana",
       pageSize: PAGE_SIZE,
@@ -646,7 +708,7 @@ export async function investigateWallet(
       pnlPageSize: PNL_PAGE_SIZE,
       maxPnlPages: MAX_PNL_PAGES,
       activityWindowDays: DEFAULT_ACTIVITY_WINDOW_DAYS,
-      verdictPolicy: "INSUFFICIENT DATA until behavioural evidence and source coverage are validated",
+      verdictPolicy: "Wallet classification is separate from the aggregate case assessment: dubious requires a dated sanctions match or a registry record marked confirmed; neutral means review-only signals or unverified source leads in a sufficiently covered sample; clean is limited to a complete, sufficiently covered 30-day sample with no configured adverse signal; insufficient_history is returned when coverage gates fail. Clean never means lifetime-safe.",
       limitations: [
         "Trades and transfers use the provider's explicit 30-day activity window.",
         "Trade and transfer cursor pagination is bounded to ten pages per activity endpoint; a remaining cursor means the response is partial.",
@@ -661,7 +723,7 @@ export async function investigateWallet(
       ],
     },
     observations,
-    report: { wallet: walletSummary, behavior, behavioralDna, provider, annotations },
+    report: { wallet: walletSummary, behavior, behavioralDna, walletIntelligence, provider, annotations },
     evidence,
     findings,
     actorId,
@@ -673,6 +735,7 @@ export async function investigateWallet(
     wallet: walletSummary,
     behavior,
     behavioralDna,
+    walletIntelligence,
     annotations,
     assessment,
     provider,

@@ -27,4 +27,13 @@ describe("getDexScreenerMarketSnapshot", () => {
     const fetchImpl = vi.fn().mockResolvedValue(new Response("{}", { status: 429 }));
     await expect(getDexScreenerMarketSnapshot(MINT, fetchImpl)).rejects.toBeInstanceOf(DexScreenerApiError);
   });
+  it("uses a short edge cache for repeat snapshots to reduce upstream rate pressure", async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(new Response(JSON.stringify([]), { status: 200 }));
+    await getDexScreenerMarketSnapshot(MINT, fetchImpl);
+    expect(fetchImpl).toHaveBeenCalledWith(
+      expect.stringContaining(encodeURIComponent(MINT)),
+      expect.objectContaining({ cf: { cacheTtl: 60, cacheEverything: true } }),
+    );
+  });
+
 });
