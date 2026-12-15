@@ -144,9 +144,38 @@ export function deriveWalletIntelligence(
         ? "no_pattern_detected_in_sample"
         : "insufficient_history";
 
+  // A three-way label is emitted only when the observed sample supports it.
+  // "Clean" is strictly scoped to this complete 30-day provider sample; it is
+  // never a claim about lifetime history or guaranteed safety.
+  const confirmedRegistryMatches = registryMatches.filter((match) => match.sourceStatus === "confirmed");
+  const hasUnverifiedRegistryLead = registryMatches.some((match) =>
+    match.sourceStatus === "likely" || match.sourceStatus === "reported",
+  );
+  const classification: "dubious" | "neutral" | "clean" | "insufficient_history" =
+    sanctionsMatches.length > 0 || confirmedRegistryMatches.length > 0
+      ? "dubious"
+      : !sampleComplete || coverage.requestedWindowDays < 30
+        ? "insufficient_history"
+        : signals.length > 0 || hasUnverifiedRegistryLead
+          ? "neutral"
+          : "clean";
+  const classificationReason = classification === "dubious"
+    ? sanctionsMatches.length > 0
+      ? "A dated sanctions-list address match was found. This is a separate compliance signal, not proof of a rug pull; verify the current official record before relying on it."
+      : "A source record marked confirmed matches this address. Review its original evidence and meaning; this is not, by itself, proof of wallet ownership, intent or a rug pull."
+    : classification === "insufficient_history"
+      ? "The available activity sample does not meet the minimum history, pagination, timestamp and pricing coverage required for a three-way assessment."
+      : classification === "neutral"
+        ? signals.length > 0
+          ? "The sample contains behavioural patterns that warrant review, but those patterns can have legitimate explanations and do not establish wrongdoing."
+          : "A third-party record is marked likely or reported, not confirmed. It is shown as a lead and is not treated as an established adverse finding."
+        : "No configured adverse signal was found in the complete, sufficiently covered 30-day sample. This does not mean the wallet is safe or that its lifetime history is clean.";
+
   return {
     address,
     status,
+    classification,
+    classificationReason,
     label: status === "source_record_found"
       ? "Source record found"
       : status === "patterns_require_review"
