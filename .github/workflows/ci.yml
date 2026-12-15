@@ -56,6 +56,15 @@ jobs:
         run: pnpm lint
       - name: Build frontend
         run: pnpm build
+      - name: Build Cloudflare web Worker Preview bundle
+        run: pnpm --filter @rogue-police/web build:cloudflare
+      - name: Upload Cloudflare web Worker Preview bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: token-casebook-web-preview-bundle
+          path: apps/web/.open-next
+          if-no-files-found: error
+          retention-days: 2
       - name: Verify public TokenCasebook Preview and API health
         if: github.event_name == 'pull_request' && github.head_ref == 'coinbundlecap-staging-integration'
         continue-on-error: true
