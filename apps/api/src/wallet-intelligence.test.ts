@@ -37,7 +37,7 @@ describe("wallet historical intelligence", () => {
     });
     expect(result.status).toBe("no_pattern_detected_in_sample");
     expect(result.label).toContain("No configured pattern");
-    expect(result.interpretation).toContain("not evidence that a wallet is clean");
+    expect(result.interpretation).toContain("does not mean lifetime history is clean");
   });
 
   it("does not report no-pattern when sell-through evidence lacks priced coverage", () => {
