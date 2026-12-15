@@ -68,7 +68,7 @@ with sync_playwright() as playwright:
     investigate = page.locator('form.search-panel button[type="submit"]').first
     investigate.wait_for(state="visible", timeout=30000)
     page.wait_for_function(
-        "() => { const b = document.querySelector('form.search-panel button[type=submit]'); return !!b && !b.disabled && b.textContent.trim() === 'INVESTIGATE'; }",
+        "() => { const b = document.querySelector('form.search-panel button[type=submit]'); return !!b && !b.disabled && b.textContent.trim() === 'Check token'; }",
         timeout=90000,
     )
     investigate.click()
