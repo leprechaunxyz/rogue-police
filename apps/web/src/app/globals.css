@@ -443,3 +443,79 @@ body{background:var(--bg);color:var(--text)}
 .metric-card>strong.neutral{color:#2563eb!important}
 .metric-card>strong.danger{color:#b91c1c!important}
 .metric-card .meter span{background:var(--accent)}
+
+
+/* Public release: restore the dark forensic-console theme. */
+:root{
+  color-scheme:dark;
+  --bg:#080b12;
+  --surface:#111722;
+  --surface2:#182231;
+  --line:#293548;
+  --muted:#9aa8ba;
+  --text:#edf3fb;
+  --accent:#8eafff;
+  --danger:#ff737d;
+  --warning:#f0bd68;
+  --positive:#68d6a0;
+}
+html,body,body{background:var(--bg)!important;color:var(--text)!important}
+.topbar,.result-search-sticky{background:rgba(8,11,18,.96)!important;border-color:var(--line)!important}
+.wordmark,.hero h1,.hero h1 span,.section-heading h2,.panel-heading h3,
+.detail-row b,.history-item,.detail-disclosure>summary,.investigation-loading h2,
+.loading-brand,.dossier-summary-item>strong,.dossier-columns h4,
+.dossier-evidence-item h4,.dossier-timeline-block>h4,.dossier-timeline strong{color:var(--text)!important}
+.wordmark span,.eyebrow,.micro-label,.footer span{color:var(--accent)!important}
+.intro,.limitations p:not(.micro-label),.dossier-columns p,.dossier-evidence-item>p,
+.dossier-footnote,.dossier-timeline p,.dossier-timeline time,.dossier-timeline span{color:#aab8ca!important}
+.search-panel,.asset-card,.metric-card,.panel,.history-panel,.evidence-dossier,
+.dossier-timeline-block,.dossier-summary-item,.dossier-columns>div,.dossier-evidence-item,
+.holder-record,.wallet-graph-visual,.token-wallet-visual,.secondary-market-panel,
+.data-gap-panel{background:var(--surface)!important;border-color:var(--line)!important;color:var(--text)!important;box-shadow:none}
+.search-row input{background:#0b111b!important;border-color:#34445b!important;color:var(--text)!important}
+.search-row button,.bottom-tabs button.active,.chart-controls button.active{background:var(--accent)!important;color:#07101d!important}
+.refresh-button,.inline-action{background:#1b2b43!important;color:#b8ccff!important;border-color:#405778!important}
+.bottom-tabs{background:rgba(15,22,34,.97)!important;border-color:#34445b!important}
+.bottom-tabs button{color:#aab8ca!important}
+.bottom-tabs button:hover,.history-item:hover{background:#1b2738!important;color:#fff!important}
+.detail-row,.wallet-item,.limitations,.dossier-footnote,.dossier-timeline{border-color:var(--line)!important}
+.detail-row span,.panel-heading span,.muted,.wallet-item p,.history-right small,
+.address,.wallet-item code,.history-item code,.footer,.asset-price span{color:var(--muted)!important}
+.metric-card>strong,.metric-card p:last-child{color:var(--text)!important}
+.metric-card .danger,.danger,.wallet-status.danger{color:var(--danger)!important}
+.metric-card .warning,.warning,.wallet-status.warning{color:var(--warning)!important}
+.metric-card .positive,.positive,.wallet-status.positive{color:var(--positive)!important}
+.metric-card .neutral,.neutral,.wallet-status.neutral{color:#a9c4ff!important}
+.verdict-card{background:#121d2c!important;border-left-color:var(--accent)!important}
+.data-gap-panel{background:#211b12!important;border-color:#66502d!important}
+.data-gap-panel .panel-heading span{color:var(--warning)!important}
+.secondary-market-panel{background:#111c2b!important}
+.wallet-graph-visual{background:#0b111b!important}
+.wallet-graph-visual text{fill:#c3d0e0!important}
+.detail-disclosure{background:var(--surface)!important}
+.detail-disclosure>.evidence-panel{background:var(--surface)!important}
+.evidence-pill,.evidence-class,.evidence-domain{background:#1b2738!important;border-color:#40516a!important;color:#c4d2e5!important}
+.evidence-pill.risk{background:#321b23!important;border-color:#74404a!important;color:#ffadb4!important}
+.evidence-pill.reassuring{background:#142d25!important;border-color:#356c55!important;color:#8ee0b4!important}
+.evidence-pill.neutral{background:#1b2738!important;border-color:#40516a!important;color:#c4d2e5!important}
+.evidence-item-foot a,.attribution a,.footer a,.secondary-market-panel .detail-row a{color:#a9c4ff!important}
+.loading-brand span{color:var(--accent)!important}
+.investigation-loading{background:rgba(8,11,18,.99)!important;color:var(--text)!important}
+.investigation-loading:before{opacity:.12!important;background-image:linear-gradient(#34445b 1px,transparent 1px),linear-gradient(90deg,#34445b 1px,transparent 1px)!important}
+.loading-orbit{border-color:#34445b!important;border-top-color:var(--accent)!important}
+.loading-orbit span{background:var(--accent)!important}
+.loading-steps li{border-color:var(--line)!important;color:#718198!important}
+.loading-steps li.current{color:#eaf1ff!important;background:linear-gradient(100deg,#17263b,#111722,#17263b)!important}
+.loading-steps li.complete{color:var(--positive)!important}
+.loading-steps li.current .step-mark{border-color:var(--accent)!important;color:var(--accent)!important;background:#18263a!important}
+.loading-steps li.complete .step-mark{border-color:#356c55!important;color:var(--positive)!important;background:#142d25!important}
+.loading-sweep{background:#17263a!important;border-color:#34445b!important}
+.loading-sweep span{background:linear-gradient(90deg,transparent,#8eafff,transparent)!important}
+.market-chart line{stroke:#34445b!important}
+.chart-controls button{background:#111722!important;border-color:#34445b!important;color:var(--muted)!important}
+.dossier-timeline{border-left-color:#40516a!important}
+.dossier-timeline li:before{border-color:var(--surface)!important;background:var(--accent)!important}
+.wallet-status.neutral{background:#17263a!important;border-color:#405778!important;color:#a9c4ff!important}
+.wallet-status.positive{background:#142d25!important;border-color:#356c55!important;color:var(--positive)!important}
+.wallet-status.danger{background:#321b23!important;border-color:#74404a!important;color:var(--danger)!important}
+.wallet-status.warning{background:#302516!important;border-color:#66502d!important;color:var(--warning)!important}
