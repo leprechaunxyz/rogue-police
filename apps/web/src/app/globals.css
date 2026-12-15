@@ -433,3 +433,13 @@ body{background:var(--bg);color:var(--text)}
 @media(prefers-reduced-motion:reduce){
   .loading-sweep span{animation:none;left:29%;width:42%}
 }
+
+/* Release UX fixes: never hide report copy; retain natural line breaks. */
+.metric-card p:last-child{display:block;-webkit-line-clamp:unset;-webkit-box-orient:initial;overflow:visible}
+.assessment-copy{white-space:pre-line;overflow-wrap:anywhere}
+.traded-token-panel{margin:12px 0}
+.traded-token-row .wallet-address-meta small:last-child{line-height:1.6}
+.metric-card>strong.positive{color:#15803d!important}
+.metric-card>strong.neutral{color:#2563eb!important}
+.metric-card>strong.danger{color:#b91c1c!important}
+.metric-card .meter span{background:var(--accent)}
