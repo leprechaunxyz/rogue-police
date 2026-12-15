@@ -1231,9 +1231,9 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         ...(entry.firstSellAt ? [{ at: entry.firstSellAt, kind: "First observed sell after buy", title: signal.label + " · " + tokenLabel, detail: "First observed buy-to-sell interval " + (entry.firstBuyToSellMinutes == null ? "unknown" : entry.firstBuyToSellMinutes + " minutes") + "; not a lot-matched holding period." }] : []),
       ];
     })),
-    ...(walletResult?.walletIntelligence.registryMatches ?? []).map((match) => ({ at: match.observedAt, kind: "Registry evidence", title: match.sourceName, detail: match.pattern })),
-    ...(walletResult?.walletIntelligence.sanctionsMatches ?? []).map((match) => ({ at: walletResult?.walletIntelligence.sanctionsSnapshotDate ?? "", kind: "Sanctions snapshot", title: match.entityName, detail: match.sanctionsProgram + " · separate compliance signal" })),
-    ...visibleSolrpdsMatches.flatMap(({ mint, record }) => record.evidence.lastPoolActivityAt ? [{ at: record.evidence.lastPoolActivityAt, kind: "Historical pool activity", title: shorten(mint), detail: record.inactivePoolCount + " of " + record.observedPoolCount + " observed pools inactive in the historical dataset" }] : []),
+    ...(walletResult?.walletIntelligence.registryMatches ?? []).map((match) => ({ at: match.observedAt, kind: "Public-record match", title: match.sourceName, detail: match.pattern })),
+    ...(walletResult?.walletIntelligence.sanctionsMatches ?? []).map((match) => ({ at: walletResult?.walletIntelligence.sanctionsSnapshotDate ?? "", kind: "Dated sanctions-list check", title: match.entityName, detail: match.sanctionsProgram + " · separate compliance warning" })),
+    ...visibleSolrpdsMatches.flatMap(({ mint, record }) => record.evidence.lastPoolActivityAt ? [{ at: record.evidence.lastPoolActivityAt, kind: "Past trading-pool activity", title: shorten(mint), detail: record.inactivePoolCount + " of " + record.observedPoolCount + " observed pools inactive in the historical dataset" }] : []),
   ].filter((item) => item.at && !Number.isNaN(Date.parse(item.at))).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   const tokenEvidenceTimeline = (result?.evidence ?? []).filter((item) => item.sourceObservedAt && !Number.isNaN(Date.parse(item.sourceObservedAt))).sort((a, b) => Date.parse(a.sourceObservedAt!) - Date.parse(b.sourceObservedAt!));
   const tradeEndpointUnavailable = result?.provider?.unavailableEndpoints.find((item) => item.endpoint.includes("/trades")) ?? null;
@@ -1368,7 +1368,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
       const data = await request(`/api/v2/market-snapshot/${encodeURIComponent(tokenAddress)}`);
       setSecondaryMarket(data.result as DexScreenerMarketSnapshot | null);
     } catch (cause) {
-      setSecondaryMarketError(cause instanceof Error ? cause.message : "Secondary market snapshot could not be loaded.");
+      setSecondaryMarketError(cause instanceof Error ? cause.message : "Additional market information could not be loaded.");
     } finally {
       setSecondaryMarketLoading(false);
       setSecondaryMarketChecked(true);
@@ -1639,7 +1639,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
       anchor.remove();
       window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
     } catch (cause) {
-      setExportError(cause instanceof Error ? cause.message : "The evidence case export could not be generated.");
+      setExportError(cause instanceof Error ? cause.message : "The investigation data file could not be prepared for download.");
     } finally {
       setExportingCaseId(null);
     }
@@ -1682,7 +1682,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
       anchor.remove();
       window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
     } catch (cause) {
-      setReportExportError(cause instanceof Error ? cause.message : "The readable evidence report could not be generated.");
+      setReportExportError(cause instanceof Error ? cause.message : "The report could not be prepared for download.");
     } finally {
       setExportingReportId(null);
     }
@@ -1704,7 +1704,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
       {activeTab === "token" && !result && <section className="hero">
         <p className="eyebrow">CHECK A TOKEN. REVIEW THE ACTIVITY.</p>
         <h1>Look beyond the token.<br /><span>Follow the behaviour.</span></h1>
-        <p className="intro">Investigate Solana tokens through liquidity, holder distribution and wallet history. Every conclusion carries its evidence, confidence and known limitations.</p>
+        <p className="intro">Check Solana tokens using market activity, the largest holders and wallet history. Every result explains what was found, how reliable it is and what information is missing.</p>
         <p className="attribution">Market and on-chain data powered by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">CoinGecko API</a>.</p>
         {sessionError && <div className="error-banner" role="alert">{sessionError}</div>}
         {v2Available && coinGeckoKeylessReady && !coinGeckoReady && <div className="error-banner" role="status">Limited CoinGecko access is active. You can check basic token details, leading trading pools, recent trades and price history. You can run one check per minute. Checking the largest holders, a full 30-day trade history, changes in pool funds and full wallet history requires a CoinGecko access key. Missing information will be shown as unavailable, and results may be incomplete.</div>}
@@ -1747,8 +1747,8 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           {pumpFunHistory.walletProfile.message && <p className="muted">{pumpFunHistory.walletProfile.message}</p>}
           <div className="detail-row"><span>Tokens launched by this wallet</span><b>{pumpFunHistory.deployerHistory.status.replaceAll("_", " ")}</b></div>
           {pumpFunHistory.deployerHistory.record && <div className="metric-grid two">
-            <article className="metric-card"><p className="micro-label">LAUNCHES</p><strong>{pumpFunHistory.deployerHistory.record.launches}</strong><p>All-time launches in the provider record.</p></article>
-            <article className="metric-card"><p className="micro-label">GRADUATIONS</p><strong>{pumpFunHistory.deployerHistory.record.graduations}</strong><p>{pumpFunHistory.deployerHistory.record.graduationRate == null ? "Graduation rate unavailable." : (pumpFunHistory.deployerHistory.record.graduationRate * 100).toFixed(1) + "% provider-reported rate"}</p></article>
+            <article className="metric-card"><p className="micro-label">LAUNCHES</p><strong>{pumpFunHistory.deployerHistory.record.launches}</strong><p>Total tokens launched, according to public Pump.fun data.</p></article>
+            <article className="metric-card"><p className="micro-label">TOKENS MOVED TO A TRADING POOL</p><strong>{pumpFunHistory.deployerHistory.record.graduations}</strong><p>{pumpFunHistory.deployerHistory.record.graduationRate == null ? "This rate is unavailable." : (pumpFunHistory.deployerHistory.record.graduationRate * 100).toFixed(1) + "% reported by Pump.fun"}</p></article>
           </div>}
           <div className="detail-row"><span>First SOL funding trail</span><b>{pumpFunHistory.fundingWalk.status.replaceAll("_", " ")}</b></div>
           {pumpFunHistory.fundingWalk.answer && <p className="muted">{pumpFunHistory.fundingWalk.answer}</p>}
@@ -1761,8 +1761,8 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
       {loading && activeTab === "token" && <section className="investigation-loading" role="status" aria-live="polite">
         <div className="loading-orbit"><span /></div>
         <p className="eyebrow">LIVE INVESTIGATION</p><h2>Building your dossier</h2>
-        <p className="loading-subtitle">Collecting and checking available evidence for this mint.</p>
-        {resuming && <p className="loading-subtitle">Resuming the saved mint investigation after browser interruption.</p>}
+        <p className="loading-subtitle">Collecting and checking available information for this token.</p>
+        {resuming && <p className="loading-subtitle">Resuming the saved token check after the browser was interrupted.</p>}
         <ol className="loading-steps">
           {["Check the token address and connect securely to the data service","Collect market prices, liquidity, holder and trading data","Review the findings, missing data and possible risks","Save the investigation and prepare the report"].map((label, index) => <li key={label} aria-current={loadingStage === index ? "step" : undefined} className={loadingStage > index ? "complete" : loadingStage === index ? "current" : "pending"}><span className="step-mark">{loadingStage > index ? "✓" : String(index + 1).padStart(2, "0")}</span><span>{label}</span></li>)}
         </ol>
@@ -1779,9 +1779,9 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         <article className="panel evidence-dossier">
           <div className="panel-heading"><h3>Investigation report</h3><span>Observed facts, separate from possible explanations</span></div>
           <div className="dossier-summary-grid">
-            <div className="dossier-summary-item"><span>Observed sample</span><strong>{walletResult.wallet.observedTradeCount} trades · {walletResult.wallet.observedTransferCount} transfers</strong><small>Explicit {walletResult.provider.activityWindowDays}-day provider window</small></div>
+            <div className="dossier-summary-item"><span>Observed sample</span><strong>{walletResult.wallet.observedTradeCount} trades · {walletResult.wallet.observedTransferCount} transfers</strong><small>Requested {walletResult.provider.activityWindowDays}-day period</small></div>
             <div className="dossier-summary-item"><span>Patterns to review</span><strong>{walletResult.walletIntelligence.signals.length}</strong><small>Rule-based patterns; not a fraud verdict</small></div>
-            <div className="dossier-summary-item"><span>Other records found</span><strong>{walletResult.walletIntelligence.registryMatches.length + walletResult.walletIntelligence.sanctionsMatches.length + visibleSolrpdsMatches.length}</strong><small>Registry, dated sanctions and inactive-pool records</small></div>
+            <div className="dossier-summary-item"><span>Other records found</span><strong>{walletResult.walletIntelligence.registryMatches.length + walletResult.walletIntelligence.sanctionsMatches.length + visibleSolrpdsMatches.length}</strong><small>Public records, dated sanctions-list checks and past trading-pool records</small></div>
           </div>
           <div className="dossier-columns">
             <div><h4>What the data shows</h4><p>{walletResult.wallet.balanceAssetCount} balance assets; {walletResult.behavioralDna.sample.tradeCount} returned trades; {walletResult.behavioralDna.sample.transferCount} returned transfers. Trades with price information: {walletResult.behavioralDna.pricedTradeCoverage == null ? "not recorded" : Math.round(walletResult.behavioralDna.pricedTradeCoverage * 100) + "%"}. Were all result pages retrieved? {walletResult.behavioralDna.sample.paginationComplete ? "complete within returned responses" : "partial or unknown"}.</p></div>
@@ -1814,7 +1814,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         <div className="section-heading"><span>WALLET ACTIVITY PATTERNS</span><span>ACTIVITY PATTERNS · NOT PROOF OF WRONGDOING</span></div>
         <div className="metric-grid">
           <article className="metric-card"><p className="micro-label">TRADING PATTERN</p><strong>{walletResult.behavioralDna.activityStyle}</strong><p>Based on the number of buys and sells found.</p></article>
-          <article className="metric-card"><p className="micro-label">AVERAGE TRADES PER ACTIVE DAY</p><strong>{walletResult.behavioralDna.tradeIntensityPerActiveDay ?? "—"}</strong><p>{walletResult.behavioralDna.sample.activeTradeDays} active UTC days.</p></article>
+          <article className="metric-card"><p className="micro-label">AVERAGE TRADES PER ACTIVE DAY</p><strong>{walletResult.behavioralDna.tradeIntensityPerActiveDay ?? "—"}</strong><p>{walletResult.behavioralDna.sample.activeTradeDays} days with trading activity.</p></article>
           <article className="metric-card"><p className="micro-label">SHARE OF TRADING VALUE FROM SALES</p><strong className={sellPressureTone(walletResult.behavioralDna.sellVolumeShare, 0.45, 0.65)}>{walletResult.behavioralDna.sellVolumeShare == null ? "—" : Math.round(walletResult.behavioralDna.sellVolumeShare * 100) + "%"}</strong><p>{walletResult.behavioralDna.sellVolumeShare == null ? "Not calculated: price information for buys and sells is unavailable." : walletResult.behavioralDna.sellVolumeShare >= 0.65 ? "More selling than buying by value in the trades with price information." : walletResult.behavioralDna.sellVolumeShare >= 0.45 ? "A mix of buying and selling in the records checked." : "More buying than selling by value in the trades with price information."}</p></article>
           <article className="metric-card"><p className="micro-label">SHARE FROM THE LARGEST SALE</p><strong className={sellPressureTone(walletResult.behavioralDna.largestSellShare, 0.25, 0.5)}>{walletResult.behavioralDna.largestSellShare == null ? "—" : Math.round(walletResult.behavioralDna.largestSellShare * 100) + "%"}</strong><p>{walletResult.behavioralDna.largestSellShare == null ? "Not assessed: priced sell volume unavailable." : walletResult.behavioralDna.largestSellShare >= 0.5 ? "One sell accounts for at least half of priced selling." : walletResult.behavioralDna.largestSellShare >= 0.25 ? "One sell accounts for a notable share of priced selling." : "Selling is spread across multiple observed trades."}</p></article>
           <article className="metric-card"><p className="micro-label">POOL DIVERSITY</p><strong>{walletResult.behavioralDna.poolDiversity == null ? "—" : Math.round(walletResult.behavioralDna.poolDiversity * 100) + "%"}</strong><p>Unique pools relative to observed trades.</p></article>
@@ -1863,7 +1863,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           </div>) : <p className="muted">No configured pattern crossed its review threshold in this sample. This is not a clean-wallet determination.</p>}
           <div className="detail-row"><span>Observed tokens / trades</span><b>{walletResult.walletIntelligence.coverage.observedTokens} / {walletResult.walletIntelligence.coverage.observedTrades}</b></div>
           <div className="detail-row"><span>Date range / retrieved records / data coverage</span><b>{walletResult.walletIntelligence.coverage.activityWindowDays} days · {walletResult.walletIntelligence.coverage.activityPaginationComplete ? "all records returned by the data source were retrieved" : "partial or unknown"} · priced {Math.round(walletResult.walletIntelligence.coverage.pricedTradeCoverage * 100)}% · token {Math.round((walletResult.walletIntelligence.coverage.tokenAddressCoverage ?? 0) * 100)}% · timestamp {Math.round((walletResult.walletIntelligence.coverage.timestampCoverage ?? 0) * 100)}%</b></div>
-          <div className="limitations"><p className="micro-label">COVERAGE WARNING</p><p>{walletResult.walletIntelligence.interpretation} This list does not cover every Solana transaction or wallet. It contains only records that have been found and checked.</p></div>
+          <div className="limitations"><p className="micro-label">DATA LIMITATION</p><p>{walletResult.walletIntelligence.interpretation} This list does not cover every Solana transaction or wallet. It contains only records that have been found and checked.</p></div>
         </article>
         {walletResult.annotations.length > 0 && <>
           <div className="section-heading"><span>OBSERVED SAMPLE NOTES</span><span>PROVENANCE-LINKED · NOT SCORED</span></div>
@@ -1890,7 +1890,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           <div className="detail-row"><span>How much activity history was retrieved</span><b>{walletResult.provider.paginationComplete ? "Complete within the 30-day range" : walletResult.provider.tradeCursorCycleDetected || walletResult.provider.transferCursorCycleDetected ? "The data source repeated a page marker, so some records may be missing" : walletResult.provider.activityRecordsTruncated ? "The page limit was reached; more records may exist" : "Incomplete or unverified"}</b></div>
           <div className="detail-row"><span>Pages retrieved</span><b>{walletResult.provider.tradePages} trades · {walletResult.provider.transferPages} transfers</b></div>
           <div className="detail-row"><span>PnL token statistics</span><b>{walletResult.provider.pnlRecords} of {walletResult.provider.pnlTotalRecords ?? "unknown"} provider rows across {walletResult.provider.pnlPages} pages · {walletResult.provider.pnlRecordsTruncated ? "limited records; more may exist" : walletResult.provider.pnlPaginationComplete ? "complete" : "partial / unknown"}</b></div>
-          <div className="detail-row"><span>Positive / negative PnL tokens</span><b>{walletResult.behavior.profitablePnlTokenCount} / {walletResult.behavior.losingPnlTokenCount} returned token records</b></div>
+          <div className="detail-row"><span>Tokens with reported profit / loss</span><b>{walletResult.behavior.profitablePnlTokenCount} / {walletResult.behavior.losingPnlTokenCount} returned token records</b></div>
           <div className="detail-row"><span>Observed behaviour readout</span><b>{walletProfile?.label ?? "NOT ENOUGH DATA"} — {walletProfile?.detail ?? "Not enough trades with price information were found."}</b></div>
           {walletResult.provider.unavailableEndpoints.map((item, index) => <div className="detail-row" key={index}><span>{shorten(item.endpoint)}</span><b>HTTP {item.status}: {item.reason}</b></div>)}
           <div className="limitations"><p className="micro-label">INTERPRETATION RULE</p><p>Wallet PnL, activity counts and transfers are observations, not proof of manipulation. Shared counterparties or timing patterns require corroboration before any coordination claim.</p></div>
@@ -1920,10 +1920,10 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
             <div className="section-heading"><span>PUMPFUN DEPLOYER HISTORY</span><span>CREATOR RECORD</span></div>
             {pumpFunHistory.deployerHistory.status === "available" && pumpFunHistory.deployerHistory.record && <>
               <div className="metric-grid two">
-                <article className="metric-card"><p className="micro-label">PUMPFUN LAUNCHES</p><strong>{pumpFunHistory.deployerHistory.record.launches}</strong><p>All-time launches in this provider record.</p></article>
-                <article className="metric-card"><p className="micro-label">GRADUATIONS</p><strong>{pumpFunHistory.deployerHistory.record.graduations}</strong><p>{pumpFunHistory.deployerHistory.record.graduationRate == null ? "Graduation rate unavailable." : `${Math.round(pumpFunHistory.deployerHistory.record.graduationRate * 100)}% of recorded launches.`}</p></article>
+                <article className="metric-card"><p className="micro-label">PUMPFUN LAUNCHES</p><strong>{pumpFunHistory.deployerHistory.record.launches}</strong><p>All-time launches in this data-source record.</p></article>
+                <article className="metric-card"><p className="micro-label">TOKENS MOVED TO A TRADING POOL</p><strong>{pumpFunHistory.deployerHistory.record.graduations}</strong><p>{pumpFunHistory.deployerHistory.record.graduationRate == null ? "This rate is unavailable." : `${Math.round(pumpFunHistory.deployerHistory.record.graduationRate * 100)}% of recorded launches.`}</p></article>
                 <article className="metric-card"><p className="micro-label">BEST FIRST-DAY PEAK</p><strong>{money(pumpFunHistory.deployerHistory.record.bestPeakUsd)}</strong><p>Highest recorded first-day peak for this deployer.</p></article>
-                <article className="metric-card"><p className="micro-label">LAUNCHES IN LAST DAY</p><strong>{pumpFunHistory.deployerHistory.record.launchesLastDay ?? "—"}</strong><p>Recent launch activity in the provider record.</p></article>
+                <article className="metric-card"><p className="micro-label">LAUNCHES IN LAST DAY</p><strong>{pumpFunHistory.deployerHistory.record.launchesLastDay ?? "—"}</strong><p>Recent launch activity in the data-source record.</p></article>
               </div>
               {pumpFunHistory.deployerHistory.last90Days && <div className="metric-grid two">
                 <article className="metric-card"><p className="micro-label">90-DAY LAUNCHES MEASURED</p><strong>{pumpFunHistory.deployerHistory.last90Days.launchesMeasured}</strong><p>Launches with a completed minute-five observation.</p></article>
@@ -2011,7 +2011,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           </div>
           <div className="dossier-timeline-block">
             <h4>Evidence chronology</h4>
-            {tokenEvidenceTimeline.length ? <ol className="dossier-timeline">{tokenEvidenceTimeline.map((item, index) => <li key={(item.id ?? item.label) + index}><time>{new Date(item.sourceObservedAt!).toLocaleString(undefined, { timeZone: "UTC" })} UTC</time><strong>{item.title ?? item.label}</strong><span>{item.sourceTimeType ?? "Source timestamp"} · {item.sourceProvider ?? "data source not recorded"} · {item.sourceCompleteness ?? "completeness unknown"}</span><p>{item.detail}</p></li>)}</ol> : <p className="muted">No item-level source timestamps are linked to the current evidence sample. Retrieval timestamps and endpoint coverage remain available in the full source record.</p>}
+            {tokenEvidenceTimeline.length ? <ol className="dossier-timeline">{tokenEvidenceTimeline.map((item, index) => <li key={(item.id ?? item.label) + index}><time>{new Date(item.sourceObservedAt!).toLocaleString(undefined, { timeZone: "UTC" })} UTC</time><strong>{item.title ?? item.label}</strong><span>{item.sourceTimeType ?? "Source timestamp"} · {item.sourceProvider ?? "data source not recorded"} · {item.sourceCompleteness ?? "completeness unknown"}</span><p>{item.detail}</p></li>)}</ol> : <p className="muted">No item-level source timestamps are linked to the current evidence sample. Retrieval timestamps and data-source coverage remain available in the full source record.</p>}
           </div>
           <div className="dossier-evidence-list">
             {result.evidence.length ? result.evidence.map((item, index) => (
