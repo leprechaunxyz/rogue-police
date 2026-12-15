@@ -1790,9 +1790,26 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         {walletLoading && <div className="loading-line"><span /> Capturing CoinGecko wallet observations…</div>}
       </section>}
 
+      {activeTab === "wallet" && result?.api_version === "v2" && <section className="results linked-wallet-results" aria-live="polite">
+        <div className="section-heading"><div><p className="eyebrow">TOKEN LINKS / {shorten(result.token.address)}</p><h2>Linked wallet addresses</h2></div><span className="coverage-tag">{tokenRelatedWallets.length} addresses found</span></div>
+        <article className={"panel linked-wallet-summary " + linkedWalletSummary.tone}>
+          <div><p className="micro-label">LINKED WALLET OVERVIEW</p><h3>{linkedWalletSummary.tone === "danger" ? "Most classified wallets have warning signs" : linkedWalletSummary.tone === "positive" ? "Most classified wallets have positive signals" : "No clear majority among classified wallets"}</h3><p className="muted">This summary reflects evidence attached to linked addresses. It does not prove common ownership, intent or wrongdoing. Unclassified addresses are shown separately.</p></div>
+          <div className="linked-wallet-counts">
+            <div><strong>{linkedWalletSummary.questionable}</strong><span>Questionable</span><small>{linkedWalletSummary.total ? Math.round(linkedWalletSummary.questionable / linkedWalletSummary.total * 100) : 0}% of all</small></div>
+            <div><strong>{linkedWalletSummary.neutral}</strong><span>Neutral</span><small>{linkedWalletSummary.total ? Math.round(linkedWalletSummary.neutral / linkedWalletSummary.total * 100) : 0}% of all</small></div>
+            <div><strong>{linkedWalletSummary.positive}</strong><span>Positive</span><small>{linkedWalletSummary.total ? Math.round(linkedWalletSummary.positive / linkedWalletSummary.total * 100) : 0}% of all</small></div>
+            <div><strong>{linkedWalletSummary.unknown}</strong><span>Unclassified</span><small>{linkedWalletSummary.total ? Math.round(linkedWalletSummary.unknown / linkedWalletSummary.total * 100) : 0}% of all</small></div>
+          </div>
+          <p className="muted linked-wallet-rule">Colour is based on the majority of classified addresses: over 50% questionable = red; over 50% positive = green; otherwise blue. Unclassified addresses are excluded from that comparison.</p>
+        </article>
+        <article className="panel evidence-panel"><div className="panel-heading"><h3>Addresses linked by the available evidence</h3><span>{tokenRelatedWallets.length} found</span></div>
+          {tokenRelatedWallets.length ? tokenRelatedWallets.map((wallet) => <div className="wallet-item" key={wallet.address}><div className="wallet-address-row"><div className="wallet-address-meta"><small>ADDRESS</small><code>{wallet.address}</code></div><span className={"wallet-status " + wallet.statusClass}>{wallet.status}</span><button type="button" className="refresh-button trace-wallet-button" onClick={() => { setWalletAddress(wallet.address); setWalletError(""); void traceWallet(wallet.address); }} disabled={walletLoading}>Check wallet</button></div></div>) : <p className="muted">No linked wallet addresses were found in the available token evidence.</p>}
+        </article>
+      </section>}
+
       {loading && activeTab === "token" && <section className="investigation-loading" role="status" aria-live="polite">
-        <div className="loading-orbit"><span /></div>
-        <p className="eyebrow">LIVE INVESTIGATION</p><h2>Building your dossier</h2>
+        <div className="loading-brand">TOKEN<span>CASEBOOK</span></div>
+        <p className="eyebrow">CHECKING TOKEN DATA</p><h2>Reviewing token activity</h2>
         <p className="loading-subtitle">Collecting and checking available information for this token.</p>
         {resuming && <p className="loading-subtitle">Resuming the saved token check after the browser was interrupted.</p>}
         <ol className="loading-steps">
@@ -2018,7 +2035,6 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         <div className="metric-grid">
           <article className="metric-card verdict-card"><p className="micro-label">OVERALL ASSESSMENT</p><strong className={verdictClass}>{result.verdict}</strong><p>{result.verdict_reason}</p></article>
           <article className="metric-card"><p className="micro-label">WALLET SAMPLE SCREENING</p><strong className={result.activity?.windowVerified ? "positive" : "neutral"}>{result.activity?.windowVerified ? "REQUESTED DATA CHECKED" : "INCOMPLETE DATA"}</strong><p>Per-address CoinGecko anomaly flags from this token&apos;s returned trades. Historical rug-participant matching is not connected; no flag in this sample is not proof of safety.</p></article>
-          <article className="metric-card"><p className="micro-label">OBSERVED LINKED ADDRESSES</p><strong>{tokenRelatedWallets.length}</strong><p>Relationship evidence only. These addresses are not verified beneficial owners or independently risk-classified wallets.</p></article>
         </div>
         <div className="asset-card">
           <div className="asset-identity">
@@ -2029,6 +2045,13 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
            </div>
           <div className="asset-price"><strong>{money(result.token.price_usd)}</strong><span>Current observed price</span></div>
         </div>
+        {result.api_version === "v2" && topHolderRecords.length > 0 && selectedHolder && <article className="panel holder-viewer" onTouchStart={(event) => { holderTouchStart.current = event.changedTouches[0]?.clientX ?? null; }} onTouchEnd={(event) => { const start = holderTouchStart.current; holderTouchStart.current = null; const end = event.changedTouches[0]?.clientX; if (start == null || end == null || Math.abs(end - start) < 40) return; setSelectedHolderIndex((current) => Math.max(0, Math.min(topHolderRecords.length - 1, current + (end < start ? 1 : -1)))); }}>
+          <div className="panel-heading"><div><p className="micro-label">LARGEST TOKEN HOLDERS</p><h3>Holder {selectedHolder.rank} of {topHolderRecords.length}</h3></div><span>{result.provider?.holderSampleComplete ? "Complete returned set" : "Largest-holder sample"}</span></div>
+          <div className="holder-controls"><button type="button" className="refresh-button" onClick={() => setSelectedHolderIndex((current) => Math.max(0, current - 1))} disabled={selectedHolderIndex <= 0}>Previous</button><strong>{selectedHolder.rank} / {topHolderRecords.length}</strong><button type="button" className="refresh-button" onClick={() => setSelectedHolderIndex((current) => Math.min(topHolderRecords.length - 1, current + 1))} disabled={selectedHolderIndex >= topHolderRecords.length - 1}>Next</button></div>
+          <input className="holder-range" type="range" min={0} max={topHolderRecords.length - 1} value={Math.min(selectedHolderIndex, topHolderRecords.length - 1)} onChange={(event) => setSelectedHolderIndex(Number(event.target.value))} aria-label="Select holder rank" />
+          <div className="holder-record"><span className="micro-label">HOLDER ADDRESS</span><code>{selectedHolder.address}</code><div className="holder-metrics"><div><small>TOKEN AMOUNT</small><strong>{selectedHolder.amount}</strong></div><div><small>SHARE OF SUPPLY</small><strong>{selectedHolder.percentage == null ? "Not returned" : selectedHolder.percentage + "%"}</strong></div>{selectedHolder.value != null && <div><small>REPORTED VALUE</small><strong>{selectedHolder.value}</strong></div>}</div>{selectedHolder.label && <p className="muted">{selectedHolder.label}</p>}</div>
+          <p className="muted">Swipe left or right, use Previous / Next, or move the slider to inspect each returned holder. Amounts are shown as returned by the data source. The source returns up to 40 holders, so this may not include every token holder.</p>
+        </article>}
         <div className="metric-grid two report-support-metrics">
           <article className="metric-card"><p className="micro-label">OVERALL RISK SCORE</p><strong>{result.composite_risk_score == null ? "Not scored" : result.composite_risk_score + "/100"}</strong><div className="meter"><span style={{ width: (result.composite_risk_score ?? 0) + "%" }} /></div><p>{result.composite_risk_score == null ? "There is not enough supporting information to calculate a reliable score." : "Combined score based on findings with enough data to assess. Check how much information was available and what is missing below."}</p></article>
           <article className="metric-card related-wallet-metric"><p className="micro-label">{result.api_version === "v2" ? "RELATED WALLET LINKS" : "WALLETS EXAMINED"}</p><strong>{result.wallets_examined}</strong><p>{result.api_version === "v2" ? "Observed linked wallet entities; not independent wallet verdicts." : `${result.collapse_candidates} target-token drawdown candidates`}</p></article>
@@ -2208,16 +2231,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         )}
         <div className="detail-grid">
           <article className="panel"><div className="panel-heading"><h3>{result.api_version === "v2" ? "Types of findings" : "Token findings"}</h3><span>{result.token_signals.length} types of findings</span></div>{result.token_signals.length ? result.token_signals.map((item, index) => <div className="detail-row" key={index}><span>{item.label}</span><b>{item.detail}</b></div>) : <p className="muted">No notable findings were returned from the available data.</p>}<div className="detail-row"><span>Money available to trade in a pool</span><b>{money(result.token.liquidity_usd)}</b></div><div className="detail-row"><span>Market value</span><b>{money(result.token.market_cap_usd)}</b></div><div className="detail-row"><span>Estimated token value if all tokens were in circulation</span><b>{money(result.token.fdv_usd)}</b></div></article>
-          <article className="panel"><div className="panel-heading"><h3>{result.api_version === "v2" ? "Linked wallet addresses" : "Wallet behaviour"}</h3><span>{result.api_version === "v2" ? tokenRelatedWallets.length + " addresses" : result.wallet_findings.length + " patterns"}</span></div>{result.api_version === "v2" ? (
-            <>
-              
-              {tokenRelatedWallets.length ? tokenRelatedWallets.map((wallet) => (
-                <div className="wallet-item" key={wallet.address}>
-                  <div className="wallet-address-row"><div className="wallet-address-meta"><small>ADDRESS</small><code>{wallet.address}</code></div><span className={`wallet-status ${wallet.statusClass}`}>{wallet.status}</span><button type="button" className="refresh-button trace-wallet-button" onClick={() => traceWallet(wallet.address)} disabled={walletLoading}>Check wallet</button></div>
-                </div>
-              )) : <p className="muted">No wallet addresses were found in the data we checked.</p>}
-</>
-          ) : result.wallet_findings.length ? result.wallet_findings.map((item, index) => <div className="wallet-item" key={item.wallet_address + index}><div className="wallet-title"><b>{item.pattern}</b><span>{item.risk_score}/100</span></div><code>{item.wallet_address}</code><p>{item.summary}</p>{item.evidence.map((evidence, i) => <div className="detail-row" key={i}><span>{evidence.symbol} · {shorten(evidence.token_address)}</span><b>{evidence.drawdown_pct}% drawdown</b></div>)}</div>) : <p className="muted">We did not find a matching pattern in this sample. That does not prove the wallet is safe.</p>}</article>
+
         </div>
         <details className="panel evidence-panel detail-disclosure"><summary><span>What we checked and what is missing</span><small>{result.evidence.length} evidence groups · {result.limitations.length} caveats</small></summary>
                     <article className="panel evidence-panel"><div className="panel-heading"><h3>Data coverage</h3><span>Source retrieval</span></div>{result.evidence.map((item, index) => <div className="detail-row" key={index}><span>{item.label}</span><b>{item.detail}</b></div>)}<div className="limitations"><p className="micro-label">What this report cannot confirm</p>{result.limitations.map((item, index) => <p key={index}>— {item}</p>)}</div></article>
