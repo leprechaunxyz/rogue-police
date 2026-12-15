@@ -88,7 +88,7 @@
 - Record a concise public product walkthrough (maximum three minutes) after the real workflow is verified.
 
 ## Naming note
-**TokenCasebook** is the leading working name: one word, memorable, and directly communicates investigation/visibility into rug-risk behaviour. It avoids the odd "rogue police" reading while keeping the rug-pull focus. This is a working product name, not a legal or domain clearance.
+**TokenCasebook is the fixed product brand.** This branch's former RugDossier naming proposal is rejected and must not be reintroduced. Preserve the existing blue/periwinkle evidence-led identity and the canonical `tokencasebook.vercel.app` app name. Legacy repository, package and Worker identifiers may remain unchanged.
 
 
 ## 2026-12-14 — Assessment and wallet UX refinement
