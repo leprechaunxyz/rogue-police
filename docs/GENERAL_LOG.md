@@ -1764,3 +1764,18 @@ The previous Preview notes above describe an earlier configuration and are super
 - Code commit: `acbb7b4fb122b68b2fb96fb1c579260ea4c28f90`. A full build/test run and visual review are still required; this entry does not claim the entire interface has passed language QA.
 - No merge, production deployment, canonical staging write or hackathon submission was made.
 
+
+## Trace navigation and plain-language UI pass — final validation — 15 December 2026
+
+- Restored the **Trace** navigation label for the existing wallet activity investigation view. The underlying wallet lookup and linked-wallet investigation logic is unchanged.
+- Rewrote the main token and wallet investigation copy: navigation, actions, report headings, metric descriptions, data-source explanations, missing-data states, historical checks, comparison labels and safety caveats.
+- Updated the global page title and description, plus the footer tagline, to describe the product in ordinary language.
+- Corrected the bottom navigation grid from four columns to three equal columns so Token, Trace and Saved cases occupy the full navigation width at desktop and mobile breakpoints.
+- Added and extended `docs/ui-language-guide.md` with preferred wording, navigation rules and accuracy requirements.
+- Exact runtime code commit validated: `fb4f909129f842cac4212bfc62b9df5f07186449`. Cloudflare Preview build `01357d92-5966-4492-9de5-fec4afba8c55` completed successfully. It ran 204 Vitest tests (27 forensics, 25 web, 152 API) plus 3 Node tests; lint, workspace TypeScript checks, Next.js production build, OpenNext bundle and Wrangler Preview deploy all passed.
+- Branch Preview: https://restore-trace-plain-language-rogue-police-web-staging.leprechaunxyz.workers.dev. Unique build URL: https://fa2a62ae-rogue-police-web-staging.leprechaunxyz.workers.dev.
+- Visual browser acceptance remains unverified. Cloudflare Browser Rendering returned HTTP 429 and requested a 63,878-second wait; the normal web viewer could not access the preview URL. No desktop/mobile screenshot review or interaction test is claimed. The three-column layout was checked in source CSS, but visual confirmation remains outstanding.
+- Vercel's check remains blocked by the existing Hobby build-rate limit. Cloudflare Preview validation succeeded independently.
+- An initial non-preview build request was canceled while still queued after its configured deploy command was found to target the staging Worker deployment rather than the isolated Preview. It was canceled before execution; no canonical staging deployment occurred.
+- No canonical staging write, production deployment, merge, production promotion or hackathon submission was made. PR #10 remains draft/open pending visual browser acceptance and final review.
+
