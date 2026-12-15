@@ -27,9 +27,10 @@ describe("summarizeLinkedWallets", () => {
     expect(summarizeLinkedWallets([
       { classification: "questionable" },
       { classification: "questionable" },
+      { classification: "questionable" },
       { classification: "neutral" },
       { classification: "unknown" },
-    ])).toMatchObject({ tone: "danger", questionable: 2, neutral: 1, unknown: 1, total: 4 });
+    ])).toMatchObject({ tone: "danger", questionable: 3, neutral: 1, unknown: 1, total: 5 });
   });
 
   it("marks a majority of positive classified wallets green", () => {
