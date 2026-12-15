@@ -61,7 +61,8 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: pnpm dlx wrangler@4.135.0 preview --name "$PREVIEW_NAME" --message "Rogue Police PR #17 API ${{ github.sha }}"
+        run: |
+          pnpm dlx wrangler@4.135.0 preview --name "$PREVIEW_NAME" --message "Rogue Police PR #17 API ${{ github.sha }}"
       - name: Attach provider secrets to API Preview
         working-directory: apps/api
         env:
@@ -81,7 +82,8 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: pnpm dlx wrangler@4.135.0 preview --config wrangler.tokencasebook-preview.jsonc --name "$PREVIEW_NAME" --message "Rogue Police PR #17 web ${{ github.sha }}"
+        run: |
+          pnpm dlx wrangler@4.135.0 preview --config wrangler.tokencasebook-preview.jsonc --name "$PREVIEW_NAME" --message "Rogue Police PR #17 web ${{ github.sha }}"
       - name: Verify Preview health and wallet investigation
         env:
           API_PREVIEW_URL: ${{ env.API_PREVIEW_URL }}
