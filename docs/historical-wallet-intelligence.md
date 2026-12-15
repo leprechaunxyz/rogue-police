@@ -60,7 +60,7 @@ Add an explainable, low-cost wallet-behaviour triage layer without making the pr
 
 ### MELT: relevant methodology, restricted data
 
-[MELT's dataset card](https://huggingface.co/datasets/Zinteck/MELT) and [repository](https://github.com/git-disl/MELT) describe wallet-level Pump.fun traces and three coordination sources: co-purchase transaction signatures, common funding accounts, and Jito bundle identifiers. This is directly relevant to future wallet-cluster analysis. However, the dataset is CC BY-NC 4.0, so it is **not** ingested, redistributed, or used to train a commercial RugDossier component without separate permission. Its schema and published methodology may inform independently implemented features over appropriately licensed public chain data. Its scope is Pump.fun launches, not all Solana tokens or DEX activity.
+[MELT's dataset card](https://huggingface.co/datasets/Zinteck/MELT) and [repository](https://github.com/git-disl/MELT) describe wallet-level Pump.fun traces and three coordination sources: co-purchase transaction signatures, common funding accounts, and Jito bundle identifiers. This is directly relevant to future wallet-cluster analysis. However, the dataset is CC BY-NC 4.0, so it is **not** ingested, redistributed, or used to train a commercial TokenCasebook component without separate permission. Its schema and published methodology may inform independently implemented features over appropriately licensed public chain data. Its scope is Pump.fun launches, not all Solana tokens or DEX activity.
 
 ### SolRugDetector: token and syndicate research
 
