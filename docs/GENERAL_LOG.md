@@ -1,3 +1,10 @@
+## PR cleanup and TokenCasebook brand correction — 15 December 2026
+
+- Closed PR #2 (sticky top-bar preview) at the user's direction. Its only branch-specific change was a deployment log entry; the sticky header implementation already exists, so no application code was merged.
+- Corrected PR #5's user-facing title, description, README, app metadata and product-audit naming note to the fixed **TokenCasebook** brand. The rejected RugDossier proposal is explicitly marked as rejected. PR #5 remains draft and unmerged; GitHub currently reports it non-mergeable, so no merge was attempted.
+- PR #8 remains closed and unmerged. Its recorded head is an older source-import snapshot. The active integration branch and PR #5 base have diverged from their common ancestor; the active integration branch is 360 commits ahead and 7 commits behind PR #5's branch. The seven newer base-branch commits are brand/documentation corrections; reconcile those docs carefully before reopening or merging PR #8.
+- No production deployment, canonical staging write, D1 migration, SSO change, paid service, or hackathon submission occurred.
+
 ## Submission materials refreshed against current release state — 15 December 2026
 
 - Refreshed README, `docs/hackathon-submission.md` and `docs/demo-script.md` to remove stale deployment IDs, obsolete Preview #17 references and the incorrect PR #8 open/draft state.
