@@ -159,6 +159,7 @@ export interface TokenInvestigationResult {
     holderSampleCount: number;
     holderTotalCount: number | null;
     holderSampleComplete: boolean;
+    holderLedgerComplete: boolean;
     holderHistoryPoints: number;
     holderHistoryComplete: boolean;
     holderHistoryDaysRequested: number;
@@ -1190,16 +1191,29 @@ export async function investigateToken(
   const holderSummary = record(infoAttrs.holders);
   const holderTotalCount = numeric(holderSummary.count);
   const holderSampleCount = holders.length;
-  const holderSampleComplete = holderTotalCount !== null && holderSampleCount === holderTotalCount;
+  // The endpoint is a bounded top-40 request, not a full holder-ledger export.
+  // Mark the requested sample complete when all expected top-40 rows arrived;
+  // keep full-ledger completeness as a separate fact.
+  const expectedHolderSampleCount = holderTotalCount === null
+    ? null
+    : Math.min(40, holderTotalCount);
+  const holderSampleComplete = expectedHolderSampleCount !== null &&
+    holderSampleCount === expectedHolderSampleCount;
+  const holderLedgerComplete = holderTotalCount !== null &&
+    holderSampleCount === holderTotalCount;
+  const holderSampleBounded = holderTotalCount === null ||
+    holderSampleCount < holderTotalCount;
   const holderCall = byKey.get("top_holders");
   if (holderCall) {
     holderCall.pagination = {
       requestedHolders: 40,
       maxHolders: 40,
+      expectedHolders: expectedHolderSampleCount,
       sampledHolders: holderSampleCount,
       totalHolderCount: holderTotalCount,
       sampleComplete: holderSampleComplete,
-      boundedSample: !holderSampleComplete,
+      ledgerComplete: holderLedgerComplete,
+      boundedSample: holderSampleBounded,
     };
     holderCall.completeness = holderCall.ok
       ? holderSampleComplete ? "complete" : "partial"
@@ -1864,6 +1878,7 @@ export async function investigateToken(
         holderSampleCount,
         holderTotalCount,
         holderSampleComplete,
+        holderLedgerComplete,
         holderHistoryPoints: holderTrend.points,
         holderHistoryComplete: holderTrend.complete,
         holderHistoryDaysRequested: holderTrend.requestedDays,
