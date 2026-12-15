@@ -1,3 +1,13 @@
+## Full public Preview browser acceptance passed — 15 December 2026
+
+- GitHub Actions CI #1220 (`49472792120`) passed on Ubuntu 24.04. It passed 204 tests, typecheck, brand guard, lint, API Worker bundle, frontend build and Cloudflare/OpenNext Preview bundle.
+- Chromium opened the actual public branch Preview URL; HTTP 200 and page title `TokenCasebook — Solana Token & Wallet Intelligence`.
+- Live wrapped-SOL investigation rendered with the Evidence Dossier. Markdown export downloaded at 60,329 bytes; JSON export downloaded at 4,657,957 bytes. The same saved case reopened successfully; zero browser runtime errors.
+- Isolated browser test case `58a48067-6c21-4557-b87f-f1d2b373f490` was written only to disposable Preview D1.
+- CI artifact `token-casebook-browser-acceptance`, ID `16848356258`, contains real screenshots, acceptance JSON, Markdown/JSON exports and a 17.44-second raw WebM recording. The artifact was downloaded and inspected; the landing screenshot confirms the correct blue TokenCasebook identity.
+- CI #1223 adds readable captions, timed pauses and a 90-day retention period for the longer walkthrough artifact. It also generates viewport screenshots of landing, investigation summary, Evidence Dossier and reopened case.
+- No canonical staging/production D1 writes; no merge, production promotion, SSO change or hackathon submission. PR #9 remains draft; PR #8 remains closed/unmerged.
+
 ## Public web-proxy investigation and saved-case acceptance passed — 15 December 2026
 
 - A one-time Cloudflare Workers Builds Preview acceptance run `dcdec74a-54a4-4ac3-9def-8ce5134cc3a3` tested the public branch URL end-to-end. Session bootstrap HTTP 200; wrapped-SOL investigation HTTP 200; saved-case reopen HTTP 200 with matching ID and mint.
