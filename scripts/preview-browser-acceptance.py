@@ -37,8 +37,32 @@ with sync_playwright() as playwright:
         raise RuntimeError("Live browser landing hero did not render.")
     if "TokenCasebook" not in page.title() and "TOKENCASEBOOK" not in page.locator("body").inner_text():
         raise RuntimeError("Live browser page does not show the locked TokenCasebook identity.")
-    page.screenshot(path=str(ARTIFACTS / "01-landing.png"), full_page=True)
+    def caption(message: str) -> None:
+        page.evaluate(
+            """(message) => {
+              let node = document.getElementById("token-casebook-demo-caption");
+              if (!node) {
+                node = document.createElement("div");
+                node.id = "token-casebook-demo-caption";
+                Object.assign(node.style, {
+                  position: "fixed", left: "50%", bottom: "82px", transform: "translateX(-50%)",
+                  zIndex: "2147483647", width: "min(1100px, calc(100% - 80px))",
+                  padding: "15px 22px", borderRadius: "8px", background: "rgba(8, 20, 34, .94)",
+                  color: "#fff", font: "600 19px/1.45 Arial, sans-serif", textAlign: "center",
+                  boxShadow: "0 8px 32px rgba(0,0,0,.24)", border: "1px solid rgba(255,255,255,.18)"
+                });
+                document.body.appendChild(node);
+              }
+              node.textContent = message;
+            }""",
+            message,
+        )
 
+    caption("TokenCasebook — evidence-led Solana token and wallet investigations.")
+    page.screenshot(path=str(ARTIFACTS / "01-landing.png"), full_page=False)
+    page.wait_for_timeout(7000)
+
+    caption("Start with a Solana mint. No wallet connection or transaction signature is required.")
     mint_input = page.locator("#mint")
     mint_input.fill(MINT)
     investigate = page.locator('form.search-panel button[type="submit"]').first
@@ -51,18 +75,30 @@ with sync_playwright() as playwright:
 
     page.get_by_role("heading", name="Investigation results").wait_for(timeout=150000)
     page.get_by_role("heading", name="Evidence dossier", exact=False).wait_for(timeout=30000)
+    caption("A live investigation collects market and on-chain observations, then reports what the available data supports.")
+    page.wait_for_timeout(9000)
     result_text = page.locator("body").inner_text()
     if MINT not in result_text:
         raise RuntimeError("Investigation result does not display the requested wrapped-SOL mint.")
     if "INSUFFICIENT DATA" not in result_text and "PARTIAL" not in result_text:
         raise RuntimeError("Investigation did not render an explicit partial/insufficient-evidence outcome.")
-    page.screenshot(path=str(ARTIFACTS / "02-investigation-and-dossier.png"), full_page=True)
+    page.screenshot(path=str(ARTIFACTS / "02-investigation-summary.png"), full_page=False)
+    dossier = page.locator("article.evidence-dossier").first
+    dossier.scroll_into_view_if_needed()
+    caption("The Evidence Dossier separates observations, derived measurements and contextual review signals.")
+    page.wait_for_timeout(11000)
+    dossier.screenshot(path=str(ARTIFACTS / "03-evidence-dossier.png"))
+    page.locator("details.detail-disclosure").scroll_into_view_if_needed()
+    caption("Coverage gaps are explicit. Missing data is not treated as evidence of safety or wrongdoing.")
+    page.wait_for_timeout(9000)
 
     with page.expect_download(timeout=45000) as report_event:
         page.get_by_role("button", name="EXPORT REPORT", exact=True).click()
     report = report_event.value
     report_path = ARTIFACTS / report.suggested_filename
     report.save_as(str(report_path))
+    caption("Export the readable Markdown report with its source chronology and limitations.")
+    page.wait_for_timeout(6000)
     if report_path.stat().st_size < 100:
         raise RuntimeError("Evidence Dossier report export is unexpectedly empty.")
 
@@ -71,17 +107,23 @@ with sync_playwright() as playwright:
     json_download = json_event.value
     json_path = ARTIFACTS / json_download.suggested_filename
     json_download.save_as(str(json_path))
+    caption("The JSON export preserves the structured evidence record for reproducibility.")
+    page.wait_for_timeout(6000)
     if json_path.stat().st_size < 100:
         raise RuntimeError("Evidence JSON export is unexpectedly empty.")
 
     page.get_by_role("button", name="CASES", exact=True).click()
     page.get_by_role("heading", name="Recent investigations").wait_for(timeout=30000)
+    caption("Saved investigations remain available in case history.")
+    page.wait_for_timeout(7000)
     history_item = page.locator(".history-item").filter(has_text=MINT[:8]).first
     history_item.wait_for(state="visible", timeout=60000)
     history_item.click()
     page.get_by_role("heading", name="Investigation results").wait_for(timeout=60000)
     page.get_by_role("heading", name="Evidence dossier", exact=False).wait_for(timeout=30000)
-    page.screenshot(path=str(ARTIFACTS / "03-reopened-case.png"), full_page=True)
+    caption("Reopen the same case and continue from the saved evidence.")
+    page.wait_for_timeout(9000)
+    page.screenshot(path=str(ARTIFACTS / "04-reopened-case.png"), full_page=False)
 
     if page_errors:
         raise RuntimeError("Browser runtime errors: " + "; ".join(page_errors[:10]))
