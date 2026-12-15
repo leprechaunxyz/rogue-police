@@ -116,7 +116,7 @@ function timestampMilliseconds(value: unknown): number | null {
   }
   if (typeof value === "string" && value.trim()) {
     const trimmed = value.trim();
-    if (/^\\d+(?:\\.\\d+)?$/.test(trimmed)) {
+    if (/^\d+(?:\.\d+)?$/.test(trimmed)) {
       const numeric = Number(trimmed);
       return numeric < 1_000_000_000_000 ? numeric * 1000 : numeric;
     }
