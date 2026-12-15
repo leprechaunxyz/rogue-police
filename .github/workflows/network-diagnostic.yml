@@ -25,13 +25,15 @@ jobs:
           curl -sS -L --connect-timeout 10 --max-time 25 -D /tmp/front-headers -o /tmp/front-body "$FRONT/" -w "HTTP_STATUS=%{http_code} REMOTE_IP=%{remote_ip} TLS_VERIFY=%{ssl_verify_result}\n"
           head -n 12 /tmp/front-headers
           echo "HTML_BYTES=$(wc -c < /tmp/front-body)"
-          grep -oE 'src="[^"]+\.js[^"]*"' /tmp/front-body | head -n 8
           echo "===== API HEALTH ====="
-          curl -sS -L --connect-timeout 10 --max-time 25 -D - "$API/api/v2/health" -w "\nHTTP_STATUS=%{http_code} REMOTE_IP=%{remote_ip} TLS_VERIFY=%{ssl_verify_result}\n"
-          echo "===== CORS PREFLIGHT FROM CLOUDFLARE FRONTEND ====="
-          curl -sS -X OPTIONS "$API/api/v2/session" -H "Origin: $FRONT" -H "Access-Control-Request-Method: GET" -H "Access-Control-Request-Headers: content-type,authorization" -D - -o /tmp/cors-body -w "\nHTTP_STATUS=%{http_code}\n"
-          cat /tmp/cors-body
-          echo "===== SESSION GET WITH FRONTEND ORIGIN ====="
-          curl -sS "$API/api/v2/session" -H "Origin: $FRONT" -D - -o /tmp/session-body -w "\nHTTP_STATUS=%{http_code}\n"
-          head -c 1000 /tmp/session-body
-          echo
+          curl -sS "$API/api/v2/health" -D - -o /tmp/api-health-body -w "\nHTTP_STATUS=%{http_code}\n"
+          cat /tmp/api-health-body
+          echo "===== SESSION POST DIRECT TO API ====="
+          curl -sS -X POST "$API/api/v2/session" -H "Content-Type: application/json" -D - -o /tmp/api-session-body -w "\nHTTP_STATUS=%{http_code}\n"
+          cat /tmp/api-session-body
+          echo "===== SESSION POST THROUGH FRONTEND PROXY ====="
+          curl -sS -X POST "$FRONT/api/v2/session" -H "Content-Type: application/json" -D - -o /tmp/front-session-body -w "\nHTTP_STATUS=%{http_code}\n"
+          cat /tmp/front-session-body
+          echo "===== HEALTH THROUGH FRONTEND PROXY ====="
+          curl -sS "$FRONT/api/v2/health" -D - -o /tmp/front-health-body -w "\nHTTP_STATUS=%{http_code}\n"
+          cat /tmp/front-health-body
