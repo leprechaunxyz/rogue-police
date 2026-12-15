@@ -328,7 +328,7 @@ function finding(
 
 const POOL_PAGE_SIZE = 20;
 // CoinGecko allows pagination beyond page 10 on paid Analyst+ plans; keep a bounded 15-page sample.
-const POOL_PAGE_LIMIT = 15;
+const POOL_PAGE_LIMIT = 3;
 
 async function captureTokenPools(
   address: string,
@@ -504,7 +504,7 @@ function extractOhlcvPoints(payload: unknown): OhlcvPoint[] {
   }).sort((a, b) => a.timestamp - b.timestamp);
 }
 
-const OHLCV_HISTORY_PAGE_LIMIT = 12;
+const OHLCV_HISTORY_PAGE_LIMIT = 1;
 const OHLCV_HISTORY_PAGE_DAYS = 183;
 
 interface OhlcvHistory {
@@ -826,7 +826,7 @@ async function captureTokenTrades(
   const pageSize = 45;
   const sampleWindowCount = 10;
   const sampleWindowDays = 3;
-  const pageLimitPerWindow = 2;
+  const pageLimitPerWindow = 1;
   const sampleWindowSeconds = sampleWindowDays * 24 * 60 * 60;
   // Keep the serialized observation below the app's 1 MiB per-observation storage guard.
   const payloadByteBudget = 1_000_000;
@@ -976,7 +976,7 @@ async function captureTokenTrades(
 }
 
 const LIQUIDITY_EVENT_SUPPORTED_DEXES = new Set(["pumpswap", "meteora-damm-v2"]);
-const LIQUIDITY_EVENT_MAX_PAGES = 3;
+const LIQUIDITY_EVENT_MAX_PAGES = 2;
 const LIQUIDITY_EVENT_HISTORY_START = "2026-05";
 
 async function capturePoolLiquidityEvents(
