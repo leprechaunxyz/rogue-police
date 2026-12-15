@@ -410,3 +410,26 @@ body{background:var(--bg);color:var(--text)}
   .holder-controls{gap:8px}
   .holder-controls .refresh-button{padding:9px 10px}
 }
+
+
+/* Clear motion cue for token investigation progress. */
+.loading-sweep{
+  position:relative;display:block;overflow:hidden;
+  width:min(420px,86vw);height:8px;margin:18px auto 14px;
+  border:1px solid #c6d7e5;border-radius:999px;
+  background:#e5edf4;box-shadow:0 2px 8px #2563a612;
+}
+.loading-sweep span{
+  position:absolute;inset:0 auto 0 0;width:42%;border-radius:999px;
+  background:linear-gradient(90deg,transparent 0%,#78acd5 28%,#2563a6 52%,#78acd5 76%,transparent 100%);
+  filter:drop-shadow(0 0 5px #2563a655);
+  animation:loading-sweep-motion 1.35s ease-in-out infinite;
+}
+@keyframes loading-sweep-motion{
+  0%{transform:translateX(-110%)}
+  100%{transform:translateX(340%)}
+}
+.holder-investigate-button{justify-self:start;margin-top:2px}
+@media(prefers-reduced-motion:reduce){
+  .loading-sweep span{animation:none;left:29%;width:42%}
+}
