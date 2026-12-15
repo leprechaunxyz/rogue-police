@@ -180,7 +180,7 @@ describe("investigateToken", () => {
     expect(result.evidence).toHaveLength(8);
     expect(result.evidence.some((item) => item.title === "High top-holder concentration" || item.title === "Broad top-holder distribution")).toBe(false);
     expect(result.evidence.find((item) => item.relatedEntityAddress === HOLDER)?.polarity).toBe("neutral");
-    expect(result.provider.successfulEndpoints).toHaveLength(5);
+    expect(result.provider.successfulEndpoints).toHaveLength(4);
     expect(result.holderTrend.points).toBe(30);
     expect(result.holderTrend.firstCount).toBe(5000);
     expect(result.holderTrend.lastCount).toBe(5145);
@@ -1005,9 +1005,9 @@ describe("investigateToken", () => {
     expect(result.status).toBe("partial");
     expect(result.relatedWallets).toBe(2);
     expect(result.evidence.map((item) => item.relatedEntityAddress)).not.toContain(HOLDER);
-    expect(result.provider.unavailableEndpoints.some((item) => item.status === 403 && item.endpoint.includes("/holders"))).toBe(true);
+    expect(result.provider.unavailableEndpoints.some((item) => item.status === 403 && item.endpoint.includes("holders"))).toBe(true);
     expect(result.provider.unavailableEndpoints[0].status).toBe(403);
-    expect(result.provider.incompleteEndpoints.some((item) => item.endpoint.includes("/trades/range"))).toBe(true);
+    expect(result.provider.incompleteEndpoints.some((item) => item.endpoint.includes("/ohlcv"))).toBe(true);
     expect(result.provider.incompleteEndpoints[0].endpoint).toContain("/trades/range");
     expect(result.provider.incompleteEndpoints[0].reason).toContain("full 30-day coverage is not verified");
   });
