@@ -1279,7 +1279,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
     return Array.from(addresses, ([address, evidence]) => ({
       address,
       classification: evidence.risk ? "questionable" as const : evidence.positive ? "positive" as const : evidence.neutral ? "neutral" as const : "unknown" as const,
-      status: evidence.risk ? "QUESTIONABLE" : evidence.positive ? "POSITIVE SIGNAL" : evidence.neutral ? "NEUTRAL" : "UNCLASSIFIED",
+      status: evidence.risk ? "RISK-RELATED EVIDENCE" : evidence.positive ? "REASSURING EVIDENCE" : evidence.neutral ? "CONTEXT ONLY" : "NO CLASSIFICATION",
       statusClass: evidence.risk ? "danger" : evidence.positive ? "positive" : evidence.neutral ? "neutral" : "warning",
     }));
   }, [result]);
@@ -1784,14 +1784,14 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
       {activeTab === "wallet" && result?.api_version === "v2" && <section className="results linked-wallet-results" aria-live="polite">
         <div className="section-heading"><div><p className="eyebrow">TOKEN LINKS / {shorten(result.token.address)}</p><h2>Linked wallet addresses</h2></div><span className="coverage-tag">{tokenRelatedWallets.length} addresses found</span></div>
         <article className={"panel linked-wallet-summary " + linkedWalletSummary.tone}>
-          <div><p className="micro-label">LINKED WALLET OVERVIEW</p><h3>{linkedWalletSummary.tone === "danger" ? "Most classified wallets have warning signs" : linkedWalletSummary.tone === "positive" ? "Most classified wallets have positive signals" : "No clear majority among classified wallets"}</h3><p className="muted">This summary reflects evidence attached to linked addresses. It does not prove common ownership, intent or wrongdoing. Unclassified addresses are shown separately.</p></div>
+          <div><p className="micro-label">LINKED WALLET OVERVIEW</p><h3>{linkedWalletSummary.tone === "danger" ? "Most classified addresses carry risk-related evidence" : linkedWalletSummary.tone === "positive" ? "Most classified addresses carry reassuring evidence" : "No clear majority among classified addresses"}</h3><p className="muted">This summary reflects evidence attached to linked addresses. It does not prove common ownership, intent or wrongdoing. Unclassified addresses are shown separately.</p></div>
           <div className="linked-wallet-counts">
-            <div><strong>{linkedWalletSummary.questionable}</strong><span>Questionable</span><small>{linkedWalletSummary.total ? Math.round(linkedWalletSummary.questionable / linkedWalletSummary.total * 100) : 0}% of all</small></div>
+            <div><strong>{linkedWalletSummary.questionable}</strong><span>Risk-related evidence</span><small>{linkedWalletSummary.total ? Math.round(linkedWalletSummary.questionable / linkedWalletSummary.total * 100) : 0}% of all</small></div>
             <div><strong>{linkedWalletSummary.neutral}</strong><span>Neutral</span><small>{linkedWalletSummary.total ? Math.round(linkedWalletSummary.neutral / linkedWalletSummary.total * 100) : 0}% of all</small></div>
-            <div><strong>{linkedWalletSummary.positive}</strong><span>Positive</span><small>{linkedWalletSummary.total ? Math.round(linkedWalletSummary.positive / linkedWalletSummary.total * 100) : 0}% of all</small></div>
+            <div><strong>{linkedWalletSummary.positive}</strong><span>Reassuring evidence</span><small>{linkedWalletSummary.total ? Math.round(linkedWalletSummary.positive / linkedWalletSummary.total * 100) : 0}% of all</small></div>
             <div><strong>{linkedWalletSummary.unknown}</strong><span>Unclassified</span><small>{linkedWalletSummary.total ? Math.round(linkedWalletSummary.unknown / linkedWalletSummary.total * 100) : 0}% of all</small></div>
           </div>
-          <p className="muted linked-wallet-rule">Colour is based only on classified addresses: over 50% questionable = red; over 50% positive = green; otherwise blue. Unclassified addresses are counted separately and excluded from the majority calculation.</p>
+          <p className="muted linked-wallet-rule">Colour summarises the polarity of evidence attached to these addresses in this token case. It is not an independent wallet-history verdict. Each address must be investigated separately in Trace before drawing a wallet-level conclusion.</p>
         </article>
         <article className="panel evidence-panel"><div className="panel-heading"><h3>Addresses linked by the available evidence</h3><span>{tokenRelatedWallets.length} found</span></div>
           {tokenRelatedWallets.length ? tokenRelatedWallets.map((wallet, index) => <div className="wallet-item" key={wallet.address}><div className="wallet-address-row"><div className="wallet-address-meta"><small>ADDRESS {String(index + 1).padStart(2, "0")}</small><code>{wallet.address}</code></div><span className={"wallet-status " + wallet.statusClass}>{wallet.status}</span><button type="button" className="refresh-button trace-wallet-button" onClick={() => { setWalletAddress(wallet.address); setWalletError(""); void traceWallet(wallet.address); }} disabled={walletLoading}>Check wallet</button></div></div>) : <p className="muted">No linked wallet addresses were found in the available token evidence.</p>}
