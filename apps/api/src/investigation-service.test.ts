@@ -449,7 +449,8 @@ describe("investigateToken", () => {
     expect(recordedEndpoints).toContain(
       `/onchain/networks/solana/tokens/${MINT}/ohlcv/day?aggregate=1&limit=183&currency=usd&include_empty_intervals=true`,
     );
-    expect(client.getPoolOhlcv).not.toHaveBeenCalled();
+    expect(client.getPoolOhlcv).toHaveBeenCalledWith("POOL-1", "day", 1, 183, true);
+    expect(result.marketHistory.source).toBe("token_ohlcv");
   });
   it("marks OHLCV history truncated after one six-month page when older candles remain", async () => {
     const { db } = fakeDatabase();
