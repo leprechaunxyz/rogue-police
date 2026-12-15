@@ -54,6 +54,11 @@ describe("summarizeLinkedWallets", () => {
     expect(summarizeLinkedWallets([
       { classification: "questionable" },
       { classification: "unknown" },
-    ])).toMatchObject({ tone: "neutral", questionable: 1, unknown: 1 });
+    ])).toMatchObject({ tone: "danger", questionable: 1, unknown: 1, classified: 1 });
+    expect(summarizeLinkedWallets([
+      { classification: "positive" },
+      { classification: "unknown" },
+      { classification: "unknown" },
+    ])).toMatchObject({ tone: "positive", positive: 1, unknown: 2, classified: 1 });
   });
 });
