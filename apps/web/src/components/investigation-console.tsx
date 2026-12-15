@@ -1985,6 +1985,29 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           <div className="detail-row"><span>Date range / retrieved records / data coverage</span><b>{walletResult.walletIntelligence.coverage.activityWindowDays} days · {walletResult.walletIntelligence.coverage.activityPaginationComplete ? "all records returned by the data source were retrieved" : "partial or unknown"} · priced {Math.round(walletResult.walletIntelligence.coverage.pricedTradeCoverage * 100)}% · token {Math.round((walletResult.walletIntelligence.coverage.tokenAddressCoverage ?? 0) * 100)}% · timestamp {Math.round((walletResult.walletIntelligence.coverage.timestampCoverage ?? 0) * 100)}%</b></div>
           <div className="limitations"><p className="micro-label">CLASSIFICATION BASIS</p><p><strong>{walletProfile?.label ?? "INSUFFICIENT HISTORY"}:</strong> {walletResult.walletIntelligence.classificationReason}</p><p>{walletResult.walletIntelligence.interpretation} This list does not cover every Solana transaction or wallet. It contains only records that have been found and checked.</p></div>
         </article>
+        {walletGraphLoading && <div className="loading-line"><span /> Checking Helius on-chain transfer history…</div>}
+        {walletGraphError && <p className="error-banner" role="alert">{walletGraphError}</p>}
+        {walletGraph && <article className="panel evidence-panel">
+          <div className="panel-heading"><h3>On-chain transfer history</h3><span>{walletGraph.source === "helius" ? "Helius transfer index" : "Saved-case records only"}</span></div>
+          {walletGraph.source === "helius" ? <>
+            <div className="metric-grid three">
+              <article className="metric-card"><p className="micro-label">TRANSFERS OBSERVED</p><strong>{walletGraph.transferCount.toLocaleString()}</strong><p>Parsed token-transfer records returned by Helius.</p></article>
+              <article className="metric-card"><p className="micro-label">COUNTERPARTY WALLETS</p><strong>{walletGraph.connectionCount.toLocaleString()}</strong><p>Unique transfer counterparties in this sample.</p></article>
+              <article className="metric-card"><p className="micro-label">PAGES RETRIEVED</p><strong>{walletGraph.pageCount} / 5</strong><p>{walletGraph.paginationComplete ? "Provider reported no more pages." : "More history may exist beyond the page limit or pagination issue."}</p></article>
+            </div>
+            {walletGraph.paginationIssue && <p className="muted">Pagination note: {walletGraph.paginationIssue.replaceAll("_", " ")}.</p>}
+            {walletGraph.edges.length > 0 ? <div className="wallet-graph-edges">
+              <div className="panel-heading"><h4>Most frequent transfer counterparties</h4><span>Top 20 shown</span></div>
+              {walletGraph.edges.slice(0, 20).map((edge, index) => <div className="wallet-item" key={edge.counterparty}>
+                <div className="wallet-address-row">
+                  <div className="wallet-address-meta"><small>COUNTERPARTY {String(index + 1).padStart(2, "0")}</small><code>{edge.counterparty}</code><small>{edge.transferCount} transfers · {edge.incomingCount} in · {edge.outgoingCount} out · {edge.symbols.slice(0, 3).join(", ") || "token symbols unavailable"} · last seen {edge.lastSeen ? new Date(edge.lastSeen * 1000).toLocaleDateString() : "unknown"}</small></div>
+                  <button type="button" className="refresh-button trace-wallet-button" onClick={() => traceWallet(edge.counterparty)} disabled={walletLoading}>Investigate wallet</button>
+                </div>
+              </div>)}
+            </div> : <p className="muted">No transfer counterparties were returned in this Helius sample. This does not prove the wallet has no on-chain activity.</p>}
+          </> : <p className="muted">Helius is not configured for this API environment. The endpoint returned saved-case relationships only; no independent on-chain transfer history was available for this address.</p>}
+          <div className="limitations"><p className="micro-label">HOW TO READ THIS GRAPH</p><p>{walletGraph.interpretation} Helius checks up to five pages of 100 transfers (500 records). When pagination is incomplete, additional transfers may exist. Transfer relationships are not proof of common ownership, intent, coordination or wrongdoing, and this graph is context rather than a standalone verdict.</p></div>
+        </article>}
         {walletResult.annotations.length > 0 && <>
           <div className="section-heading"><span>OBSERVED SAMPLE NOTES</span><span>PROVENANCE-LINKED · NOT SCORED</span></div>
           <div className="metric-grid two">
