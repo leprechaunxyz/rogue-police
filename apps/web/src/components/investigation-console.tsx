@@ -504,6 +504,35 @@ function asRecord(value: unknown): Record<string, unknown> {
 function asString(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value.trim() : null;
 }
+function nextActionForProviderGap(endpoint: string, status: number, reason: string): string {
+  const normalizedReason = reason.toLowerCase();
+  if (status === 401 || status === 403 || /api key|not configured|plan restricted|permission/.test(normalizedReason)) {
+    return "Check the provider key, subscription and endpoint permissions, then rerun this investigation.";
+  }
+  if (status === 429 || /rate limit|too many requests/.test(normalizedReason)) {
+    return "Wait for the provider rate limit to reset, then rerun this check.";
+  }
+  if (endpoint.includes("top_holders")) {
+    return "Use the returned holder sample and investigate those addresses individually; this endpoint does not provide a full holder ledger.";
+  }
+  if (endpoint.includes("holders_chart")) {
+    return "Treat the current holder count as a snapshot; rerun later to build a comparable history.";
+  }
+  if (endpoint.includes("trades")) {
+    return "Do not read missing records as no activity; retry the provider check and inspect the wallet's transactions directly if this is decision-critical.";
+  }
+  if (endpoint.includes("pools")) {
+    return "Use the pools returned so far; rerun when the provider can return the remaining pages.";
+  }
+  if (endpoint.includes("ohlcv") || endpoint.includes("candles")) {
+    return "Use the available market snapshot without assuming full price history; retry the history check later.";
+  }
+  if (endpoint.includes("liquidity")) {
+    return "Treat liquidity-event totals as partial; inspect the pool's transaction history before drawing a conclusion.";
+  }
+  return "Use the evidence that was returned and rerun this check when the source is available.";
+}
+
 function explainAuthorityFinding(title: string, detail: string) {
   const normalized = title.toLowerCase();
   if (normalized.includes("freeze authority revoked")) return { title: "No one can freeze token accounts", detail: "The data source reports that no freeze authority is assigned. The token creator can no longer use this authority to freeze token accounts. This is based on the token metadata returned for this check." };
@@ -523,11 +552,14 @@ function v2Display(result: V2TokenResult): Investigation {
     priceChangeWindowPoints: rawMarketHistory.priceChangeWindowPoints
       ?? Math.min(rawMarketHistory.points, rawMarketHistory.requestedDays),
   };
-  const issues = [...provider.unavailableEndpoints, ...provider.incompleteEndpoints].map((item) =>    `${item.endpoint}: ${item.reason} (HTTP ${item.status || "unavailable"})`,  );  if (provider.poolPages > 0) {
+  const issues = [...provider.unavailableEndpoints, ...provider.incompleteEndpoints].map((item) =>
+    `${item.endpoint}: ${item.reason} (HTTP ${item.status || "unavailable"}). Next step: ${nextActionForProviderGap(item.endpoint, item.status, item.reason)}`,
+  );
+  if (provider.poolPages > 0) {
     issues.push(`Top pools: ${provider.poolRecords} records across ${provider.poolPages} pages; ${provider.poolPaginationComplete ? "complete within the returned page set" : "partial or bounded by the 15-page limit"}.`);
   }
   if (provider.holderSampleCount > 0 || provider.holderTotalCount !== null) {
-    issues.push(`Largest-wallet records: ${provider.holderSampleCount} of ${provider.holderTotalCount ?? "unknown"} wallets. The data source returns up to 40 wallet records, so this may not include every holder.`);
+    issues.push(`Largest-wallet records: ${provider.holderSampleCount} of ${provider.holderTotalCount ?? "unknown"} wallets. The data source returns up to 40 wallet records, so this is a bounded sample, not a full holder ledger. Next step: investigate returned addresses individually; use a separate indexed holder source if full holder coverage is required.`);
   }
   if (holderTrend.points > 0) {
     const currentMatch = holderTrend.latestCountMatchesCurrentInfo === true
