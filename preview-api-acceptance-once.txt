@@ -1,1 +1,0 @@
-One-time authorized acceptance run against the isolated Cloudflare Preview D1. Remove this marker after the run.
