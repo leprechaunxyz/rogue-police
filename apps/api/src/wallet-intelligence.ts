@@ -207,6 +207,6 @@ export function deriveWalletIntelligence(
       fullChainHistory:false,
       registryCoverage:"partial",
     },
-    interpretation:"This is an evidence triage layer, not an automatic blacklist. Pattern signals are generated from the explicitly observed CoinGecko sample; registry records preserve source labels. A no-pattern result requires at least 10 trades, complete pagination and >=80% priced-trade, token-address and timestamp coverage. No adverse record or no detected pattern is not evidence that a wallet is clean. Shared funders, counterparties and timing do not establish common ownership or coordination.",
+    interpretation:"This is an evidence-triage classification, not an automatic blacklist or safety guarantee. Pattern signals are review leads generated from the explicitly observed CoinGecko sample; registry records preserve their source labels. A clean classification is limited to a complete 30-day sample with at least 10 trades and >=80% priced-trade, token-address and timestamp coverage. It does not mean lifetime history is clean. Shared funders, counterparties and timing do not establish common ownership or coordination.",
   };
 }
