@@ -1,3 +1,12 @@
+## Public web-proxy investigation and saved-case acceptance passed — 15 December 2026
+
+- A one-time Cloudflare Workers Builds Preview acceptance run `dcdec74a-54a4-4ac3-9def-8ce5134cc3a3` tested the public branch URL end-to-end. Session bootstrap HTTP 200; wrapped-SOL investigation HTTP 200; saved-case reopen HTTP 200 with matching ID and mint.
+- Result: investigation `69c16ffd-9db8-478f-ad9e-f8d05aab7707`, status `partial`, verdict `INSUFFICIENT DATA`, coverage `0.783`, 8 observations, 63 evidence records. Test writes were confined to disposable Preview D1 `rogue-police-preview-db`.
+- Removed the one-time acceptance runner after success and restored the Cloudflare Workers Builds trigger to the read-only smoke check. The final clean build below was run after removal.
+- Final clean build `7eb1221d-d2dc-4c11-a519-eb57ce8fd870` completed successfully on commit `0b60d2e7b3f15b0ab61f02a26cc46ec6ee693ccb`; unique URL `https://24b19cf4-rogue-police-web-staging.leprechaunxyz.workers.dev`; stable alias `https://coinbundlecap-staging-integration-rogue-police-web-staging.leprechaunxyz.workers.dev`. 204 tests passed (152 API, 27 forensics, 25 web), plus lint, typecheck, OpenNext build, asset upload and Wrangler Preview deploy. Final smoke check passed HTTP 200 for landing and keyed API health with isolated D1 reachable.
+- Full visual browser acceptance of Evidence Dossier chronology and Markdown/JSON export controls remains outstanding; refreshed branded screenshots and public demo video are still missing. Browser Rendering remains under a long rate-limit cooldown.
+- PR #9 remains draft and unmerged; PR #8 remains closed and unmerged. No SSO policy change, production deployment, merge or hackathon submission.
+
 ## Public Preview route and keyed proxy health verified — 15 December 2026
 
 - GitHub Actions CI #1214 (run `49472110462`) completed successfully on branch head `bc0ff8bdaf7dd381063fd033ba861b0726dc7ff6`.
