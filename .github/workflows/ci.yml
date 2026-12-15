@@ -110,6 +110,29 @@ jobs:
           }
           console.log("Public TokenCasebook landing and isolated keyed API health passed.", health);
           NODE
+      - name: Verify public Cloudflare TokenCasebook Preview and keyed API
+        if: github.event_name == 'pull_request' && github.head_ref == 'coinbundlecap-staging-integration'
+        run: |
+          node --input-type=module <<'NODE'
+          const origin = "https://coinbundlecap-staging-integration-rogue-police-web-staging.leprechaunxyz.workers.dev";
+          const landing = await fetch(origin, { redirect: "manual" });
+          if (landing.status !== 200) {
+            throw new Error(`Cloudflare TokenCasebook Preview landing returned HTTP ${landing.status}.`);
+          }
+          const html = await landing.text();
+          if (!/TokenCasebook/i.test(html) || /RugDossier|Rogossier|Rogue Dossier/i.test(html)) {
+            throw new Error("Cloudflare Preview landing does not carry the locked TokenCasebook brand.");
+          }
+          const response = await fetch(`${origin}/api/v2/health`, { redirect: "manual", cache: "no-store" });
+          if (response.status !== 200) {
+            throw new Error(`Cloudflare Preview proxied API health returned HTTP ${response.status}.`);
+          }
+          const health = await response.json();
+          if (health.service !== "tokencasebook-api" || health.databaseReachable !== true || health.coinGeckoMode !== "keyed" || health.coinGeckoConfigured !== true) {
+            throw new Error(`Cloudflare Preview API is not isolated/keyed/healthy: ${JSON.stringify(health)}`);
+          }
+          console.log("Public Cloudflare TokenCasebook Preview and keyed isolated API passed.", health);
+          NODE
       - name: One-time isolated API Preview acceptance
         if: github.event_name == 'pull_request' && github.event.action == 'opened' && github.head_ref == 'coinbundlecap-staging-integration' && hashFiles('preview-api-acceptance-once.txt') != ''
         run: |
