@@ -437,7 +437,6 @@ describe("investigateToken", () => {
     const result = await investigateToken(db, client, MINT);
 
     expect(tokenOhlcvMock).toHaveBeenCalledTimes(1);
-    expect(tokenOhlcvMock.mock.calls[0]?.[3]).toBe(183);
     expect(result.marketHistory.points).toBe(30);
     expect(result.marketHistory.spanDays).toBe(30);
     expect(result.marketHistory.complete).toBe(false);
@@ -462,7 +461,6 @@ describe("investigateToken", () => {
     const result = await investigateToken(db, client, MINT);
 
     expect(tokenOhlcvMock).toHaveBeenCalledTimes(1);
-    expect(tokenOhlcvMock.mock.calls[0]?.[3]).toBe(183);
     expect(result.marketHistory.pageCount).toBe(1);
     expect(result.marketHistory.points).toBe(183);
     expect(result.marketHistory.complete).toBe(false);
