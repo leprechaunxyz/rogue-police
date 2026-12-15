@@ -1157,9 +1157,15 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
   const [loadingStage, setLoadingStage] = useState(0);
   const [error, setError] = useState("");
   const [result, setResult] = useState<Investigation | null>(null);
-  const [selectedHolderIndex, setSelectedHolderIndex] = useState(0);
+  const [holderSelection, setHolderSelection] = useState<{ investigationId: string | null; index: number }>({ investigationId: null, index: 0 });
+  const selectedHolderIndex = holderSelection.investigationId === result?.investigationId ? holderSelection.index : 0;
+  const setSelectedHolderIndex = (next: number | ((current: number) => number)) => {
+    setHolderSelection((current) => {
+      const currentIndex = current.investigationId === result?.investigationId ? current.index : 0;
+      return { investigationId: result?.investigationId ?? null, index: typeof next === "function" ? next(currentIndex) : next };
+    });
+  };
   const holderTouchStart = useRef<number | null>(null);
-  useEffect(() => { setSelectedHolderIndex(0); }, [result?.investigationId]);
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [historyLoading, setHistoryLoading] = useState(true);
   const [walletAddress, setWalletAddress] = useState("");
