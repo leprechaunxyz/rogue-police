@@ -2201,7 +2201,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         <button type="button" className={activeTab === "wallet" ? "active" : ""} onClick={() => setActiveTab("wallet")}>WALLET</button>
         <button type="button" className={activeTab === "cases" ? "active" : ""} onClick={() => switchTab("cases")}>CASES</button>
       </nav>
-      <footer className="footer">TOKENCASEBOOK <span>·</span> SOLANA DATA <span>·</span> EVIDENCE BEFORE VERDICT</footer>
+      <footer className="footer">TOKENCASEBOOK <span>·</span> SOLANA DATA <span>·</span> CHECK THE FACTS BEFORE YOU DECIDE</footer>
     </main>
   );
 }
