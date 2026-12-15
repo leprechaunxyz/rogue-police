@@ -1,3 +1,13 @@
+## TokenCasebook keyless Preview and wallet fallback — 15 December 2026
+
+- Confirmed the Cloudflare branch Preview is not a separate Worker: parent Worker `rogue-police-api-staging`, Preview name `coinbundlecap-staging-integration`, Preview ID `bad10ae360ac4f04a91b39bcb28856c2`.
+- Verified latest Preview deployment #17 (`ad0ea895-31b5-4568-bed3-bed622cc0ef3`, source commit `0ba30959ee8d4bce0b5e8f77b72f19002c0a7140`) binds only `rogue-police-preview-db` (`552ecff0-0fe1-4170-9185-dec4bbb135de`), distinct from canonical staging D1 (`9b1aa79d-bc22-49a2-a4b9-9c5ac106356f`) and production. No production/canonical staging writes or deployments.
+- Vercel API health returned HTTP 200 with `service: tokencasebook-api`, `databaseReachable: true`, `coinGeckoMode: keyless`, `coinGeckoKeylessAvailable: true`, and Helius absent. Limited token investigations are available without a key; full holder history, 30-day trades and CoinGecko wallet balances/trades/PnL need a Demo/Pro key. No secret values were read or copied.
+- Added a no-key public Pump.fun wallet-history path in the wallet tab, using the existing attributed `/api/v2/wallet-history/pumpfun` route. It exposes provider-reported wallet profile, creator-launch history and bounded first-SOL funding-path checks; it is not presented as a fraud verdict or as a replacement for CoinGecko wallet balances/trades/PnL. CI #1167 passed on commit `351383c9d6fe119ae9f1e4ac4b2d029a0d37085b`.
+- Vercel project is `tokencasebook`; canonical app URL is `https://tokencasebook.vercel.app`, READY deployment `dpl_5ttfpics1QxvfnEjtUo1MqHm7biH` from `c4b2ff741fc88de56dd9f2550c6a9d801044642c`. Legacy `rogue-police.vercel.app` alias redirects to the new URL. Current Vercel build predates the latest wallet fallback UI; a fresh exact-head deployment was blocked by the Hobby daily deployment quota (HTTP 402), with no paid workaround.
+- Added an unauthenticated CI smoke check for the TokenCasebook landing page and API health. CI #1168 is running; this will establish whether the new app URL is reachable without an authenticated share link.
+- PR #8 remains draft and unmerged. Browser acceptance, refreshed screenshots, public demo video, merge approval and hackathon submission remain outstanding. No user input is needed for the current autonomous work.
+
 ### Preview session row observed — 14 December 2026
 
 - A later read-only D1 audit found one row in `browser_sessions`, created at `2026-12-14T22:20:01.663Z`; `api_rate_limits` contains two rows. The actor UUID and token hash were not copied into the log. D1 metadata alone does not identify who or what initiated the page load.
