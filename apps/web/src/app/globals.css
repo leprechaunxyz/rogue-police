@@ -519,3 +519,5 @@ html,body,body{background:var(--bg)!important;color:var(--text)!important}
 .wallet-status.positive{background:#142d25!important;border-color:#356c55!important;color:var(--positive)!important}
 .wallet-status.danger{background:#321b23!important;border-color:#74404a!important;color:var(--danger)!important}
 .wallet-status.warning{background:#302516!important;border-color:#66502d!important;color:var(--warning)!important}
+
+/* Trigger fresh Vercel Git deployment after disabling the ignored-build-step rule. */
