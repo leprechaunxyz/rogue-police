@@ -1971,6 +1971,7 @@ export async function investigateToken(
       holderSampleCount,
       holderTotalCount,
       holderSampleComplete,
+      holderLedgerComplete,
       holderHistoryPoints: holderTrend.points,
       holderHistoryComplete: holderTrend.complete,
       holderHistoryDaysRequested: holderTrend.requestedDays,
