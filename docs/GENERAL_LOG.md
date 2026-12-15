@@ -1,3 +1,11 @@
+## Submission materials refreshed against current release state — 15 December 2026
+
+- Refreshed README, `docs/hackathon-submission.md` and `docs/demo-script.md` to remove stale deployment IDs, obsolete Preview #17 references and the incorrect PR #8 open/draft state.
+- Current docs now identify READY UI deployment `dpl_6A5VJv6MfXbWfHGo8smmSYadcijn` (source `cf9b4dcfb2ce24b92cbf8da0631cf86b16b57a2c`), public SSO restriction, the direct isolated API Preview #20 URL, the keyless CoinGecko 429 test result, and the Vercel 24-hour deployment quota gate.
+- Documentation commits: README current-release update `2d1624a96d1781b4124bab6c3f6fa57623cb1fb7`, README Preview correction `2e1cab6ae32087c67d8fdda7f3fadb59fd3740e2`, submission refresh `3a51faf6a867eb8153685140ac614d2dd59817f3`, public-access reference update `61b9a8067601ff5329eb73ee70b66bbca382a84b`, demo script refresh `5730dd999566486d284ff4f63ffa48ce6326cb18`, demo backend-gate note `106e0507176083675e9cbcb070781af6ed2176c9`.
+- No deployment was created from these docs-only commits. The only app build after brand correction remains READY deployment #dpl_6A5; the Preview API env correction still needs a new build after Vercel quota reset.
+- PR #8 remains closed and unmerged. No submission has been made. Public judge access still requires explicit user approval to disable Vercel SSO.
+
 ## Vercel Preview backend env correction and deployment quota gate — 15 December 2026
 
 - Updated only the branch-scoped Vercel Preview environment variable `ROGUE_POLICE_API_URL` to the verified direct API Preview `https://c491fb66-rogue-police-api-staging.leprechaunxyz.workers.dev`. It is targeted only to Preview branch `coinbundlecap-staging-integration` and points to disposable `rogue-police-preview-db`; production and canonical staging envs are untouched.
