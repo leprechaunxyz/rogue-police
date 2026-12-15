@@ -1,3 +1,13 @@
+## Public Cloudflare TokenCasebook branch Preview built — 15 December 2026
+
+- Cloudflare Workers Builds branch Preview is available at `https://coinbundlecap-staging-integration-rogue-police-web-staging.leprechaunxyz.workers.dev`; latest unique build URL: `https://d572f409-rogue-police-web-staging.leprechaunxyz.workers.dev`.
+- Latest web build `44686e47-40dd-4695-82f4-5c5ab6e2bd23` completed successfully on branch `coinbundlecap-staging-integration`, commit `d9ad9ccb3de2e21b440123ef8993eb5062d24a32`. Build logs: 152 API tests, 27 forensics tests and 25 web tests passed (204 total); lint, typecheck, Next.js/OpenNext production build, static asset upload and Wrangler Preview deploy all succeeded. Prior build `91620cc3-5ef8-4ba0-85f6-b11ac86cc173` also succeeded and generated unique URL `https://ce289ab6-rogue-police-web-staging.leprechaunxyz.workers.dev`.
+- Preview config routes API requests to keyed isolated API Worker #70 and disposable D1 `rogue-police-preview-db`. No canonical staging traffic or production Worker was changed.
+- Canonical Vercel alias `https://tokencasebook.vercel.app` now resolves to READY deployment `dpl_DXEWC95jcmaJ1L6acoQK1yEDpubp`, branch `coinbundlecap-staging-integration`, commit `fe79c9b22ea7c93ffd986433f85a8dd9884777b1`. This deployment was created after the branch Preview API environment update. Anonymous requests still redirect to Vercel SSO; no SSO setting changed.
+- Added a read-only Cloudflare Preview landing/API health check to GitHub CI. Its execution on the latest workflow commit is not yet confirmed. Cloudflare Browser Rendering is rate-limited with a 66,525-second retry delay, so live visual/browser verification is pending.
+- PR #9 remains draft and unmerged; PR #8 remains closed and unmerged. No merge, production promotion, SSO change or hackathon submission.
+- Release state: the Cloudflare Preview is a public candidate URL with successful build evidence, **not yet a fully browser-accepted judge link**. Remaining: verify the live page/brand and proxied keyed API in a real browser, complete UI workflow acceptance, refresh branded screenshots, record/publish the real demo video under three minutes, and obtain explicit approval for merge/final submission. No user input is needed for isolated validation work; explicit SSO approval is only needed if selecting the Vercel canonical URL.
+
 ## Cloudflare web Preview build packaged; deployment credential gate confirmed — 15 December 2026
 
 - CI #1208 (run `49471002003`) passed unit tests, typecheck, TokenCasebook brand guard, API Worker bundle, lint, frontend build and OpenNext Cloudflare web Preview build. The hidden `.open-next` artifact upload now succeeds; artifact name `token-casebook-web-preview-bundle`, size 13,088,501 bytes.
