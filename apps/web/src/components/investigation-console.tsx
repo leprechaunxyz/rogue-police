@@ -296,6 +296,7 @@ type WalletInvestigation = {
   }>;
   wallet: {
     address: string;
+    tradedTokens: Array<{ address: string; tradeCount: number; buyCount: number; sellCount: number; volumeUsd: number | null; firstSeen: string | null; lastSeen: string | null }>;
     balanceAssetCount: number;
     observedTradeCount: number;
     observedTransferCount: number;
@@ -631,7 +632,7 @@ function v2Display(result: V2TokenResult): Investigation {
             ? `Reassuring observations: ${result.evidence.filter((item) => item.polarity === "reassuring").slice(0, 3).map((item) => item.domain === "authority" ? explainAuthorityFinding(item.title, item.detail).title : item.title).join("; ")}.`
             : "",
           assessment.limitations[0] ?? "Evidence-led assessment from available CoinGecko observations.",
-        ].filter(Boolean).join(" "),
+        ].filter(Boolean).join("\n\n"),
     composite_risk_score: assessment.riskScore,
     token_risk_score: null,
     network_risk_score: null,
@@ -1047,6 +1048,18 @@ function v2WalletCaseDisplay(data: V2Case): WalletInvestigation {
     annotations,
     wallet: {
       address: String(wallet.address ?? subject.address ?? ""),
+      tradedTokens: Array.isArray(wallet.tradedTokens) ? wallet.tradedTokens.map((item) => {
+        const token = asRecord(item);
+        return {
+          address: String(token.address ?? ""),
+          tradeCount: asNumber(token.tradeCount) ?? 0,
+          buyCount: asNumber(token.buyCount) ?? 0,
+          sellCount: asNumber(token.sellCount) ?? 0,
+          volumeUsd: asNumber(token.volumeUsd),
+          firstSeen: asString(token.firstSeen),
+          lastSeen: asString(token.lastSeen),
+        };
+      }).filter((item) => item.address) : [],
       balanceAssetCount: asNumber(wallet.balanceAssetCount) ?? 0,
       observedTradeCount: asNumber(wallet.observedTradeCount) ?? 0,
       observedTransferCount: asNumber(wallet.observedTransferCount) ?? 0,
@@ -1156,6 +1169,12 @@ function money(value: number | null | undefined) {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: value < 1 ? 6 : 2, notation: value >= 1_000_000 ? "compact" : "standard" }).format(value);
 }
 function shorten(value: string) { return value.length > 16 ? value.slice(0, 8) + "…" + value.slice(-6) : value; }
+function riskScoreTone(value: number | null) {
+  if (value === null) return "neutral";
+  if (value <= 30) return "positive";
+  if (value <= 60) return "neutral";
+  return "danger";
+}
 function concentrationTone(value: number | null, watch: number) {
   if (value === null) return "neutral";
   return value >= watch ? "danger" : "positive";
@@ -1914,6 +1933,13 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           </div>
           <p className="dossier-footnote">Details about data sources and missing information appear below and in the downloaded report. Chronology includes first recorded dates for qualifying behaviour signals, not complete chain history or time each individual purchase was held. Historical token exposure does not attribute responsibility to the wallet; sanctions evidence is a separate dated compliance signal.</p>
         </article>
+        {walletResult.wallet.tradedTokens.length > 0 && <article className="panel evidence-panel traded-token-panel">
+          <div className="panel-heading"><h3>Tokens traded in this sample</h3><span>{walletResult.wallet.tradedTokens.length} distinct tokens · {walletResult.provider.activityWindowDays}-day window</span></div>
+          <p className="muted">Token addresses and trade counts returned by CoinGecko. Values are shown only where the provider supplied USD pricing; this is not a complete lifetime trading history.</p>
+          {walletResult.wallet.tradedTokens.map((token, index) => <div className="wallet-item traded-token-row" key={token.address}>
+            <div className="wallet-address-meta"><small>TOKEN {String(index + 1).padStart(2, "0")}</small><a href={`https://solscan.io/token/${token.address}`} target="_blank" rel="noreferrer"><code>{token.address}</code></a><small>{token.tradeCount} trades · {token.buyCount} buys · {token.sellCount} sells · {token.volumeUsd == null ? "USD value unavailable" : money(token.volumeUsd)} · last seen {token.lastSeen ? new Date(token.lastSeen).toLocaleDateString() : "date unavailable"}</small></div>
+          </div>)}
+        </article>}
         <div className="metric-grid">
           <article className="metric-card"><p className="micro-label">TOKENS HELD</p><strong>{walletResult.wallet.balanceAssetCount}</strong><p>Tokens listed in the latest wallet balance check.</p></article>
           <article className="metric-card"><p className="micro-label">TRADES FOUND</p><strong>{walletResult.wallet.observedTradeCount}</strong><p>Trades found in the requested {walletResult.provider.activityWindowDays}-day window.</p></article>
@@ -2130,7 +2156,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
 
 
         <div className="metric-grid">
-          <article className="metric-card verdict-card"><p className="micro-label">OVERALL ASSESSMENT</p><strong className={verdictClass}>{result.verdict === "INSUFFICIENT DATA" ? "LIMITED EVIDENCE" : result.verdict}</strong><p>{result.verdict === "INSUFFICIENT DATA" ? "The available sources did not return enough evidence to assess this token. This is a limitation of the retrieved data, not a clean bill of health." : result.verdict_reason}</p></article>
+          <article className="metric-card verdict-card"><p className="micro-label">OVERALL ASSESSMENT</p><strong className={verdictClass}>{result.verdict === "INSUFFICIENT DATA" ? "LIMITED EVIDENCE" : result.verdict}</strong><p className="assessment-copy">{result.verdict === "INSUFFICIENT DATA" ? "The available sources did not return enough evidence to assess this token. This is a limitation of the retrieved data, not a clean bill of health." : result.verdict_reason}</p></article>
           <article className="metric-card"><p className="micro-label">WALLET SAMPLE SCREENING</p><strong className={result.activity?.windowVerified ? "positive" : "neutral"}>{result.activity?.windowVerified ? "REQUESTED DATA CHECKED" : "INCOMPLETE DATA"}</strong><p>Per-address CoinGecko anomaly flags from this token&apos;s returned trades. Historical rug-participant matching is not connected; no flag in this sample is not proof of safety.</p></article>
         </div>
         <div className="asset-card">
@@ -2146,11 +2172,11 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           <div className="panel-heading"><div><p className="micro-label">LARGEST TOKEN HOLDERS</p><h3>Holder {selectedHolder.rank} of {topHolderRecords.length}</h3></div><span>{result.provider?.holderSampleComplete ? "Top-40 sample retrieved" : "Top-holder sample incomplete"}</span></div>
           <div className="holder-controls"><button type="button" className="refresh-button" onClick={() => setSelectedHolderIndex((current) => Math.max(0, current - 1))} disabled={selectedHolderIndex <= 0}>Previous</button><strong>{selectedHolder.rank} / {topHolderRecords.length}</strong><button type="button" className="refresh-button" onClick={() => setSelectedHolderIndex((current) => Math.min(topHolderRecords.length - 1, current + 1))} disabled={selectedHolderIndex >= topHolderRecords.length - 1}>Next</button></div>
           <input className="holder-range" type="range" min={0} max={topHolderRecords.length - 1} value={Math.min(selectedHolderIndex, topHolderRecords.length - 1)} onChange={(event) => setSelectedHolderIndex(Number(event.target.value))} aria-label="Select holder rank" />
-          <div className="holder-record"><span className="micro-label">HOLDER ADDRESS</span><code>{selectedHolder.address}</code><button type="button" className="refresh-button holder-investigate-button" onClick={() => { setWalletAddress(selectedHolder.address); setWalletError(""); setActiveTab("wallet"); void traceWallet(selectedHolder.address); }} disabled={walletLoading}>Investigate wallet</button><div className="holder-metrics"><div><small>TOKEN AMOUNT</small><strong>{selectedHolder.amount}</strong></div><div><small>SHARE OF SUPPLY</small><strong>{selectedHolder.percentage == null ? "Not returned" : selectedHolder.percentage + "%"}</strong></div>{selectedHolder.value != null && <div><small>REPORTED VALUE</small><strong>{selectedHolder.value}</strong></div>}</div>{selectedHolder.label && <p className="muted">{selectedHolder.label}</p>}</div>
+          <div className="holder-record"><span className="micro-label">HOLDER ADDRESS</span><code>{selectedHolder.address}</code><button type="button" className="refresh-button holder-investigate-button" onClick={() => { setWalletAddress(selectedHolder.address); setWalletError(""); setActiveTab("wallet"); void traceWallet(selectedHolder.address); }} disabled={walletLoading}>Investigate wallet</button><div className="holder-metrics"><div><small>TOKEN AMOUNT</small><strong>{selectedHolder.amount}</strong></div><div><small>SHARE OF SUPPLY</small><strong>{selectedHolder.percentage == null ? "Not returned" : selectedHolder.percentage + "%"}</strong></div>{selectedHolder.value != null && <div><small>REPORTED VALUE</small><strong>{money(Number(selectedHolder.value))}</strong></div>}</div>{selectedHolder.label && <p className="muted">{selectedHolder.label}</p>}</div>
           <p className="muted">Swipe left or right, use Previous / Next, or move the slider to inspect each returned holder. Amounts are shown as returned by the data source. The source returns up to 40 holders, so this may not include every token holder.</p>
         </article>}
         <div className="metric-grid two report-support-metrics">
-          <article className="metric-card"><p className="micro-label">OVERALL RISK SCORE</p><strong>{result.composite_risk_score == null ? "Not scored" : result.composite_risk_score + "/100"}</strong><div className="meter"><span style={{ width: (result.composite_risk_score ?? 0) + "%" }} /></div><p>{result.composite_risk_score == null ? "There is not enough supporting information to calculate a reliable score." : "Combined score based on findings with enough data to assess. Check how much information was available and what is missing below."}</p></article>
+          <article className="metric-card"><p className="micro-label">OVERALL RISK SCORE</p><strong className={riskScoreTone(result.composite_risk_score)}>{result.composite_risk_score == null ? "Not scored" : result.composite_risk_score + "/100"}</strong><div className="meter"><span style={{ width: (result.composite_risk_score ?? 0) + "%" }} /></div><p>{result.composite_risk_score == null ? "There is not enough supporting information to calculate a reliable score." : "Combined score based on findings with enough data to assess. Check how much information was available and what is missing below."}</p></article>
           <article className="metric-card related-wallet-metric"><p className="micro-label">{result.api_version === "v2" ? "RELATED WALLET LINKS" : "WALLETS EXAMINED"}</p><strong>{result.wallets_examined}</strong><p>{result.api_version === "v2" ? "Observed linked wallet entities; not independent wallet verdicts." : `${result.collapse_candidates} target-token drawdown candidates`}</p></article>
         </div>
         <article className="panel evidence-dossier">
