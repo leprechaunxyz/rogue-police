@@ -51,7 +51,7 @@ jobs:
           name: rogue-police-api-staging-bundle
           path: apps/api/dist
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 90
       - name: Lint
         run: pnpm lint
       - name: Build frontend
