@@ -73,6 +73,52 @@ jobs:
           }
           console.log("Public TokenCasebook landing and isolated keyless API health passed.", health);
           NODE
+      - name: One-time isolated API Preview acceptance
+        if: always() && github.event_name == 'pull_request' && github.head_ref == 'coinbundlecap-staging-integration' && hashFiles('.preview-api-acceptance-once') != ''
+        run: |
+          node --input-type=module <<'NODE'
+          const api = "https://coinbundlecap-staging-integration-rogue-police-api-staging.leprechaunxyz.workers.dev";
+          const mint = "So11111111111111111111111111111111111111112";
+          const session = await fetch(`${api}/api/v2/session`, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: "{}",
+          });
+          if (!session.ok) {
+            throw new Error(`Preview session bootstrap failed: HTTP ${session.status} ${await session.text()}`);
+          }
+          const setCookie = session.headers.get("set-cookie") ?? "";
+          const cookie = setCookie.split(";")[0];
+          if (!/^rp_session=[A-Za-z0-9_-]{40,50}$/.test(cookie)) {
+            throw new Error("Preview session did not return a valid secure session cookie.");
+          }
+          const scan = await fetch(`${api}/api/v2/investigations/token`, {
+            method: "POST",
+            headers: { "content-type": "application/json", cookie },
+            body: JSON.stringify({ mint }),
+          });
+          const scanBody = await scan.json();
+          if (!scan.ok) {
+            throw new Error(`Preview token investigation failed: HTTP ${scan.status} ${JSON.stringify(scanBody)}`);
+          }
+          const id = scanBody.result?.investigationId;
+          if (typeof id !== "string" || !id || scanBody.result?.token?.address !== mint || scanBody.result?.status === "failed") {
+            throw new Error(`Preview token investigation returned an invalid saved result: ${JSON.stringify(scanBody.result)}`);
+          }
+          const reopen = await fetch(`${api}/api/v2/investigations/${encodeURIComponent(id)}`, {
+            headers: { cookie },
+          });
+          const reopened = await reopen.json();
+          if (!reopen.ok || reopened.result?.investigationId !== id || reopened.result?.token?.address !== mint) {
+            throw new Error(`Preview saved-case reopen failed: HTTP ${reopen.status} ${JSON.stringify(reopened)}`);
+          }
+          console.log("Isolated API Preview acceptance passed.", {
+            investigationId: id,
+            status: scanBody.result.status,
+            observationCount: reopened.result.observations?.length ?? null,
+            evidenceCount: reopened.result.evidence?.length ?? null,
+          });
+          NODE
       - name: Publish deployable staging bundle
         if: github.event_name == 'push' && contains(github.event.head_commit.message, '[deploy-staging]')
         env:
