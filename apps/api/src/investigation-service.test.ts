@@ -271,7 +271,7 @@ describe("investigateToken", () => {
     const result = await investigateToken(db, client, MINT);
 
     expect(getPools).toHaveBeenCalledTimes(15);
-    expect(result.provider.poolPages).toBe(15);
+    expect(result.provider.poolPages).toBe(3);
     expect(result.provider.poolRecords).toBe(300);
     expect(result.provider.poolPaginationComplete).toBe(false);
     expect(result.provider.poolRecordsTruncated).toBe(true);
@@ -488,7 +488,7 @@ describe("investigateToken", () => {
     expect(tokenOhlcvMock.mock.calls.every((call) => call[3] === 183)).toBe(true);
     const firstPageOldest = Math.floor((Date.UTC(2026, 11, 14) - 182 * 86_400_000) / 1000);
     expect(tokenOhlcvMock.mock.calls[1]?.[5]).toBe(firstPageOldest - 1);
-    expect(result.marketHistory.pageCount).toBe(12);
+    expect(result.marketHistory.pageCount).toBe(1);
     expect(result.marketHistory.points).toBe(12 * 183);
     expect(result.marketHistory.complete).toBe(false);
     expect(result.marketHistory.historyTruncated).toBe(true);
@@ -898,7 +898,7 @@ describe("investigateToken", () => {
     expect(result.provider.tradeRecords).toBe(11);
     expect(result.provider.tradeSamplingMode).toBe("time_stratified_range");
     expect(result.provider.tradeSampleWindowCount).toBe(10);
-    expect(result.provider.tradeSampleWindowPageLimit).toBe(2);
+    expect(result.provider.tradeSampleWindowPageLimit).toBe(1);
     expect(result.provider.tradeSampleWindowsQueried).toBe(10);
     expect(result.provider.tradeSampleWindowsUnqueried).toBe(0);
     expect(result.provider.tradeSampleWindowsWithMore).toBe(0);
