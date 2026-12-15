@@ -1,8 +1,8 @@
-# Long Tail Hackathon submission — RugDossier
+# Long Tail Hackathon submission — TokenCasebook
 
 ## Project
 
-**RugDossier — Evidence Before Verdict**
+**TokenCasebook — Evidence Before Verdict**
 
 **Track:** Analytics, Data & Media
 
@@ -16,7 +16,7 @@
 
 ## Short description
 
-RugDossier is a Solana token and wallet forensics console built for the long tail of crypto assets. It turns CoinGecko Onchain observations into evidence-linked investigations, showing observed risk, reassuring signals, evidence coverage, confidence and unavailable data separately. Instead of declaring a rug pull from a price collapse or hiding risk behind “not enough data,” it explains what the provider actually returned and what remains unknown.
+TokenCasebook is a Solana token and wallet forensics console built for the long tail of crypto assets. It turns CoinGecko Onchain observations into evidence-linked investigations, showing observed risk, reassuring signals, evidence coverage, confidence and unavailable data separately. Instead of declaring a rug pull from a price collapse or hiding risk behind “not enough data,” it explains what the provider actually returned and what remains unknown.
 
 ## Problem
 
@@ -24,7 +24,7 @@ Long-tail tokens often have thin trading histories, incomplete holder data and r
 
 ## Solution
 
-A user enters a native Solana mint or wallet address. RugDossier calls CoinGecko's Solana Onchain API server-side, stores source observations and builds a reproducible case. Optional secondary providers are separately labelled: DEX Screener supplies a current Solana pair snapshot, while Helius can supply parsed wallet transfers and counterparty edges. Neither secondary source replaces CoinGecko market evidence or affects the CoinGecko-derived risk score. Findings are labelled as observed, derived, hypothesis or neutral annotation; risk and reassuring evidence remain distinct. The assessment exposes provider-response coverage, eligible evidence coverage, confidence and source limitations. Users can follow observed holder/sender relationships into independent wallet investigations, reopen saved cases and export evidence JSON.
+A user enters a native Solana mint or wallet address. TokenCasebook calls CoinGecko's Solana Onchain API server-side, stores source observations and builds a reproducible case. Optional secondary providers are separately labelled: DEX Screener supplies a current Solana pair snapshot, while Helius can supply parsed wallet transfers and counterparty edges. Neither secondary source replaces CoinGecko market evidence or affects the CoinGecko-derived risk score. Findings are labelled as observed, derived, hypothesis or neutral annotation; risk and reassuring evidence remain distinct. The assessment exposes provider-response coverage, eligible evidence coverage, confidence and source limitations. Users can follow observed holder/sender relationships into independent wallet investigations, reopen saved cases and export evidence JSON.
 
 ## Hackathon-specific feature
 
@@ -58,7 +58,7 @@ No production Worker was deployed, no D1 migration or manual D1 write was perfor
 
 ## Earlier Vercel Preview acceptance evidence — 14 December 2026 (historical, not the current judge URL)
 
-The current interactive branch Preview is [RugDossier on Vercel](https://rogue-police-ljiul2zs2-leprechaunxyz-3113.vercel.app) (deployment `dpl_8rm7Tysy63fJN46fCtKbRaQaggMM`, source commit `f0518a746ddb4a52b0bdcd745161223f9dc08089`, READY). Vercel deployment protection is enabled; the submission/review link must include the temporary share token supplied separately.
+The current interactive branch Preview is [TokenCasebook on Vercel](https://rogue-police-ljiul2zs2-leprechaunxyz-3113.vercel.app) (deployment `dpl_8rm7Tysy63fJN46fCtKbRaQaggMM`, source commit `f0518a746ddb4a52b0bdcd745161223f9dc08089`, READY). Vercel deployment protection is enabled; the submission/review link must include the temporary share token supplied separately.
 
 Authenticated browser acceptance on this Preview confirmed:
 
@@ -76,9 +76,9 @@ The Preview frontend proxies to the existing canonical Cloudflare staging API. T
 
 ## Earlier protected Preview access evidence — 14 December 2026 (historical, not the current judge URL)
 
-The current app-code Preview is [RugDossier on Vercel](https://rogue-police-ljiul2zs2-leprechaunxyz-3113.vercel.app) (deployment `dpl_CEADo9wBdoNFszuGAHa4Y9XdA3SR`, exact PR #5 head `512ecb2ed97b669a6a56479118482c00e1c43b54`, READY). Vercel SSO protection remains enabled. The separately shared temporary access-bypass URL is required for a browser that is not signed into the Vercel team; do not remove its query parameters. The bypass credential is temporary and is not committed to this repository.
+The current app-code Preview is [TokenCasebook on Vercel](https://rogue-police-ljiul2zs2-leprechaunxyz-3113.vercel.app) (deployment `dpl_CEADo9wBdoNFszuGAHa4Y9XdA3SR`, exact PR #5 head `512ecb2ed97b669a6a56479118482c00e1c43b54`, READY). Vercel SSO protection remains enabled. The separately shared temporary access-bypass URL is required for a browser that is not signed into the Vercel team; do not remove its query parameters. The bypass credential is temporary and is not committed to this repository.
 
-- A clean-browser Playwright check confirmed the access URL bypasses the SSO login and loads the RugDossier app. The mint input and enabled INVESTIGATE control rendered with no failed requests or uncaught JavaScript errors.
+- A clean-browser Playwright check confirmed the access URL bypasses the SSO login and loads the TokenCasebook app. The mint input and enabled INVESTIGATE control rendered with no failed requests or uncaught JavaScript errors.
 - Mobile viewport 390×844 had no horizontal overflow. `/api/v2/health` and `/api/staging-health` both returned HTTP 200 with staging D1 reachable and CoinGecko configured.
 - GitHub Actions CI run [#770](https://github.com/leprechaunxyz/rogue-police/actions/runs/49228567796) passed on the exact app-code head.
 - This latest smoke check did not submit a session or investigation request and created no additional D1 records. Earlier authenticated token, wallet, chart, case-reopen and export acceptance is recorded above for the preceding app build.
