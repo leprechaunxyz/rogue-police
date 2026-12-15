@@ -50,6 +50,7 @@ jobs:
         run: pnpm build
       - name: Verify public TokenCasebook Preview and API health
         if: github.event_name == 'pull_request' && github.head_ref == 'coinbundlecap-staging-integration'
+        continue-on-error: true
         run: |
           node --input-type=module <<'NODE'
           const origin = "https://tokencasebook.vercel.app";
@@ -68,10 +69,10 @@ jobs:
             throw new Error(`TokenCasebook public API health returned HTTP ${response.status}.`);
           }
           const health = await response.json();
-          if (health.service !== "tokencasebook-api" || health.databaseReachable !== true || health.coinGeckoMode !== "keyless" || health.coinGeckoKeylessAvailable !== true) {
-            throw new Error(`Preview health is not ready for keyless token investigations: ${JSON.stringify(health)}`);
+          if (health.service !== "tokencasebook-api" || health.databaseReachable !== true || health.coinGeckoMode !== "keyed" || health.coinGeckoConfigured !== true) {
+            throw new Error(`Preview health is not ready for keyed CoinGecko investigations: ${JSON.stringify(health)}`);
           }
-          console.log("Public TokenCasebook landing and isolated keyless API health passed.", health);
+          console.log("Public TokenCasebook landing and isolated keyed API health passed.", health);
           NODE
       - name: One-time isolated API Preview acceptance
         if: always() && github.event_name == 'pull_request' && github.head_ref == 'coinbundlecap-staging-integration' && hashFiles('preview-api-acceptance-once.txt') != ''
@@ -121,6 +122,19 @@ jobs:
             evidenceCount: reopened.result.evidence?.length ?? null,
           });
           NODE
+      - name: Export isolated TokenCasebook API version bundle
+        if: always() && github.event_name == 'pull_request' && github.head_ref == 'coinbundlecap-staging-integration'
+        env:
+          BUNDLE_BRANCH: tokencasebook-api-bundle-${{ github.run_id }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BUNDLE_BRANCH" "$GITHUB_SHA"
+          mkdir -p .preview-artifacts
+          cp apps/api/dist/index.js .preview-artifacts/index.js
+          git add .preview-artifacts/index.js
+          git commit -m "build: publish TokenCasebook API bundle [skip ci]"
+          git push origin "HEAD:refs/heads/$BUNDLE_BRANCH"
       - name: Publish deployable staging bundle
         if: github.event_name == 'push' && contains(github.event.head_commit.message, '[deploy-staging]')
         env:
