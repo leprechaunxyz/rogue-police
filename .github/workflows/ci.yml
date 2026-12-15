@@ -173,16 +173,27 @@ jobs:
             exit 0
           fi
           git commit -m "docs: publish real TokenCasebook browser demo [skip ci]"
-          if ! git push origin "HEAD:${GITHUB_HEAD_REF}"; then
-            echo "Branch advanced during artifact publication; rebasing the asset-only commit."
+          asset_backup="$(mktemp -d)"
+          cp docs/assets/token-casebook-demo.mp4 docs/assets/token-casebook-landing.png docs/assets/token-casebook-investigation.png docs/assets/token-casebook-evidence-dossier.png docs/assets/token-casebook-reopened-case.png "$asset_backup/"
+          for attempt in 1 2 3; do
+            if git push origin "HEAD:${GITHUB_HEAD_REF}"; then
+              echo "Published the real TokenCasebook browser demo assets."
+              exit 0
+            fi
+            echo "Branch advanced during asset publication (attempt $attempt); restoring assets onto the latest branch."
             git fetch origin "${GITHUB_HEAD_REF}"
             git reset --hard "origin/${GITHUB_HEAD_REF}"
+            mkdir -p docs/assets
+            cp "$asset_backup/"* docs/assets/
             git add docs/assets/token-casebook-demo.mp4 docs/assets/token-casebook-landing.png docs/assets/token-casebook-investigation.png docs/assets/token-casebook-evidence-dossier.png docs/assets/token-casebook-reopened-case.png
-            if ! git diff --cached --quiet; then
-              git commit -m "docs: publish TokenCasebook browser demo assets [skip ci]"
-              git push origin "HEAD:${GITHUB_HEAD_REF}"
+            if git diff --cached --quiet; then
+              echo "Browser demo assets are already published."
+              exit 0
             fi
-          fi
+            git commit -m "docs: publish TokenCasebook browser demo assets [skip ci]"
+          done
+          echo "Could not publish browser demo assets after three attempts."
+          exit 1
       - name: One-time isolated API Preview acceptance
         if: github.event_name == 'pull_request' && github.event.action == 'opened' && github.head_ref == 'coinbundlecap-staging-integration' && hashFiles('preview-api-acceptance-once.txt') != ''
         run: |
