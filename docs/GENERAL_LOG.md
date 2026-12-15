@@ -1,3 +1,12 @@
+## Vercel deployment and public-access check — 15 December 2026
+
+- Confirmed the canonical alias `https://tokencasebook.vercel.app` now points to READY Vercel deployment `dpl_6tbMrktdahFooEjkwg9nX4dPuv8Y`, source commit `d74f0edd97335a9a6b824e58b3e96f69f7e511a4`. This Git-connected deployment includes the latest public Pump.fun wallet-lookup UI; the earlier statement that the UI was not deployed is superseded.
+- Verified the legacy alias `https://rogue-police.vercel.app` redirects to `tokencasebook.vercel.app`.
+- An unauthenticated GitHub Actions request returned HTTP 302 with Location `https://vercel.com/sso-api?... `, confirming the Vercel SSO policy blocks anonymous judge access. CI #1168 and #1169 both failed only at this public-access gate; unit tests, typecheck, Worker bundle, lint and frontend build passed. Do not create or share a bypass link or change SSO protection without explicit authorization.
+- CI #1171 is running a one-time API acceptance against the isolated Cloudflare Preview URL: session bootstrap, keyless W-SOL token investigation and saved-case reopen. It is permitted to write only to the isolated `rogue-police-preview-db`; no canonical staging or production D1 is involved.
+- The app and backend are otherwise configured: latest API Preview deployment #17 binds the disposable D1; health confirms database reachable and CoinGecko keyless mode available. Limited token investigations and the public Pump.fun wallet-history fallback require no user-provided API key.
+- PR #8 remains draft and unmerged. Remaining gates are public judge access approval, API acceptance result, live UI browser acceptance, refreshed screenshots, public three-minute demo video and explicit release/submission approval.
+
 ## TokenCasebook keyless Preview and wallet fallback — 15 December 2026
 
 - Confirmed the Cloudflare branch Preview is not a separate Worker: parent Worker `rogue-police-api-staging`, Preview name `coinbundlecap-staging-integration`, Preview ID `bad10ae360ac4f04a91b39bcb28856c2`.
