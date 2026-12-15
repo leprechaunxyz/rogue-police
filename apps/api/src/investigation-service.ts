@@ -327,7 +327,7 @@ function finding(
 }
 
 const POOL_PAGE_SIZE = 20;
-// CoinGecko allows pagination beyond page 10 on paid Analyst+ plans; keep a bounded 15-page sample.
+// Bound discovery to 3 pages (up to 60 pools) so a full scan stays within the provider request budget; truncation is reported.
 const POOL_PAGE_LIMIT = 3;
 
 async function captureTokenPools(
@@ -504,6 +504,7 @@ function extractOhlcvPoints(payload: unknown): OhlcvPoint[] {
   }).sort((a, b) => a.timestamp - b.timestamp);
 }
 
+// One six-month page is enough for 30-day analysis; older history is explicitly marked truncated.
 const OHLCV_HISTORY_PAGE_LIMIT = 1;
 const OHLCV_HISTORY_PAGE_DAYS = 183;
 
