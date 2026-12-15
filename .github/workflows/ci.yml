@@ -152,6 +152,24 @@ jobs:
           path: artifacts/token-casebook-browser
           if-no-files-found: warn
           retention-days: 7
+      - name: Publish real TokenCasebook browser demo assets
+        if: success() && github.event_name == 'pull_request' && github.head_ref == 'coinbundlecap-staging-integration'
+        run: |
+          mkdir -p docs/assets
+          cp artifacts/token-casebook-browser/token-casebook-browser-acceptance.webm docs/assets/token-casebook-demo.webm
+          cp artifacts/token-casebook-browser/01-landing.png docs/assets/token-casebook-landing.png
+          cp artifacts/token-casebook-browser/02-investigation-summary.png docs/assets/token-casebook-investigation.png
+          cp artifacts/token-casebook-browser/03-evidence-dossier.png docs/assets/token-casebook-evidence-dossier.png
+          cp artifacts/token-casebook-browser/04-reopened-case.png docs/assets/token-casebook-reopened-case.png
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/assets/token-casebook-demo.webm docs/assets/token-casebook-landing.png docs/assets/token-casebook-investigation.png docs/assets/token-casebook-evidence-dossier.png docs/assets/token-casebook-reopened-case.png
+          if git diff --cached --quiet; then
+            echo "Browser demo assets are unchanged."
+            exit 0
+          fi
+          git commit -m "docs: publish real TokenCasebook browser demo [skip ci]"
+          git push origin "HEAD:${GITHUB_HEAD_REF}"
       - name: One-time isolated API Preview acceptance
         if: github.event_name == 'pull_request' && github.event.action == 'opened' && github.head_ref == 'coinbundlecap-staging-integration' && hashFiles('preview-api-acceptance-once.txt') != ''
         run: |
