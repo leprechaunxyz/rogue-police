@@ -250,6 +250,26 @@ type PumpFunHistoryResult = {
   fundingWalk: PumpFunFundingWalk;
   launchChecks: PumpFunLaunchCheck[];
 };
+type WalletGraph = {
+  source: "helius" | "saved_cases";
+  walletAddress: string;
+  connectionCount: number;
+  transferCount: number;
+  pageCount: number;
+  paginationComplete: boolean;
+  recordsTruncated: boolean;
+  paginationIssue: "page_limit" | "missing_cursor" | "missing_pagination" | "missing_data" | null;
+  interpretation: string;
+  edges: Array<{
+    counterparty: string;
+    transferCount: number;
+    incomingCount: number;
+    outgoingCount: number;
+    mints: string[];
+    symbols: string[];
+    lastSeen: number | null;
+  }>;
+};
 
 type SolrpdsTokenRecord = {
   inactivePoolCount: number;
@@ -1197,6 +1217,9 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
   const [pumpFunHistory, setPumpFunHistory] = useState<PumpFunHistoryResult | null>(null);
   const [pumpFunHistoryLoading, setPumpFunHistoryLoading] = useState(false);
   const [pumpFunHistoryError, setPumpFunHistoryError] = useState("");
+  const [walletGraph, setWalletGraph] = useState<WalletGraph | null>(null);
+  const [walletGraphLoading, setWalletGraphLoading] = useState(false);
+  const [walletGraphError, setWalletGraphError] = useState("");
   const tabScrollPositions = useRef<Record<string, number>>({});
   const switchTab = useCallback((nextTab: "token" | "wallet" | "cases") => {
     tabScrollPositions.current[activeTab] = window.scrollY;
@@ -1568,6 +1591,9 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
     setPumpFunHistory(null);
     setPumpFunHistoryError("");
     setPumpFunHistoryLoading(false);
+    setWalletGraph(null);
+    setWalletGraphError("");
+    setWalletGraphLoading(false);
     setTokenHistory(null);
     setResult(null);
     if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(address)) {
@@ -1588,6 +1614,11 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
     }).finally(() => {
       setPumpFunHistoryLoading(false);
     });
+    setWalletGraphLoading(true);
+    void request(`/api/v2/graph/wallet/${encodeURIComponent(address)}`)
+      .then((data) => setWalletGraph(data.result as WalletGraph))
+      .catch((cause) => setWalletGraphError(cause instanceof Error ? cause.message : "On-chain transfer history could not be loaded."))
+      .finally(() => setWalletGraphLoading(false));
     try {
       const data = await request(v2Available ? "/api/v2/investigations/wallet" : "/api/wallet-investigation", {
         method: "POST",
