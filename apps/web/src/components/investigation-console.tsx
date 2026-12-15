@@ -2198,7 +2198,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
       </section>}
       <nav className="bottom-tabs" aria-label="Main navigation">
         <button type="button" className={activeTab === "token" ? "active" : ""} onClick={() => switchTab("token")}>TOKEN</button>
-        <button type="button" className={activeTab === "wallet" ? "active" : ""} onClick={() => setActiveTab("wallet")}>WALLET</button>
+        <button type="button" className={activeTab === "wallet" ? "active" : ""} onClick={() => setActiveTab("wallet")}>TRACE</button>
         <button type="button" className={activeTab === "cases" ? "active" : ""} onClick={() => switchTab("cases")}>CASES</button>
       </nav>
       <footer className="footer">TOKENCASEBOOK <span>·</span> SOLANA DATA <span>·</span> CHECK THE FACTS BEFORE YOU DECIDE</footer>
