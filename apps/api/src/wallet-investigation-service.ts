@@ -449,11 +449,30 @@ export async function investigateWallet(
     const timestamp = timestampMilliseconds(item.block_timestamp);
     return timestamp !== null ? new Date(timestamp).toISOString().slice(0, 10) : "";
   }));
-  const uniqueTradedTokens = uniqueStrings(tradeAttributes.map((item) => {
-    if (item.kind === "buy") return item.to_token_address;
-    if (item.kind === "sell") return item.from_token_address;
-    return "";
-  }));
+  const tradedTokenGroups = new Map<string, Record<string, unknown>[]>();
+  for (const item of tradeAttributes) {
+    const tokenAddress = item.kind === "buy" ? item.to_token_address : item.kind === "sell" ? item.from_token_address : null;
+    if (typeof tokenAddress !== "string" || !tokenAddress.trim()) continue;
+    const group = tradedTokenGroups.get(tokenAddress) ?? [];
+    group.push(item);
+    tradedTokenGroups.set(tokenAddress, group);
+  }
+  const tradedTokens = [...tradedTokenGroups.entries()].map(([tokenAddress, records]) => {
+    const buys = records.filter((item) => item.kind === "buy");
+    const sells = records.filter((item) => item.kind === "sell");
+    const values = records.map((item) => number(item.volume_in_usd)).filter((value): value is number => value !== null);
+    const timestamps = records.map((item) => timestampMilliseconds(item.block_timestamp)).filter((value): value is number => value !== null);
+    return {
+      address: tokenAddress,
+      tradeCount: records.length,
+      buyCount: buys.length,
+      sellCount: sells.length,
+      volumeUsd: values.length ? rounded(values.reduce((sum, value) => sum + value, 0)) : null,
+      firstSeen: timestamps.length ? new Date(Math.min(...timestamps)).toISOString() : null,
+      lastSeen: timestamps.length ? new Date(Math.max(...timestamps)).toISOString() : null,
+    };
+  }).sort((left, right) => right.tradeCount - left.tradeCount);
+  const uniqueTradedTokens = new Set(tradedTokens.map((item) => item.address));
   const uniquePools = uniqueStrings(tradeAttributes.map((item) => item.pool_address));
   const transferAttributes = transferRows.map(rowAttributes);
   const incomingTransfers = transferAttributes.filter((item) => item.direction === "in");
@@ -492,6 +511,7 @@ export async function investigateWallet(
   );
   const walletSummary = {
     address,
+    tradedTokens,
     balanceAssetCount: balanceRows.length,
     observedTradeCount: tradeRows.length,
     observedTransferCount: transferRows.length,
