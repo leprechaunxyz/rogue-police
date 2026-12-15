@@ -1,3 +1,13 @@
+## Corrected TokenCasebook Preview is READY — 15 December 2026
+
+- Vercel project name is `tokencasebook`; the project ID is unchanged. The integration branch's corrected frontend commit `cf9b4dcfb2ce24b92cbf8da0631cf86b16b57a2c` built successfully as READY deployment `dpl_6A5VJv6MfXbWfHGo8smmSYadcijn` (`https://tokencasebook-94imre6im-leprechaunxyz-3113.vercel.app`).
+- Vercel now reports the canonical alias `https://tokencasebook.vercel.app` attached to this corrected READY deployment. A fresh lookup by canonical alias resolves to deployment `dpl_6A5VJv6MfXbWfHGo8smmSYadcijn`; no manual alias reassignment or production promotion was performed.
+- The deployment includes the restored `TOKENCASEBOOK` footer and `tokencasebook-*` JSON/Markdown export filenames. README, brand identity, submission brief, demo script and brand-lock document on the integration branch are also corrected.
+- The two preceding docs-only deployment attempts were canceled by the project's Ignored Build Step because they did not modify frontend/build inputs. The UI commit did change `apps/web/src/components/investigation-console.tsx` and therefore built normally; this is not a daily deployment quota failure.
+- Browser Run health probe against the isolated API Preview `https://c491fb66-rogue-police-api-staging.leprechaunxyz.workers.dev/api/v2/health` returned HTTP 200: service `tokencasebook-api`, D1 reachable, keyless CoinGecko mode available, Helius absent. Full keyed CoinGecko functionality is not enabled in this Preview.
+- Public access remains blocked: project SSO is enabled with deployment type `all_except_custom_domains`, and the canonical Vercel subdomain is not exempt. The CI #1188 anonymous request returned HTTP 302 to Vercel SSO. No bypass link or SSO setting change was made. Explicit user approval is required to disable SSO for public judge access.
+- Isolated API case acceptance and full browser workflow acceptance are still outstanding. The successful health probe is not a substitute. No PR #8 reopening, merge, production deployment, D1 migration, or hackathon submission occurred.
+
 ## TokenCasebook brand recovery and release-gate correction — 15 December 2026
 
 - Restored the Vercel project name to `tokencasebook` on the existing project ID `prj_gNja3tQdaJiWKP3V34sFuXttrCBk`. The canonical app alias remains `https://tokencasebook.vercel.app`; no alias reassignment, deployment promotion, SSO change or bypass link was performed.
