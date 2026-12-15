@@ -374,3 +374,39 @@ body{background:var(--bg);color:var(--text)}
 .dossier-timeline strong{color:#1e3f5d;font-size:12px}
 .dossier-timeline span{color:#607286;font-size:9px;text-transform:uppercase;letter-spacing:.05em}
 .dossier-timeline p{margin:0;color:#526173;font-size:10px;line-height:1.5}
+
+
+/* Preview QA: opaque, branded investigation loading state */
+.investigation-loading{background:#f4f6f8!important;opacity:1;isolation:isolate;backdrop-filter:none}
+.investigation-loading:before{z-index:0}
+.loading-brand{position:relative;z-index:1;margin-bottom:12px;color:#183b5b;font-size:17px;font-weight:900;letter-spacing:.14em}
+.loading-brand span{color:#2563a6}
+
+/* Linked-wallet report belongs to Trace */
+.linked-wallet-results{padding-top:8px}
+.linked-wallet-summary{display:grid;gap:16px;border-left:4px solid #2563eb}
+.linked-wallet-summary.danger{border-left-color:#b91c1c}
+.linked-wallet-summary.positive{border-left-color:#15803d}
+.linked-wallet-summary h3{margin:0 0 8px;color:var(--text);font-size:19px}
+.linked-wallet-counts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.linked-wallet-counts>div{display:flex;flex-direction:column;gap:4px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface2)}
+.linked-wallet-counts strong{font-size:24px;font-variant-numeric:tabular-nums}
+.linked-wallet-counts span{font-size:11px;font-weight:700}
+.linked-wallet-counts small{font-size:10px;color:var(--muted)}
+.linked-wallet-rule{margin:0;font-size:11px}
+.holder-viewer{margin:18px 0}
+.holder-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0}
+.holder-controls strong{font-variant-numeric:tabular-nums}
+.holder-range{display:block;width:100%;margin:14px 0 20px;accent-color:#2563a6}
+.holder-record{display:grid;gap:10px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--surface2)}
+.holder-record code{overflow-wrap:anywhere;font-size:12px}
+.holder-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.holder-metrics>div{display:flex;flex-direction:column;gap:6px;min-width:0}
+.holder-metrics small{font:9px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.1em;color:var(--muted)}
+.holder-metrics strong{overflow-wrap:anywhere;font-size:16px;font-variant-numeric:tabular-nums}
+@media(max-width:640px){
+  .linked-wallet-counts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .holder-metrics{grid-template-columns:1fr}
+  .holder-controls{gap:8px}
+  .holder-controls .refresh-button{padding:9px 10px}
+}
