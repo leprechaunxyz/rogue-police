@@ -508,7 +508,7 @@ function v2Display(result: V2TokenResult): Investigation {
       ?? Math.min(rawMarketHistory.points, rawMarketHistory.requestedDays),
   };
   const issues = [...provider.unavailableEndpoints, ...provider.incompleteEndpoints].map((item) =>    `${item.endpoint}: ${item.reason} (HTTP ${item.status || "unavailable"})`,  );  if (provider.poolPages > 0) {
-    issues.push(`Top pools: ${provider.poolRecords} records across ${provider.poolPages} pages; ${provider.poolPaginationComplete ? "complete within the returned page set" : "partial or bounded by the 15-page limit"}.`);
+    issues.push(`Top pools: ${provider.poolRecords} records across ${provider.poolPages} pages; ${provider.poolPaginationComplete ? "complete within the returned page set" : "incomplete or limited sample by the 15-page limit"}.`);
   }
   if (provider.holderSampleCount > 0 || provider.holderTotalCount !== null) {
     issues.push(`Top-holder sample: ${provider.holderSampleCount} of ${provider.holderTotalCount ?? "unknown"} total holders; Solana top-holder results are capped at 40 and are not a full holder ledger unless the total is 40 or fewer.`);
@@ -1702,7 +1702,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
       </header>
 
       {activeTab === "token" && !result && <section className="hero">
-        <p className="eyebrow">INVESTIGATE BEHAVIOUR. CONNECT THE EVIDENCE.</p>
+        <p className="eyebrow">Check token BEHAVIOUR. CONNECT THE EVIDENCE.</p>
         <h1>Look beyond the token.<br /><span>Follow the behaviour.</span></h1>
         <p className="intro">Investigate Solana tokens through liquidity, holder distribution and wallet history. Every conclusion carries its evidence, confidence and known limitations.</p>
         <p className="attribution">Market and on-chain data powered by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">CoinGecko API</a>.</p>
@@ -1713,19 +1713,19 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           <label htmlFor="mint">SOLANA TOKEN MINT ADDRESS</label>
           <div className="search-row">
             <input id="mint" autoComplete="off" spellCheck={false} value={mint} onChange={(event) => setMint(event.target.value)} placeholder="Paste token mint address…" />
-            <button type="submit" disabled={loading || !sessionReady || !healthChecked || (v2Available && !tokenDataReady)}>{loading ? "INVESTIGATING…" : !sessionReady || !healthChecked ? "CONNECTING…" : "INVESTIGATE"}</button>
+            <button type="submit" disabled={loading || !sessionReady || !healthChecked || (v2Available && !tokenDataReady)}>{loading ? "Checking…" : !sessionReady || !healthChecked ? "Connecting…" : "Check token"}</button>
           </div>
-          <div className="form-foot"><span>CoinGecko primary market data</span><span>No wallet connection required</span><span>Read-only investigation</span></div>
+          <div className="form-foot"><span>CoinGecko primary market data</span><span>You do not need to connect a wallet</span><span>Review only — no wallet connection or transactions</span></div>
         </form>
         {error && <div className="error-banner" role="alert">{error}</div>}
       </section>}
 
       {activeTab === "wallet" && <section className="hero wallet-hero">
         {v2Available && <form className="search-panel wallet-search-panel" onSubmit={coinGeckoReady ? investigateWallet : (event) => { event.preventDefault(); void checkPumpFunHistory(walletAddress); }}>
-          <label htmlFor="wallet-address">{coinGeckoReady ? "INDEPENDENT SOLANA WALLET INVESTIGATION" : "PUBLIC PUMPFUN WALLET LOOKUP"}</label>
+          <label htmlFor="wallet-address">{coinGeckoReady ? "WALLET ACTIVITY" : "PUBLIC WALLET HISTORY"}</label>
           <div className="search-row">
             <input id="wallet-address" autoComplete="off" spellCheck={false} value={walletAddress} onChange={(event) => setWalletAddress(event.target.value)} placeholder="Paste any Solana wallet address…" />
-            <button type="submit" disabled={coinGeckoReady ? walletLoading : pumpFunHistoryLoading || !sessionReady || !healthChecked}>{coinGeckoReady ? walletLoading ? "INVESTIGATING…" : "TRACE WALLET" : pumpFunHistoryLoading ? "CHECKING…" : "CHECK PUMPFUN HISTORY"}</button>
+            <button type="submit" disabled={coinGeckoReady ? walletLoading : pumpFunHistoryLoading || !sessionReady || !healthChecked}>{coinGeckoReady ? walletLoading ? "Checking…" : "CHECK WALLET" : pumpFunHistoryLoading ? "CHECKING…" : "CHECK PUMPFUN HISTORY"}</button>
           </div>
           {coinGeckoReady
             ? <div className="form-foot"><span>Balances · trades · transfers · PnL</span><span>CoinGecko primary source</span><span>Independent of token sampling</span></div>
@@ -1735,7 +1735,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         {!coinGeckoReady && pumpFunHistoryError && <div className="error-banner" role="alert">{pumpFunHistoryError}</div>}
         {!coinGeckoReady && pumpFunHistoryLoading && <div className="loading-line"><span /> Retrieving public Pump.fun wallet and creator history…</div>}
         {!coinGeckoReady && pumpFunHistory && <article className="panel evidence-dossier">
-          <div className="panel-heading"><h3>Public Pump.fun wallet history</h3><span>Provider observations · not a fraud verdict</span></div>
+          <div className="panel-heading"><h3>Public Pump.fun wallet history</h3><span>Data from the source · not proof of fraud</span></div>
           <div className="detail-row"><span>Wallet</span><b>{shorten(pumpFunHistory.walletProfile.address)}</b></div>
           <div className="detail-row"><span>Wallet profile status</span><b>{pumpFunHistory.walletProfile.status.replaceAll("_", " ")}</b></div>
           {pumpFunHistory.walletProfile.status === "available" && <div className="metric-grid two">
@@ -1769,29 +1769,29 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
       </section>}
 
       {activeTab === "wallet" && walletResult && <section className="results" aria-live="polite">
-        <div className="section-heading"><div><p className="eyebrow">INDEPENDENT WALLET CASE / {walletResult.investigationId}</p><h2>Wallet intelligence profile</h2></div><div className="header-actions"><span className="coverage-tag">{Math.round(walletResult.provider.coverage * 100)}% endpoint response coverage</span><button type="button" className="refresh-button" disabled={exportingCaseId === walletResult.investigationId} onClick={() => void exportCase(walletResult.investigationId)}>{exportingCaseId === walletResult.investigationId ? "EXPORTING…" : "EXPORT EVIDENCE JSON"}</button><button type="button" className="refresh-button" disabled={exportingReportId === walletResult.investigationId} onClick={() => void exportEvidenceReport(walletResult.investigationId)}>{exportingReportId === walletResult.investigationId ? "BUILDING REPORT…" : "EXPORT REPORT"}</button></div></div>
+        <div className="section-heading"><div><p className="eyebrow">WALLET CASE / {walletResult.investigationId}</p><h2>Wallet activity</h2></div><div className="header-actions"><span className="coverage-tag">{Math.round(walletResult.provider.coverage * 100)}% data-source coverage</span><button type="button" className="refresh-button" disabled={exportingCaseId === walletResult.investigationId} onClick={() => void exportCase(walletResult.investigationId)}>{exportingCaseId === walletResult.investigationId ? "EXPORTING…" : "Download data (JSON)"}</button><button type="button" className="refresh-button" disabled={exportingReportId === walletResult.investigationId} onClick={() => void exportEvidenceReport(walletResult.investigationId)}>{exportingReportId === walletResult.investigationId ? "Preparing report…" : "Download report"}</button></div></div>
         {exportError && <p className="error-banner">{exportError}</p>}
         {reportExportError && <p className="error-banner" role="alert">{reportExportError}</p>}
         <article className="asset-card">
           <div><p className="micro-label">WALLET UNDER INVESTIGATION</p><h3>Solana wallet</h3><p className="address">{walletResult.wallet.address}</p></div>
-          <div className="asset-price"><strong className={walletProfile?.tone ?? "neutral"}>{walletProfile?.label ?? "INCONCLUSIVE SAMPLE"}</strong><span>{walletProfile?.detail ?? "No behavioural sample available."} Observed behaviour only; not a wallet safety verdict.</span></div>
+          <div className="asset-price"><strong className={walletProfile?.tone ?? "neutral"}>{walletProfile?.label ?? "INCONCLUSIVE SAMPLE"}</strong><span>{walletProfile?.detail ?? "No behavioural sample available."} This describes the activity we found. It does not prove the wallet is safe or unsafe.</span></div>
         </article>
         <article className="panel evidence-dossier">
-          <div className="panel-heading"><h3>Evidence dossier</h3><span>Observed facts separated from review interpretation</span></div>
+          <div className="panel-heading"><h3>Investigation report</h3><span>What the data shows separated from review interpretation</span></div>
           <div className="dossier-summary-grid">
             <div className="dossier-summary-item"><span>Observed sample</span><strong>{walletResult.wallet.observedTradeCount} trades · {walletResult.wallet.observedTransferCount} transfers</strong><small>Explicit {walletResult.provider.activityWindowDays}-day provider window</small></div>
-            <div className="dossier-summary-item"><span>Behaviour review leads</span><strong>{walletResult.walletIntelligence.signals.length}</strong><small>Rule-based patterns; not a fraud verdict</small></div>
-            <div className="dossier-summary-item"><span>External / historical matches</span><strong>{walletResult.walletIntelligence.registryMatches.length + walletResult.walletIntelligence.sanctionsMatches.length + visibleSolrpdsMatches.length}</strong><small>Registry, dated sanctions and inactive-pool records</small></div>
+            <div className="dossier-summary-item"><span>Patterns to review</span><strong>{walletResult.walletIntelligence.signals.length}</strong><small>Rule-based patterns; not a fraud verdict</small></div>
+            <div className="dossier-summary-item"><span>Other records found</span><strong>{walletResult.walletIntelligence.registryMatches.length + walletResult.walletIntelligence.sanctionsMatches.length + visibleSolrpdsMatches.length}</strong><small>Registry, dated sanctions and inactive-pool records</small></div>
           </div>
           <div className="dossier-columns">
-            <div><h4>Observed facts</h4><p>{walletResult.wallet.balanceAssetCount} balance assets; {walletResult.behavioralDna.sample.tradeCount} returned trades; {walletResult.behavioralDna.sample.transferCount} returned transfers. Priced-trade coverage: {walletResult.behavioralDna.pricedTradeCoverage == null ? "not recorded" : Math.round(walletResult.behavioralDna.pricedTradeCoverage * 100) + "%"}. Pagination: {walletResult.behavioralDna.sample.paginationComplete ? "complete within returned responses" : "partial or unknown"}.</p></div>
-            <div><h4>Interpretation requiring review</h4>{walletResult.walletIntelligence.signals.length ? walletResult.walletIntelligence.signals.map((signal) => <p key={signal.id}><b>{signal.label}:</b> {signal.summary}</p>) : <p>No configured wallet pattern crossed its review threshold in this sample. This is not a clean-wallet determination.</p>}</div>
+            <div><h4>What the data shows</h4><p>{walletResult.wallet.balanceAssetCount} balance assets; {walletResult.behavioralDna.sample.tradeCount} returned trades; {walletResult.behavioralDna.sample.transferCount} returned transfers. Priced-trade coverage: {walletResult.behavioralDna.pricedTradeCoverage == null ? "not recorded" : Math.round(walletResult.behavioralDna.pricedTradeCoverage * 100) + "%"}. Pagination: {walletResult.behavioralDna.sample.paginationComplete ? "complete within returned responses" : "partial or unknown"}.</p></div>
+            <div><h4>What may need a closer look</h4>{walletResult.walletIntelligence.signals.length ? walletResult.walletIntelligence.signals.map((signal) => <p key={signal.id}><b>{signal.label}:</b> {signal.summary}</p>) : <p>No configured wallet pattern crossed its review threshold in this sample. This is not a clean-wallet determination.</p>}</div>
           </div>
           <div className="dossier-timeline-block">
-            <h4>Timestamped evidence chronology</h4>
-            {walletEvidenceTimeline.length ? <ol className="dossier-timeline">{walletEvidenceTimeline.map((item, index) => <li key={item.kind + item.at + index}><time>{new Date(item.at).toLocaleString(undefined, { timeZone: "UTC" })} UTC</time><strong>{item.title}</strong><span>{item.kind}</span><p>{item.detail}</p></li>)}</ol> : <p className="muted">No timestamped registry, sanctions, behavioural-signal or historical-pool records are linked to this wallet sample. This is not a complete transaction chronology.</p>}
+            <h4>Timeline of dated records</h4>
+            {walletEvidenceTimeline.length ? <ol className="dossier-timeline">{walletEvidenceTimeline.map((item, index) => <li key={item.kind + item.at + index}><time>{new Date(item.at).toLocaleString(undefined, { timeZone: "UTC" })} UTC</time><strong>{item.title}</strong><span>{item.kind}</span><p>{item.detail}</p></li>)}</ol> : <p className="muted">No dated registry, sanctions, activity-pattern or past-pool records were found for this wallet in the sample. This is not a full transaction history.</p>}
           </div>
-          <p className="dossier-footnote">Source detail and limitations are retained below and in the structured case export. Chronology includes first-observed timestamps for qualifying behaviour signals, not complete chain history or lot-matched holding periods. Historical token exposure does not attribute responsibility to the wallet; sanctions evidence is a separate dated compliance signal.</p>
+          <p className="dossier-footnote">Details about data sources and missing information are shown below and included in the case export. Chronology includes first-observed timestamps for qualifying behaviour signals, not complete chain history or lot-matched holding periods. Historical token exposure does not attribute responsibility to the wallet; sanctions evidence is a separate dated compliance signal.</p>
         </article>
         <div className="metric-grid">
           <article className="metric-card"><p className="micro-label">TOKEN BALANCES</p><strong>{walletResult.wallet.balanceAssetCount}</strong><p>Assets returned across the current balance snapshot.</p></article>
@@ -1896,7 +1896,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           <div className="limitations"><p className="micro-label">INTERPRETATION RULE</p><p>Wallet PnL, activity counts and transfers are observations, not proof of manipulation. Shared counterparties or timing patterns require corroboration before any coordination claim.</p></div>
         </article>
         <article className="panel evidence-panel pumpfun-history-panel">
-          <div className="panel-heading"><h3>Pump.fun wallet history</h3><button type="button" className="refresh-button" disabled={pumpFunHistoryLoading} onClick={() => void checkPumpFunHistory()}>{pumpFunHistoryLoading ? "CHECKING…" : pumpFunHistory ? "REFRESH PUMPFUN HISTORY" : "CHECK PUMPFUN HISTORY"}</button></div>
+          <div className="panel-heading"><h3>Pump.fun wallet history</h3><button type="button" className="refresh-button" disabled={pumpFunHistoryLoading} onClick={() => void checkPumpFunHistory()}>{pumpFunHistoryLoading ? "CHECKING…" : pumpFunHistory ? "Reload PUMPFUN HISTORY" : "CHECK PUMPFUN HISTORY"}</button></div>
           <p className="muted">Optional lookup. Clicking sends this public wallet address to pumpdata.fun for its Pump.fun profile, deployer record, up to two recent token checks and first-SOL funding walk. Free endpoints only; no API key, payment or paid fallback.</p>
           {pumpFunHistoryError && <p className="error-banner" role="alert">{pumpFunHistoryError}</p>}
           {pumpFunHistoryLoading && <p className="muted">Retrieving Pump.fun wallet, creator-launch and funding history…</p>}
@@ -1973,12 +1973,12 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           <label htmlFor="mint">NEW TOKEN INVESTIGATION</label>
           <div className="search-row">
             <input id="mint" autoComplete="off" spellCheck={false} value={mint} onChange={(event) => setMint(event.target.value)} placeholder="Paste another Solana mint address…" />
-            <button type="submit" disabled={loading || !sessionReady || !healthChecked || (v2Available && !coinGeckoReady)}>{loading ? "INVESTIGATING…" : "INVESTIGATE"}</button>
+            <button type="submit" disabled={loading || !sessionReady || !healthChecked || (v2Available && !coinGeckoReady)}>{loading ? "Checking…" : "Check token"}</button>
           </div>
         </form>
       </div>}
       {activeTab === "token" && result && <section className="results" aria-live="polite">
-        <div className="section-heading"><div><p className="eyebrow">CASE FILE / {new Date(result.scanned_at).toLocaleString()}</p><h2>Investigation results</h2></div><div className="header-actions"><span className="coverage-tag">{result.confidence} confidence{result.provider_coverage == null ? "" : ` · ${Math.round(result.provider_coverage * 100)}% provider coverage`}</span>{result.investigationId && <><button type="button" className="refresh-button" disabled={exportingCaseId === result.investigationId} onClick={() => void exportCase(result.investigationId!)}>{exportingCaseId === result.investigationId ? "EXPORTING…" : "EXPORT JSON"}</button><button type="button" className="refresh-button" disabled={exportingReportId === result.investigationId} onClick={() => void exportEvidenceReport(result.investigationId!)}>{exportingReportId === result.investigationId ? "BUILDING REPORT…" : "EXPORT REPORT"}</button></>}</div></div>
+        <div className="section-heading"><div><p className="eyebrow">CASE FILE / {new Date(result.scanned_at).toLocaleString()}</p><h2>Investigation results</h2></div><div className="header-actions"><span className="coverage-tag">{result.confidence} confidence{result.provider_coverage == null ? "" : ` · ${Math.round(result.provider_coverage * 100)}% provider coverage`}</span>{result.investigationId && <><button type="button" className="refresh-button" disabled={exportingCaseId === result.investigationId} onClick={() => void exportCase(result.investigationId!)}>{exportingCaseId === result.investigationId ? "EXPORTING…" : "EXPORT JSON"}</button><button type="button" className="refresh-button" disabled={exportingReportId === result.investigationId} onClick={() => void exportEvidenceReport(result.investigationId!)}>{exportingReportId === result.investigationId ? "Preparing report…" : "Download report"}</button></>}</div></div>
         {exportError && <p className="error-banner">{exportError}</p>}
         {reportExportError && <p className="error-banner" role="alert">{reportExportError}</p>}
 
@@ -2002,7 +2002,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           <article className="metric-card related-wallet-metric"><p className="micro-label">{result.api_version === "v2" ? "RELATED WALLET LINKS" : "WALLETS EXAMINED"}</p><strong>{result.wallets_examined}</strong><p>{result.api_version === "v2" ? "Observed linked wallet entities; not independent wallet verdicts." : `${result.collapse_candidates} target-token drawdown candidates`}</p></article>
         </div>
         <article className="panel evidence-dossier">
-          <div className="panel-heading"><h3>Evidence dossier</h3><span>{result.evidence.length} evidence items · {result.limitations.length} limitations</span></div>
+          <div className="panel-heading"><h3>Investigation report</h3><span>{result.evidence.length} evidence items · {result.limitations.length} limitations</span></div>
           <p className="muted">Each item is labelled by its evidentiary class and polarity. Observations are distinct from derived interpretations; neither a risk signal nor the absence of one proves intent or safety.</p>
           <div className="dossier-summary-grid">
             <div className="dossier-summary-item"><span>Risk / review items</span><strong>{result.evidence.filter((item) => item.polarity === "risk").length}</strong><small>Findings to examine, not verdicts</small></div>
@@ -2091,7 +2091,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
           <article className="panel evidence-panel">
             <div className="panel-heading"><h3>Trader cohort behaviour</h3><span>{result.walletCohortIntelligence.status.replaceAll("_", " ")}</span></div>
             <div className="detail-row"><span>Observed token-trade sample</span><b>{result.walletCohortIntelligence.coverage.observedTrades} trades · {result.walletCohortIntelligence.coverage.observedSenders} transaction senders</b></div>
-            <div className="detail-row"><span>Sender / timestamp coverage</span><b>{Math.round(result.walletCohortIntelligence.coverage.senderCoverage * 100)}% / {Math.round((result.walletCohortIntelligence.coverage.timestampCoverage ?? 0) * 100)}% · {result.walletCohortIntelligence.coverage.paginationComplete ? "pagination complete for returned window" : "partial or unverified pagination"}</b></div>
+            <div className="detail-row"><span>Sender / timestamp coverage</span><b>{Math.round(result.walletCohortIntelligence.coverage.senderCoverage * 100)}% / {Math.round((result.walletCohortIntelligence.coverage.timestampCoverage ?? 0) * 100)}% · {result.walletCohortIntelligence.coverage.paginationComplete ? "all available result pages were retrieved for returned window" : "partial or unverified pagination"}</b></div>
             {result.walletCohortIntelligence.signals.length > 0 ? result.walletCohortIntelligence.signals.map((signal) => (
               <div className="metric-card" key={signal.id}>
                 <p className="micro-label">REVIEW SIGNAL · NOT A VERDICT</p>
@@ -2117,7 +2117,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         ) : (
           <div className="metric-grid two">
             <article className="metric-card"><p className="micro-label">TOKEN RISK</p><strong>{result.token_risk_score == null ? "Not scored" : result.token_risk_score + "/100"}</strong><p>Liquidity, FDV/market-cap, authority and holder signals.</p></article>
-            <article className="metric-card"><p className="micro-label">NETWORK RISK</p><strong>{result.network_risk_score == null ? "Not scored" : result.network_risk_score + "/100"}</strong><p>Wallet PnL history and sampled drawdown associations.</p></article>
+            <article className="metric-card"><p className="micro-label">WALLET-RELATED RISK</p><strong>{result.network_risk_score == null ? "Not scored" : result.network_risk_score + "/100"}</strong><p>Wallet PnL history and sampled drawdown associations.</p></article>
           </div>
         )}
         {result.api_version === "v2" && (
@@ -2126,17 +2126,17 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
             {tokenHistory ? (
               <>
                 <p className="muted">{tokenHistory.entries.length > 1 ? tokenHistory.interpretation : "Run this mint again in the same browser session to compare saved snapshots. Numeric deltas are only shown when both cases use the same methodology version."}</p>
-                {tokenHistory.entries.length > 1 && <p className="micro-label">COMPARISON BASIS: {tokenHistory.change.methodologyComparable === null ? "INSUFFICIENT HISTORY" : tokenHistory.change.methodologyComparable ? "MATCHING METHODOLOGY" : "METHODOLOGY CHANGED · NUMERIC DELTAS WITHHELD"}</p>}
+                {tokenHistory.entries.length > 1 && <p className="micro-label">COMPARISON BASIS: {tokenHistory.change.methodologyComparable === null ? "NOT ENOUGH PAST DATA" : tokenHistory.change.methodologyComparable ? "MATCHING METHODOLOGY" : "CALCULATION METHOD CHANGED · VALUES NOT COMPARED"}</p>}
                 {tokenHistory.entries.length > 1 && (
                   <div className="metric-grid three">
-                    <article className="metric-card"><p className="micro-label">VERDICT CHANGED</p><strong>{tokenHistory.change.verdictChanged === null ? "—" : tokenHistory.change.verdictChanged ? "YES" : "NO"}</strong><p>Latest case versus previous saved case.</p></article>
-                    <article className="metric-card"><p className="micro-label">RISK SCORE DELTA</p><strong>{tokenHistory.change.riskScoreDelta == null ? "—" : `${tokenHistory.change.riskScoreDelta > 0 ? "+" : ""}${tokenHistory.change.riskScoreDelta} pts`}</strong><p>Latest minus previous; not a price forecast.</p></article>
-                    <article className="metric-card"><p className="micro-label">COVERAGE DELTA</p><strong>{tokenHistory.change.coverageDelta == null ? "—" : `${tokenHistory.change.coverageDelta > 0 ? "+" : ""}${Math.round(tokenHistory.change.coverageDelta * 100)} pp`}</strong><p>Change in eligible evidence coverage.</p></article>
+                    <article className="metric-card"><p className="micro-label">DID THE RESULT CHANGE?</p><strong>{tokenHistory.change.verdictChanged === null ? "—" : tokenHistory.change.verdictChanged ? "YES" : "NO"}</strong><p>Latest case versus previous saved case.</p></article>
+                    <article className="metric-card"><p className="micro-label">CHANGE IN RISK SCORE</p><strong>{tokenHistory.change.riskScoreDelta == null ? "—" : `${tokenHistory.change.riskScoreDelta > 0 ? "+" : ""}${tokenHistory.change.riskScoreDelta} pts`}</strong><p>Latest minus previous; not a price forecast.</p></article>
+                    <article className="metric-card"><p className="micro-label">CHANGE IN DATA COVERAGE</p><strong>{tokenHistory.change.coverageDelta == null ? "—" : `${tokenHistory.change.coverageDelta > 0 ? "+" : ""}${Math.round(tokenHistory.change.coverageDelta * 100)} pp`}</strong><p>Change in eligible evidence coverage.</p></article>
                   </div>
                 )}
                 {tokenHistory.entries.length > 1 && (
                   <>
-                    <div className="section-heading"><span>OBSERVED MARKET / ACTIVITY CHANGES</span><span>LATEST MINUS PREVIOUS SNAPSHOT</span></div>
+                    <div className="section-heading"><span>CHANGES IN MARKET AND ACTIVITY DATA</span><span>LATEST REPORT COMPARED WITH THE PREVIOUS ONE</span></div>
                     <div className="metric-grid">
                       <article className="metric-card"><p className="micro-label">OBSERVED PRICE CHANGE</p><strong>{tokenHistory.change.metrics.priceChangePct == null ? "—" : `${tokenHistory.change.metrics.priceChangePct > 0 ? "+" : ""}${tokenHistory.change.metrics.priceChangePct}%`}</strong><p>Between saved investigation snapshots.</p></article>
                       <article className="metric-card"><p className="micro-label">LIQUIDITY DELTA</p><strong>{tokenHistory.change.metrics.liquidityDeltaUsd == null ? "—" : `${tokenHistory.change.metrics.liquidityDeltaUsd > 0 ? "+" : ""}${money(tokenHistory.change.metrics.liquidityDeltaUsd)}`}</strong><p>Reported pooled liquidity field.</p></article>
@@ -2155,53 +2155,53 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
                 {tokenHistory.entries.map((entry) => (
                   <div className="detail-row" key={entry.investigationId}>
                     <span>{new Date(entry.createdAt).toLocaleString()} · {entry.methodologyVersion}</span>
-                    <b>{entry.verdict ?? "NO VERDICT"} · {entry.riskScore == null ? "—" : entry.riskScore + "/100"} · {Math.round((entry.coverage ?? 0) * 100)}% coverage</b>
-                    <button type="button" className="refresh-button" onClick={() => void openHistory(entry.investigationId)}>OPEN CASE</button>
+                    <b>{entry.verdict ?? "NO CONCLUSION"} · {entry.riskScore == null ? "—" : entry.riskScore + "/100"} · {Math.round((entry.coverage ?? 0) * 100)}% coverage</b>
+                    <button type="button" className="refresh-button" onClick={() => void openHistory(entry.investigationId)}>VIEW REPORT</button>
                   </div>
                 ))}
               </>
-            ) : <p className="muted">{tokenHistoryLoading ? "Loading saved token investigations…" : "No saved token history exists in this browser session."}</p>}
+            ) : <p className="muted">{tokenHistoryLoading ? "Loading saved token investigations…" : "No earlier token investigations were found in this browser session."}</p>}
           </article>
         )}
         {result.api_version === "v2" && (
           <div className="detail-grid">
             <div className="detail-row"><span>Top ten individual holder share</span><b>{result.token.top10_holder_concentration_pct == null ? "Not returned" : `${result.token.top10_holder_concentration_pct.toFixed(2)}% · ${result.token.top_holders_sampled ?? 0} holders sampled`}</b></div>
-            <div className="detail-row"><span>Holder sample coverage</span><b>{result.provider?.holderSampleCount ?? result.token.top_holders_sampled ?? 0} / {result.provider?.holderTotalCount ?? "unknown"} total holders · {result.provider?.holderSampleComplete ? "full holder set" : "bounded top-holder sample"}</b></div>
+            <div className="detail-row"><span>Holder sample coverage</span><b>{result.provider?.holderSampleCount ?? result.token.top_holders_sampled ?? 0} / {result.provider?.holderTotalCount ?? "unknown"} total holders · {result.provider?.holderSampleComplete ? "full holder set" : "limited sample of the largest holders"}</b></div>
             <div className="detail-row"><span>Pool coverage</span><b>{(result.provider?.poolPages ?? 0) === 0 ? "Not retrieved" : `${result.provider?.poolRecords ?? 0} ${(result.provider?.poolRecords ?? 0) === 1 ? "pool" : "pools"} across ${result.provider?.poolPages ?? 0} ${(result.provider?.poolPages ?? 0) === 1 ? "page" : "pages"} · ${result.provider?.poolPaginationComplete ? "complete" : "partial / bounded"}`}</b></div>
-            <div className="detail-row"><span>30-day holder-count trend (beta; not scored)</span><b>{(result.holderTrend?.points ?? 0) === 0 ? (result.provider?.unavailableEndpoints.some((item) => item.endpoint.includes("/holders_chart")) ? "Unavailable — provider did not return holder history" : "No holder-history points returned") : `${result.holderTrend?.change == null ? "Not enough history" : `${result.holderTrend.change > 0 ? "+" : ""}${result.holderTrend.change} ${Math.abs(result.holderTrend.change) === 1 ? "holder" : "holders"} (${result.holderTrend.changePct == null ? "—" : `${result.holderTrend.changePct > 0 ? "+" : ""}${result.holderTrend.changePct.toFixed(2)}%`})`} · ${result.holderTrend?.points ?? 0}/30 daily points · ${result.holderTrend?.latestCountMatchesCurrentInfo === true ? "latest point matches current count" : result.holderTrend?.latestCountMatchesCurrentInfo === false ? "latest point differs from current count" : "current count not comparable"} · ${result.holderTrend?.complete ? "complete" : "partial / unverified"}`}</b></div>
-            <div className="detail-row"><span>Token trade sample</span><b>{tradeEndpointUnavailable ? `No sample (HTTP ${tradeEndpointUnavailable.status}) · zero retrieved records does not mean zero activity · 30-day range unknown` : `${result.provider?.tradeRecords ?? 0} records · ${result.provider?.tradeSamplingMode === "time_stratified_range" ? `${result.provider?.tradeSampleWindowCount ?? 0} × ${result.provider?.tradeSampleWindowDays ?? 0}-day windows` : `${result.provider?.tradePages ?? 0} legacy pages`} · ${result.provider?.tradeSampleSpanSeconds ?? "unknown"}s span · ${result.provider?.tradeSampleWindowsWithMore ?? 0} ${result.provider?.tradeSampleWindowsWithMore === 1 ? "window with more" : "windows with more"} · ${result.provider?.tradePayloadSizeLimitReached ? "storage budget reached" : result.provider?.tradePaginationComplete ? "sample pagination complete" : "sample partial"} · ${result.provider?.tradeWindowVerified ? "30-day range verified" : "30-day range unverified"}`}</b></div>
+            <div className="detail-row"><span>30-day holder-count trend (beta; not scored)</span><b>{(result.holderTrend?.points ?? 0) === 0 ? (result.provider?.unavailableEndpoints.some((item) => item.endpoint.includes("/holders_chart")) ? "Unavailable — the data source did not provide holder history" : "No holder history was returned") : `${result.holderTrend?.change == null ? "Not enough past data" : `${result.holderTrend.change > 0 ? "+" : ""}${result.holderTrend.change} ${Math.abs(result.holderTrend.change) === 1 ? "holder" : "holders"} (${result.holderTrend.changePct == null ? "—" : `${result.holderTrend.changePct > 0 ? "+" : ""}${result.holderTrend.changePct.toFixed(2)}%`})`} · ${result.holderTrend?.points ?? 0}/30 daily points · ${result.holderTrend?.latestCountMatchesCurrentInfo === true ? "latest point matches current count" : result.holderTrend?.latestCountMatchesCurrentInfo === false ? "latest point differs from current count" : "current count not comparable"} · ${result.holderTrend?.complete ? "complete" : "partial / unverified"}`}</b></div>
+            <div className="detail-row"><span>Token trade sample</span><b>{tradeEndpointUnavailable ? `No sample (HTTP ${tradeEndpointUnavailable.status}) · zero retrieved records does not mean zero activity · 30-day range unknown` : `${result.provider?.tradeRecords ?? 0} records · ${result.provider?.tradeSamplingMode === "time_stratified_range" ? `${result.provider?.tradeSampleWindowCount ?? 0} × ${result.provider?.tradeSampleWindowDays ?? 0}-day windows` : `${result.provider?.tradePages ?? 0} legacy pages`} · ${result.provider?.tradeSampleSpanSeconds ?? "unknown"}s span · ${result.provider?.tradeSampleWindowsWithMore ?? 0} ${result.provider?.tradeSampleWindowsWithMore === 1 ? "window with more" : "windows with more"} · ${result.provider?.tradePayloadSizeLimitReached ? "storage budget reached" : result.provider?.tradePaginationComplete ? "sample all available result pages were retrieved" : "sample partial"} · ${result.provider?.tradeWindowVerified ? "30-day range verified" : "30-day range unverified"}`}</b></div>
             <div className="detail-row"><span>Available OHLCV history</span><b>{result.marketHistory?.totalVolumeUsd == null ? "Volume not returned" : `${result.marketHistory.totalVolumeUsd.toLocaleString()}`} all-history volume · {result.marketHistory?.priceChangePct == null ? "30D price change not returned" : `30D ${result.marketHistory.priceChangePct > 0 ? "+" : ""}${result.marketHistory.priceChangePct.toFixed(2)}%`} · {result.marketHistory?.points ?? 0} daily candles · {result.marketHistory?.source === "pool_fallback" ? "top-pool fallback" : result.marketHistory?.source === "token_ohlcv" ? "token-address OHLCV" : "unavailable"} · {result.marketHistory?.complete ? "provider history exhausted" : "partial / truncated"}</b></div>
-            <div className="detail-row"><span>Supported-pool liquidity events (not scored)</span><b>{result.provider?.liquidityEvents?.poolAddress ? `${result.provider?.liquidityEvents?.eventCount} ${result.provider?.liquidityEvents?.eventCount === 1 ? "event" : "events"} · ${result.provider?.liquidityEvents?.addCount} ${result.provider?.liquidityEvents?.addCount === 1 ? "add" : "adds"} / ${result.provider?.liquidityEvents?.removeCount} ${result.provider?.liquidityEvents?.removeCount === 1 ? "removal" : "removals"} · ${money(result.provider?.liquidityEvents?.totalVolumeUsd)} gross event volume · ${result.provider?.liquidityEvents?.dex} · ${result.provider?.liquidityEvents?.poolAgeDays ?? "unknown"}d pool age · ${result.provider?.liquidityEvents?.pageCount} ${result.provider?.liquidityEvents?.pageCount === 1 ? "cursor page" : "cursor pages"} · ${result.provider?.liquidityEvents?.complete ? "sample pagination complete" : "sample partial"} · history since ${result.provider?.liquidityEvents?.historyAvailableFrom}` : "No eligible supported active pool in the bounded top-pool sample"}{result.provider?.liquidityEvents?.largestRemoveUsd == null ? "" : ` · largest sampled removal ${money(result.provider?.liquidityEvents?.largestRemoveUsd)}`}</b></div>
+            <div className="detail-row"><span>Supported-pool liquidity events (not scored)</span><b>{result.provider?.liquidityEvents?.poolAddress ? `${result.provider?.liquidityEvents?.eventCount} ${result.provider?.liquidityEvents?.eventCount === 1 ? "event" : "events"} · ${result.provider?.liquidityEvents?.addCount} ${result.provider?.liquidityEvents?.addCount === 1 ? "add" : "adds"} / ${result.provider?.liquidityEvents?.removeCount} ${result.provider?.liquidityEvents?.removeCount === 1 ? "removal" : "removals"} · ${money(result.provider?.liquidityEvents?.totalVolumeUsd)} gross event volume · ${result.provider?.liquidityEvents?.dex} · ${result.provider?.liquidityEvents?.poolAgeDays ?? "unknown"}d pool age · ${result.provider?.liquidityEvents?.pageCount} ${result.provider?.liquidityEvents?.pageCount === 1 ? "cursor page" : "cursor pages"} · ${result.provider?.liquidityEvents?.complete ? "sample all available result pages were retrieved" : "sample partial"} · history since ${result.provider?.liquidityEvents?.historyAvailableFrom}` : "No supported active pool was found in the limited pool sample"}{result.provider?.liquidityEvents?.largestRemoveUsd == null ? "" : ` · largest sampled removal ${money(result.provider?.liquidityEvents?.largestRemoveUsd)}`}</b></div>
           </div>
         )}
         <div className="detail-grid">
-          <article className="panel"><div className="panel-heading"><h3>{result.api_version === "v2" ? "Evidence domains" : "Token signals"}</h3><span>{result.token_signals.length} domains</span></div>{result.token_signals.length ? result.token_signals.map((item, index) => <div className="detail-row" key={index}><span>{item.label}</span><b>{item.detail}</b></div>) : <p className="muted">No material token signals returned.</p>}<div className="detail-row"><span>Pool liquidity</span><b>{money(result.token.liquidity_usd)}</b></div><div className="detail-row"><span>Market capitalisation</span><b>{money(result.token.market_cap_usd)}</b></div><div className="detail-row"><span>Fully diluted valuation</span><b>{money(result.token.fdv_usd)}</b></div></article>
+          <article className="panel"><div className="panel-heading"><h3>{result.api_version === "v2" ? "Evidence domains" : "Token signals"}</h3><span>{result.token_signals.length} domains</span></div>{result.token_signals.length ? result.token_signals.map((item, index) => <div className="detail-row" key={index}><span>{item.label}</span><b>{item.detail}</b></div>) : <p className="muted">No notable findings were returned from the available data.</p>}<div className="detail-row"><span>Pool liquidity</span><b>{money(result.token.liquidity_usd)}</b></div><div className="detail-row"><span>Market capitalisation</span><b>{money(result.token.market_cap_usd)}</b></div><div className="detail-row"><span>Fully diluted valuation</span><b>{money(result.token.fdv_usd)}</b></div></article>
           <article className="panel"><div className="panel-heading"><h3>{result.api_version === "v2" ? "Linked wallet addresses" : "Wallet behaviour"}</h3><span>{result.api_version === "v2" ? tokenRelatedWallets.length + " addresses" : result.wallet_findings.length + " patterns"}</span></div>{result.api_version === "v2" ? (
             <>
               
               {tokenRelatedWallets.length ? tokenRelatedWallets.map((wallet) => (
                 <div className="wallet-item" key={wallet.address}>
-                  <div className="wallet-address-row"><div className="wallet-address-meta"><small>ADDRESS</small><code>{wallet.address}</code></div><span className={`wallet-status ${wallet.statusClass}`}>{wallet.status}</span><button type="button" className="refresh-button trace-wallet-button" onClick={() => traceWallet(wallet.address)} disabled={walletLoading}>TRACE WALLET</button></div>
+                  <div className="wallet-address-row"><div className="wallet-address-meta"><small>ADDRESS</small><code>{wallet.address}</code></div><span className={`wallet-status ${wallet.statusClass}`}>{wallet.status}</span><button type="button" className="refresh-button trace-wallet-button" onClick={() => traceWallet(wallet.address)} disabled={walletLoading}>CHECK WALLET</button></div>
                 </div>
-              )) : <p className="muted">No individual wallet addresses were returned in this investigation sample.</p>}
+              )) : <p className="muted">No wallet addresses were found in the data we checked.</p>}
 </>
-          ) : result.wallet_findings.length ? result.wallet_findings.map((item, index) => <div className="wallet-item" key={item.wallet_address + index}><div className="wallet-title"><b>{item.pattern}</b><span>{item.risk_score}/100</span></div><code>{item.wallet_address}</code><p>{item.summary}</p>{item.evidence.map((evidence, i) => <div className="detail-row" key={i}><span>{evidence.symbol} · {shorten(evidence.token_address)}</span><b>{evidence.drawdown_pct}% drawdown</b></div>)}</div>) : <p className="muted">No sampled wallet matched the current legacy heuristic. This is not proof of safety.</p>}</article>
+          ) : result.wallet_findings.length ? result.wallet_findings.map((item, index) => <div className="wallet-item" key={item.wallet_address + index}><div className="wallet-title"><b>{item.pattern}</b><span>{item.risk_score}/100</span></div><code>{item.wallet_address}</code><p>{item.summary}</p>{item.evidence.map((evidence, i) => <div className="detail-row" key={i}><span>{evidence.symbol} · {shorten(evidence.token_address)}</span><b>{evidence.drawdown_pct}% drawdown</b></div>)}</div>) : <p className="muted">We did not find a matching pattern in this sample. That does not prove the wallet is safe.</p>}</article>
         </div>
-        <details className="panel evidence-panel detail-disclosure"><summary><span>Full evidence coverage & limitations</span><small>{result.evidence.length} evidence groups · {result.limitations.length} caveats</small></summary>
-                    <article className="panel evidence-panel"><div className="panel-heading"><h3>Evidence coverage</h3><span>Source retrieval</span></div>{result.evidence.map((item, index) => <div className="detail-row" key={index}><span>{item.label}</span><b>{item.detail}</b></div>)}<div className="limitations"><p className="micro-label">IMPORTANT LIMITATIONS</p>{result.limitations.map((item, index) => <p key={index}>— {item}</p>)}</div></article>
+        <details className="panel evidence-panel detail-disclosure"><summary><span>What we checked and what is missing</span><small>{result.evidence.length} evidence groups · {result.limitations.length} caveats</small></summary>
+                    <article className="panel evidence-panel"><div className="panel-heading"><h3>Data coverage</h3><span>Source retrieval</span></div>{result.evidence.map((item, index) => <div className="detail-row" key={index}><span>{item.label}</span><b>{item.detail}</b></div>)}<div className="limitations"><p className="micro-label">What this report cannot confirm</p>{result.limitations.map((item, index) => <p key={index}>— {item}</p>)}</div></article>
         </details>
       </section>}
 
       {activeTab === "cases" && <section className="history-section">
-        <div className="section-heading"><div><p className="eyebrow">PERSISTENT CASE MEMORY</p><h2>Recent investigations</h2></div><button className="refresh-button" onClick={() => void loadHistory()} type="button">REFRESH</button></div>
-        <div className="history-panel">{historyLoading ? <p className="muted">Loading investigation history…</p> : history.length ? history.map((item) => <button type="button" className="history-item" key={item.id} onClick={() => void openHistory(item.id)}><span><b>{item.token_name || item.token_symbol || "Unknown token"}</b><code>{shorten(item.token_address)}</code></span><span className="history-right"><b>{item.verdict}</b><small>{new Date(item.created_at).toLocaleString()}</small></span></button>) : <p className="muted">No saved investigations in this browser session yet.</p>}</div>
+        <div className="section-heading"><div><p className="eyebrow">SAVED INVESTIGATIONS</p><h2>Saved investigations</h2></div><button className="refresh-button" onClick={() => void loadHistory()} type="button">Reload</button></div>
+        <div className="history-panel">{historyLoading ? <p className="muted">Loading investigation history…</p> : history.length ? history.map((item) => <button type="button" className="history-item" key={item.id} onClick={() => void openHistory(item.id)}><span><b>{item.token_name || item.token_symbol || "Unknown token"}</b><code>{shorten(item.token_address)}</code></span><span className="history-right"><b>{item.verdict}</b><small>{new Date(item.created_at).toLocaleString()}</small></span></button>) : <p className="muted">You have no saved investigations in this browser session yet.</p>}</div>
       </section>}
-      <nav className="bottom-tabs" aria-label="Main navigation">
-        <button type="button" className={activeTab === "token" ? "active" : ""} onClick={() => switchTab("token")}>TOKEN</button>
-        <button type="button" className={activeTab === "wallet" ? "active" : ""} onClick={() => setActiveTab("wallet")}>WALLET</button>
-        <button type="button" className={activeTab === "cases" ? "active" : ""} onClick={() => switchTab("cases")}>CASES</button>
+      <nav className="bottom-tabs" aria-label="Main navigation"><span className="sr-only">Choose what to review</span>
+        <button type="button" className={activeTab === "token" ? "active" : ""} onClick={() => switchTab("token")}>Token</button>
+        <button type="button" className={activeTab === "wallet" ? "active" : ""} onClick={() => setActiveTab("wallet")}>Trace</button>
+        <button type="button" className={activeTab === "cases" ? "active" : ""} onClick={() => switchTab("cases")}>Saved cases</button>
       </nav>
-      <footer className="footer">TOKENCASEBOOK <span>·</span> SOLANA ONLY <span>·</span> EVIDENCE BEFORE VERDICT</footer>
+      <footer className="footer">TOKENCASEBOOK <span>·</span> SOLANA DATA <span>·</span> EVIDENCE BEFORE VERDICT</footer>
     </main>
   );
 }
