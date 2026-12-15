@@ -21,6 +21,7 @@ export interface HeliusWalletGraph {
   pageCount: number;
   paginationComplete: boolean;
   recordsTruncated: boolean;
+  paginationIssue: "page_limit" | "missing_cursor" | "missing_pagination" | "missing_data" | null;
   interpretation: string;
   nodes: Array<{ address: string; role: "wallet" | "counterparty"; transferCount: number }>;
   edges: HeliusWalletGraphEdge[];
@@ -67,6 +68,7 @@ export async function getHeliusWalletGraph(
   let pageCount = 0;
   let transferCount = 0;
   let hasMore = false;
+  let paginationIssue: HeliusWalletGraph["paginationIssue"] = null;
 
   for (let page = 0; page < MAX_PAGES; page += 1) {
     const query = new URLSearchParams({ limit: String(PAGE_SIZE) });
@@ -81,7 +83,12 @@ export async function getHeliusWalletGraph(
     }
     const payload = await response.json() as TransfersResponse;
     pageCount += 1;
-    const rows = Array.isArray(payload.data) ? payload.data as TransferRecord[] : [];
+    if (!Array.isArray(payload.data)) {
+      hasMore = true;
+      paginationIssue = "missing_data";
+      break;
+    }
+    const rows = payload.data as TransferRecord[];
     transferCount += rows.length;
 
     for (const transfer of rows) {
@@ -109,8 +116,13 @@ export async function getHeliusWalletGraph(
       aggregates.set(counterparty, aggregate);
     }
 
-    const pagination = payload.pagination ?? {};
-    hasMore = pagination.hasMore === true;
+    const pagination = payload.pagination;
+    if (!pagination || typeof pagination.hasMore !== "boolean") {
+      hasMore = true;
+      paginationIssue = "missing_pagination";
+      break;
+    }
+    hasMore = pagination.hasMore;
     const nextCursor = typeof pagination.nextCursor === "string" && pagination.nextCursor
       ? pagination.nextCursor
       : null;
@@ -118,9 +130,13 @@ export async function getHeliusWalletGraph(
     if (!nextCursor) {
       // The provider says more records exist but omitted a cursor; completeness is unknown.
       hasMore = true;
+      paginationIssue = "missing_cursor";
       break;
     }
     cursor = nextCursor;
+  }
+  if (hasMore && pageCount >= MAX_PAGES && paginationIssue === null) {
+    paginationIssue = "page_limit";
   }
 
   const edges: HeliusWalletGraphEdge[] = [...aggregates.entries()]
@@ -143,6 +159,7 @@ export async function getHeliusWalletGraph(
     pageCount,
     paginationComplete: !hasMore,
     recordsTruncated: hasMore,
+    paginationIssue,
     interpretation: "Helius-parsed on-chain token transfers. Edges show observed transfer counterparties only; they do not establish common ownership, identity, control, intent, or coordination. Values are not summed across different token mints.",
     nodes: [
       { address, role: "wallet", transferCount },

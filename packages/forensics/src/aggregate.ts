@@ -112,7 +112,7 @@ export function assessFindings(
   let verdict: Verdict = "INSUFFICIENT DATA";
   if (hasStandardEvidence && totalCoverage >= 0.4 && riskScore !== null) {
     if (criticalFindings.length > 0 || riskScore >= 65) verdict = "HIGH RISK";
-    else if (riskScore >= 25 || (riskRows.length > 0 && !hasReassuringEvidence)) verdict = "CAUTION";
+    else if (riskRows.length > 0 && riskScore > 0) verdict = "CAUTION";
     else if (totalCoverage >= 0.75 && hasReassuringEvidence && scorableDomains >= 3) verdict = "HEALTHY";
     else verdict = "INSUFFICIENT DATA";
   }

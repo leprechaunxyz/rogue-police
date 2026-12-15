@@ -6,6 +6,7 @@ import { enforceScanRateLimit, enforceSessionCreationRateLimit } from "./rate-li
 import { resolveTrustedClientIp } from "./trusted-client-ip";
 import { getInvestigationCase, getTokenHistory, getWalletGraph, listInvestigationCases, type D1Database } from "./storage";
 import { investigateWallet, isValidSolanaWallet } from "./wallet-investigation-service";
+import { fetchPumpFunDeployerHistory, fetchPumpFunFundingWalk, fetchPumpFunLaunchCheck, fetchPumpFunWalletProfile } from "./pumpdata";
 
 export interface WorkerEnv {
   APP_ORIGIN?: string;
@@ -109,9 +110,11 @@ const worker = {
       if (!env.DB) {
         return json({ error: { code: "DATABASE_UNAVAILABLE", message: "Session storage is not configured." } }, 503, cors);
       }
+      let failureStage = "session_actor_lookup";
       try {
         const existingActor = await resolveSessionActor(request, env.DB);
         if (existingActor) return json({ ok: true, session: "active" }, 200, cors);
+        failureStage = "rate_limit_reservation";
         const sessionLimit = await enforceSessionCreationRateLimit(
           env.DB,
           await resolveTrustedClientIp(request, env.ROGUE_POLICE_PROXY_SECRET),
@@ -127,6 +130,7 @@ const worker = {
         const actorId = crypto.randomUUID();
         const createdAt = new Date();
         const expiresAt = new Date(createdAt.getTime() + SESSION_TTL_SECONDS * 1000);
+        failureStage = "browser_session_insert";
         const result = await env.DB.prepare(
           "INSERT INTO browser_sessions (token_hash, actor_id, created_at, expires_at, last_seen_at) VALUES (?, ?, ?, ?, ?)",
         ).bind(
@@ -139,7 +143,9 @@ const worker = {
         if (!result.success) throw new Error("Session record was not stored.");
         const cookie = SESSION_COOKIE + "=" + token + "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=" + SESSION_TTL_SECONDS;
         return json({ ok: true, session: "created" }, 200, { ...cors, "set-cookie": cookie });
-      } catch {
+      } catch (error) {
+        const failure = error instanceof Error ? { stage: failureStage, name: error.name } : { stage: failureStage, name: "UnknownError" };
+        console.error("[session-bootstrap] D1-backed session creation failed", failure);
         return json({ error: { code: "SESSION_UNAVAILABLE", message: "A secure browser session could not be created." } }, 503, cors);
       }
     }
@@ -154,6 +160,7 @@ const worker = {
           databaseConfigured: Boolean(env.DB),
           databaseReachable,
           coinGeckoConfigured: Boolean(env.COINGECKO_API_KEY),
+          heliusConfigured: Boolean(env.HELIUS_API_KEY),
           externalDataProvider: "CoinGecko",
         },
         databaseReachable ? 200 : 503,
@@ -416,6 +423,47 @@ const worker = {
         console.error("[rogue-police] wallet investigation failed", { name: error instanceof Error ? error.name : "UnknownError", message: safeMessage.slice(0, 300) });
         return json({ error: { code: "WALLET_INVESTIGATION_FAILED", message: "The wallet investigation could not be persisted." } }, 500, cors);
       }
+    }
+
+
+    if (url.pathname === "/api/v2/wallet-history/pumpfun" && request.method === "POST") {
+      if (!env.DB) {
+        return json({ error: { code: "DATABASE_UNAVAILABLE", message: "Secure browser session storage is not configured." } }, 503, cors);
+      }
+      const clientId = await resolveSessionActor(request, env.DB);
+      if (!clientId) {
+        return json({ error: { code: "INVALID_CLIENT", message: "Secure browser session missing or expired. Refresh the application." } }, 401, cors);
+      }
+      const contentType = request.headers.get("Content-Type") ?? "";
+      if (!contentType.toLowerCase().includes("application/json")) {
+        return json({ error: { code: "UNSUPPORTED_MEDIA_TYPE", message: "Content-Type must be application/json." } }, 415, cors);
+      }
+      const rawBody = await request.text();
+      if (rawBody.length > 4_096) {
+        return json({ error: { code: "BODY_TOO_LARGE", message: "Request body is too large." } }, 413, cors);
+      }
+      let body: unknown;
+      try {
+        body = JSON.parse(rawBody);
+      } catch {
+        return json({ error: { code: "INVALID_JSON", message: "Request body must be valid JSON." } }, 400, cors);
+      }
+      const address = typeof (body as Record<string, unknown>)?.address === "string"
+        ? (body as Record<string, string>).address.trim()
+        : "";
+      if (!isValidSolanaWallet(address)) {
+        return json({ error: { code: "INVALID_WALLET", message: "Enter a valid Solana wallet address." } }, 400, cors);
+      }
+      const [walletProfile, deployerHistory, fundingWalk] = await Promise.all([
+        fetchPumpFunWalletProfile(address),
+        fetchPumpFunDeployerHistory(address),
+        fetchPumpFunFundingWalk(address),
+      ]);
+      // Check only the two newest launches to keep keyless provider usage bounded.
+      const launchChecks = await Promise.all(
+        deployerHistory.recentLaunches.slice(0, 2).map((launch) => fetchPumpFunLaunchCheck(launch.mint)),
+      );
+      return json({ result: { walletProfile, deployerHistory, fundingWalk, launchChecks } }, 200, cors);
     }
 
     return json(

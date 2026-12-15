@@ -333,4 +333,21 @@ describe("Worker API v2", () => {
     expect(response.status).toBe(503);
     expect((await response.json() as { error: { code: string } }).error.code).toBe("PROVIDER_NOT_CONFIGURED");
   });
+
+  it("does not expose the removed third-party wallet screening endpoint", async () => {
+    const response = await worker.fetch(
+      new Request("https://api.example.test/api/v2/screening/wallets", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Cookie": "rp_session=ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq",
+        },
+        body: JSON.stringify({ addresses: ["11111111111111111111111111111111"] }),
+      }),
+      { DB: healthyDb },
+    );
+    expect(response.status).toBe(404);
+    expect((await response.json() as { error: { code: string } }).error.code).toBe("NOT_FOUND");
+  });
+
 });

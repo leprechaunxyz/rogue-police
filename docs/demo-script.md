@@ -1,50 +1,53 @@
-# Rogue Police — Long Tail demo script (2 minutes)
+# TokenCasebook — Product walkthrough (2 minutes 50 seconds)
 
-**One-sentence takeaway:** Rogue Police keeps CoinGecko at the centre of Solana token forensics, with separately labelled market cross-checks and wallet-transfer context—without mixing sources or overstating evidence.
+**One-sentence takeaway:** TokenCasebook turns Solana token and wallet addresses into reproducible, evidence-led investigations—with historical context, behavioural review signals and explicit coverage limits.
 
 ## Shot-by-shot
 
 ### 0:00–0:12 — Hook
-**Screen:** Title card, then live app.
-**Voiceover:** “A long-tail Solana token can collapse while the available trade history is thin or incomplete. A useful investigator cannot just guess ‘rug’—and cannot hide the warning behind ‘not enough data’.”
+**Screen:** TokenCasebook title, then the live application.
+**Voiceover:** “Long-tail tokens can have thin histories and incomplete data. An investigator needs more than a red warning—or a reassuring ‘not enough data’. TokenCasebook shows what the evidence says, what it does not say, and where the gaps remain.”
 
-### 0:12–0:28 — Start a real investigation
-**Screen:** Open the preloaded demo link. Show the bottom navigation and Solana mint input, then click Investigate.
-**Voiceover:** “Rogue Police starts from a Solana mint. CoinGecko is the primary market and token-intelligence source, queried server-side. No wallet connection, signing or trade execution is required.”
+### 0:12–0:30 — Start with a Solana mint
+**Screen:** Paste a fresh Solana mint address and select Investigate.
+**Voiceover:** “Start with a native Solana mint. TokenCasebook retrieves CoinGecko Onchain market and token observations server-side. No wallet connection, signature or transaction execution is required.”
 
-### 0:28–0:58 — Show the observed signals
-**Screen:** Token results. Focus on market history and holder concentration.
-**Voiceover:** “In this verified staging example, CoinGecko returned two daily OHLCV candles showing a 65.32 percent close-to-close decline. Its sampled holder data reported 99.99 percent of supply across the ten highest-ranked holder records in an eleven-record sample. The supported-pool feed also returned one liquidity-removal event. These are material observations—not proof of a rug pull.”
+### 0:30–0:58 — Market history and sparse-data handling
+**Screen:** Token overview, assessment and OHLCV chart. Switch 30D, 90D, 1Y and ALL.
+**Voiceover:** “The overview separates the current assessment from historical market context. The chart uses the candles actually returned. A severe observed drawdown can remain visible even when trade data is sparse or unavailable; missing trades are never silently treated as zero activity.”
 
-### 0:58–1:22 — Show the unknowns honestly
-**Screen:** Data retrieval gaps panel, trade activity and source coverage.
-**Voiceover:** “The trade endpoint timed out with HTTP 408. Rogue Police lists the failed endpoint once, then leaves the affected metrics unassessed. Zero retrieved records does not mean zero trades happened. The price history is incomplete: two candles are not a verified 30-day history.”
+### 0:58–1:18 — Evidence, sources and coverage
+**Screen:** Expand findings, source coverage, holder and liquidity observations.
+**Voiceover:** “Each finding is tied to its source. CoinGecko market evidence stays distinct from secondary provider observations. Coverage, truncation and unavailable endpoints are visible, so a partial sample is not mistaken for the full chain.”
 
-### 1:22–1:42 — Cross-check market conditions
-**Screen:** Secondary DEX Screener market snapshot, with the provider label visible.
-**Voiceover:** “A separate DEX Screener snapshot can add current pair price, liquidity and 24-hour activity. It is labelled as a secondary source, is not historical OHLCV, and does not change the CoinGecko-derived risk score.”
+### 1:18–1:58 — Historical wallet intelligence
+**Screen:** Open a wallet investigation. Scroll to **Historical wallet intelligence**. Show registry/source matches, behavioural review signals and coverage rows.
+**Voiceover:** “The wallet view adds historical context: independently sourced registry evidence, a dated sanctions snapshot kept separate from rug labels, and review signals for repeated rapid exits or sell-through behaviour across multiple tokens. These are leads for human review—not fraud verdicts or automatic blacklists. The panel shows the observed window, pagination, priced-trade, token-address and timestamp coverage. If the sample is insufficient, it says so rather than declaring the wallet clean.”
+**Recording note:** Use a wallet with a meaningful returned sample if one is available. Do not invent a match or signal. If the sample is insufficient, show the coverage explanation as an example of the product's restraint.
 
-### 1:42–2:00 — Wallet transfer graph (only after Helius is configured)
-**Screen:** Select Wallet, investigate a wallet, then select Graph. Show the Helius source label and counterparties.
-**Voiceover:** “The optional Helius Wallet API adds parsed transfer counterparties to the graph. These are observed transfer relationships—not proof of common ownership, identity or coordination. Helius is a separate source and does not alter the token risk score.”
+### 1:58–2:18 — Token-cohort context
+**Screen:** Return to token results and show the wallet-cohort intelligence panel and historical inactive-pool context, if populated.
+**Voiceover:** “At token level, multi-sender rapid trading and concentrated sell bursts can surface as review leads. Historical inactive-pool observations add context about the token's past pools. Neither proves coordination, intent or a rug pull.”
+**Recording note:** If the live sample does not meet the signal thresholds, show the explicit insufficient-history state. Do not stage a positive finding.
 
-### 2:00–2:18 — Explain the assessment
-**Screen:** Verdict, confidence, coverage and evidence list.
-**Voiceover:** “The assessment can remain insufficient data while specific market-risk and concentration findings stay visible. Risk, coverage and confidence are separate. Missing evidence is not reassurance, and a price collapse alone does not establish fraud.”
+### 2:18–2:35 — Wallet relationships (conditional)
+**Screen:** Show the wallet graph and transfer list only if a fresh authenticated Helius request succeeds.
+**Voiceover:** “Where live transfer data is available, the graph connects observed counterparties to the underlying transfer evidence. A transfer edge does not prove common ownership or coordination.”
+**Fallback:** If Helius retrieval is unavailable, omit this segment rather than showing a saved or fabricated graph.
 
-### 2:18–2:35 — Reproducibility
-**Screen:** Recent investigations, reopen case, export evidence JSON.
-**Voiceover:** “Each investigation is saved as a case with source observations, evidence links, snapshots and limitations. You can reopen it in the same browser session or export the evidence as JSON.”
-
-### 2:35–2:45 — Close
-**Screen:** App URL and GitHub repository.
-**Voiceover:** “Rogue Police: evidence before verdict. CoinGecko-first Solana forensics, with clearly attributed secondary context.”
+### 2:35–2:50 — Save, export and close
+**Screen:** Reopen the saved case, export Evidence JSON, finish on TokenCasebook branding and the canonical staging URL.
+**Voiceover:** “Save and reopen the investigation, then export the evidence with its sources and limitations. TokenCasebook: investigate the mint, follow the evidence.”
 
 ## Recording notes
 
-- Use the public judge link in the README and record at 1920×1080, 16:9.
-- Keep the actual app visible during the investigation; do not replace the real UI with mock screens.
-- The sample figures above are from the verified staging run on 12 December 2026. If a fresh run returns different values, narrate the values shown on screen and preserve the same interpretation caveats.
-- Configure the optional `HELIUS_API_KEY` staging Worker secret before recording the wallet-graph segment. If it is not configured, omit that segment rather than presenting saved-case links as a live transfer graph.
-- Keep CoinGecko attribution visible. Keep DEX Screener and Helius source labels visible whenever their data appears.
-- Keep the final video under three minutes and make it viewable to anyone with the link.
+- Record the canonical Cloudflare staging app: https://rogue-police-web-staging.leprechaunxyz.workers.dev
+- Use a genuinely fresh Solana mint and wallet. Never use fabricated addresses, prewritten verdicts or stale sample figures.
+- Record at 1920×1080, 16:9. Keep the final video under three minutes.
+- Keep the real application visible; do not replace it with mock screens.
+- Show the actual values, source attribution and coverage returned by the live investigation.
+- Historical wallet intelligence may correctly show no match or insufficient history. Do not imply that absence of a match means the wallet is clean.
+- OFAC matches are a separate dated compliance signal; re-verification against the official current list is required before reliance.
+- Show the wallet graph only after a fresh authenticated Helius transfer request succeeds.
+- Do not show RugPullRadar data until its API key has been issued and the integration has been validated.
+- Make the final video viewable to anyone with the link.

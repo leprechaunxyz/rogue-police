@@ -1,6 +1,21 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 
-const WORKER_ORIGIN = (process.env.ROGUE_POLICE_API_URL ?? "https://rogue-police-api.leprechaunxyz.workers.dev").replace(/\/$/, "");
+export function resolveWorkerOrigin(environment: {
+  apiUrl?: string;
+  vercelEnv?: string;
+}): string {
+  // Vercel Preview deployments must never fall through to the production API.
+  // An explicit branch-scoped URL still takes precedence when configured.
+  const fallback = environment.vercelEnv === "preview"
+    ? "https://rogue-police-api-staging.leprechaunxyz.workers.dev"
+    : "https://rogue-police-api.leprechaunxyz.workers.dev";
+  return (environment.apiUrl?.trim() || fallback).replace(/\/+$/, "");
+}
+
+const WORKER_ORIGIN = resolveWorkerOrigin({
+  apiUrl: process.env.ROGUE_POLICE_API_URL,
+  vercelEnv: process.env.VERCEL_ENV,
+});
 
 async function getProxySecret(): Promise<string | undefined> {
   try {

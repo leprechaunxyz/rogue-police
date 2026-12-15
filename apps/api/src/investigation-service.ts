@@ -1,6 +1,7 @@
-import { assessFindings } from "@rogue-police/forensics";
+import { assessFindings, isTradeWindowCoverageVerified } from "@rogue-police/forensics";
 import type { Finding } from "@rogue-police/forensics";
 import { CoinGeckoError } from "./coingecko";
+import { deriveTokenCohortIntelligence } from "./token-cohort-intelligence";
 import {
   persistInvestigationCase,
   type D1Database,
@@ -15,8 +16,8 @@ export interface CoinGeckoTokenSource {
   getPools(address: string, page?: number): Promise<unknown>;
   getTopHolders(address: string, holders?: number, includePnlDetails?: boolean): Promise<unknown>;
   getHoldersChart(address: string, days?: number): Promise<unknown>;
-  getTokenOhlcv(address: string, timeframe?: "minute" | "hour" | "day", aggregate?: number, limit?: number, includeEmptyIntervals?: boolean): Promise<unknown>;
-  getPoolOhlcv(poolAddress: string, timeframe?: "minute" | "hour" | "day", aggregate?: number, limit?: number, includeEmptyIntervals?: boolean): Promise<unknown>;
+  getTokenOhlcv(address: string, timeframe?: "minute" | "hour" | "day", aggregate?: number, limit?: number, includeEmptyIntervals?: boolean, beforeTimestamp?: number): Promise<unknown>;
+  getPoolOhlcv(poolAddress: string, timeframe?: "minute" | "hour" | "day", aggregate?: number, limit?: number, includeEmptyIntervals?: boolean, beforeTimestamp?: number): Promise<unknown>;
   getTokenTrades(address: string, options?: {
     perPage?: number;
     cursor?: string;
@@ -57,6 +58,7 @@ export interface TokenInvestigationResult {
     address: string;
     name: string | null;
     symbol: string | null;
+    imageUrl: string | null;
     priceUsd: number | null;
     marketCapUsd: number | null;
     fdvUsd: number | null;
@@ -79,6 +81,13 @@ export interface TokenInvestigationResult {
     firstCloseUsd: number | null;
     lastCloseUsd: number | null;
     priceChangePct: number | null;
+    priceChangeWindowDays: number;
+    priceChangeWindowPoints: number;
+    priceChangeWindowStartDate: string | null;
+    priceChangeWindowEndDate: string | null;
+    candles: Array<Pick<OhlcvPoint, "timestamp" | "date" | "close">>;
+    pageCount: number;
+    historyTruncated: boolean;
     complete: boolean;
   };
   holderTrend: {
@@ -177,6 +186,7 @@ export interface TokenInvestigationResult {
     paginationComplete: boolean;
     recordsTruncated: boolean;
   };
+  walletCohortIntelligence: ReturnType<typeof deriveTokenCohortIntelligence>;
   relatedWallets: number;
   evidence: Array<{
     id: string;
@@ -200,6 +210,14 @@ const METHODOLOGY_CONFIGURATION = {
     top10RiskAtOrAbovePercent: 60,
     top10ReassuringAtOrBelowPercent: 20,
     sourceQuality: "CoinGecko holder distribution is beta and includes exchange and treasury wallets.",
+    transactionSenders: {
+      topFiveSellerWatchAtOrAboveShare: 0.6,
+      topFiveSellerRiskAtOrAboveShare: 0.8,
+      minimumDistinctSellers: 10,
+      minimumSenderCoverage: 0.8,
+      requiresVerifiedThirtyDayWindow: true,
+      sourceQuality: "CoinGecko priced trades and sender addresses; a bounded sample, not beneficial ownership or proof of coordination.",
+    },
   },
   liquidity: {
     riskBelowLiquidityToMarketCapRatio: 0.01,
@@ -481,23 +499,95 @@ function extractOhlcvPoints(payload: unknown): OhlcvPoint[] {
   }).sort((a, b) => a.timestamp - b.timestamp);
 }
 
+const OHLCV_HISTORY_PAGE_LIMIT = 12;
+const OHLCV_HISTORY_PAGE_DAYS = 183;
+
+interface OhlcvHistory {
+  points: OhlcvPoint[];
+  rawPages: unknown[];
+  pageCount: number;
+  exhausted: boolean;
+  beforeTimestamps: number[];
+}
+
+async function collectOhlcvHistory(
+  fetchPage: (beforeTimestamp?: number) => Promise<unknown>,
+): Promise<OhlcvHistory> {
+  const byTimestamp = new Map<number, OhlcvPoint>();
+  const rawPages: unknown[] = [];
+  const beforeTimestamps: number[] = [];
+  let beforeTimestamp: number | undefined;
+  let exhausted = false;
+
+  for (let page = 0; page < OHLCV_HISTORY_PAGE_LIMIT; page += 1) {
+    const payload = await fetchPage(beforeTimestamp);
+    const raw = attributes(payload).ohlcv_list;
+    if (!Array.isArray(raw)) throw new Error("CoinGecko OHLCV response is missing ohlcv_list.");
+    const points = extractOhlcvPoints(payload);
+    if (points.length === 0) {
+      exhausted = raw.length === 0;
+      break;
+    }
+    rawPages.push(payload);
+    const previousCount = byTimestamp.size;
+    for (const point of points) byTimestamp.set(point.timestamp, point);
+    if (byTimestamp.size === previousCount) {
+      exhausted = false;
+      break;
+    }
+    const oldest = Math.min(...points.map((point) => point.timestamp));
+    const nextBeforeTimestamp = Math.floor(oldest / 1000) - 1;
+    if (!Number.isFinite(nextBeforeTimestamp) || nextBeforeTimestamp <= 0 ||
+        (beforeTimestamp !== undefined && nextBeforeTimestamp >= beforeTimestamp)) {
+      exhausted = true;
+      break;
+    }
+    beforeTimestamps.push(nextBeforeTimestamp);
+    beforeTimestamp = nextBeforeTimestamp;
+  }
+
+  return {
+    points: [...byTimestamp.values()].sort((a, b) => a.timestamp - b.timestamp),
+    rawPages,
+    pageCount: rawPages.length,
+    exhausted,
+    beforeTimestamps,
+  };
+}
+
 async function captureTokenOhlcv(
   address: string,
   client: CoinGeckoTokenSource,
   fallbackPoolAddress: string | null,
 ): Promise<ProviderCall> {
-  const tokenEndpoint = `/onchain/networks/solana/tokens/${address}/ohlcv/day?aggregate=1&limit=30&currency=usd&include_empty_intervals=true`;
-  const summarize = (points: OhlcvPoint[]) => {
+  const tokenEndpoint = `/onchain/networks/solana/tokens/${address}/ohlcv/day?aggregate=1&limit=${OHLCV_HISTORY_PAGE_DAYS}&currency=usd&include_empty_intervals=true`;
+  const poolEndpoint = fallbackPoolAddress
+    ? `/onchain/networks/solana/pools/${fallbackPoolAddress}/ohlcv/day?aggregate=1&limit=${OHLCV_HISTORY_PAGE_DAYS}&currency=usd&include_empty_intervals=true`
+    : null;
+  const summarize = (history: OhlcvHistory) => {
+    const points = history.points;
     const first = points[0] ?? null;
     const last = points[points.length - 1] ?? null;
     const spanDays = first && last
       ? Math.floor((last.timestamp - first.timestamp) / 86_400_000) + 1
       : null;
     const totalVolumeUsd = points.reduce((sum, point) => sum + point.volumeUsd, 0);
+    const priceWindow = last ? points.filter((point) => point.timestamp >= last.timestamp - 29 * 86_400_000) : [];
+    const priceWindowFirst = priceWindow[0] ?? null;
+    const priceWindowLast = priceWindow[priceWindow.length - 1] ?? null;
+    const priceWindowDays = priceWindowFirst && priceWindowLast
+      ? Math.floor((priceWindowLast.timestamp - priceWindowFirst.timestamp) / 86_400_000) + 1
+      : 0;
     return {
-      requestedDays: 30,
+      requestedDays: history.pageCount * OHLCV_HISTORY_PAGE_DAYS,
       returnedPoints: points.length,
-      complete: points.length >= 30 && (spanDays ?? 0) >= 29,
+      complete: history.exhausted,
+      historyExhausted: history.exhausted,
+      historyTruncated: !history.exhausted,
+      pageCount: history.pageCount,
+      pageLimit: OHLCV_HISTORY_PAGE_LIMIT,
+      pageRangeDays: OHLCV_HISTORY_PAGE_DAYS,
+      beforeTimestamps: history.beforeTimestamps,
       startDate: first?.date ?? null,
       endDate: last?.date ?? null,
       spanDays,
@@ -505,85 +595,82 @@ async function captureTokenOhlcv(
       averageDailyVolumeUsd: points.length ? Number((totalVolumeUsd / points.length).toFixed(2)) : null,
       maxDailyVolumeUsd: points.length ? Number(Math.max(...points.map((point) => point.volumeUsd)).toFixed(2)) : null,
       zeroVolumeDays: points.filter((point) => point.volumeUsd === 0).length,
-      firstCloseUsd: first?.close ?? null,
-      lastCloseUsd: last?.close ?? null,
-      priceChangePct: first && last && first.close > 0
-        ? Number((((last.close / first.close) - 1) * 100).toFixed(3))
+      firstCloseUsd: priceWindowFirst?.close ?? null,
+      lastCloseUsd: priceWindowLast?.close ?? null,
+      priceChangePct: priceWindowFirst && priceWindowLast && priceWindowFirst.close > 0
+        ? Number((((priceWindowLast.close / priceWindowFirst.close) - 1) * 100).toFixed(3))
         : null,
+      priceChangeWindowDays: priceWindowDays,
+      priceChangeWindowPoints: priceWindow.length,
+      priceChangeWindowStartDate: priceWindowFirst?.date ?? null,
+      priceChangeWindowEndDate: priceWindowLast?.date ?? null,
     };
   };
+  const storedPayload = (history: OhlcvHistory) => ({
+    data: { attributes: { ohlcv_list: history.points.map((point) => [
+      Math.floor(point.timestamp / 1000), point.open, point.high, point.low, point.close, point.volumeUsd,
+    ]) } },
+    raw_pages: history.rawPages,
+    pagination: {
+      pageCount: history.pageCount,
+      pageLimit: OHLCV_HISTORY_PAGE_LIMIT,
+      exhausted: history.exhausted,
+      beforeTimestamps: history.beforeTimestamps,
+    },
+  });
+  const fetchTokenHistory = () => collectOhlcvHistory((beforeTimestamp) =>
+    client.getTokenOhlcv(address, "day", 1, OHLCV_HISTORY_PAGE_DAYS, true, ...(beforeTimestamp === undefined ? [] : [beforeTimestamp])));
+  const fetchPoolHistory = () => {
+    if (!fallbackPoolAddress) throw new Error("No matching base-token pool is available.");
+    return collectOhlcvHistory((beforeTimestamp) =>
+      client.getPoolOhlcv(fallbackPoolAddress, "day", 1, OHLCV_HISTORY_PAGE_DAYS, true, ...(beforeTimestamp === undefined ? [] : [beforeTimestamp])));
+  };
+
   try {
-    const payload = await client.getTokenOhlcv(address, "day", 1, 30, true);
-    if (!Array.isArray(attributes(payload).ohlcv_list)) {
-      throw new Error("CoinGecko token OHLCV response is missing ohlcv_list.");
-    }
-    const points = extractOhlcvPoints(payload);
-    if (points.length === 0 && fallbackPoolAddress) {
-      throw new Error("CoinGecko token OHLCV returned no valid candles; attempting a matching base-token pool.");
-    }
-    const summary = summarize(points);
+    const tokenHistory = await fetchTokenHistory();
+    const tokenSummary = summarize(tokenHistory);
     const tokenResult: ProviderCall = {
       key: "ohlcv",
       endpoint: tokenEndpoint,
-      ok: true,
-      payload,
-      pagination: { ...summary, source: "token_ohlcv" },
-      completeness: points.length === 0 ? "unknown" : summary.complete ? "complete" : "partial",
+      ok: tokenHistory.points.length > 0,
+      payload: storedPayload(tokenHistory),
+      pagination: { ...tokenSummary, source: "token_ohlcv", historyBoundary: "earliest provider candle returned" },
+      completeness: tokenHistory.points.length === 0 ? "unknown" : tokenHistory.exhausted ? "complete" : "partial",
     };
-    if (!fallbackPoolAddress || summary.complete) return tokenResult;
 
-    // A non-empty token-level response can still be materially incomplete.
-    // Compare it with a semantically valid pool (investigated mint as base token)
-    // and retain whichever source covers more distinct days/candles.
-    try {
-      const poolPayload = await client.getPoolOhlcv(fallbackPoolAddress, "day", 1, 30, true);
-      if (!Array.isArray(attributes(poolPayload).ohlcv_list)) {
-        throw new Error("CoinGecko base-token pool OHLCV response is missing ohlcv_list.");
-      }
-      const poolPoints = extractOhlcvPoints(poolPayload);
-      const poolSummary = summarize(poolPoints);
-      const poolImprovesCoverage =
-        (poolSummary.spanDays ?? 0) > (summary.spanDays ?? 0) ||
-        ((poolSummary.spanDays ?? 0) === (summary.spanDays ?? 0) && poolPoints.length > points.length);
-      if (poolImprovesCoverage) {
+    // If the token-level history is empty or unusually short, compare it with the
+    // first returned pool only when that pool has the investigated mint as base token.
+    if (fallbackPoolAddress && (tokenHistory.points.length === 0 || (tokenSummary.spanDays ?? 0) < 180)) {
+      try {
+        const poolHistory = await fetchPoolHistory();
+        const poolSummary = summarize(poolHistory);
+        const improves = (poolSummary.spanDays ?? 0) > (tokenSummary.spanDays ?? 0) ||
+          ((poolSummary.spanDays ?? 0) === (tokenSummary.spanDays ?? 0) && poolHistory.points.length > tokenHistory.points.length);
+        if (improves) {
+          return {
+            key: "ohlcv",
+            endpoint: poolEndpoint as string,
+            ok: poolHistory.points.length > 0,
+            payload: storedPayload(poolHistory),
+            pagination: { ...poolSummary, source: "pool_fallback", historyBoundary: "earliest provider candle returned", tokenEndpointSummary: tokenSummary },
+            completeness: poolHistory.points.length === 0 ? "unknown" : poolHistory.exhausted ? "complete" : "partial",
+          };
+        }
         return {
-          key: "ohlcv",
-          endpoint: `/onchain/networks/solana/pools/${fallbackPoolAddress}/ohlcv/day?aggregate=1&limit=30&currency=usd&include_empty_intervals=true`,
-          ok: true,
-          payload: poolPayload,
-          pagination: {
-            ...poolSummary,
-            source: "pool_fallback",
-            tokenEndpointSummary: { ...summary, source: "token_ohlcv" },
-          },
-          completeness: poolSummary.complete ? "complete" : poolPoints.length === 0 ? "unknown" : "partial",
+          ...tokenResult,
+          pagination: { ...tokenResult.pagination, poolFallbackAttempt: { ...poolSummary, selected: false } },
+        };
+      } catch (poolError) {
+        return {
+          ...tokenResult,
+          pagination: { ...tokenResult.pagination, poolFallbackAttempt: {
+            selected: false,
+            error: poolError instanceof Error ? poolError.message : "Matching base-token pool history failed.",
+          } },
         };
       }
-      return {
-        ...tokenResult,
-        pagination: {
-          ...summary,
-          source: "token_ohlcv",
-          poolFallbackAttempt: {
-            returnedPoints: poolPoints.length,
-            spanDays: poolSummary.spanDays,
-            selected: false,
-          },
-        },
-      };
-    } catch (poolError) {
-      return {
-        ...tokenResult,
-        pagination: {
-          ...summary,
-          source: "token_ohlcv",
-          poolFallbackAttempt: {
-            selected: false,
-            error: poolError instanceof Error ? poolError.message : "Base-token pool OHLCV fallback failed.",
-          },
-        },
-      };
     }
+    return tokenResult;
   } catch (tokenError) {
     if (!fallbackPoolAddress) {
       return {
@@ -593,24 +680,20 @@ async function captureTokenOhlcv(
         payload: null,
         errorStatus: tokenError instanceof CoinGeckoError ? tokenError.status : 0,
         errorMessage: tokenError instanceof Error ? tokenError.message : "Token OHLCV request failed.",
-        pagination: { requestedDays: 30, returnedPoints: 0, complete: false, source: "unavailable" },
+        pagination: { requestedDays: 0, returnedPoints: 0, complete: false, source: "unavailable", historyTruncated: false },
         completeness: "unavailable",
       };
     }
     try {
-      const payload = await client.getPoolOhlcv(fallbackPoolAddress, "day", 1, 30, true);
-      if (!Array.isArray(attributes(payload).ohlcv_list)) {
-        throw new Error("CoinGecko pool OHLCV response is missing ohlcv_list.");
-      }
-      const points = extractOhlcvPoints(payload);
-      const summary = summarize(points);
+      const poolHistory = await fetchPoolHistory();
+      const poolSummary = summarize(poolHistory);
       return {
         key: "ohlcv",
-        endpoint: `/onchain/networks/solana/pools/${fallbackPoolAddress}/ohlcv/day?aggregate=1&limit=30&currency=usd&include_empty_intervals=true`,
-        ok: true,
-        payload,
-        pagination: { ...summary, source: "pool_fallback", tokenEndpointError: tokenError instanceof Error ? tokenError.message : "Token OHLCV unavailable." },
-        completeness: points.length === 0 ? "unknown" : summary.complete ? "complete" : "partial",
+        endpoint: poolEndpoint as string,
+        ok: poolHistory.points.length > 0,
+        payload: storedPayload(poolHistory),
+        pagination: { ...poolSummary, source: "pool_fallback", historyBoundary: "earliest provider candle returned", tokenEndpointError: tokenError instanceof Error ? tokenError.message : "Token OHLCV unavailable." },
+        completeness: poolHistory.points.length === 0 ? "unknown" : poolHistory.exhausted ? "complete" : "partial",
       };
     } catch (poolError) {
       return {
@@ -620,21 +703,11 @@ async function captureTokenOhlcv(
         payload: null,
         errorStatus: poolError instanceof CoinGeckoError ? poolError.status : tokenError instanceof CoinGeckoError ? tokenError.status : 0,
         errorMessage: `Token OHLCV failed (${tokenError instanceof Error ? tokenError.message : "unavailable"}); matching base-token pool fallback failed (${poolError instanceof Error ? poolError.message : "unavailable"}).`,
-        pagination: { requestedDays: 30, returnedPoints: 0, complete: false, source: "unavailable" },
+        pagination: { requestedDays: 0, returnedPoints: 0, complete: false, source: "unavailable", historyTruncated: false },
         completeness: "unavailable",
       };
     }
   }
-  return {
-    key: "ohlcv",
-    endpoint: tokenEndpoint,
-    ok: false,
-    payload: null,
-    errorStatus: 0,
-    errorMessage: "Token OHLCV returned no valid candles and no matching base-token pool fallback was available.",
-    pagination: { requestedDays: 30, returnedPoints: 0, complete: false, source: "unavailable" },
-    completeness: "unavailable",
-  };
 }
 
 async function captureLegacyTokenTrades(
@@ -1143,7 +1216,7 @@ export async function investigateToken(
   const ohlcvPoints = extractOhlcvPoints(ohlcvCall?.payload);
   const ohlcvPagination = record(ohlcvCall?.pagination);
   const marketHistory = {
-    requestedDays: 30,
+    requestedDays: numeric(ohlcvPagination.requestedDays) ?? 0,
     points: ohlcvPoints.length,
     source: (text(ohlcvPagination.source) ?? "unavailable") as "token_ohlcv" | "pool_fallback" | "unavailable",
     startDate: text(ohlcvPagination.startDate),
@@ -1156,6 +1229,14 @@ export async function investigateToken(
     firstCloseUsd: numeric(ohlcvPagination.firstCloseUsd),
     lastCloseUsd: numeric(ohlcvPagination.lastCloseUsd),
     priceChangePct: numeric(ohlcvPagination.priceChangePct),
+    priceChangeWindowDays: numeric(ohlcvPagination.priceChangeWindowDays) ?? 0,
+    priceChangeWindowPoints: numeric(ohlcvPagination.priceChangeWindowPoints) ?? 0,
+    priceChangeWindowStartDate: text(ohlcvPagination.priceChangeWindowStartDate),
+    priceChangeWindowEndDate: text(ohlcvPagination.priceChangeWindowEndDate),
+    // Full OHLCV rows remain in the linked raw observation; the report keeps only chart fields to stay within the bounded report size.
+    candles: ohlcvPoints.map(({ timestamp, date, close }) => ({ timestamp, date, close })),
+    pageCount: numeric(ohlcvPagination.pageCount) ?? 0,
+    historyTruncated: ohlcvPagination.historyTruncated === true,
     complete: ohlcvCall?.completeness === "complete",
   };
   const holderTrend = {
@@ -1234,20 +1315,14 @@ export async function investigateToken(
   const tradeSampleWindowsQueried = numeric(tradePagination.sampleWindowsQueried) ?? tradeSampleWindowCount;
   const tradeSampleWindowsUnqueried = numeric(tradePagination.sampleWindowsUnqueried) ?? 0;
   const tradeSampleWindowsWithMore = numeric(tradePagination.sampleWindowsWithMore) ?? 0;
-  const tradeWindowVerified = tradeSamplingMode === "time_stratified_range" &&
-    tradePaginationComplete &&
-    tradeSampleWindowCount === 10 &&
-    tradeSampleSpanSeconds !== null &&
-    tradeSampleSpanSeconds >= 29 * 24 * 60 * 60;
+  const tradeWindowVerified = isTradeWindowCoverageVerified(tradePagination);
   const tradeWindowContext = tradeSamplingMode === "time_stratified_range"
-    ? tradeSampleSpanSeconds === null
-      ? `A 30-day token-trade range was queried in ${tradeSampleWindowCount} time-stratified windows, but the returned sample has no usable timestamps; full temporal coverage is not verified.`
-      : tradeWindowVerified
-        ? `The requested 30-day token-trade range was sampled across ${tradeSampleWindowCount} non-overlapping ${tradeSampleWindowDays}-day windows; observed timestamps span ${tradeSampleSpanSeconds} seconds and all windows are complete.`
-        : `The requested 30-day token-trade range was sampled across ${tradeSampleWindowsQueried} of ${tradeSampleWindowCount} non-overlapping ${tradeSampleWindowDays}-day windows with up to ${tradeSampleWindowPageLimit} pages per window; observed timestamps span ${tradeSampleSpanSeconds} seconds, ${tradeSampleWindowsWithMore} windows still have additional cursor pages, and ${tradeSampleWindowsUnqueried} windows were not sampled, so full temporal coverage is not verified.`
+    ? tradeWindowVerified
+      ? "The requested 30-day token-trade range was queried in all " + tradeSampleWindowCount + " non-overlapping " + tradeSampleWindowDays + "-day windows and pagination is complete. " + tradeRows.length + " trades were returned" + (tradeSampleSpanSeconds === null ? "; the returned sample has no usable timestamps." : "; observed trade timestamps span " + tradeSampleSpanSeconds + " seconds.")
+      : "The requested 30-day token-trade range was queried in " + tradeSampleWindowsQueried + " of " + tradeSampleWindowCount + " non-overlapping " + tradeSampleWindowDays + "-day windows with up to " + tradeSampleWindowPageLimit + " pages per window; " + tradeSampleWindowsWithMore + " windows still have additional cursor pages and " + tradeSampleWindowsUnqueried + " windows were not sampled, so query coverage is incomplete."
     : tradeSampleSpanSeconds === null
       ? "The legacy relative 30-day token-trade endpoint returned a bounded sample without usable timestamps; full 30-day coverage is not verified."
-      : `The legacy relative 30-day token-trade endpoint returned a bounded sample spanning ${tradeSampleSpanSeconds} seconds; full 30-day coverage is not verified.`;
+      : "The legacy relative 30-day token-trade endpoint returned a bounded sample spanning " + tradeSampleSpanSeconds + " seconds; full 30-day coverage is not verified.";
   const activity = {
     tradeCount: tradeRows.length,
     requestedWindowDays: 30,
@@ -1272,6 +1347,19 @@ export async function investigateToken(
     paginationComplete: tradePaginationComplete,
     recordsTruncated: tradePagination.hasMore === true,
   };
+  const walletCohortIntelligence = deriveTokenCohortIntelligence(
+    tradeAttributes.map((item) => ({
+      sender: walletAddress(item.tx_from_address),
+      kind: typeof item.kind === "string" ? item.kind : null,
+      timestamp: timestampMilliseconds(item.block_timestamp),
+      volumeUsd: numeric(item.volume_in_usd),
+    })),
+    {
+      requestedWindowDays: 30,
+      paginationComplete: tradeWindowVerified && tradePaginationComplete,
+      senderCoverage,
+    },
+  );
 
   // Trader links are graph observations only. A transaction sender is not assumed
   // to be the beneficial owner, deployer, or controller of the signing wallet.
@@ -1356,11 +1444,65 @@ export async function investigateToken(
     });
   };
 
+  // Concentrated selling is a provisional market-activity risk indicator only when
+  // the full requested trade window and sender pagination are verified, sender
+  // coverage is high, and at least ten distinct sellers are represented.
+  const sellerConcentration = METHODOLOGY_CONFIGURATION.concentration.transactionSenders;
+  const verifiedSellerConcentration =
+    tradeWindowVerified &&
+    tradePaginationComplete &&
+    senderCoverage >= sellerConcentration.minimumSenderCoverage &&
+    sellersByVolume.length >= sellerConcentration.minimumDistinctSellers &&
+    topFiveSellerShare !== null &&
+    topFiveSellerShare >= sellerConcentration.topFiveSellerWatchAtOrAboveShare;
+  if (verifiedSellerConcentration && topFiveSellerShare !== null) {
+    const highConcentration = topFiveSellerShare >= sellerConcentration.topFiveSellerRiskAtOrAboveShare;
+    addEvidence(
+      finding(
+        "top-five-seller-concentration",
+        "market_activity",
+        "top-five-seller-share",
+        highConcentration ? 65 : 45,
+        0.8,
+        senderCoverage,
+        "risk",
+      ),
+      highConcentration ? "High observed seller concentration" : "Elevated observed seller concentration",
+      `The five largest observed transaction senders account for ${(topFiveSellerShare * 100).toFixed(1)}% of priced sell volume across ${sellersByVolume.length} distinct sellers in a verified 30-day trade sample. This is a concentration warning, not proof of common ownership, coordination, manipulation or intent.`,
+      "trades",
+    );
+  } else if (
+    topFiveSellerShare !== null &&
+    topFiveSellerShare >= sellerConcentration.topFiveSellerWatchAtOrAboveShare &&
+    sellersByVolume.length >= 5 &&
+    sellValues.length >= 10 &&
+    senderCoverage >= 0.6
+  ) {
+    // A partial sample must not disappear from the assessment. Keep it as a
+    // low-confidence, low-coverage derived warning rather than a verified finding.
+    const highConcentration = topFiveSellerShare >= sellerConcentration.topFiveSellerRiskAtOrAboveShare;
+    addEvidence(
+      finding(
+        "top-five-seller-concentration-provisional",
+        "market_activity",
+        "top-five-seller-share",
+        highConcentration ? 65 : 45,
+        0.6,
+        Math.min(senderCoverage, 0.6),
+        "risk",
+        "derived",
+      ),
+      highConcentration ? "Preliminary high seller concentration" : "Preliminary elevated seller concentration",
+      `In the returned ${tradeRows.length}-trade sample, the five largest observed senders account for ${(topFiveSellerShare * 100).toFixed(1)}% of priced sell volume across ${sellersByVolume.length} distinct sellers. Sender coverage is ${Math.round(senderCoverage * 100)}%; ${tradeWindowVerified && tradePaginationComplete ? "the requested trade window and pagination are verified" : "the requested 30-day range or pagination is not fully verified"}. Treat this as a preliminary warning only: more trades may change the share, and sender addresses do not establish beneficial ownership or coordination.`,
+      "trades",
+    );
+  }
+
   // Severe price deterioration is a market-risk finding in its own right.
   // It remains useful when trade history is sparse; it does not establish a rug pull.
   if (marketHistory.priceChangePct !== null &&
-      marketHistory.points >= 2 &&
-      (marketHistory.spanDays ?? 0) >= 2 &&
+      marketHistory.priceChangeWindowPoints >= 2 &&
+      marketHistory.priceChangeWindowDays >= 2 &&
       marketHistory.priceChangePct <= -50) {
     const severeCollapse = marketHistory.priceChangePct <= -80;
     addEvidence(
@@ -1374,7 +1516,7 @@ export async function investigateToken(
         "risk",
       ),
       severeCollapse ? "Severe observed price collapse" : "Material observed price decline",
-      `CoinGecko OHLCV shows a ${marketHistory.priceChangePct.toFixed(2)}% close-to-close price change from ${marketHistory.startDate ?? "the first returned candle"} to ${marketHistory.endDate ?? "the last returned candle"} (${marketHistory.points} daily candles; ${marketHistory.complete ? "30-day history complete" : "history incomplete"}). This is a market-risk signal even when few trades are observed; it does not, by itself, prove a rug pull or identify its cause.`,
+      `CoinGecko OHLCV shows a ${marketHistory.priceChangePct.toFixed(2)}% close-to-close price change from ${marketHistory.priceChangeWindowStartDate ?? "the first returned candle"} to ${marketHistory.priceChangeWindowEndDate ?? "the last returned candle"} (${marketHistory.priceChangeWindowPoints} daily candles across ${marketHistory.priceChangeWindowDays} days; ${marketHistory.complete ? "provider history exhausted" : "history truncated or partial"}). This is a market-risk signal even when few trades are observed; it does not, by itself, prove a rug pull or identify its cause.`,
       "ohlcv",
     );
   }
@@ -1430,7 +1572,17 @@ export async function investigateToken(
         : tradeSamplingMode === "time_stratified_range"
           ? `Observed sells occurred in ${stats.sellWindows.size} distinct ${tradeSampleWindowDays}-day sample windows out of ${tradeSampleWindowCount}; ${recurringSeller ? "this meets the descriptive recurring-seller threshold (at least three sells across at least three windows)." : "this does not meet the descriptive recurring-seller threshold."}`
           : "Temporal recurrence is not classified from legacy cursor pages because they are not independent time windows.";
-      const detail = `CoinGecko returned this address as a transaction sender in ${stats.tradeCount} observed trades (${stats.buyCount} buys, ${stats.sellCount} sells; ${stats.pools.size} pools). ${sellRecurrenceDetail} ${tradeWindowContext} Priced volume coverage: ${stats.pricedBuyCount}/${stats.buyCount} buys and ${stats.pricedSellCount}/${stats.sellCount} sells. Provider anomaly flags: ${stats.anomalousCount}. This is a transaction-participation link only; it does not establish beneficial ownership, control, coordination, intent, wrongdoing or price impact.`;
+      const walletSamplePolarity = stats.anomalousCount > 0
+        ? "risk"
+        : tradeWindowVerified
+          ? "reassuring"
+          : "neutral";
+      const anomalyInterpretation = stats.anomalousCount > 0
+        ? "CoinGecko flagged one or more trades from this sender as anomalous in the returned sample; reason codes are unavailable."
+        : tradeWindowVerified
+          ? "No CoinGecko anomaly flags were returned for this sender in the verified sample; absence of a flag does not establish safety."
+          : "Provider anomaly status is inconclusive because the requested trade window is not verified.";
+      const detail = `CoinGecko returned this address as a transaction sender in ${stats.tradeCount} observed trades (${stats.buyCount} buys, ${stats.sellCount} sells; ${stats.pools.size} pools). ${sellRecurrenceDetail} ${tradeWindowContext} Priced volume coverage: ${stats.pricedBuyCount}/${stats.buyCount} buys and ${stats.pricedSellCount}/${stats.sellCount} sells. Provider anomaly flags: ${stats.anomalousCount}. ${anomalyInterpretation} This is a transaction-participation link only; it does not establish beneficial ownership, control, coordination, intent, wrongdoing or price impact.`;
       evidence.push({
         entity: {
           type: "wallet",
@@ -1466,8 +1618,8 @@ export async function investigateToken(
           0,
           0.95,
           0,
-          "neutral",
-          "observed",
+          walletSamplePolarity,
+          "annotation",
         ),
         title: traderTitle,
         detail,
@@ -1664,6 +1816,7 @@ export async function investigateToken(
       metadata: {
         name: text(tokenAttrs.name),
         symbol: text(tokenAttrs.symbol),
+        imageUrl: text(infoAttrs.image_url),
       },
     },
     status,
@@ -1676,6 +1829,7 @@ export async function investigateToken(
         address: mint,
         name: text(tokenAttrs.name) ?? text(infoAttrs.name),
         symbol: text(tokenAttrs.symbol) ?? text(infoAttrs.symbol),
+        imageUrl: text(infoAttrs.image_url),
         priceUsd: numeric(tokenAttrs.price_usd),
         marketCapUsd: marketCap,
         fdvUsd: numeric(tokenAttrs.fdv_usd),
@@ -1687,6 +1841,7 @@ export async function investigateToken(
       holderTrend,
       marketHistory,
       activity,
+      walletCohortIntelligence,
       provider: {
         successfulEndpoints,
         unavailableEndpoints,
@@ -1741,6 +1896,7 @@ export async function investigateToken(
       address: mint,
       name: text(tokenAttrs.name) ?? text(infoAttrs.name),
       symbol: text(tokenAttrs.symbol) ?? text(infoAttrs.symbol),
+      imageUrl: text(infoAttrs.image_url),
       priceUsd: numeric(tokenAttrs.price_usd),
       marketCapUsd: marketCap,
       fdvUsd: numeric(tokenAttrs.fdv_usd),
@@ -1796,6 +1952,7 @@ export async function investigateToken(
       holderHistoryDaysRequested: holderTrend.requestedDays,
     },
     activity,
+    walletCohortIntelligence,
     relatedWallets: new Set(evidence
       .filter((item) => item.entity?.type === "wallet")
       .map((item) => item.entity?.address)

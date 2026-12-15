@@ -1215,3 +1215,96 @@ For each substantive work session, record:
 - Main commits: `0022a96f75165ef65f01fe7ccae4beda9a01b087` (README) and `09f38e330d3761a8072288decd9931cbd6899a5a` (architecture). GitHub Actions runs `48957184765` and `48957193879` were created for these pushes; first was in progress and second queued at log time. No test result is claimed yet.
 - Independently checked Cloudflare API staging bindings: `HELIUS_API_KEY` and `COINGECKO_API_KEY` secret bindings exist; the misspelled `HELUIS_API_KEY` binding has been removed. Secret values remain write-only; this verifies binding names, not provider authentication or live transfer retrieval.
 - Cloudflare staging active versions remain API #66 (`593e755c-21ef-45dd-ad3b-3f928168ad96`) and web #104 (`e96271a0-c43d-43b4-9725-1ec47591ba8b`), each at 100% traffic. No staging deployment or production change was performed during this documentation update.
+
+
+### Vercel Preview end-to-end acceptance and missing proxy route fix — 2026-12-14 01:55 UTC
+
+- Latest PR #5 head: `4bc1dd07996ce1a77430fb79e16084e49c33b7c4`. Added the missing same-origin Next.js route `apps/web/src/app/api/v2/market-snapshot/[mint]/route.ts`. It validates Solana mint syntax, requires the secure browser session, and proxies to the existing authenticated API Worker route. This fixes the Preview's prior HTML 404 for the DEX Screener secondary snapshot request.
+- Vercel Preview deployment `dpl_6jEjfJiViktFLi66uVDVrFGs1HMW` reached READY for the exact commit. URL: https://rogue-police-k4x2p04xq-leprechaunxyz-3113.vercel.app. Deployment protection remains enabled; a temporary share link was generated for review and expires 2026-12-15 00:45:53 UTC.
+- Real Playwright browser run on the Vercel Preview confirmed: homepage HTTP 200; automatic `POST /api/v2/session` HTTP 200; `rp_session` cookie attributes `HttpOnly; Secure; SameSite=Lax`; `/api/v2/health` HTTP 200 with D1 reachable and CoinGecko configured; session-scoped history HTTP 200.
+- Fresh live Wrapped SOL mint `So11111111111111111111111111111111111111112` investigation returned CoinGecko market, holder, pool, trades and OHLCV observations and persisted a partial case. Verdict remained `INSUFFICIENT DATA`; bounded top-holder/pool/trade samples and older-history pagination were explicitly caveated. The new market-snapshot proxy route no longer returns 404; the upstream DEX Screener call returned HTTP 429, which the UI labels as an unavailable secondary snapshot. No fallback data is substituted into CoinGecko scoring.
+- Saved-case UI acceptance passed: token history returned the new case, `OPEN CASE` fetched the saved case and restored the report, and `EXPORT EVIDENCE JSON` downloaded a 4,374,085-byte `rogue-police.case-export.v1` JSON file with SHA-256 integrity metadata.
+- Independent wallet UI acceptance passed for a CoinGecko-observed Solana transaction sender: 113 balance assets, 250 sampled trades and 250 sampled transfers. The UI labels the requested 30-day history as partial/page-limited and PnL as a bounded sample; verdict remains `INSUFFICIENT DATA`. A live authenticated Helius graph request returned one parsed transfer and one counterparty with pagination complete for that returned sample; the UI rendered the wallet SVG scope and top-counterparty list. This does not establish broad or lifetime-complete transfer history.
+- Mobile acceptance at 390×844: document/body width stayed 390 px, no horizontal overflow, wallet input fit the viewport, bottom navigation remained visible, and no uncaught JavaScript errors were observed.
+- Local validation on the exact branch head passed: 14 forensics tests + 118 API tests; ESLint; workspace TypeScript checks; and Next.js production build. The build output includes `/api/v2/market-snapshot/[mint]`. GitHub combined status for this commit currently reports Vercel success only; no new GitHub Actions run was attached, so local test/build evidence is recorded separately from GitHub CI.
+- Updated README, architecture deployment rule, and hackathon submission brief to identify Vercel as the protected Preview UI host and Cloudflare staging as the backend. Marked live Helius graph and JSON reopen/export acceptance complete. Public demo video link (maximum three minutes) remains an external submission asset; the existing demo script has not been rendered into a video.
+- This run created browser-session and investigation test records through the normal application workflow in the Cloudflare staging D1 database. No manual D1 mutation, schema change or migration was made. No canonical staging API deployment, production deployment, alias change, billing/plan change, merge or LoneWolf action occurred.
+
+
+### Final Vercel Preview, OHLCV chart compatibility and dependency hardening — 2026-12-14 02:35 UTC
+
+- Final branch head `f0518a746ddb4a52b0bdcd745161223f9dc08089`; final Vercel Preview deployment `dpl_8rm7Tysy63fJN46fCtKbRaQaggMM` is READY: https://rogue-police-583c08o21-leprechaunxyz-3113.vercel.app. Protected share URL was generated separately and expires on 15 December 2026 at 1:35:37 AM (Vercel display time).
+- Fixed the chart/API-version mismatch without deploying or mutating the canonical staging API. The Preview API report did not include `marketHistory.candles`, although the saved case retained raw CoinGecko OHLCV observations. Shared forensics helpers now reconstruct close candles from those observations, deduplicate inclusive pagination boundaries, sort by timestamp, and derive exact recent-window point/day coverage. The token investigation now reopens its saved case detail after the immediate result so the chart is available on first render as well as on saved-case reopen.
+- Final browser acceptance on the exact READY deployment: secure session bootstrap POST 200; staging health GET 200; token investigation POST 200; saved-case detail GET 200; history GET 200. The UI rendered 30 OHLCV points; 30D, 90D, 1Y and ALL range controls each responded; reopening the saved case retained the chart; no false zero-candle coverage warning; zero uncaught JavaScript errors.
+- The optional DEX Screener market-snapshot request still returned HTTP 502 because the upstream provider responded HTTP 429. The UI reports this optional secondary snapshot as unavailable and does not use it in CoinGecko scoring. Primary token investigation, chart, case persistence and export remain functional.
+- Wallet and Helius UI acceptance remains verified from the prior live run: CoinGecko wallet evidence is explicitly page-limited; the authenticated Helius graph returned one transfer and one counterparty, and the SVG graph rendered. This is completeness for the returned sample, not lifetime-complete history.
+- Dependency security: upgraded Vitest to 4.1.12 in API, web and forensics workspaces; added a patched Terser override. Full `pnpm audit` reports no known vulnerabilities. Vercel project install command was changed to `pnpm install --frozen-lockfile`; the final Vercel build confirms the lockfile passes supply-chain policies and completed successfully.
+- Final local validation: 21 forensics tests, 6 web proxy tests and 112 API tests passed (139 total); ESLint, workspace TypeScript checks and Next.js production build passed. Vercel Preview build completed on the exact source commit. GitHub Actions still has no new workflow run attached to this GitHub-API-written commit; local validation and Vercel build evidence are kept distinct.
+- README, hackathon submission brief and architecture deployment boundary now point to the final Preview. The public demo video (maximum three minutes) remains the only identified submission asset not produced; the existing demo script has not been rendered into a video.
+- The live acceptance run created browser-session and investigation records through normal application workflows in staging D1. No manual D1 mutation, schema change or migration occurred. No canonical staging API deployment, production deployment, alias change, billing/plan change, merge or LoneWolf action occurred. PR #5 remains draft, open and unmerged.
+
+
+## Historical wallet intelligence first implementation — 2026-12-14
+
+- Created a separate `historical-wallet-intelligence` branch from the frozen PR #5 head `6623f7305eb450c9667f8a719e0345f4dedebfb5`; PR #5 itself was not modified.
+- Added a versioned static source registry with explicit provider access, attribution, refresh and retraction policies. It contains no fabricated or unverified wallet addresses.
+- Added deterministic review signals for repeated rapid buy/sell round trips across multiple tokens and repeated multi-token sell-through. Each signal preserves thresholds and token-level observations and is explicitly not a fraud/rug verdict or automatic blacklist.
+- Integrated the derived intelligence object into wallet investigation persistence/response and added a UI panel for source matches, pattern evidence and coverage.
+- Older saved wallet cases without the new object remain explicitly unavailable/insufficient; no historical values are invented.
+- Added unit tests for repeated patterns, sparse samples, no-clean-wallet inference and exact source-label preservation.
+- Important limitation: this first implementation operates on the existing CoinGecko 30-day bounded wallet trade sample. It does not yet provide lifetime Solana coverage, token-holder cohort extraction, cross-wallet cluster analysis, or a populated third-party blacklist registry.
+- RugPullRadar's free one-month key remained outstanding at the last provider check. Its public site is not scraped as an API workaround. Community lists are not ingested until their terms, provenance, scope and label semantics are verified.
+- Hosting deliberately remains read-only and bundled with the existing Worker; no new Worker, D1 migration, scheduled indexer, paid source, account, secret, canonical deployment or merge was created.
+- CI and runtime validation are pending for this branch. No end-to-end or live provider validation is claimed.
+
+
+## Historical wallet intelligence CI validation — 2026-12-14
+
+- GitHub Actions CI run #885 (run ID `49340317864`) passed on exact PR #6 head `34f4ae425f0f1d5bb925229e21f58094bfda3d43`.
+- Passed: dependency installation, unit tests, TypeScript typecheck, API Worker dry-run bundle, lint, and frontend production build. Staging bundle publication steps were skipped.
+- GitHub combined status shows Vercel failure due the daily Hobby build-rate limit; no Vercel Preview deployment was produced.
+- PR #6 remains open, draft and unmerged. PR #5 remains unchanged and open/draft/unmerged.
+- No Cloudflare isolated Preview deployment or interactive runtime smoke test was performed for this new branch. No live RugPullRadar key/API call occurred. CI success is not end-to-end runtime validation.
+
+
+## Public historical-data source audit and final validation — 2026-12-14
+
+- Added source catalogue entries for SolRPDS (CC BY 4.0, token/pool liquidity history), SolArchive (CC BY 4.0, raw historical Solana Parquet archive), Crime Wallets (4,816 aged-wallet-sale-listing addresses; no repository LICENSE found, so not imported), and AllenHark (referenced as a daily public Pump.fun list by Wallet Sleuth methodology; original feed/licence unverified, so not imported).
+- The public-source audit is documented in `docs/historical-wallet-intelligence.md` and the source catalogue is visible in the wallet intelligence panel.
+- SolRPDS is a token/pool research dataset, not wallet-level rug evidence. SolArchive is a large offline indexing source, not a low-latency API; no archive-scale indexing job was run.
+- Final code head before this documentation-only append: `c277f2d2ecb5130627fb2ac359840b3748309e8c`. GitHub Actions CI #889 (run ID `49341099502`) passed: unit tests, TypeScript, Worker dry-run bundle, lint and frontend production build. Staging publication steps skipped.
+- Vercel still fails with the Hobby daily build-rate limit. No Vercel Preview, Cloudflare Preview, interactive runtime smoke test or live provider validation is claimed.
+- PR #6 remains open/draft/unmerged; PR #5 remains unchanged at `6623f7305eb450c9667f8a719e0345f4dedebfb5`, open/draft/unmerged. No canonical deployment, D1 mutation, secret configuration, paid data/API use or merge.
+
+
+## Historical wallet intelligence cohort expansion and final CI — 2026-12-14
+
+- Extended wallet-level review signals with token-level cohort analysis in `apps/api/src/token-cohort-intelligence.ts`. It uses the already-collected CoinGecko token trade sample (no additional provider calls) to detect: (1) at least three observed transaction senders with first observed buy-to-sell intervals within 60 minutes; and (2) at least three senders and five sells within a 10-minute interval.
+- Cohort signals are explicitly review-only, remain outside the automatic verdict/risk score, preserve sender evidence and thresholds, and state that transaction senders are not assumed to be beneficial owners. Complete samples with no configured pattern are distinguished from insufficient samples; neither implies safety.
+- Added a separate OFAC sanctions snapshot containing the two Solana addresses in a CC0 re-export of the US Treasury SDN list (snapshot date 2026-09-13, pinned mirror commit `2d587e997e319ebac983b2748e44f8d798638439`). It is displayed separately from rug/scam labels; the historical snapshot must be re-verified against the official current export before reliance. The same source repository's 19-entry dead-token archive is BSC-only contract data and was not imported into this Solana product.
+- SolRPDS static token/pool index is bundled as 16 JSON shards. Manifest/build checks validate 19,293 token mints with at least one historically inactive pool pair. This is historical token/pool evidence, not a wallet blacklist or proof that an observed trader caused a pool to become inactive.
+- Added explicit legacy-case fallback text so older saved investigations are not represented as if the new cohort or sanctions checks had been run.
+- Latest GitHub Actions CI run #925 (run ID `49345712220`) passed on current PR #6 head `cf5f906922c079b6b719f112e94496ef5ebdfc2e`: unit tests, TypeScript typecheck, API Worker dry-run bundle, lint and frontend production build. Staging publication and bundle-commit steps were skipped.
+- Vercel status remains failed due to the Hobby daily deployment rate limit; no current Preview deployment or interactive runtime smoke test is claimed. Cloudflare staging publication was skipped. CI success is build/test validation, not live runtime validation.
+- RugPullRadar's free trial API key had not arrived at the last mailbox check. No API key or secret was configured.
+- Remaining limits: CoinGecko wallet history is still bounded to its existing 30-day sample; token cohort signals cover only the returned transaction-sender sample; lifetime Solana indexing, complete buyer/seller extraction and cross-token multi-wallet clustering remain unimplemented. Silent Killer v1.3 is now catalogued as a CC-BY-4.0 research candidate, but its event-level address provenance has not yet been reviewed, so no Solana rug-wallet addresses are imported from it.
+- PR #6 remains open, draft and unmerged. PR #5 remains unchanged at `6623f7305eb450c9667f8a719e0345f4dedebfb5`, open, draft and unmerged. No canonical staging/production deployment, D1 mutation, paid source, new account, secret configuration, billing change or merge occurred.
+
+
+## Historical wallet-intelligence coverage test correction — 2026-12-14
+
+- CI run 938 reached the API unit tests and exposed a bad test fixture: one missing token address out of ten still leaves 90% token-address coverage, which correctly passes the configured >=80% threshold. The test incorrectly expected that sample to be insufficient.
+- Corrected the fixture to omit three of ten token addresses (70% coverage), so it now tests the intended below-threshold condition rather than contradicting the rule.
+- No production logic was relaxed. The earlier test results in run 938 were 144 passing / 1 failing; rerun is required on the corrected head.
+
+
+## Historical wallet intelligence coverage gates and final CI — 2026-12-14
+
+- Wallet-level negative results now require at least 10 observed trades, complete trade/transfer pagination, and >=80% priced-trade, token-address and timestamp coverage. Token-cohort negative results additionally require >=80% sender and timestamp coverage. Positive review signals may still be emitted from partial samples, but the UI exposes the coverage and warnings.
+- The wallet interval is named as the first observed buy-to-sell interval, not a lot-level holding period; the provider sample does not contain lot matching.
+- Added explicit UI mapping for token timestamp coverage and regression tests for sparse token-address, sender and timestamp samples. The missing-token fixture was corrected to 70% coverage so it tests below the 80% threshold.
+- GitHub Actions CI run #944 (run ID `49347944668`) passed on exact PR #6 head `209acc99342d31b73aa838c10b378135e93c1a80`: unit tests, TypeScript typecheck, API Worker dry-run bundle, lint and frontend production build. Staging publication and bundle-commit steps were skipped.
+- An isolated Cloudflare web Preview was built at `https://historical-wallet-intelligence-rogue-police-web-staging.leprechaunxyz.workers.dev`; its API URL still targets canonical staging. It is not an isolated API/D1 preview, so no investigation requests were sent through it.
+- Vercel Preview remains blocked by the Hobby daily deployment rate limit. No end-to-end runtime validation of PR #6 is claimed.
+- The hackathon submission checklist still lacks the public demo video. No submission has been made on the user's behalf.
+- PR #6 remains open, draft and unmerged; PR #5 remains unchanged at `6623f7305eb450c9667f8a719e0345f4dedebfb5`, open, draft and unmerged. No canonical staging/production deployment, D1 mutation, paid source, secret configuration, billing change or merge occurred.
