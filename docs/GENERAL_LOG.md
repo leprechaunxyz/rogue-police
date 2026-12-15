@@ -1,3 +1,12 @@
+## Cloudflare web Preview build packaged; deployment credential gate confirmed — 15 December 2026
+
+- CI #1208 (run `49471002003`) passed unit tests, typecheck, TokenCasebook brand guard, API Worker bundle, lint, frontend build and OpenNext Cloudflare web Preview build. The hidden `.open-next` artifact upload now succeeds; artifact name `token-casebook-web-preview-bundle`, size 13,088,501 bytes.
+- The workflow safely checked for existing GitHub repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Both are absent, so the isolated web Worker version upload was skipped. No new key was requested or created; no Cloudflare Worker version was deployed and canonical staging traffic remains unchanged.
+- This confirms the alternative public Cloudflare web Preview cannot be deployed from GitHub Actions without existing deployment credentials. The Vercel project remains protected by SSO, and Vercel's Hobby build-rate limit blocks a fresh deployment. The only available public Cloudflare staging URL still serves the rejected pre-brand-lock RugDossier build and is not suitable for submission.
+- CI #1196 API acceptance remains valid: keyed wrapped-SOL case saved and reopened with partial status, 78.3% coverage, 8 observations, 63 evidence records and verdict `INSUFFICIENT DATA`.
+- PR #9 remains draft, open and mergeable; PR #8 remains closed and unmerged. No SSO change, merge, production promotion or hackathon submission.
+- Next user-controlled gate: explicit approval to disable Vercel SSO protection for the TokenCasebook project. Do not disable it or use an SSO bypass without that approval. No new API key or paid plan will be requested.
+
 ## Keyed API acceptance passed; public access still blocked — 15 December 2026
 
 - GitHub Actions CI #1196 (run `49469785264`) passed on release PR #9 head `ec5e805aca1726f9976040c737464bec11e3f915`: unit tests, typecheck, API Worker bundle, lint, frontend build and the isolated keyed API acceptance step all passed.
