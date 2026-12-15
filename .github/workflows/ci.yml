@@ -151,7 +151,7 @@ jobs:
           name: token-casebook-browser-acceptance
           path: artifacts/token-casebook-browser
           if-no-files-found: warn
-          retention-days: 7
+          retention-days: 90
       - name: Publish real TokenCasebook browser demo assets
         if: success() && github.event_name == 'pull_request' && github.head_ref == 'coinbundlecap-staging-integration'
         run: |
