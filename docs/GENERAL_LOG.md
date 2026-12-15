@@ -1,3 +1,13 @@
+## Public Preview route and keyed proxy health verified — 15 December 2026
+
+- GitHub Actions CI #1214 (run `49472110462`) completed successfully on branch head `bc0ff8bdaf7dd381063fd033ba861b0726dc7ff6`.
+- 204 tests passed: 152 API, 27 forensics, 25 web. Typecheck, TokenCasebook brand guard, staging Worker bundle, lint, frontend build and Cloudflare web Worker Preview bundle all passed.
+- The Cloudflare Workers Build bundle uploaded successfully. The optional isolated version upload was skipped because deployment credentials are not configured; no deployment traffic was changed by this workflow.
+- The public TokenCasebook landing probe passed HTTP 200 and found the locked brand. The public proxied `/api/v2/health` check passed HTTP 200 and confirmed service `tokencasebook-api`, keyed CoinGecko configuration/mode and disposable Preview D1 reachability.
+- The older Vercel public check still correctly reports HTTP 302 to Vercel SSO. That step is configured to continue on error; it does not affect the green Cloudflare Preview verification.
+- This confirms the public branch URL and its API proxy/health. It is not yet full interactive browser acceptance of token investigation, saved-case reopen and Evidence Dossier Markdown/JSON exports.
+- Submission materials updated to distinguish route/health acceptance from full UI acceptance. Demo video and refreshed screenshots remain outstanding. PR #9 remains draft/unmerged; PR #8 remains closed/unmerged. No production promotion, SSO change, merge or hackathon submission.
+
 ## Public Cloudflare TokenCasebook branch Preview built — 15 December 2026
 
 - Cloudflare Workers Builds branch Preview is available at `https://coinbundlecap-staging-integration-rogue-police-web-staging.leprechaunxyz.workers.dev`; latest unique build URL: `https://d572f409-rogue-police-web-staging.leprechaunxyz.workers.dev`.
