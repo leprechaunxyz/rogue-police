@@ -6,6 +6,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { deriveRecentOhlcvWindow, extractOhlcvCandles, isTradeWindowCoverageVerified } from "@rogue-police/forensics";
 import { deriveSparseTradeAnnotation } from "../lib/trade-window-annotation";
 import { buildEvidenceReportMarkdown } from "../lib/evidence-report";
+import { sortTokenHolders, summarizeLinkedWallets } from "../lib/linked-wallet-report";
+import type { TokenHolderRecord } from "../lib/linked-wallet-report";
 import type { FormEvent } from "react";
 
 type WalletFinding = {
@@ -112,6 +114,7 @@ type DexScreenerMarketSnapshot = {
   limitations: string[];
 };
 type Investigation = {
+  top_holders?: TokenHolderRecord[];
   token: { address: string; name: string; symbol: string; image_url?: string | null; price_usd: number | null; liquidity_usd: number | null; market_cap_usd: number | null; fdv_usd: number | null; top10_holder_concentration_pct?: number | null; top_holders_sampled?: number | null };
   activity?: TokenActivity;
   walletCohortIntelligence?: TokenCohortIntelligence;
@@ -408,6 +411,7 @@ type V2Assessment = {
   limitations: string[];
 };
 type V2TokenResult = {
+  topHolders: TokenHolderRecord[];
   investigationId: string;
   status: string;
   token: { address: string; name: string | null; symbol: string | null; imageUrl?: string | null; priceUsd: number | null; marketCapUsd: number | null; fdvUsd: number | null; liquidityUsd: number | null; top10HolderConcentrationPct: number | null; topHoldersSampled: number };
@@ -497,8 +501,17 @@ function asRecord(value: unknown): Record<string, unknown> {
 function asString(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value.trim() : null;
 }
+function explainAuthorityFinding(title: string, detail: string) {
+  const normalized = title.toLowerCase();
+  if (normalized.includes("freeze authority revoked")) return { title: "No one can freeze token accounts", detail: "The data source reports that no freeze authority is assigned. The token creator can no longer use this authority to freeze token accounts. This is based on the token metadata returned for this check." };
+  if (normalized.includes("mint authority revoked")) return { title: "No one can create more tokens", detail: "The data source reports that no mint authority is assigned. No wallet can use this authority to create additional tokens. This is based on the token metadata returned for this check." };
+  if (normalized.includes("freeze authority remains active")) return { title: "A wallet can still freeze token accounts", detail: "The data source reports an active freeze-authority address. That wallet can use this authority to freeze token accounts. This is an administrative control, not proof of misuse." };
+  if (normalized.includes("mint authority remains active")) return { title: "A wallet can still create more tokens", detail: "The data source reports an active mint-authority address. That wallet can use this authority to create additional tokens. This is an administrative control, not proof of misuse." };
+  return { title, detail };
+}
+
 function v2Display(result: V2TokenResult): Investigation {
-  const { token, assessment, provider, activity, holderTrend, walletCohortIntelligence } = result;
+  const { token, assessment, provider, activity, holderTrend, walletCohortIntelligence, topHolders } = result;
   const rawMarketHistory = result.marketHistory;
   const marketHistory: MarketHistory = {
     ...rawMarketHistory,
@@ -534,6 +547,7 @@ function v2Display(result: V2TokenResult): Investigation {
     issues.push(`Past price history: ${marketHistory.points} daily price records from ${marketHistory.startDate ?? "an unknown start date"} to ${marketHistory.endDate ?? "an unknown end date"}; ${paginationStatus}, so older price records may exist. Recent 30-day coverage is ${marketHistory.priceChangeWindowDays >= 30 ? "verified" : "not verified"}.`);
   }
   return {
+    top_holders: topHolders,
     activity,
     walletCohortIntelligence,
     holderTrend,
@@ -576,15 +590,17 @@ function v2Display(result: V2TokenResult): Investigation {
         : `${domain.riskScore}/100 · ${domain.scorableEvidenceCount} independent signals`,
     })),
     wallet_findings: [],
-    evidence: result.evidence.map((item) => ({
-      label: `${item.polarity.toUpperCase()} · ${item.evidenceClass.toUpperCase()} · ${item.domain} · ${item.title}${item.relatedEntityAddress ? ` · ${shorten(item.relatedEntityAddress)}` : ""}`,
-      detail: item.detail,
+    evidence: result.evidence.map((item) => {
+      const authorityCopy = item.domain === "authority" ? explainAuthorityFinding(item.title, item.detail) : { title: item.title, detail: item.detail };
+      return ({
+      label: `${item.polarity.toUpperCase()} · ${item.evidenceClass.toUpperCase()} · ${item.domain} · ${authorityCopy.title}${item.relatedEntityAddress ? ` · ${shorten(item.relatedEntityAddress)}` : ""}`,
+      detail: authorityCopy.detail,
       relatedEntityAddress: item.relatedEntityAddress,
       polarity: item.polarity,
       evidenceClass: item.evidenceClass,
       id: item.id,
       domain: item.domain,
-      title: item.title,
+      title: authorityCopy.title,
       severity: item.severity,
       confidence: item.confidence,
       relatedEntityType: item.relatedEntityType,
@@ -593,7 +609,8 @@ function v2Display(result: V2TokenResult): Investigation {
       sourceCompleteness: item.sourceCompleteness,
       sourceObservedAt: item.sourceObservedAt,
       sourceTimeType: item.sourceTimeType,
-    })),
+    });
+    }),
     limitations: [...assessment.limitations, ...issues, `CoinGecko data sources returned ${Math.round(provider.coverage * 100)}% of the requested information.`],
     scanned_at: new Date().toISOString(),
     api_version: "v2",
@@ -780,6 +797,12 @@ function v2CaseDisplay(data: V2Case): Investigation {
   const reportLiquidityEvents = asRecord(reportProvider.liquidityEvents);
   const holderObservation = data.observations.find((item) => item.endpoint.includes("/top_holders"));
   const holderPagination = asRecord(holderObservation?.pagination);
+  const holderPayload = asRecord(holderObservation?.payload);
+  const holderAttributes = asRecord(asRecord(holderPayload.data).attributes);
+  const topHolders = sortTokenHolders((Array.isArray(holderAttributes.holders) ? holderAttributes.holders : []).map((value, index) => {
+    const holder = asRecord(value);
+    return { rank: asNumber(holder.rank) ?? index + 1, address: asString(holder.address) ?? "", amount: holder.amount == null ? "" : String(holder.amount), percentage: asNumber(holder.percentage), value: holder.value == null ? null : String(holder.value), label: asString(holder.label) };
+  }).filter((holder) => holder.address && holder.amount));
   const complete = data.observations.filter((item) => item.completeness === "complete");
   const unavailableEndpoints = data.observations.filter((item) => item.completeness === "unavailable").map((item) => ({
     endpoint: item.endpoint,
@@ -894,6 +917,7 @@ function v2CaseDisplay(data: V2Case): Investigation {
     });
   }
   return v2Display({
+    topHolders,
     investigationId: String(data.investigation.id ?? ""),
     status: String(data.investigation.status ?? "partial"),
     token: {
@@ -1133,6 +1157,9 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
   const [loadingStage, setLoadingStage] = useState(0);
   const [error, setError] = useState("");
   const [result, setResult] = useState<Investigation | null>(null);
+  const [selectedHolderIndex, setSelectedHolderIndex] = useState(0);
+  const holderTouchStart = useRef<number | null>(null);
+  useEffect(() => { setSelectedHolderIndex(0); }, [result?.investigationId]);
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [historyLoading, setHistoryLoading] = useState(true);
   const [walletAddress, setWalletAddress] = useState("");
@@ -1246,23 +1273,28 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
   }, [result]);
   const chartDirection = chartCandles.length > 1 && chartCandles[chartCandles.length - 1].close >= chartCandles[0].close ? "up" : "down";
   const tokenRelatedWallets = useMemo(() => {
-    const addresses = new Map<string, { risk: boolean; positive: boolean }>();
+    const addresses = new Map<string, { risk: boolean; positive: boolean; neutral: boolean }>();
     for (const item of result?.evidence ?? []) {
       const address = item.relatedEntityAddress;
       if (!address || !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(address)) continue;
-      const current = addresses.get(address) ?? { risk: false, positive: false };
+      const current = addresses.get(address) ?? { risk: false, positive: false, neutral: false };
       const eligible = item.evidenceClass === "observed" || item.evidenceClass === "derived";
       const sampleAnnotation = item.evidenceClass === "annotation";
       if ((eligible || sampleAnnotation) && item.polarity === "risk") current.risk = true;
-      if (sampleAnnotation && item.polarity === "reassuring") current.positive = true;
+      if ((eligible || sampleAnnotation) && item.polarity === "reassuring") current.positive = true;
+      if ((eligible || sampleAnnotation) && item.polarity === "neutral") current.neutral = true;
       addresses.set(address, current);
     }
     return Array.from(addresses, ([address, evidence]) => ({
       address,
-      status: evidence.risk ? "RISK FLAG" : evidence.positive ? "NO FLAG IN SAMPLE" : "NEUTRAL",
-      statusClass: evidence.risk ? "danger" : evidence.positive ? "positive" : "neutral",
+      classification: evidence.risk ? "questionable" as const : evidence.positive ? "positive" as const : evidence.neutral ? "neutral" as const : "unknown" as const,
+      status: evidence.risk ? "QUESTIONABLE" : evidence.positive ? "POSITIVE SIGNAL" : evidence.neutral ? "NEUTRAL" : "UNCLASSIFIED",
+      statusClass: evidence.risk ? "danger" : evidence.positive ? "positive" : evidence.neutral ? "neutral" : "warning",
     }));
   }, [result]);
+  const linkedWalletSummary = useMemo(() => summarizeLinkedWallets(tokenRelatedWallets), [tokenRelatedWallets]);
+  const topHolderRecords = useMemo(() => sortTokenHolders(result?.top_holders ?? []), [result?.top_holders]);
+  const selectedHolder = topHolderRecords[Math.min(selectedHolderIndex, Math.max(0, topHolderRecords.length - 1))];
   const walletProfile = walletResult ? walletBehaviorProfile(walletResult) : null;
   const chartPath = useMemo(() => {
     if (chartCandles.length < 2) return "";
