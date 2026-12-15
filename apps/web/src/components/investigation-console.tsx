@@ -1633,7 +1633,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
       const objectUrl = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = objectUrl;
-      anchor.download = `rogossier-case-${investigationId}.json`;
+      anchor.download = `tokencasebook-case-${investigationId}.json`;
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
@@ -1676,7 +1676,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
       const objectUrl = URL.createObjectURL(blob);
       const anchor = window.document.createElement("a");
       anchor.href = objectUrl;
-      anchor.download = "rogossier-evidence-report-" + investigationId + ".md";
+      anchor.download = "tokencasebook-evidence-report-" + investigationId + ".md";
       window.document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
@@ -2201,7 +2201,7 @@ export default function InvestigationConsole({ initialMint = "" }: { initialMint
         <button type="button" className={activeTab === "wallet" ? "active" : ""} onClick={() => setActiveTab("wallet")}>WALLET</button>
         <button type="button" className={activeTab === "cases" ? "active" : ""} onClick={() => switchTab("cases")}>CASES</button>
       </nav>
-      <footer className="footer">ROGOSSIER <span>·</span> SOLANA ONLY <span>·</span> EVIDENCE BEFORE VERDICT</footer>
+      <footer className="footer">TOKENCASEBOOK <span>·</span> SOLANA ONLY <span>·</span> EVIDENCE BEFORE VERDICT</footer>
     </main>
   );
 }
