@@ -195,6 +195,35 @@ describe("investigateToken", () => {
     expect(result.provider.holderSampleCount).toBe(1);
     expect(result.provider.holderTotalCount).toBe(5145);
     expect(result.provider.holderSampleComplete).toBe(false);
+    expect(result.provider.holderLedgerComplete).toBe(false);
+  });
+
+  it("marks a fully returned top-40 request complete without claiming the full holder ledger", async () => {
+    const { db } = fakeDatabase();
+    const client = healthyClient();
+    client.getTopHolders = vi.fn(async () => ({
+      data: {
+        attributes: {
+          holders: Array.from({ length: 40 }, (_, index) => ({
+            rank: index + 1,
+            address: index === 0 ? HOLDER : `${index + 1}${"2".repeat(39)}`,
+            amount: String(1000 - index),
+            percentage: "0.1",
+            value: "100",
+            label: null,
+          })),
+        },
+      },
+    }));
+
+    const result = await investigateToken(db, client, MINT);
+
+    expect(result.provider.holderSampleCount).toBe(40);
+    expect(result.provider.holderTotalCount).toBe(5145);
+    expect(result.provider.holderSampleComplete).toBe(true);
+    expect(result.provider.holderLedgerComplete).toBe(false);
+    expect(result.provider.coverage).toBeGreaterThan(0.571);
+    expect(result.provider.incompleteEndpoints.some((item) => item.endpoint.includes("top_holders"))).toBe(false);
   });
 
   it("reports a severe CoinGecko price collapse even when verified 30-day trading activity is sparse", async () => {

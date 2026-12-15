@@ -1,0 +1,153 @@
+name: Cloudflare PR Preview
+
+on:
+  pull_request:
+    branches: [restore-trace-plain-language]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rogue-police-pr-17-preview
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    if: github.event.pull_request.number == 17
+    runs-on: ubuntu-24.04
+    env:
+      PREVIEW_NAME: rogue-police-pr-17
+      API_PREVIEW_URL: https://rogue-police-pr-17-rogue-police-api-staging.leprechaunxyz.workers.dev
+      WEB_PREVIEW_URL: https://rogue-police-pr-17-rogue-police-web-staging.leprechaunxyz.workers.dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.28.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --no-frozen-lockfile
+      - name: Run project tests and typecheck
+        run: |
+          pnpm test
+          pnpm typecheck
+          pnpm lint
+      - name: Build API and Cloudflare web Worker
+        run: |
+          pnpm --filter @rogue-police/api bundle:staging
+          pnpm --filter @rogue-police/web build
+          pnpm --filter @rogue-police/web build:cloudflare
+      - name: Require Cloudflare and CoinGecko credentials
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          COINGECKO_API_KEY: ${{ secrets.COINGECKO_API_KEY }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::Missing CLOUDFLARE_API_TOKEN repository secret."; exit 1; }
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::Missing CLOUDFLARE_ACCOUNT_ID repository secret."; exit 1; }
+          test -n "$COINGECKO_API_KEY" || { echo "::error::Missing COINGECKO_API_KEY repository secret. Wallet investigation cannot run in an isolated Preview without it."; exit 1; }
+      - name: Apply migrations to isolated Preview D1
+        working-directory: apps/api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: pnpm dlx wrangler@4.135.0 d1 migrations apply PREVIEW_DB --remote --config wrangler.preview-migrations.jsonc
+      - name: Create isolated API Preview
+        working-directory: apps/api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          pnpm dlx wrangler@4.135.0 preview --name "$PREVIEW_NAME" --message "Rogue Police PR #17 API ${{ github.sha }}"
+      - name: Attach provider secrets to API Preview
+        working-directory: apps/api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          COINGECKO_API_KEY: ${{ secrets.COINGECKO_API_KEY }}
+          HELIUS_API_KEY: ${{ secrets.HELIUS_API_KEY }}
+        run: |
+          printf '%s' "$COINGECKO_API_KEY" | pnpm dlx wrangler@4.135.0 preview secret put COINGECKO_API_KEY --name "$PREVIEW_NAME"
+          if [ -n "$HELIUS_API_KEY" ]; then
+            printf '%s' "$HELIUS_API_KEY" | pnpm dlx wrangler@4.135.0 preview secret put HELIUS_API_KEY --name "$PREVIEW_NAME"
+          else
+            echo "::warning::HELIUS_API_KEY is not configured as a GitHub Actions secret; live Helius transfer graph enrichment will be unavailable in this Preview."
+          fi
+      - name: Create isolated web Preview
+        working-directory: apps/web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          pnpm dlx wrangler@4.135.0 preview --config wrangler.tokencasebook-preview.jsonc --name "$PREVIEW_NAME" --message "Rogue Police PR #17 web ${{ github.sha }}"
+      - name: Verify Preview health and wallet investigation
+        env:
+          API_PREVIEW_URL: ${{ env.API_PREVIEW_URL }}
+          COINGECKO_API_KEY: ${{ secrets.COINGECKO_API_KEY }}
+        run: |
+          node --input-type=module <<'NODE'
+          const api = process.env.API_PREVIEW_URL;
+          const healthResponse = await fetch(`${api}/api/v2/health`, { cache: "no-store" });
+          if (!healthResponse.ok) throw new Error(`API Preview health returned HTTP ${healthResponse.status}`);
+          const health = await healthResponse.json();
+          if (health.service !== "tokencasebook-api" || health.databaseReachable !== true || health.coinGeckoConfigured !== true) {
+            throw new Error(`API Preview is not ready for wallet investigations: ${JSON.stringify(health)}`);
+          }
+          const sessionResponse = await fetch(`${api}/api/v2/session`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+          if (!sessionResponse.ok) throw new Error(`Preview session bootstrap returned HTTP ${sessionResponse.status}`);
+          const setCookie = sessionResponse.headers.get("set-cookie") ?? "";
+          const cookie = setCookie.split(";")[0];
+          if (!/^rp_session=[A-Za-z0-9_-]{40,50}$/.test(cookie)) throw new Error("Preview did not issue a valid secure session cookie.");
+          const walletResponse = await fetch(`${api}/api/v2/investigations/wallet`, {
+            method: "POST",
+            headers: { "content-type": "application/json", cookie },
+            body: JSON.stringify({ address: "11111111111111111111111111111111" })
+          });
+          const walletBody = await walletResponse.json();
+          if (!walletResponse.ok || !walletBody.result) {
+            throw new Error(`Live wallet investigation failed: HTTP ${walletResponse.status} ${JSON.stringify(walletBody)}`);
+          }
+          console.log("Isolated API health and wallet investigation passed.", {
+            service: health.service,
+            databaseReachable: health.databaseReachable,
+            coinGeckoMode: health.coinGeckoMode,
+            walletResultFields: Object.keys(walletBody.result)
+          });
+          NODE
+      - name: Verify public web Preview and API proxy
+        env:
+          WEB_PREVIEW_URL: ${{ env.WEB_PREVIEW_URL }}
+        run: |
+          node --input-type=module <<'NODE'
+          const origin = process.env.WEB_PREVIEW_URL;
+          const landing = await fetch(origin, { redirect: "manual", cache: "no-store" });
+          if (landing.status !== 200) throw new Error(`Web Preview returned HTTP ${landing.status}`);
+          const html = await landing.text();
+          if (!/TokenCasebook/i.test(html) || /RugDossier|Rogossier|Rogue Dossier/i.test(html)) {
+            throw new Error("Web Preview branding check failed.");
+          }
+          const health = await fetch(`${origin}/api/v2/health`, { cache: "no-store" });
+          if (!health.ok) throw new Error(`Web-to-API proxy returned HTTP ${health.status}`);
+          console.log("Web Preview landing and API proxy passed.", { url: origin, apiHealth: await health.json() });
+          NODE
+      - name: Install Chromium for browser acceptance
+        run: |
+          python -m pip install --disable-pip-version-check playwright==1.56.0
+          python -m playwright install --with-deps chromium
+      - name: Run live browser acceptance
+        env:
+          TOKENCASEBOOK_PREVIEW_URL: ${{ env.WEB_PREVIEW_URL }}
+          TOKENCASEBOOK_ARTIFACT_DIR: artifacts/token-casebook-browser
+        run: python scripts/preview-browser-acceptance.py
+      - name: Upload browser acceptance evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rogue-police-pr-17-browser-acceptance
+          path: artifacts/token-casebook-browser
+          if-no-files-found: warn
+          retention-days: 30

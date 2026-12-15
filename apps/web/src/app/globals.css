@@ -4,7 +4,7 @@
 
 .attribution{font-size:11px;line-height:1.6;color:var(--muted);margin:10px 0 0}.attribution a,.footer a{color:var(--accent);text-decoration:underline;text-underline-offset:3px}.attribution a:hover,.footer a:hover{color:var(--text)}
 
-.bottom-tabs{position:fixed;z-index:50;left:50%;bottom:14px;transform:translateX(-50%);width:min(560px,calc(100% - 24px));display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:7px;border:1px solid #333;background:#101010;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.55)}
+.bottom-tabs{position:fixed;z-index:50;left:50%;bottom:14px;transform:translateX(-50%);width:min(560px,calc(100% - 24px));display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:7px;border:1px solid #333;background:#101010;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.55)}
 .bottom-tabs button{min-height:42px;border:0;border-radius:7px;background:transparent;color:#aaa;font:700 10px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.12em;cursor:pointer}
 .bottom-tabs button:hover{color:#fff;background:#1d1d1d}
 .bottom-tabs button.active{background:#f2f2f2;color:#080808}
@@ -374,3 +374,150 @@ body{background:var(--bg);color:var(--text)}
 .dossier-timeline strong{color:#1e3f5d;font-size:12px}
 .dossier-timeline span{color:#607286;font-size:9px;text-transform:uppercase;letter-spacing:.05em}
 .dossier-timeline p{margin:0;color:#526173;font-size:10px;line-height:1.5}
+
+
+/* Preview QA: opaque, branded investigation loading state */
+.investigation-loading{background:#f4f6f8!important;opacity:1;isolation:isolate;backdrop-filter:none}
+.investigation-loading:before{z-index:0}
+.loading-brand{position:relative;z-index:1;margin-bottom:12px;color:#183b5b;font-size:17px;font-weight:900;letter-spacing:.14em}
+.loading-brand span{color:#2563a6}
+
+/* Linked-wallet report belongs to Trace */
+.linked-wallet-results{padding-top:8px}
+.linked-wallet-summary{display:grid;gap:16px;border-left:4px solid #2563eb}
+.linked-wallet-summary.danger{border-left-color:#b91c1c}
+.linked-wallet-summary.positive{border-left-color:#15803d}
+.linked-wallet-summary h3{margin:0 0 8px;color:var(--text);font-size:19px}
+.linked-wallet-counts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.linked-wallet-counts>div{display:flex;flex-direction:column;gap:4px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface2)}
+.linked-wallet-counts strong{font-size:24px;font-variant-numeric:tabular-nums}
+.linked-wallet-counts span{font-size:11px;font-weight:700}
+.linked-wallet-counts small{font-size:10px;color:var(--muted)}
+.linked-wallet-rule{margin:0;font-size:11px}
+.holder-viewer{margin:18px 0}
+.holder-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0}
+.holder-controls strong{font-variant-numeric:tabular-nums}
+.holder-range{display:block;width:100%;margin:14px 0 20px;accent-color:#2563a6}
+.holder-record{display:grid;gap:10px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--surface2)}
+.holder-record code{overflow-wrap:anywhere;font-size:12px}
+.holder-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.holder-metrics>div{display:flex;flex-direction:column;gap:6px;min-width:0}
+.holder-metrics small{font:9px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.1em;color:var(--muted)}
+.holder-metrics strong{overflow-wrap:anywhere;font-size:16px;font-variant-numeric:tabular-nums}
+@media(max-width:640px){
+  .linked-wallet-counts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .holder-metrics{grid-template-columns:1fr}
+  .holder-controls{gap:8px}
+  .holder-controls .refresh-button{padding:9px 10px}
+}
+
+
+/* Clear motion cue for token investigation progress. */
+.loading-sweep{
+  position:relative;display:block;overflow:hidden;
+  width:min(420px,86vw);height:8px;margin:18px auto 14px;
+  border:1px solid #c6d7e5;border-radius:999px;
+  background:#e5edf4;box-shadow:0 2px 8px #2563a612;
+}
+.loading-sweep span{
+  position:absolute;inset:0 auto 0 0;width:42%;border-radius:999px;
+  background:linear-gradient(90deg,transparent 0%,#78acd5 28%,#2563a6 52%,#78acd5 76%,transparent 100%);
+  filter:drop-shadow(0 0 5px #2563a655);
+  animation:loading-sweep-motion 1.35s ease-in-out infinite;
+}
+@keyframes loading-sweep-motion{
+  0%{transform:translateX(-110%)}
+  100%{transform:translateX(340%)}
+}
+.holder-investigate-button{justify-self:start;margin-top:2px}
+@media(prefers-reduced-motion:reduce){
+  .loading-sweep span{animation:none;left:29%;width:42%}
+}
+
+/* Release UX fixes: never hide report copy; retain natural line breaks. */
+.metric-card p:last-child{display:block;-webkit-line-clamp:unset;-webkit-box-orient:initial;overflow:visible}
+.assessment-copy{white-space:pre-line;overflow-wrap:anywhere}
+.traded-token-panel{margin:12px 0}
+.traded-token-row .wallet-address-meta small:last-child{line-height:1.6}
+.metric-card>strong.positive{color:#15803d!important}
+.metric-card>strong.neutral{color:#2563eb!important}
+.metric-card>strong.danger{color:#b91c1c!important}
+.metric-card .meter span{background:var(--accent)}
+
+
+/* Public release: restore the dark forensic-console theme. */
+:root{
+  color-scheme:dark;
+  --bg:#080b12;
+  --surface:#111722;
+  --surface2:#182231;
+  --line:#293548;
+  --muted:#9aa8ba;
+  --text:#edf3fb;
+  --accent:#8eafff;
+  --danger:#ff737d;
+  --warning:#f0bd68;
+  --positive:#68d6a0;
+}
+html,body,body{background:var(--bg)!important;color:var(--text)!important}
+.topbar,.result-search-sticky{background:rgba(8,11,18,.96)!important;border-color:var(--line)!important}
+.wordmark,.hero h1,.hero h1 span,.section-heading h2,.panel-heading h3,
+.detail-row b,.history-item,.detail-disclosure>summary,.investigation-loading h2,
+.loading-brand,.dossier-summary-item>strong,.dossier-columns h4,
+.dossier-evidence-item h4,.dossier-timeline-block>h4,.dossier-timeline strong{color:var(--text)!important}
+.wordmark span,.eyebrow,.micro-label,.footer span{color:var(--accent)!important}
+.intro,.limitations p:not(.micro-label),.dossier-columns p,.dossier-evidence-item>p,
+.dossier-footnote,.dossier-timeline p,.dossier-timeline time,.dossier-timeline span{color:#aab8ca!important}
+.search-panel,.asset-card,.metric-card,.panel,.history-panel,.evidence-dossier,
+.dossier-timeline-block,.dossier-summary-item,.dossier-columns>div,.dossier-evidence-item,
+.holder-record,.wallet-graph-visual,.token-wallet-visual,.secondary-market-panel,
+.data-gap-panel{background:var(--surface)!important;border-color:var(--line)!important;color:var(--text)!important;box-shadow:none}
+.search-row input{background:#0b111b!important;border-color:#34445b!important;color:var(--text)!important}
+.search-row button,.bottom-tabs button.active,.chart-controls button.active{background:var(--accent)!important;color:#07101d!important}
+.refresh-button,.inline-action{background:#1b2b43!important;color:#b8ccff!important;border-color:#405778!important}
+.bottom-tabs{background:rgba(15,22,34,.97)!important;border-color:#34445b!important}
+.bottom-tabs button{color:#aab8ca!important}
+.bottom-tabs button:hover,.history-item:hover{background:#1b2738!important;color:#fff!important}
+.detail-row,.wallet-item,.limitations,.dossier-footnote,.dossier-timeline{border-color:var(--line)!important}
+.detail-row span,.panel-heading span,.muted,.wallet-item p,.history-right small,
+.address,.wallet-item code,.history-item code,.footer,.asset-price span{color:var(--muted)!important}
+.metric-card>strong,.metric-card p:last-child{color:var(--text)!important}
+.metric-card .danger,.danger,.wallet-status.danger{color:var(--danger)!important}
+.metric-card .warning,.warning,.wallet-status.warning{color:var(--warning)!important}
+.metric-card .positive,.positive,.wallet-status.positive{color:var(--positive)!important}
+.metric-card .neutral,.neutral,.wallet-status.neutral{color:#a9c4ff!important}
+.verdict-card{background:#121d2c!important;border-left-color:var(--accent)!important}
+.data-gap-panel{background:#211b12!important;border-color:#66502d!important}
+.data-gap-panel .panel-heading span{color:var(--warning)!important}
+.secondary-market-panel{background:#111c2b!important}
+.wallet-graph-visual{background:#0b111b!important}
+.wallet-graph-visual text{fill:#c3d0e0!important}
+.detail-disclosure{background:var(--surface)!important}
+.detail-disclosure>.evidence-panel{background:var(--surface)!important}
+.evidence-pill,.evidence-class,.evidence-domain{background:#1b2738!important;border-color:#40516a!important;color:#c4d2e5!important}
+.evidence-pill.risk{background:#321b23!important;border-color:#74404a!important;color:#ffadb4!important}
+.evidence-pill.reassuring{background:#142d25!important;border-color:#356c55!important;color:#8ee0b4!important}
+.evidence-pill.neutral{background:#1b2738!important;border-color:#40516a!important;color:#c4d2e5!important}
+.evidence-item-foot a,.attribution a,.footer a,.secondary-market-panel .detail-row a{color:#a9c4ff!important}
+.loading-brand span{color:var(--accent)!important}
+.investigation-loading{background:rgba(8,11,18,.99)!important;color:var(--text)!important}
+.investigation-loading:before{opacity:.12!important;background-image:linear-gradient(#34445b 1px,transparent 1px),linear-gradient(90deg,#34445b 1px,transparent 1px)!important}
+.loading-orbit{border-color:#34445b!important;border-top-color:var(--accent)!important}
+.loading-orbit span{background:var(--accent)!important}
+.loading-steps li{border-color:var(--line)!important;color:#718198!important}
+.loading-steps li.current{color:#eaf1ff!important;background:linear-gradient(100deg,#17263b,#111722,#17263b)!important}
+.loading-steps li.complete{color:var(--positive)!important}
+.loading-steps li.current .step-mark{border-color:var(--accent)!important;color:var(--accent)!important;background:#18263a!important}
+.loading-steps li.complete .step-mark{border-color:#356c55!important;color:var(--positive)!important;background:#142d25!important}
+.loading-sweep{background:#17263a!important;border-color:#34445b!important}
+.loading-sweep span{background:linear-gradient(90deg,transparent,#8eafff,transparent)!important}
+.market-chart line{stroke:#34445b!important}
+.chart-controls button{background:#111722!important;border-color:#34445b!important;color:var(--muted)!important}
+.dossier-timeline{border-left-color:#40516a!important}
+.dossier-timeline li:before{border-color:var(--surface)!important;background:var(--accent)!important}
+.wallet-status.neutral{background:#17263a!important;border-color:#405778!important;color:#a9c4ff!important}
+.wallet-status.positive{background:#142d25!important;border-color:#356c55!important;color:var(--positive)!important}
+.wallet-status.danger{background:#321b23!important;border-color:#74404a!important;color:var(--danger)!important}
+.wallet-status.warning{background:#302516!important;border-color:#66502d!important;color:var(--warning)!important}
+
+/* Trigger fresh Vercel Git deployment after disabling the ignored-build-step rule. */

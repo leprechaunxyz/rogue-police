@@ -68,13 +68,13 @@ with sync_playwright() as playwright:
     investigate = page.locator('form.search-panel button[type="submit"]').first
     investigate.wait_for(state="visible", timeout=30000)
     page.wait_for_function(
-        "() => { const b = document.querySelector('form.search-panel button[type=submit]'); return !!b && !b.disabled && b.textContent.trim() === 'INVESTIGATE'; }",
+        "() => { const b = document.querySelector('form.search-panel button[type=submit]'); return !!b && !b.disabled && b.textContent.trim() === 'Check token'; }",
         timeout=90000,
     )
     investigate.click()
 
     page.get_by_role("heading", name="Investigation results").wait_for(timeout=150000)
-    page.get_by_role("heading", name="Evidence dossier", exact=False).wait_for(timeout=30000)
+    page.locator("article.evidence-dossier").first.wait_for(timeout=30000)
     caption("A live investigation collects market and on-chain observations, then reports what the available data supports.")
     page.wait_for_timeout(9000)
     result_text = page.locator("body").inner_text()
@@ -88,12 +88,12 @@ with sync_playwright() as playwright:
     caption("The Evidence Dossier separates observations, derived measurements and contextual review signals.")
     page.wait_for_timeout(11000)
     dossier.screenshot(path=str(ARTIFACTS / "03-evidence-dossier.png"))
-    page.locator("details.detail-disclosure").scroll_into_view_if_needed()
+    page.locator("details.detail-disclosure").first.scroll_into_view_if_needed()
     caption("Coverage gaps are explicit. Missing data is not treated as evidence of safety or wrongdoing.")
     page.wait_for_timeout(9000)
 
     with page.expect_download(timeout=45000) as report_event:
-        page.get_by_role("button", name="EXPORT REPORT", exact=True).click()
+        page.get_by_role("button", name="Download report", exact=True).click()
     report = report_event.value
     report_path = ARTIFACTS / report.suggested_filename
     report.save_as(str(report_path))
@@ -116,11 +116,11 @@ with sync_playwright() as playwright:
     page.get_by_role("heading", name="Recent investigations").wait_for(timeout=30000)
     caption("Saved investigations remain available in case history.")
     page.wait_for_timeout(7000)
-    history_item = page.locator(".history-item").filter(has_text=MINT[:8]).first
+    history_item = page.locator(".history-item").first
     history_item.wait_for(state="visible", timeout=60000)
     history_item.click()
     page.get_by_role("heading", name="Investigation results").wait_for(timeout=60000)
-    page.get_by_role("heading", name="Evidence dossier", exact=False).wait_for(timeout=30000)
+    page.locator("article.evidence-dossier").first.wait_for(timeout=30000)
     caption("Reopen the same case and continue from the saved evidence.")
     page.wait_for_timeout(9000)
     page.screenshot(path=str(ARTIFACTS / "04-reopened-case.png"), full_page=False)

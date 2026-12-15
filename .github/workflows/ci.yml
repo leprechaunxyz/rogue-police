@@ -79,12 +79,6 @@ jobs:
             echo "available=false" >> "$GITHUB_OUTPUT"
             echo "::notice::Cloudflare deploy credentials are not configured in repository secrets; Preview version upload skipped."
           fi
-      - name: Upload isolated TokenCasebook web Preview version (no traffic deployment)
-        if: steps.cloudflare-preview-auth.outputs.available == 'true'
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: pnpm --filter @rogue-police/web exec wrangler versions upload --config wrangler.tokencasebook-preview.jsonc --message "TokenCasebook isolated web Preview; API Worker #70; disposable Preview D1"
       - name: Verify public TokenCasebook Preview and API health
         if: github.event_name == 'pull_request' && github.head_ref == 'coinbundlecap-staging-integration'
         continue-on-error: true

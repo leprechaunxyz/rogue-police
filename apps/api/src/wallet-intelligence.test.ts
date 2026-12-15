@@ -37,7 +37,7 @@ describe("wallet historical intelligence", () => {
     });
     expect(result.status).toBe("no_pattern_detected_in_sample");
     expect(result.label).toContain("No configured pattern");
-    expect(result.interpretation).toContain("not evidence that a wallet is clean");
+    expect(result.interpretation).toContain("does not mean lifetime history is clean");
   });
 
   it("does not report no-pattern when sell-through evidence lacks priced coverage", () => {
@@ -174,4 +174,76 @@ describe("wallet historical intelligence", () => {
     expect(result.signals.map((signal) => signal.id)).not.toContain("multi-token-sell-through");
   });
 
+  it("labels a sufficiently covered 30-day sample clean only within that sample", () => {
+    const trades = ["A", "B", "C", "D", "E"].flatMap((tokenAddress, index) => [
+      { kind: "buy", tokenAddress, timestamp: 1_700_000_000_000 + index * 100_000, volumeUsd: 100 },
+      { kind: "sell", tokenAddress, timestamp: 1_700_007_200_000 + index * 100_000, volumeUsd: 90 },
+    ]);
+    const result = deriveWalletIntelligence(WALLET, trades, {
+      requestedWindowDays: 30, paginationComplete: true, pricedTradeCoverage: 1,
+    });
+    expect(result.classification).toBe("clean");
+    expect(result.classificationReason).toContain("complete, sufficiently covered 30-day sample");
+    expect(result.coverage.fullChainHistory).toBe(false);
+  });
+
+  it("keeps behavioural review patterns neutral rather than calling them fraud", () => {
+    const trades = ["A", "B", "C", "D", "E"].flatMap((tokenAddress, index) => [
+      { kind: "buy", tokenAddress, timestamp: 1_700_000_000_000 + index * 100_000, volumeUsd: 100 },
+      { kind: "sell", tokenAddress, timestamp: 1_700_000_600_000 + index * 100_000, volumeUsd: 110 },
+    ]);
+    const result = deriveWalletIntelligence(WALLET, trades, {
+      requestedWindowDays: 30, paginationComplete: true, pricedTradeCoverage: 1,
+    });
+    expect(result.classification).toBe("neutral");
+    expect(result.classificationReason).toContain("do not establish wrongdoing");
+  });
+
+  it("does not promote likely or reported registry leads to a dubious verdict", () => {
+    const trades = ["A", "B", "C", "D", "E"].flatMap((tokenAddress, index) => [
+      { kind: "buy", tokenAddress, timestamp: 1_700_000_000_000 + index * 100_000, volumeUsd: 100 },
+      { kind: "sell", tokenAddress, timestamp: 1_700_007_200_000 + index * 100_000, volumeUsd: 90 },
+    ]);
+    const result = deriveWalletIntelligence(WALLET, trades, {
+      requestedWindowDays: 30, paginationComplete: true, pricedTradeCoverage: 1,
+    }, [{
+      address: WALLET, sourceId: "test-source", sourceStatus: "reported",
+      pattern: "unverified-lead", evidenceUrl: "https://example.com/evidence",
+      observedAt: "2026-12-14T00:00:00Z",
+    }]);
+    expect(result.classification).toBe("neutral");
+  });
+
+  it("reserves dubious for a dated sanctions match even when wallet history is incomplete", () => {
+    const result = deriveWalletIntelligence(
+      "6wjqwwra8ombzaw6vhrg5xpq972jcyf6bbhifcbwmr4u",
+      [],
+      { requestedWindowDays: 30, paginationComplete: false, pricedTradeCoverage: 0 },
+    );
+    expect(result.classification).toBe("dubious");
+    expect(result.classificationReason).toContain("separate compliance signal");
+  });
+
+  it("reserves dubious for a registry record explicitly marked confirmed", () => {
+    const result = deriveWalletIntelligence(WALLET, [], {
+      requestedWindowDays: 30, paginationComplete: false, pricedTradeCoverage: 0,
+    }, [{
+      address: WALLET, sourceId: "test-source", sourceStatus: "confirmed",
+      pattern: "confirmed-source-record", evidenceUrl: "https://example.com/evidence",
+      observedAt: "2026-12-14T00:00:00Z",
+    }]);
+    expect(result.classification).toBe("dubious");
+    expect(result.classificationReason).toContain("marked confirmed");
+  });
+
+  it("returns insufficient history rather than clean when pagination or coverage is incomplete", () => {
+    const trades = ["A", "B", "C", "D", "E"].flatMap((tokenAddress, index) => [
+      { kind: "buy", tokenAddress, timestamp: 1_700_000_000_000 + index * 100_000, volumeUsd: 100 },
+      { kind: "sell", tokenAddress, timestamp: 1_700_007_200_000 + index * 100_000, volumeUsd: 90 },
+    ]);
+    const result = deriveWalletIntelligence(WALLET, trades, {
+      requestedWindowDays: 30, paginationComplete: false, pricedTradeCoverage: 1,
+    });
+    expect(result.classification).toBe("insufficient_history");
+  });
 });

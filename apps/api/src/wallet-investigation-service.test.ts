@@ -102,6 +102,9 @@ describe("independent wallet investigations", () => {
     expect(result.behavior.uniqueTransferCounterparties).toBe(2);
     expect(result.behavior.uniqueTransferTokens).toBe(2);
     expect(result.behavior.uniqueTradedTokens).toBe(1);
+    expect(result.wallet.tradedTokens).toEqual([expect.objectContaining({
+      address: "TOKEN", tradeCount: 2, buyCount: 1, sellCount: 1, volumeUsd: 200,
+    })]);
     expect(result.behavior.uniquePools).toBe(2);
     expect(result.behavior.profitablePnlTokenCount).toBe(1);
     expect(result.behavior.losingPnlTokenCount).toBe(1);
@@ -324,6 +327,18 @@ describe("independent wallet investigations", () => {
     expect(result.provider.pnlRecords).toBe(51);
     expect(result.provider.pnlPaginationComplete).toBe(true);
     expect(result.assessment.verdict).toBe("INSUFFICIENT DATA");
+  });
+
+  it("parses numeric-string Unix timestamps in the active-day fingerprint", async () => {
+    const { db } = fakeDatabase();
+    const client = walletClient();
+    client.getWalletTrades = vi.fn(async () => ({
+      data: [{ attributes: { kind: "buy", volume_in_usd: "10", block_timestamp: String(Math.floor(Date.now() / 1000)) } }],
+      meta: { next_cursor: null },
+    }));
+    const result = await investigateWallet(db, client, WALLET);
+    expect(result.behavior.activeTradeDays).toBe(1);
+    expect(result.behavioralDna.tradeIntensityPerActiveDay).toBe(1);
   });
 
   it("records numeric Unix timestamps in the active-day fingerprint", async () => {

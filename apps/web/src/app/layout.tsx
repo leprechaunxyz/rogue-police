@@ -5,7 +5,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 
 export const metadata: Metadata = {
   title: "TokenCasebook — Solana Token & Wallet Intelligence",
-  description: "Evidence-led Solana token and wallet intelligence, with traceable CoinGecko observations and exportable case reports.",
+  description: "Review Solana tokens and wallet activity using market data, public records and clear explanations of what the information can and cannot show.",
   applicationName: "TokenCasebook",
 };
 
