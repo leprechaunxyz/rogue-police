@@ -1,0 +1,33 @@
+name: Cloudflare public endpoint diagnostic
+
+on:
+  push:
+    branches:
+      - coinbundlecap-staging-integration
+    paths:
+      - .github/workflows/network-diagnostic.yml
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Resolve and probe frontend and API endpoints
+        shell: bash
+        run: |
+          set +e
+          hosts=(
+            "rogue-police-web-staging.leprechaunxyz.workers.dev"
+            "rogue-police-api-staging.leprechaunxyz.workers.dev"
+            "798a53dd-rogue-police-web-staging.leprechaunxyz.workers.dev"
+            "d6f624a0-rogue-police-api-staging.leprechaunxyz.workers.dev"
+          )
+          for host in "${hosts[@]}"; do
+            echo "===== DNS: $host ====="
+            getent ahostsv4 "$host" || echo "DNS_LOOKUP_FAILED"
+            echo "===== HTTPS: https://$host/ ====="
+            curl -sS -L --connect-timeout 10 --max-time 25 -D - -o /tmp/probe-body "https://$host/" -w "HTTP_STATUS=%{http_code} REMOTE_IP=%{remote_ip} TLS_VERIFY=%{ssl_verify_result}\n" || echo "CURL_EXIT=$?"
+            head -c 500 /tmp/probe-body 2>/dev/null || true
+            echo
+          done
+          echo "===== API HEALTH ====="
+          curl -sS -L --connect-timeout 10 --max-time 25 -D - "https://rogue-police-api-staging.leprechaunxyz.workers.dev/api/v2/health" -w "\nHTTP_STATUS=%{http_code} REMOTE_IP=%{remote_ip} TLS_VERIFY=%{ssl_verify_result}\n" || echo "HEALTH_CURL_EXIT=$?"
