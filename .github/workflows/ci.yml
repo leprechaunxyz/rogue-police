@@ -35,6 +35,14 @@ jobs:
         run: pnpm test
       - name: Typecheck
         run: pnpm typecheck
+      - name: Enforce TokenCasebook brand
+        run: |
+          if grep -RniE 'Rogossier|RugDossier|Rogue Dossier' apps/web/src; then
+            echo "Rejected product branding found in application source."
+            exit 1
+          fi
+          grep -q 'title: "TokenCasebook — Solana Token & Wallet Intelligence"' apps/web/src/app/layout.tsx
+          grep -q 'applicationName: "TokenCasebook"' apps/web/src/app/layout.tsx
       - name: Bundle staging Worker
         run: pnpm --filter @rogue-police/api bundle:staging
       - name: Upload staging Worker bundle
@@ -75,7 +83,7 @@ jobs:
           console.log("Public TokenCasebook landing and isolated keyed API health passed.", health);
           NODE
       - name: One-time isolated API Preview acceptance
-        if: always() && github.event_name == 'pull_request' && github.head_ref == 'coinbundlecap-staging-integration' && hashFiles('preview-api-acceptance-once.txt') != ''
+        if: github.event_name == 'pull_request' && github.event.action == 'opened' && github.head_ref == 'coinbundlecap-staging-integration' && hashFiles('preview-api-acceptance-once.txt') != ''
         run: |
           node --input-type=module <<'NODE'
           console.log("Testing isolated keyed API Preview Worker version #70.");
