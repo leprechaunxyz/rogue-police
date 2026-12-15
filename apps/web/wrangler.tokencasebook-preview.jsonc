@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "rogue-police-web-staging",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-11",
+  "compatibility_flags": [
+    "nodejs_compat",
+    "global_fetch_strictly_public"
+  ],
+  "workers_dev": true,
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "rogue-police-web-staging"
+    }
+  ],
+  "vars": {
+    "ROGUE_POLICE_API_URL": "https://3a4bb6c2-rogue-police-api-staging.leprechaunxyz.workers.dev"
+  },
+  "observability": {
+    "enabled": true
+  }
+}
