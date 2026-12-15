@@ -2,6 +2,7 @@ export interface CoinGeckoClientOptions {
   apiKey?: string;
   fetchImpl?: typeof fetch;
   baseUrl?: string;
+  minRequestIntervalMs?: number;
 }
 
 export interface WalletPaginationOptions {
@@ -69,6 +70,9 @@ export class CoinGeckoClient {
   private readonly apiKey: string | null;
   private readonly fetchImpl: typeof fetch;
   private readonly baseUrl: string;
+  private readonly minRequestIntervalMs: number;
+  private requestTail: Promise<void> = Promise.resolve();
+  private nextRequestAt = 0;
   readonly mode: "keyed" | "keyless";
   private readonly tokenRequests = new Map<string, Promise<unknown>>();
 
@@ -79,6 +83,21 @@ export class CoinGeckoClient {
     this.baseUrl = (options.baseUrl ?? (this.apiKey
       ? "https://pro-api.coingecko.com/api/v3"
       : "https://api.geckoterminal.com/api/v2")).replace(/\/$/, "");
+    this.minRequestIntervalMs = Math.max(0, options.minRequestIntervalMs ?? (options.fetchImpl ? 0 : 2_000));
+  }
+
+  private async waitForRequestSlot(): Promise<void> {
+    const previous = this.requestTail;
+    let release!: () => void;
+    this.requestTail = new Promise<void>((resolve) => { release = resolve; });
+    await previous;
+    try {
+      const waitMs = Math.max(0, this.nextRequestAt - Date.now());
+      if (waitMs > 0) await new Promise<void>((resolve) => setTimeout(resolve, waitMs));
+      this.nextRequestAt = Date.now() + this.minRequestIntervalMs;
+    } finally {
+      release();
+    }
   }
 
   private isKeylessPath(path: string): boolean {
@@ -102,21 +121,33 @@ export class CoinGeckoClient {
     const requestPath = this.mode === "keyless" ? path.replace(/^\/onchain/, "") : path;
     const headers: Record<string, string> = { accept: "application/json" };
     if (this.apiKey) headers["x-cg-pro-api-key"] = this.apiKey;
-    const response = await this.fetchImpl(`${this.baseUrl}${requestPath}`, {
-      method: "GET",
-      headers,
-    });
 
-    if (!response.ok) {
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      await this.waitForRequestSlot();
+      const response = await this.fetchImpl(`${this.baseUrl}${requestPath}`, {
+        method: "GET",
+        headers,
+      });
+
+      if (response.ok) return await response.json() as T;
+
       const retryAfter = Number(response.headers.get("retry-after"));
+      const retryAfterSeconds = Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined;
+      const canRetry = response.status === 429 && attempt < 2 && (retryAfterSeconds === undefined || retryAfterSeconds <= 5);
+      if (canRetry) {
+        const delayMs = Math.max(250, (retryAfterSeconds ?? attempt + 1) * 1_000);
+        await new Promise<void>((resolve) => setTimeout(resolve, delayMs));
+        continue;
+      }
+
       throw new CoinGeckoError(
         `CoinGecko request failed with HTTP ${response.status}.`,
         response.status,
-        Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined,
+        retryAfterSeconds,
       );
     }
 
-    return await response.json() as T;
+    throw new CoinGeckoError("CoinGecko request failed after rate-limit retries.", 429);
   }
 
   getToken(address: string): Promise<unknown> {
