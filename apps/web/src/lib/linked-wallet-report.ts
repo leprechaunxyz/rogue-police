@@ -21,11 +21,11 @@ export function summarizeLinkedWallets(
     { questionable: 0, positive: 0, neutral: 0, unknown: 0 },
   );
   const classified = counts.questionable + counts.positive + counts.neutral;
-  const tone = wallets.length === 0
+  const tone = classified === 0
     ? "neutral"
-    : counts.questionable / wallets.length > 0.5
+    : counts.questionable / classified > 0.5
       ? "danger"
-      : counts.positive / wallets.length > 0.5
+      : counts.positive / classified > 0.5
         ? "positive"
         : "neutral";
 
