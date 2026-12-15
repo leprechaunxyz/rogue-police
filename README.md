@@ -1,6 +1,6 @@
-# RugDossier
+# TokenCasebook
 
-RugDossier is an evidence-led Solana token and wallet forensic intelligence console. It collects CoinGecko observations, derives transparent measurements, connects observed entities, stores reproducible investigation cases, and reports a verdict only when evidence quality and coverage justify one.
+TokenCasebook is an evidence-led Solana token and wallet forensic intelligence console. It collects CoinGecko observations, derives transparent measurements, connects observed entities, stores reproducible investigation cases, and reports a verdict only when evidence quality and coverage justify one.
 
 **Current staging app:** https://rogue-police-web-staging.leprechaunxyz.workers.dev  
 **Backend:** Cloudflare staging API and D1. Cloudflare staging is the canonical review environment; protected Vercel branch Previews are historical/isolated acceptance environments, not the judge URL.  
@@ -26,7 +26,7 @@ The mint is a reproducible demonstration input, not a pre-written verdict. CoinG
 
 ## Screenshots
 
-![RugDossier live application](docs/assets/rogue-police-home.png)
+![TokenCasebook live application](docs/assets/rogue-police-home.png)
 
 ![Wallet investigation entry panel detail crop from the live app](docs/assets/rogue-police-wallet-form-detail.svg)
 
@@ -71,7 +71,7 @@ The final public demo video (maximum 3 minutes) will show: (1) opening the live 
 - **Source and engineering record:** GitHub and the existing Notion Project HQ.
 - **Deployment:** Cloudflare Workers and D1 are the canonical staging/review platform. Vercel protected branch Previews are isolated test environments and are not the current judge URL.
 
-CoinGecko supplies primary market/token observations; Helius optionally supplies labelled transfer observations for the wallet graph. RugDossier owns the methodology, evidence model, derived metrics, persistence, investigation history and verdict logic.
+CoinGecko supplies primary market/token observations; Helius optionally supplies labelled transfer observations for the wallet graph. TokenCasebook owns the methodology, evidence model, derived metrics, persistence, investigation history and verdict logic.
 
 
 ### Current staging verification (14 December 2026)
