@@ -570,10 +570,10 @@ function v2Display(result: V2TokenResult): Investigation {
       ? "A critical supported finding overrides reassuring indicators."
       : [
           result.evidence.some((item) => item.polarity === "risk")
-            ? `Observed risk: ${result.evidence.filter((item) => item.polarity === "risk").slice(0, 3).map((item) => item.title).join("; ")}.`
+            ? `Observed risk: ${result.evidence.filter((item) => item.polarity === "risk").slice(0, 3).map((item) => item.domain === "authority" ? explainAuthorityFinding(item.title, item.detail).title : item.title).join("; ")}.`
             : "",
           result.evidence.some((item) => item.polarity === "reassuring")
-            ? `Reassuring observations: ${result.evidence.filter((item) => item.polarity === "reassuring").slice(0, 3).map((item) => item.title).join("; ")}.`
+            ? `Reassuring observations: ${result.evidence.filter((item) => item.polarity === "reassuring").slice(0, 3).map((item) => item.domain === "authority" ? explainAuthorityFinding(item.title, item.detail).title : item.title).join("; ")}.`
             : "",
           assessment.limitations[0] ?? "Evidence-led assessment from available CoinGecko observations.",
         ].filter(Boolean).join(" "),
@@ -584,7 +584,7 @@ function v2Display(result: V2TokenResult): Investigation {
     wallets_examined: result.relatedWallets,
     collapse_candidates: 0,
     token_signals: assessment.domains.map((domain) => ({
-      label: domain.domain.replaceAll("_", " "),
+      label: domain.domain === "mint_authority" ? "Ability to create more tokens" : domain.domain === "freeze_authority" ? "Ability to freeze token accounts" : domain.domain.replaceAll("_", " "),
       detail: domain.riskScore == null
         ? `${domain.evidenceCount} records; no scorable signal`
         : `${domain.riskScore}/100 · ${domain.scorableEvidenceCount} independent signals`,
