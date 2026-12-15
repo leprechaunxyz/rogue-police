@@ -7,9 +7,9 @@
 
 ## Product links and release status
 
-- **App URL:** https://tokencasebook.vercel.app — READY Vercel deployment; anonymous judge access is being verified by CI #1168.
-- **Brand deployment:** READY deployment `dpl_5ttfpics1QxvfnEjtUo1MqHm7biH`, source commit `c4b2ff741fc88de56dd9f2550c6a9d801044642c`. The landing HTML confirms TokenCasebook branding. `rogue-police.vercel.app` redirects to the new app URL. The current Vercel deployment predates the latest no-key Pump.fun wallet-lookup UI change; Vercel's daily deployment quota blocked a fresh exact-head build. CI #1167 passed on the UI change.
-- **API Preview:** `coinbundlecap-staging-integration` under parent Worker `rogue-police-api-staging` (not a separate Worker). Latest deployment #17 (`ad0ea895-31b5-4568-bed3-bed622cc0ef3`, source commit `0ba3095`) binds the isolated `rogue-police-preview-db` (`552ecff0-0fe1-4170-9185-dec4bbb135de`). Health returns HTTP 200, D1 reachable and CoinGecko keyless mode available. Limited token investigations work without a key; full CoinGecko holder history, 30-day trades and wallet balances/trades/PnL require a Demo/Pro key.
+- **App URL:** https://tokencasebook.vercel.app — READY Vercel deployment; anonymous judge access is currently blocked by Vercel SSO (HTTP 302 to `vercel.com/sso-api`).
+- **Brand deployment:** READY deployment `dpl_6tbMrktdahFooEjkwg9nX4dPuv8Y`, source commit `d74f0edd97335a9a6b824e58b3e96f69f7e511a4`. The landing HTML confirms TokenCasebook branding and the latest public Pump.fun wallet-lookup UI is included. `rogue-police.vercel.app` redirects to the new app URL.
+- **API Preview:** `coinbundlecap-staging-integration` under parent Worker `rogue-police-api-staging` (not a separate Worker). Latest deployment #17 (`ad0ea895-31b5-4568-bed3-bed622cc0ef3`, source commit `0ba30959ee8d4bce0b5e8f77b72f19002c0a7140`) binds the isolated `rogue-police-preview-db` (`552ecff0-0fe1-4170-9185-dec4bbb135de`). Health returns HTTP 200, D1 reachable and CoinGecko keyless mode available. Limited token investigations work without a key; full CoinGecko holder history, full trade windows and wallet balances/trades/PnL require a Demo/Pro key.
 - **Canonical staging application:** https://rogue-police-web-staging.leprechaunxyz.workers.dev — merged PR #6 release; does not contain PR #8's Evidence Dossier.
 - **Demo video:** Not recorded or published yet. The [2:50-minute recording script](demo-script.md) is ready.
 
@@ -19,7 +19,7 @@ The GitHub repository slug remains `rogue-police` as a legacy technical identifi
 * [TokenCasebook identity, voice and visual direction](brand-identity.md).  
 - **Demo video:** Not recorded or published yet. The [2:50-minute recording script](demo-script.md) is ready.
 
-The canonical staging application contains the merged PR #6 release, including token/wallet investigations and historical-wallet intelligence. PR #8 adds the Evidence Dossier and Markdown report export. The READY TokenCasebook Vercel deployment serves the new brand at `https://tokencasebook.vercel.app`; it routes to the Cloudflare branch Preview under `rogue-police-api-staging`, whose latest deployment #17 binds the isolated Preview D1. The health endpoint confirms D1 reachability and CoinGecko keyless mode, so limited token investigations can run without a key. Full CoinGecko wallet balances/trades/PnL and full holder/trade history still require a Demo/Pro key. A public Pump.fun wallet-history fallback has been added to PR #8 and passed CI #1167, but the current Vercel deployment predates that UI change due the daily deployment quota. CI #1168 is checking anonymous access to the app URL. Preview D1 has its additive session/rate-limit schema; one prior browser-session row is preserved, and no investigation/evidence rows have been created by this acceptance pass. Browser acceptance and the real demo recording remain outstanding. PR #8 remains open and draft.
+The canonical staging application contains the merged PR #6 release, including token/wallet investigations and historical-wallet intelligence. PR #8 adds the Evidence Dossier and Markdown report export. The READY TokenCasebook Vercel deployment `dpl_6tbMrktdahFooEjkwg9nX4dPuv8Y` serves the latest public brand and Pump.fun wallet-history fallback at `https://tokencasebook.vercel.app`; it routes to the Cloudflare branch Preview under `rogue-police-api-staging`, whose latest deployment #17 binds the isolated Preview D1. The health endpoint confirms D1 reachability and CoinGecko keyless mode, so limited token investigations can run without a key. Full CoinGecko wallet balances/trades/PnL and full holder/trade history still require a Demo/Pro key. CI #1168/#1169 confirmed anonymous requests are redirected to Vercel SSO (HTTP 302 to `vercel.com/sso-api`); public judge access needs an explicit access-policy decision. Preview D1 has its additive session/rate-limit schema; one prior browser-session row is preserved. A one-time isolated API session/token-investigation/reopen acceptance run is now executing in CI #1171. Browser acceptance and the real demo recording remain outstanding. PR #8 remains open and draft.
 
 ## Short description
 
@@ -96,7 +96,7 @@ A live browser smoke test of the current PR #8 Preview remains outstanding. Disp
 
 ## Submission checklist
 
-- [ ] Public unauthenticated application link verified (the READY app URL exists; CI #1168 is checking access).
+- [ ] Public unauthenticated application link verified (CI #1168/#1169 received HTTP 302 to Vercel SSO).
 - [x] Public GitHub repository.
 - [x] README explains the CoinGecko integration and Solana usage.
 - [x] Root `.env.example` contains configuration guidance and no real credentials.
