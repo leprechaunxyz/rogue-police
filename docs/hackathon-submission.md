@@ -96,7 +96,7 @@ A live browser smoke test remains outstanding. The TokenCasebook Vercel app is R
 
 ## Submission checklist
 
-- [ ] Public unauthenticated application link verified (CI #1168/#1169 received HTTP 302 to Vercel SSO).
+- [ ] Public unauthenticated application link verified (CI #1188 received HTTP 302 to Vercel SSO).
 - [x] Public GitHub repository.
 - [x] README explains the CoinGecko integration and Solana usage.
 - [x] Root `.env.example` contains configuration guidance and no real credentials.
