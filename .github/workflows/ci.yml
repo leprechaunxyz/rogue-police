@@ -122,7 +122,7 @@ jobs:
           });
           NODE
       - name: Export isolated TokenCasebook API version bundle
-        if: github.event_name == 'pull_request' && github.head_ref == 'coinbundlecap-staging-integration'
+        if: always() && github.event_name == 'pull_request' && github.head_ref == 'coinbundlecap-staging-integration'
         env:
           BUNDLE_BRANCH: tokencasebook-api-bundle-${{ github.run_id }}
         run: |
