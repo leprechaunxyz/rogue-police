@@ -1,9 +1,10 @@
 ## Public demo assets published — 15 December 2026
 
-- CI #1223 and #1228 passed the public Chromium browser acceptance workflow; CI #1229 downloaded the accepted 90-day artifact from run #1226, converted its 80.76-second WebM recording to H.264 MP4, and published the MP4 plus four genuine screenshots to the integration branch.
+- CI #1223 and #1228 passed the Chromium browser-acceptance step; #1228's final asset-push step hit a non-fast-forward race. CI #1229 downloaded the accepted 90-day artifact from run #1226, converted its 80.76-second WebM recording to H.264 MP4, and successfully published the MP4 plus four genuine screenshots to the integration branch.
 - Public asset commit: `301e5a080b598e5fbc26b714e653b82d576fb317` (`docs: publish TokenCasebook browser demo assets [skip ci]`).
 - Published files: `docs/assets/token-casebook-demo.mp4`, `token-casebook-landing.png`, `token-casebook-investigation.png`, `token-casebook-evidence-dossier.png`, `token-casebook-reopened-case.png`.
 - Public video URL: https://raw.githubusercontent.com/leprechaunxyz/rogue-police/coinbundlecap-staging-integration/docs/assets/token-casebook-demo.mp4
+- The GitHub-hosted MP4 is public, but the official track requires a YouTube, Loom or X link. YouTube is not connected to the publishing workspace; user authorization and explicit privacy/audience choices are still needed before upload.
 - Public app candidate: https://coinbundlecap-staging-integration-rogue-police-web-staging.leprechaunxyz.workers.dev
 - Full browser acceptance: live investigation, Dossier, Markdown/JSON exports, saved-case reopen, zero runtime errors. API health and public landing HTTP 200; keyed CoinGecko and isolated Preview D1.
 - PR #9 remains draft/unmerged; PR #8 remains closed/unmerged. No production deployment, canonical staging writes, Vercel SSO change or hackathon submission. Explicit approval is still required before final submission/merge.
