@@ -1,3 +1,12 @@
+## Keyed isolated API Preview restored for Vercel branch — 15 December 2026
+
+- Found the prior isolated Cloudflare Worker version #70 at `https://3a4bb6c2-rogue-police-api-staging.leprechaunxyz.workers.dev` (version ID `3a4bb6c2-cef7-4f84-8a37-6d904995fd9e`). It inherits the existing parent Worker's `COINGECKO_API_KEY` binding via Cloudflare `inherit`, binds `DB` only to disposable Preview D1 `rogue-police-preview-db` (`552ecff0-0fe1-4170-9185-dec4bbb135de`), and does not inherit Helius. Secret value was not read or copied.
+- Direct health probe returned HTTP 200: `databaseReachable:true`, `coinGeckoConfigured:true`, `coinGeckoMode:"keyed"`, `heliusConfigured:false`. Browser session bootstrap returned HTTP 200 with `{"ok":true,"session":"created"}`.
+- Updated only the branch-scoped Vercel Preview environment variable `ROGUE_POLICE_API_URL` for `coinbundlecap-staging-integration` from keyless Preview #20 to Worker version #70. Production and canonical staging environments were not changed.
+- The direct POST investigation acceptance probe was blocked by the tool's safety gate; no token investigation was initiated against #70 during this check. Do not claim successful provider data collection or saved-case reopen. Earlier keyless Preview #20 test remains a failed 429 result.
+- Existing READY Vercel UI deployment `dpl_6A5VJv6MfXbWfHGo8smmSYadcijn` predates this environment update. A new deployment is still blocked by Vercel Hobby daily deployment quota; anonymous judge access remains blocked by SSO. No SSO changes, bypass links, merge, production promotion or submission.
+- Refreshed README, submission brief and demo-script backend notes to distinguish keyed #70 from failed keyless #20. Browser acceptance, successful scan, new UI build, screenshots, public demo video and SSO approval remain release gates.
+
 ## PR cleanup and TokenCasebook brand correction — 15 December 2026
 
 - Closed PR #2 (sticky top-bar preview) at the user's direction. Its only branch-specific change was a deployment log entry; the sticky header implementation already exists, so no application code was merged.
