@@ -4,7 +4,7 @@
 
 .attribution{font-size:11px;line-height:1.6;color:var(--muted);margin:10px 0 0}.attribution a,.footer a{color:var(--accent);text-decoration:underline;text-underline-offset:3px}.attribution a:hover,.footer a:hover{color:var(--text)}
 
-.bottom-tabs{position:fixed;z-index:50;left:50%;bottom:14px;transform:translateX(-50%);width:min(560px,calc(100% - 24px));display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:7px;border:1px solid #333;background:#101010;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.55)}
+.bottom-tabs{position:fixed;z-index:50;left:50%;bottom:14px;transform:translateX(-50%);width:min(560px,calc(100% - 24px));display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:7px;border:1px solid #333;background:#101010;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.55)}
 .bottom-tabs button{min-height:42px;border:0;border-radius:7px;background:transparent;color:#aaa;font:700 10px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.12em;cursor:pointer}
 .bottom-tabs button:hover{color:#fff;background:#1d1d1d}
 .bottom-tabs button.active{background:#f2f2f2;color:#080808}
