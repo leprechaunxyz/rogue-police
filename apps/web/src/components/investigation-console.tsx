@@ -1111,7 +1111,7 @@ function sellPressureTone(value: number | null, watch: number, high: number) {
   return value >= watch || value >= high ? "danger" : "positive";
 }
 function walletBehaviorProfile(wallet: WalletInvestigation) {
-  const classification = wallet.walletIntelligence.classification;
+  const classification = wallet.walletIntelligence.classification ?? "insufficient_history";
   const labels = {
     dubious: { label: "DUBIOUS", tone: "danger" },
     neutral: { label: "NEUTRAL · REVIEW CONTEXT", tone: "neutral" },
@@ -1121,7 +1121,7 @@ function walletBehaviorProfile(wallet: WalletInvestigation) {
   const selected = labels[classification] ?? labels.insufficient_history;
   return {
     ...selected,
-    detail: wallet.walletIntelligence.classificationReason
+    detail: (wallet.walletIntelligence.classificationReason ?? "This saved report predates the evidence-gated wallet classification; no three-way conclusion can be inferred.")
       + " Sell/buy ratios and trading style are descriptive activity metrics, not standalone evidence of wrongdoing.",
   };
 }
