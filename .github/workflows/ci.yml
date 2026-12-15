@@ -154,7 +154,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 90
       - name: Download previously accepted TokenCasebook browser evidence
-        if: github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.head_ref == 'coinbundlecap-staging-integration'
+        if: github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.head_ref == 'coinbundlecap-staging-integration' && hashFiles('docs/assets/token-casebook-demo.mp4') == ''
         uses: actions/download-artifact@v4
         with:
           name: token-casebook-browser-acceptance
@@ -162,7 +162,7 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: artifacts/token-casebook-browser
       - name: Publish real TokenCasebook browser demo assets
-        if: success() && github.event_name == 'pull_request' && github.head_ref == 'coinbundlecap-staging-integration'
+        if: success() && github.event_name == 'pull_request' && github.head_ref == 'coinbundlecap-staging-integration' && hashFiles('docs/assets/token-casebook-demo.mp4') == ''
         run: |
           mkdir -p docs/assets
           if ! command -v ffmpeg >/dev/null 2>&1; then
